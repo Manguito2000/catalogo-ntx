@@ -1315,6 +1315,27 @@ function admChips(){
   return `<div class="achips" role="group" aria-label="Vendedor">${L.map(([k, l]) => `<button class="achip" data-ad="ven" data-k="${esc(k)}" aria-pressed="${AD.ven === k}">${esc(l)}</button>`).join("")}</div>`;
 }
 const admCli = v => v.nuevo ? "Cliente nuevo" + (v.nombreNuevo ? ": " + v.nombreNuevo : v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? ": " + v.cliente : "") : (v.cliente || "Sin cliente");
+/* Cliente nuevo (2 dic 2026): Mango escribe en la tarjeta los datos que el vendedor mandó por WhatsApp; se guardan en este teléfono
+   y van en «Copiar para Claude», para que Claude cree la ficha en Holded y haga la nota a su nombre sin preguntar. */
+const LSNV = "ntx-adm-nuevos";
+let ADNV = {}; try{ ADNV = JSON.parse(localStorage.getItem(LSNV) || "{}") || {}; }catch(e){}
+const admNvGuarda = () => { try{ localStorage.setItem(LSNV, JSON.stringify(ADNV)); }catch(e){} };
+const admNvNom = v => v.nombreNuevo || (v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? v.cliente : "");
+const admRif = t => { const s = String(t || "").toUpperCase().replace(/[^VEJPG0-9]/g, ""), m = s.match(/^([VEJPG])(\d{5,9})$/);
+  if(!m) return String(t || "").trim().toUpperCase(); const d = m[2]; return m[1] === "J" || m[1] === "G" || d.length === 9 ? m[1] + "-" + d.slice(0, -1) + "-" + d.slice(-1) : m[1] + "-" + d; };
+function admCnHtml(v){
+  const x = ADNV[v.id] || {}, nom = x.nom != null ? x.nom : admNvNom(v);
+  return `<div class="anv"><b>Datos del cliente nuevo</b><small>Escribe lo que te mandó ${esc(admVenTxt(v.vend) || "el vendedor")} por WhatsApp. Van con «Copiar para Claude».</small>
+    <label class="w2"><span>Nombre o razón social</span><input class="fld" data-nv="nom" data-id="${esc(v.id)}" type="text" autocomplete="off" value="${esc(nom)}"></label>
+    <label><span>RIF</span><input class="fld num" data-nv="rif" data-id="${esc(v.id)}" type="text" autocomplete="off" autocapitalize="characters" placeholder="J-12345678-9" value="${esc(x.rif || "")}"></label>
+    <label><span>Teléfono</span><input class="fld num" data-nv="tel" data-id="${esc(v.id)}" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="${esc(x.tel || "")}"></label></div>`;
+}
+function admCopTxt(v){
+  if(!v || !v.nuevo) return "convierte " + (v ? v.num : "") + " en nota";
+  const x = ADNV[v.id] || {}, nom = String(x.nom != null ? x.nom : admNvNom(v)).trim(), rif = admRif(x.rif), tel = String(x.tel || "").trim();
+  return "convierte " + v.num + " en nota\nCliente nuevo: crea su ficha en Holded y haz la nota a su nombre." +
+    "\nNombre: " + (nom || "(falta)") + "\nRIF: " + (rif || "(falta)") + "\nTeléfono: " + (tel || "(falta)") + "\nVendedor: " + (admVenTxt(v.vend) || "sin vendedor");
+}
 function admCard(v, conAnt){
   const ab = !!AD.abre[v.id], nl = (v.lineas || []).length, cl = conAnt ? admAgCl(v.dias) : "";
   const cred = v.contado ? "Contado" : v.vence > 0 ? v.vence + " días" : "Sin crédito";
@@ -1325,8 +1346,8 @@ function admCard(v, conAnt){
       <span class="ah1"><b class="aoc">${esc(admCli(v))}</b><b class="bs num aot">${money(v.total)}</b></span>
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
       <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${ADM_SVG.cv}</span>
-      ${v.nota ? `<span class="aon">📝 ${esc(v.nota)}</span>` : ""}</button>${lin}
-    <div class="f"><button class="txt" data-ad="cop" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
+      ${v.nota ? `<span class="aon">📝 ${esc(v.nota)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
+    <div class="f"><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
 function admFranjas(tipo){
@@ -1415,7 +1436,10 @@ $("vCob").addEventListener("click", e => {
   else if(k === "ven"){ AD.ven = a.dataset.k; admRender(); }
   else if(k === "abre"){ AD.abre[id] = !AD.abre[id]; admRender(); }
   else if(k === "fold"){ AD.fold[a.dataset.k] = !AD.fold[a.dataset.k]; admRender(); }
-  else if(k === "cop") admCopia("convierte " + a.dataset.num + " en nota");
+  else if(k === "cop"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id);
+    if(v && v.nuevo){ const x = ADNV[v.id] || {}, f = [!admRif(x.rif) && "RIF", !String(x.tel || "").trim() && "teléfono"].filter(Boolean);
+      admCopia(admCopTxt(v)); if(f.length) setTimeout(() => admToast("Copiado, pero falta " + f.join(" y ") + " del cliente nuevo"), 50); }
+    else admCopia("convierte " + a.dataset.num + " en nota"); }
   else if(k === "ocu") admBac({ h:id, e:"ocultar" }, "Quitado de la bandeja", () => { ["ped", "pre", "cola", "rev"].forEach(c => { AD[c] = AD[c].filter(x => x.id !== id); }); }, id);
   else if(k === "rev") admBac({ n:a.dataset.n, e:"revisado" }, "Marcado como revisado", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = Math.floor(Date.now() / 1000); }); });
   else if(k === "norev") admBac({ n:a.dataset.n, e:"pendiente" }, "Vuelve a quedar pendiente", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = ""; }); });
@@ -1967,6 +1991,12 @@ $("vCob").addEventListener("click", e => {
   else if(k === "carn"){ const ps = ((d && d.car) || []).filter(p => p.n === id && !AD.cb.hechos[p.p]); if(ps.length) admCarHecho(ps, ps[0].nn + " anotada"); }
   else if(k === "carv"){ const ps = ((d && d.car) || []).filter(p => p.ven === a.dataset.k && !AD.cb.hechos[p.p]); if(ps.length) admCarHecho(ps, "Carpeta " + admVenTxt(a.dataset.k) + " al día"); }
 });
+$("vCob").addEventListener("input", e => { const nv = e.target.dataset && e.target.dataset.nv;
+  if(nv){ const id = e.target.dataset.id; ADNV[id] = Object.assign(ADNV[id] || {}, { [nv]: e.target.value, t: Date.now() }); admNvGuarda(); return; } });
+$("vCob").addEventListener("change", e => { if(!(e.target.dataset && e.target.dataset.nv === "rif")) return;
+  const id = e.target.dataset.id, r = admRif(e.target.value); e.target.value = r; ADNV[id] = Object.assign(ADNV[id] || {}, { rif: r }); admNvGuarda(); });
+/* limpia datos de clientes nuevos de más de 30 días */
+(() => { const lim = Date.now() - 30 * 86400000; let c = false; Object.keys(ADNV).forEach(k => { if((ADNV[k].t || 0) < lim){ delete ADNV[k]; c = true; } }); if(c) admNvGuarda(); })();
 $("vCob").addEventListener("input", e => { if(e.target.id === "admQ"){ AD.cb.q = e.target.value; const L = $("admPk"); if(L) L.innerHTML = admPicker(); }
   if(e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; }
   if(e.target.dataset && e.target.dataset.adDcp){ (AD.cb.dcp = AD.cb.dcp || {})[e.target.dataset.adDcp] = e.target.value; } });   // «Otro %» del descuento: se guarda sin redibujar para no perder el foco

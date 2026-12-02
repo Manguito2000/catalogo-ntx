@@ -25,6 +25,11 @@ Hecho (21 nov 2026): las pantallas de la bandeja en la pestaña ADMIN del portal
 - Notas del documento: «CLIENTE NUEVO: nombre · Tel: … · RIF adjunto». Descripción: «CLIENTE NUEVO: nombre · Tel … · 📝 nota». El correo del pedido dice el teléfono y dónde está la foto.
 - La API V1 no adjunta a contactos (probado: 404). Al registrar al cliente, copiar el RIF a su ficha con la API nueva o dejarlo en el pedido.
 
+## Cliente nuevo en la bandeja de Mango (2 dic 2026)
+- Tarjeta de pedido/presupuesto a nombre de CLIENTE NUEVO: cuadro «Datos del cliente nuevo» con Nombre o razón social (sale del pedido, editable), RIF y Teléfono, para lo que el vendedor mandó por WhatsApp. Se guarda en el teléfono (`localStorage` `ntx-adm-nuevos`, por id del documento; se borra a los 30 días). El RIF se formatea (J-12345678-9).
+- «Copiar para Claude» copia entonces: `convierte SO… en nota` + «Cliente nuevo: crea su ficha en Holded y haz la nota a su nombre.» + Nombre, RIF, Teléfono, Vendedor. Si falta RIF o teléfono copia igual y avisa.
+- Claude (skill facturar-ntx): con esos datos crea el contacto (cliente, código = RIF, teléfono, etiqueta del vendedor), pasa el pedido a ese contacto y hace la nota, sin preguntar.
+
 ## Rutas nuevas del receptor (GET, mismo /exec)
 - `?p=<pedido>` (sin `a`): lo de arriba. Devuelve HTML para el vendedor.
 - `?a=bandeja&k=<ADMIN>[&f=1]` → JSON (caché 60 s; `f=1` la salta):

@@ -97,6 +97,12 @@ header.top,.nav,.bar{will-change:transform}
 .aoch .cv{margin-left:auto;color:var(--mut);transition:transform .15s}
 .aoh[aria-expanded="true"] .cv{transform:rotate(180deg)}
 .tg.ne{background:var(--off-bg);color:var(--off)}
+.anv{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:2px 14px 6px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1.5px dashed var(--line)}
+.anv>b,.anv>small,.anv .w2{grid-column:1/-1}
+.anv>small{color:var(--mut);font-weight:600;font-size:12px;margin-top:-4px}
+.anv label{display:grid;gap:3px;min-width:0}
+.anv label span{font-size:12px;font-weight:700;color:var(--mut)}
+.anv .fld{width:100%;padding:8px 10px;font-size:15px;font-weight:700;color:var(--ink)}
 .aon{font-size:13px;font-weight:600;color:var(--ink);background:var(--bg);border-radius:8px;padding:7px 9px;overflow-wrap:anywhere}
 .aol{padding:0 14px 4px}
 .aol>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;font-weight:600;align-items:baseline}
