@@ -843,6 +843,7 @@ function fcAdmin(q) {
    cuenta, con POST documents/invoice/{id}/pay {date, amount, treasury, desc}. Nunca cambia ni borra pagos que ya estén en Holded.
    ?a=adcob                vista: cobros por registrar, con diferencia, tasa BCV, «por anotar en carpeta» y notas pendientes de todos
    ?a=adreg&id=<uid>       registra el cobro en Holded y lo confirma (antes concilia: si Holded ya lo tiene, no registra nada)
+                           &fp=aaaa-mm-dd (opcional, 2 dic 2026): fecha del pago escrita a mano; va a todas las partes del cobro
    ?a=adrev&id=<uid>&e=…   revisar (vuelve a leer la cuenta en Holded) · aceptar (deja la cuenta como está) · confirmar (sin pago enlazado) · anular
    ?a=adcap&id=<uid>       captura de cualquier cobro
    POST {a:"adcar", k, e:"anotado"|"pendiente", p:[[idPago, nota, monto]]}   carpeta física (los pagos que Mango ya anotó en la copia en papel)
@@ -861,6 +862,8 @@ function adCobros(q) {
     var hoja = hojaCobros(), filas = leerCobros(hoja), f = q.id ? filas.filter(function (x) { return x.uid === String(q.id); })[0] : null;
     if (q.a === "adreg") {
       if (!f) return { estado: "error", msg: "No encontré ese cobro" };
+      var fpm = fechaManual(q.fp); if (fpm.error) return { estado: "error", msg: fpm.error };
+      if (fpm.f) { f.fpm = fpm.f; if (fpm.f !== f.fp && f.estado !== "confirmado") { escribir(hoja, f.fila, { "Fecha del pago": "'" + fpm.f }); f.fp = fpm.f; } }
       return { estado: "ok", reg: registrarFila(hoja, filas, f, String(q.aj || "") === "1"), cobro: adFila(f, null) };
     }
     if (q.a === "adaj") {
@@ -987,7 +990,16 @@ function fechaHolded(f) { return f.fp || Utilities.formatDate(new Date(f.ts * 10
 /* Fecha con que cada parte queda en Holded (y en «Por anotar en carpeta»): lo que entra por captura (Zelle, USDT, Bs…) lleva la fecha del pago;
    el EFECTIVO lleva el día en que administración lo recibe y lo registra (hoy), no el día en que el vendedor lo cobró. */
 function diaHoy() { return Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd"); }
-function fechaParte(f, k) { return k === "ef" ? diaHoy() : fechaHolded(f); }
+function fechaParte(f, k) { return f.fpm ? f.fpm : k === "ef" ? diaHoy() : fechaHolded(f); }
+/* (2 dic 2026, pedido de Mango) fecha del pago escrita a mano en ADMIN al registrar (?a=adreg&fp=aaaa-mm-dd): manda sobre la de la captura y sobre
+   «hoy» del efectivo, en todas las partes del cobro, y queda en la columna «Fecha del pago». Sin fp todo sigue como antes. No acepta fechas futuras. */
+function fechaManual(v) {
+  var s = String(v || "").trim(); if (!s) return {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(new Date(s + "T12:00:00Z"))) return { error: "La fecha del pago no es válida (" + s + ")." };
+  if (s > diaHoy()) return { error: "La fecha del pago (" + s + ") es futura: corrígela." };
+  if (s < "2025-01-01") return { error: "La fecha del pago (" + s + ") es muy vieja: revísala." };
+  return { f: s };
+}
 /* aaaa-mm-dd → medianoche de España (así guarda Holded la fecha de los pagos que se anotan a mano) */
 function tsHolded(s) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "")); if (!m) return Math.floor(Date.now() / 1000);
@@ -1196,7 +1208,7 @@ function carpetaLista(notas, filas, tags, ctas, ahora) {
       var e = est[p[0]]; if (e && (e.e === "anotado" || e.e === "base")) return;
       var f = rec[p[0]], c = ctas[p[3]] || ["", 0], tag = tags[n.c] || "", fd = p[2];
       // fecha que se anota en el papel = la del cobro: la de la captura (fp) o, si fue efectivo, el día en que administración lo recibió (al registrarlo desde la app)
-      if (f) { if (c[0] === CUENTA_HOLDED.ef) { if ((f.reg || []).length && f.tsc) fd = tsHolded(Utilities.formatDate(new Date(f.tsc * 1000), "America/Caracas", "yyyy-MM-dd")); } else if (f.fp) fd = tsHolded(f.fp); }
+      if (f) { if (c[0] === CUENTA_HOLDED.ef) { /* el efectivo: la fecha con que quedó en Holded (hoy al registrarlo, o la escrita a mano) */ } else if (f.fp) fd = tsHolded(f.fp); }
       out.push({ p: p[0], n: n.id, nn: n.num, cn: n.cn, ven: carNombre(tag), m: p[1], f: fd, cta: c[0], arch: c[1] ? 1 : 0,
         rec: f ? f.recibo : "", ad: f && f.org === "admin" ? 1 : 0, tb: f ? (f.tarifa === "BCV" ? "b" : "u") : "",
         rbv: f && f.tarifa === "BCV" && f.abono > 0 && f.bv > 0 ? Math.round(f.bv / f.abono * 10000) / 10000 : 0, pen: n.pen, d: n.d });

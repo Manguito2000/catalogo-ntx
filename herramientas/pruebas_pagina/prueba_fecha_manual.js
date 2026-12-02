@@ -1,0 +1,14 @@
+const { cargar } = require(process.cwd() + "/arnes.js");
+const { X } = cargar();
+const c = { id:"u1", n:"n1", nn:"NE3990", cn:"COCODRILO", rec:"R-0013", ven:"rm", t:Date.now()/1000, nom:103.85, partes:[{k:"ze", cta:"NUEVO ZELLE", m:103.85}], reg:[], fh:"2026-11-30", fhe:"", npen:103.85, tb:"u", est:"cobrado" };
+X.AD.cb.d = { cob:[c], aj:1 };
+let h = X.admRegCard(c);
+const ok = (n, b) => { console.log((b ? "OK  " : "MAL ") + n); if(!b) process.exitCode = 1; };
+ok("campo fecha con valor", /type="date" data-ad-fp="u1"[^>]*value="2026-11-30"/.test(h));
+X.AD.cb.fp.u1 = "2026-11-10"; X.AD.cb.conf = "u1"; h = X.admRegCard(c);
+ok("valor manual", /value="2026-11-10"/.test(h) && /Cambiada a mano/.test(h));
+ok("confirmación con fecha manual", /con fecha 10 nov/.test(h));
+const m = Object.assign({}, c, { id:"u2", partes:[{k:"ef",cta:"CAJA CHICA",m:50},{k:"ze",cta:"NUEVO ZELLE",m:53.85}], fhe:"2026-12-02" });
+X.AD.cb.conf = ""; h = X.admRegCard(m); ok("mixto sin tocar avisa efectivo hoy", /El efectivo va con fecha de hoy/.test(h));
+const g = Object.assign({}, c, { gr:"g1" }); h = X.admRegGrupo([g, Object.assign({}, g, { id:"u3", nn:"NE3991" })]);
+ok("grupo con campo", /data-ad-fp="u1"/.test(h));

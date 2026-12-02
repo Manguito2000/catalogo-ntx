@@ -1609,7 +1609,8 @@ async function rcAvisar(id){
 /* ---------- ADMIN › Cobros (parte 3): por registrar en Holded, con diferencia, por anotar en carpeta y cobro de administración (A-) ----------
    Datos: a=adcob (el receptor concilia al momento con Holded). Registrar = a=adreg (el receptor escribe el pago en Holded, uno por cuenta).
    El cobro de administración reutiliza el formulario del vendedor (lector de capturas incluido) con la nota en CB.adNota. */
-AD.cb = { d:null, err:"", t:0, cargando:false, sub:"reg", conf:"", busy:"", msg:[], pick:false, q:"", sigue:{}, anular:"", corr:"", hechos:{}, dcp:{} };
+AD.cb = { d:null, err:"", t:0, cargando:false, sub:"reg", conf:"", busy:"", msg:[], pick:false, q:"", sigue:{}, anular:"", corr:"", hechos:{}, dcp:{}, fp:{} };
+$("vCob").addEventListener("change", e => { if(VISTA === "admin" && e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; admRender(); } });
 const admCobRegs = d => (d.cob || []).filter(c => c.est === "cobrado" || (c.est === "revisar" && (/^Lleva/.test(c.obs || "") || (c.reg || []).length)));
 const admCobDifs = d => (d.cob || []).filter(c => admCobRegs(d).indexOf(c) < 0);
 /* los cobros de un mismo pago (varias notas) se ven como UNA tarjeta por registrar */
@@ -1721,6 +1722,17 @@ const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span>
     <span class="adcs">Pagado ${money(n.pag)} de ${money(n.tot)}</span></span><span class="adcr"><b class="bs num">${money(n.pen)}</b><small>PENDIENTE</small></span></div>
     <p class="hint">Quedaron centavos en la nota. Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
     <div class="adbt"><button class="send dk" data-ad="ajnota" data-id="${esc(n.id)}"${AD.cb.busy === n.id ? " disabled" : ""}>CUADRAR A CERO</button></div></article></div>`;
+/* (2 dic 2026, pedido de Mango) fecha del pago en Holded escrita a mano al registrar: un campo de fecha en la tarjeta (antes solo se veía la fecha
+   y había que dejarla en una nota). Si no se toca, todo sigue como antes (captura = su fecha; efectivo = hoy). Si se cambia, va a TODO el cobro
+   (y en un pago para varias notas, a todas) con ?a=adreg&fp=aaaa-mm-dd. */
+const admFp = c => { const v = (AD.cb.fp || {})[c.id]; return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ""; };
+const admFpEx = c => { const v = admFp(c); return v ? { fp:v } : {}; };
+const admFpVer = c => admFp(c) || c.fh || "";
+function admFpHtml(c){
+  const man = admFp(c), cambia = man && man !== c.fh;
+  return `<label class="adfp"><span>Fecha del pago en Holded</span><input class="fld" type="date" data-ad-fp="${esc(c.id)}" max="${esc(cbHoy())}" value="${esc(admFpVer(c))}"></label>
+    <small>${cambia ? "Cambiada a mano: " + esc(cbFecha2(man)) + (c.fhe ? " (también el efectivo)" : "") : c.fhe && c.fhe !== c.fh ? "El efectivo va con fecha de hoy (" + esc(cbFecha2(c.fhe)) + "), cuando lo recibes. Si cambias la fecha, va a todo el cobro." : "Tócala para cambiarla si el pago entró otro día."}</small>`;
+}
 function admRegCard(c){
   const conf = AD.cb.conf === c.id, busy = AD.cb.busy === c.id, hechas = c.reg || [], partes = c.partes || [], falta = partes.filter(p => hechas.indexOf(p.k) < 0);
   const soloEf = partes.length === 1 && partes[0].k === "ef", suma = r2(falta.reduce((s, p) => s + p.m, 0)), ret = (AD.ret || []).find(r => r.n === c.n);
@@ -1735,11 +1747,11 @@ function admRegCard(c){
     <div class="adbx">${partes.map(p => `<span class="mtl">${mtChip(p.k)}${hechas.indexOf(p.k) >= 0 ? "Ya está en Holded" : "Va a la nota"}</span><b class="num">${money(p.m)}</b><small>en ${esc(p.cta)}${esc(admParteTxt(c, p))}</small>`).join("")}
       ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : ""}
       ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
-      <small>Fecha del pago en Holded: ${esc(cbFecha2(c.fh || ""))}${c.fhe && c.fhe !== c.fh ? " · el efectivo, el " + esc(cbFecha2(c.fhe)) + " (hoy, cuando lo recibes)" : ""}</small></div>
+      ${admFpHtml(c)}</div>
     ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admDcHtml(c)}${admAjHtml(c, aj)}`;
   const dcPa = c.dc > 0 && c.dce === "por aprobar";
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
-  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))} · ${esc(cbFecha2(c.fh || ""))}</span>
+  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
   else if(AD.cb.corr === c.id) h += `<div class="adcf"><b>¿Corregir ${esc(c.rec || "este cobro")}?</b><span>Se anula y se abre el formulario de la nota ${esc(c.nn || "")} con los mismos montos y ${Number(c.cap) > 0 ? "la misma captura" : "sin captura"}, para que lo arregles (p. ej. pasar el efectivo a bolívares). Al guardar sale un recibo A- nuevo y se registra en Holded de una vez.</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbcorrsi" data-id="${esc(c.id)}">SÍ, CORREGIR</button></div></div>`;
@@ -1764,10 +1776,10 @@ function admRegGrupo(L){
     <div class="adbx">${L.map(x => { const f = faltan(x), hechas = (x.reg || []).length && !f.length;
       return `<span class="mtl"><b>${esc(x.nn)}</b></span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
       ${u.sfT > 0 ? `<span>Saldo a favor (no va a ninguna nota)</span><b class="num">${money(u.sfT)}</b><small>${esc(sfTxt)} · queda como saldo a favor del cliente</small>` : ""}
-      <small>Fecha del pago en Holded: ${esc(cbFecha2(c.fh || ""))}</small></div>
+      ${admFpHtml(c)}</div>
     ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
-  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")} · ${esc(cbFecha2(c.fh || ""))}</span>
+  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
   else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}">${L.some(x => (x.reg || []).length) ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED · " + esc(total.toUpperCase())}</button></div>`;
   return h + `</article></div>`;
@@ -1777,7 +1789,7 @@ async function admRegGrupoAcc(c){
   const d = AD.cb.d, L = admAgrupa(admCobRegs(d)).find(g => g.some(x => x.id === c.id)) || [c];
   AD.cb.busy = c.id; AD.cb.conf = ""; admRender(); let hechas = 0, parar = false;
   for(const x of L){
-    let r = null; try{ r = await admSrv("adreg", Object.assign({ id:x.id }, admAjEx(x))); }catch(e){ AD.cb.msg.push("Sin conexión: se detuvo en la nota " + x.nn + ". Lo que ya se registró quedó en Holded; lo demás sigue por registrar."); parar = true; break; }
+    let r = null; try{ r = await admSrv("adreg", Object.assign({ id:x.id }, admAjEx(x), admFpEx(c))); }catch(e){ AD.cb.msg.push("Sin conexión: se detuvo en la nota " + x.nn + ". Lo que ya se registró quedó en Holded; lo demás sigue por registrar."); parar = true; break; }
     if(r && r.estado === "ok"){ const g = r.reg || {};
       if(g.ok){ hechas++; if(g.aviso) AD.cb.msg.push(g.aviso); }
       else if(g.ya){ hechas++; AD.cb.msg.push(g.msg || "La nota " + x.nn + " ya estaba en Holded."); }
@@ -1929,7 +1941,7 @@ $("vCob").addEventListener("click", e => {
   else if(k === "cbcorrsi"){ const c = d && d.cob.find(x => x.id === id); if(c) admCorrige(c); }
   else if(k === "cbsi"){ const c = d && d.cob.find(x => x.id === id);
     if(c && c.gr && admAgrupa(admCobRegs(d)).some(g => g.length > 1 && g.some(x => x.id === id))){ admRegGrupoAcc(c); return; }
-    admCobAccion("adreg", Object.assign({ id }, admAjEx(c)), r => { const g = r.reg || {};
+    admCobAccion("adreg", Object.assign({ id }, admAjEx(c), c ? admFpEx(c) : {}), r => { const g = r.reg || {}; if(AD.cb.fp && (g.ok || g.ya)) delete AD.cb.fp[id];
       if(g.ok){ admToast((c ? c.rec + " " : "") + "registrado en Holded"); if(g.aviso) AD.cb.msg.push(g.aviso); }
       else if(g.ya) admToast(g.msg || "Ya estaba en Holded");
       else if(g.alto) AD.cb.msg.push(g.msg); }); }
@@ -1956,6 +1968,7 @@ $("vCob").addEventListener("click", e => {
   else if(k === "carv"){ const ps = ((d && d.car) || []).filter(p => p.ven === a.dataset.k && !AD.cb.hechos[p.p]); if(ps.length) admCarHecho(ps, "Carpeta " + admVenTxt(a.dataset.k) + " al día"); }
 });
 $("vCob").addEventListener("input", e => { if(e.target.id === "admQ"){ AD.cb.q = e.target.value; const L = $("admPk"); if(L) L.innerHTML = admPicker(); }
+  if(e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; }
   if(e.target.dataset && e.target.dataset.adDcp){ (AD.cb.dcp = AD.cb.dcp || {})[e.target.dataset.adDcp] = e.target.value; } });   // «Otro %» del descuento: se guarda sin redibujar para no perder el foco
 
 /* ---------- eventos ---------- */
