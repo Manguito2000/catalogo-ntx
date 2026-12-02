@@ -26,9 +26,10 @@ Hecho (21 nov 2026): las pantallas de la bandeja en la pestaña ADMIN del portal
 - La API V1 no adjunta a contactos (probado: 404). Al registrar al cliente, copiar el RIF a su ficha con la API nueva o dejarlo en el pedido.
 
 ## Cliente nuevo en la bandeja de Mango (2 dic 2026)
-- Tarjeta de pedido/presupuesto a nombre de CLIENTE NUEVO: cuadro «Datos del cliente nuevo» con Nombre o razón social (sale del pedido, editable), RIF y Teléfono, para lo que el vendedor mandó por WhatsApp. Se guarda en el teléfono (`localStorage` `ntx-adm-nuevos`, por id del documento; se borra a los 30 días). El RIF se formatea (J-12345678-9).
-- «Copiar para Claude» copia entonces: `convierte SO… en nota` + «Cliente nuevo: crea su ficha en Holded y haz la nota a su nombre.» + Nombre, RIF, Teléfono, Vendedor. Si falta RIF o teléfono copia igual y avisa.
-- Claude (skill facturar-ntx): con esos datos crea el contacto (cliente, código = RIF, teléfono, etiqueta del vendedor), pasa el pedido a ese contacto y hace la nota, sin preguntar.
+- Tarjeta de pedido/presupuesto a nombre de CLIENTE NUEVO: cuadro con el estado del RIF (✓ si lo mandó el vendedor o si Mango ya lo subió), botón **FOTO DEL RIF** (cámara, galería o PDF) y **Teléfono** (sale del pedido si el vendedor lo puso; editable, se guarda en el teléfono en `ntx-adm-nuevos`).
+- La foto sube por POST `{a:"rif", cod, d, k:ADMIN, x:{id:"ADM"+docId, doc:docId, dt:"salesorder"|"estimate", cn}, tipo, b64}`. `pdRif` con `k` = ADMIN y `x.doc` válido la guarda en Drive y la adjunta en el acto al documento de Holded (propiedad `RIF_ADM<docId>`; se puede reemplazar), y responde `{estado:"ok", adjunto:true|false}`.
+- La bandeja (V) trae además `tel` (de las notas «Tel: …») y `rif` (notas con «RIF adjunto» o subido desde ADMIN).
+- «Copiar para Claude»: `convierte SO… en nota` + «Cliente nuevo: crea su ficha… con los datos del RIF» + RIF (foto adjunta o «(falta)»), Teléfono, Nombre en el pedido, Vendedor. Claude descarga la foto adjunta del documento en Holded, lee razón social, RIF y dirección fiscal, crea el contacto con la etiqueta del vendedor, pasa el pedido a ese contacto y hace la nota.
 
 ## Rutas nuevas del receptor (GET, mismo /exec)
 - `?p=<pedido>` (sin `a`): lo de arriba. Devuelve HTML para el vendedor.

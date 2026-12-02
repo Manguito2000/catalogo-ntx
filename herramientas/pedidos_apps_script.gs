@@ -429,7 +429,9 @@ function pdBandeja(q) {
     var f = n.from || {}; if (f.id) hechoPor[f.id] = n.docNumber;
     (n.tags || []).forEach(function (t) { if (porNum[t]) hechoPor[porNum[t]] = n.docNumber; });
   });
-  var hp = pdHoja("Pedidos", PD_COLS), ped = pdFilas(hp, PD_COLS), portalPor = {};
+  var hp = pdHoja("Pedidos", PD_COLS), ped = pdFilas(hp, PD_COLS), portalPor = {}, rifAdm = {};
+  var todas = PropertiesService.getScriptProperties().getProperties();                 // RIF que Mango subió desde ADMIN
+  Object.keys(todas).forEach(function (p) { if (p.indexOf("RIF_ADM") === 0) rifAdm[p.slice(7)] = 1; });
   ped.forEach(function (x) { if (x.docId) portalPor[String(x.docId)] = x; });
   var vista = function (x, tipo) {
     var pt = portalPor[x.id], notes = String(x.notes || "");
@@ -437,6 +439,7 @@ function pdBandeja(q) {
       total: Math.round(Number(x.total) * 100) / 100, tarifa: /TARIFA BCV/.test(notes) ? "bcv" : /Pedido desde Pedidos NTX/.test(notes) ? "usd" : "",
       contado: /Pago de contado/i.test(notes) || (/Descuento \d/.test(notes) && !/cr[eé]dito/i.test(notes)), desc: Number(x.discount) || Math.max.apply(null, [0].concat((x.products || []).map(function (p) { return Number(p.discount) || 0; }))),
       vence: x.dueDate ? Math.round((Number(x.dueDate) - Number(x.date)) / 86400) : 0, nota: pdNotaVendedor(x), nuevo: x.contact === PD.nuevo,
+      tel: x.contact === PD.nuevo ? ((notes.match(/Tel:\s*([^·]+?)\s*(?:·|$)/) || [])[1] || "") : "", rif: x.contact === PD.nuevo && (/RIF adjunto/.test(notes) || !!rifAdm[x.id]),
       portal: !!pt || /Pedido desde Pedidos NTX/.test(notes), lineas: (x.products || []).map(function (p) { return [pdSku(p), Number(p.units) || 0, Number(p.price) || 0, Number(p.discount) || 0]; }),
       dias: Math.floor((ahora - Number(x.date)) / 86400) };
   };
@@ -493,22 +496,27 @@ function pdRif(b) {
   var tipo = String(b.tipo || ""), ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" }[tipo];
   if (!ext) return { estado: "error", msg: "Solo se aceptan fotos o PDF" };
   var x = b.x || {}, pid = String(x.id || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+  // Desde ADMIN (2 dic 2026): Mango sube el RIF de un cliente nuevo directo al pedido/presupuesto que ya está en Holded (x.doc, x.dt).
+  var adm = String(b.k || "") === ADMIN && /^[a-f0-9]{24}$/.test(String(x.doc || "")) && (x.dt === "salesorder" || x.dt === "estimate");
+  if (adm) pid = "ADM" + x.doc;
   if (pid.length < 10) return { estado: "error", msg: "Falta el pedido" };
   var bytes = Utilities.base64Decode(String(b.b64 || ""));
   if (bytes.length < 200 || bytes.length > 6 * 1024 * 1024) return { estado: "error", msg: "La foto está vacía o pesa más de 6 MB" };
   var props = PropertiesService.getScriptProperties(), lock = LockService.getScriptLock(), info = null;
   lock.waitLock(25000);
   try {
-    if (props.getProperty("RIF_" + pid)) return { estado: "ok", repetido: true };
+    if (props.getProperty("RIF_" + pid) && !adm) return { estado: "ok", repetido: true };   // ADMIN puede cambiar la foto
     var cn = String(x.cn || "").trim().slice(0, 60) || "cliente nuevo";
     var nombre = "RIF_" + cn.replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") + "_" + pdNombre(tag) + "_" + Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd_HHmm") + "." + ext;
     var arch = pdRifCarpeta().createFile(Utilities.newBlob(bytes, tipo, nombre));
     info = { f: arch.getId(), cn: cn, tag: tag, t: Math.floor(Date.now() / 1000), ok: 0 };
     var fila = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (r) { return String(r.pid) === pid; })[0];
-    if (fila && fila.docId) { info.doc = String(fila.docId); info.tipo = String(fila.Tipo) === "presupuesto" ? "estimate" : "salesorder"; }
+    if (adm) { info.doc = String(x.doc); info.tipo = x.dt; }
+    else if (fila && fila.docId) { info.doc = String(fila.docId); info.tipo = String(fila.Tipo) === "presupuesto" ? "estimate" : "salesorder"; }
     props.setProperty("RIF_" + pid, JSON.stringify(info));
   } finally { lock.releaseLock(); }
-  if (info.doc) pdRifAdjuntar(pid, info);
+  var pegado = info.doc ? pdRifAdjuntar(pid, info) : false;
+  if (adm) { try { CacheService.getScriptCache().remove("PD_BANDEJA"); } catch (e) {} return { estado: "ok", adjunto: pegado }; }
   return { estado: "ok" };
 }
 // Recién creado el documento en Holded (pdProcesar): si la foto ya llegó, se adjunta en el acto. Devuelve el texto para la observación.

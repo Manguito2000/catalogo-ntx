@@ -1315,26 +1315,42 @@ function admChips(){
   return `<div class="achips" role="group" aria-label="Vendedor">${L.map(([k, l]) => `<button class="achip" data-ad="ven" data-k="${esc(k)}" aria-pressed="${AD.ven === k}">${esc(l)}</button>`).join("")}</div>`;
 }
 const admCli = v => v.nuevo ? "Cliente nuevo" + (v.nombreNuevo ? ": " + v.nombreNuevo : v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? ": " + v.cliente : "") : (v.cliente || "Sin cliente");
-/* Cliente nuevo (2 dic 2026): Mango escribe en la tarjeta los datos que el vendedor mandó por WhatsApp; se guardan en este teléfono
-   y van en «Copiar para Claude», para que Claude cree la ficha en Holded y haga la nota a su nombre sin preguntar. */
+/* Cliente nuevo (2 dic 2026): en la tarjeta, Mango adjunta la foto del RIF (sube al pedido en Holded, igual que la del vendedor) y el teléfono.
+   «Copiar para Claude» los menciona, y Claude crea la ficha leyendo del RIF la razón social, el número y la dirección fiscal. */
 const LSNV = "ntx-adm-nuevos";
 let ADNV = {}; try{ ADNV = JSON.parse(localStorage.getItem(LSNV) || "{}") || {}; }catch(e){}
 const admNvGuarda = () => { try{ localStorage.setItem(LSNV, JSON.stringify(ADNV)); }catch(e){} };
 const admNvNom = v => v.nombreNuevo || (v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? v.cliente : "");
-const admRif = t => { const s = String(t || "").toUpperCase().replace(/[^VEJPG0-9]/g, ""), m = s.match(/^([VEJPG])(\d{5,9})$/);
-  if(!m) return String(t || "").trim().toUpperCase(); const d = m[2]; return m[1] === "J" || m[1] === "G" || d.length === 9 ? m[1] + "-" + d.slice(0, -1) + "-" + d.slice(-1) : m[1] + "-" + d; };
+const admNvTel = v => { const x = ADNV[v.id] || {}; return String(x.tel != null ? x.tel : v.tel || "").trim(); };
+const admNvRif = v => !!(v.rif || (ADNV[v.id] || {}).up === "ok");
 function admCnHtml(v){
-  const x = ADNV[v.id] || {}, nom = x.nom != null ? x.nom : admNvNom(v);
-  return `<div class="anv"><b>Datos del cliente nuevo</b><small>Escribe lo que te mandó ${esc(admVenTxt(v.vend) || "el vendedor")} por WhatsApp. Van con «Copiar para Claude».</small>
-    <label class="w2"><span>Nombre o razón social</span><input class="fld" data-nv="nom" data-id="${esc(v.id)}" type="text" autocomplete="off" value="${esc(nom)}"></label>
-    <label><span>RIF</span><input class="fld num" data-nv="rif" data-id="${esc(v.id)}" type="text" autocomplete="off" autocapitalize="characters" placeholder="J-12345678-9" value="${esc(x.rif || "")}"></label>
-    <label><span>Teléfono</span><input class="fld num" data-nv="tel" data-id="${esc(v.id)}" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="${esc(x.tel || "")}"></label></div>`;
+  const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok";
+  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : admNvRif(v) ? `<span class="anvs ok">✓ RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  return `<div class="anv"><b>Cliente nuevo${admNvNom(v) ? ": " + esc(admNvNom(v)) : ""}</b>
+    ${est}${x.up === "err" ? `<div class="msg">${esc(x.msg || "No se pudo subir la foto.")}</div>` : ""}
+    <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${admNvRif(v) ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
+    <label><span>Teléfono</span><input class="fld num" data-nv="tel" data-id="${esc(v.id)}" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="${esc(admNvTel(v))}"></label>
+    <small>Con la foto del RIF Claude saca la razón social, el número y la dirección fiscal para crear la ficha.</small></div>`;
 }
 function admCopTxt(v){
   if(!v || !v.nuevo) return "convierte " + (v ? v.num : "") + " en nota";
-  const x = ADNV[v.id] || {}, nom = String(x.nom != null ? x.nom : admNvNom(v)).trim(), rif = admRif(x.rif), tel = String(x.tel || "").trim();
-  return "convierte " + v.num + " en nota\nCliente nuevo: crea su ficha en Holded y haz la nota a su nombre." +
-    "\nNombre: " + (nom || "(falta)") + "\nRIF: " + (rif || "(falta)") + "\nTeléfono: " + (tel || "(falta)") + "\nVendedor: " + (admVenTxt(v.vend) || "sin vendedor");
+  const tel = admNvTel(v), nom = admNvNom(v);
+  return "convierte " + v.num + " en nota\nCliente nuevo: crea su ficha en Holded con los datos del RIF (razón social, RIF y dirección fiscal) y haz la nota a su nombre." +
+    "\nRIF: " + (admNvRif(v) ? "foto adjunta al " + (v.tipo === "presupuesto" ? "presupuesto" : "pedido") + " " + v.num + " en Holded" : "(falta)") +
+    "\nTeléfono: " + (tel || "(falta)") + (nom ? "\nNombre en el pedido: " + nom : "") + "\nVendedor: " + (admVenTxt(v.vend) || "sin vendedor");
+}
+async function admRifSube(v, f){
+  const id = v.id; ADNV[id] = Object.assign(ADNV[id] || {}, { up:"sube", msg:"", t:Date.now() }); admRender();
+  const fin = (up, msg) => { ADNV[id] = Object.assign(ADNV[id] || {}, { up, msg:msg || "", t:Date.now() }); admNvGuarda(); if(!admEscribiendo()) admRender(); };
+  let a; try{ a = await cbArchivo(f, 1800, .82); }catch(e){ return fin("err", e && e.message); }
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow",
+      body:JSON.stringify({ a:"rif", cod, d, k:S.adm || "", x:{ id:"ADM" + id, doc:id, dt:v.tipo === "presupuesto" ? "estimate" : "salesorder", cn:admNvNom(v) || "cliente nuevo" }, tipo:a.tipo, b64:a.b64 }) });
+    const r = JSON.parse(await res.text());
+    if(r && r.estado === "ok" && r.adjunto) return fin("ok");
+    if(r && r.estado === "ok") return fin("err", "La foto quedó en Drive, pero Holded no la aceptó todavía. Prueba otra vez en un rato.");
+    return fin("err", (r && r.msg) || "El receptor no aceptó la foto.");
+  }catch(e){ return fin("err", "Sin conexión: la foto no se subió. Intenta de nuevo."); }
 }
 function admCard(v, conAnt){
   const ab = !!AD.abre[v.id], nl = (v.lineas || []).length, cl = conAnt ? admAgCl(v.dias) : "";
@@ -1437,9 +1453,12 @@ $("vCob").addEventListener("click", e => {
   else if(k === "abre"){ AD.abre[id] = !AD.abre[id]; admRender(); }
   else if(k === "fold"){ AD.fold[a.dataset.k] = !AD.fold[a.dataset.k]; admRender(); }
   else if(k === "cop"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id);
-    if(v && v.nuevo){ const x = ADNV[v.id] || {}, f = [!admRif(x.rif) && "RIF", !String(x.tel || "").trim() && "teléfono"].filter(Boolean);
+    if(v && v.nuevo){ const f = [!admNvRif(v) && "la foto del RIF", !admNvTel(v) && "el teléfono"].filter(Boolean);
       admCopia(admCopTxt(v)); if(f.length) setTimeout(() => admToast("Copiado, pero falta " + f.join(" y ") + " del cliente nuevo"), 50); }
     else admCopia("convierte " + a.dataset.num + " en nota"); }
+  else if(k === "rifsel"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return;
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf";
+    inp.onchange = () => { if(inp.files && inp.files[0]) admRifSube(v, inp.files[0]); }; inp.click(); }
   else if(k === "ocu") admBac({ h:id, e:"ocultar" }, "Quitado de la bandeja", () => { ["ped", "pre", "cola", "rev"].forEach(c => { AD[c] = AD[c].filter(x => x.id !== id); }); }, id);
   else if(k === "rev") admBac({ n:a.dataset.n, e:"revisado" }, "Marcado como revisado", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = Math.floor(Date.now() / 1000); }); });
   else if(k === "norev") admBac({ n:a.dataset.n, e:"pendiente" }, "Vuelve a quedar pendiente", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = ""; }); });
@@ -1993,8 +2012,6 @@ $("vCob").addEventListener("click", e => {
 });
 $("vCob").addEventListener("input", e => { const nv = e.target.dataset && e.target.dataset.nv;
   if(nv){ const id = e.target.dataset.id; ADNV[id] = Object.assign(ADNV[id] || {}, { [nv]: e.target.value, t: Date.now() }); admNvGuarda(); return; } });
-$("vCob").addEventListener("change", e => { if(!(e.target.dataset && e.target.dataset.nv === "rif")) return;
-  const id = e.target.dataset.id, r = admRif(e.target.value); e.target.value = r; ADNV[id] = Object.assign(ADNV[id] || {}, { rif: r }); admNvGuarda(); });
 /* limpia datos de clientes nuevos de más de 30 días */
 (() => { const lim = Date.now() - 30 * 86400000; let c = false; Object.keys(ADNV).forEach(k => { if((ADNV[k].t || 0) < lim){ delete ADNV[k]; c = true; } }); if(c) admNvGuarda(); })();
 $("vCob").addEventListener("input", e => { if(e.target.id === "admQ"){ AD.cb.q = e.target.value; const L = $("admPk"); if(L) L.innerHTML = admPicker(); }
