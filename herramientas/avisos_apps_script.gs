@@ -1,0 +1,263 @@
+// Avisos de administración (2 dic 2026): notificaciones al teléfono de Mango, con tono suave, cada vez que pasa algo que pide su atención
+// y que antes solo veía abriendo la pestaña ADMIN del portal. Archivo aparte en el mismo proyecto de Apps Script del receptor (sin secretos).
+//
+// Qué avisa (lo mismo que cuenta la insignia de ADMIN, más los dispositivos nuevos). Nunca avisa lo que hizo Mango mismo:
+//   pedido o presupuesto nuevo de un vendedor · pedido que quedó «por revisar» · cobro anotado por un vendedor (y si trae descuento de contado
+//   por aprobar) · vendedor que avisa una diferencia en un cobro · solicitud de factura fiscal · comprobante de retención · stock por corregir
+//   en una nota · vendedor que pide entrar desde otro dispositivo.
+// Cómo:
+//   - avRevisar (cada 5 min) lee las hojas del libro de Cobranzas NTX y las solicitudes de dispositivo; lo nuevo va a la lista de avisos y sale
+//     como notificación push (Web Push con VAPID, sin contenido: el teléfono pide el texto con ?a=avlist). Las llaves VAPID las crea el
+//     script la primera vez y quedan en las propiedades (nada secreto en el repositorio).
+//   - Cuando un vendedor manda un pedido, un cobro, una solicitud de factura o un aviso de diferencia, pdRuta llama avPronto: un disparador de una
+//     sola vez revisa en ~1 minuto, sin esperar los 5 minutos.
+// Rutas (GET, mismo /exec; pdRuta las pasa aquí):
+//   ?a=avclave&k=ADMIN               → { estado, clave }  (llave pública VAPID para suscribirse)
+//   ?a=avsub&k=ADMIN&s=<b64url JSON {endpoint, ua}> → { estado, e }  (registra este teléfono; e = huella del endpoint)
+//   ?a=avbaja&k=ADMIN&e=<huella>     → apaga los avisos en ese teléfono
+//   ?a=avlist&k=ADMIN&d=<n>          → { estado, ahora, sec, av:[{n,t,ti,tx}] }  avisos con número > d (la página, con la app abierta)
+//   ?a=avlist&e=<huella>             → lo mismo, solo lo que ese teléfono aún no recibió (el service worker, al llegar el push)
+//   ?a=avprueba&k=ADMIN              → manda un aviso de prueba a todos los teléfonos
+// Instalar: pegar este archivo (Archivo nuevo «avisos»), pegar el pedidos_apps_script.gs nuevo, ejecutar avInstalar una vez y hacer versión nueva.
+
+var AV = { cada: 5, dias: 3, log: 25, sub: "mailto:humboldtpartsca@gmail.com" };
+
+/* ---------- rutas ---------- */
+function avRuta(q) {
+  var a = String(q.a || ""), adm = !!ADMIN && String(q.k || "") === ADMIN;
+  try {
+    if (a === "avlist" && !adm && q.e) return json(avListaSw(String(q.e)));
+    if (!adm) return json({ estado: "no", msg: "No autorizado" });
+    if (a === "avclave") return json({ estado: "ok", clave: avClaves().pub });
+    if (a === "avsub") return json(avSuscribe(String(q.s || "")));
+    if (a === "avbaja") return json(avBaja(String(q.e || "")));
+    if (a === "avlist") { var d = Number(q.d) || 0; return json({ estado: "ok", ahora: Math.floor(Date.now() / 1000), sec: avSec(), av: avLog().filter(function (x) { return x.n > d; }) }); }
+    if (a === "avprueba") { avEmite([{ ti: "Prueba de avisos NTX", tx: "Así te llegarán los pedidos, cobros y facturas de los vendedores." }]); return json({ estado: "ok", n: avSubs().length }); }
+    return json({ estado: "error", msg: "Acción desconocida" });
+  } catch (err) { return json({ estado: "error", msg: String(err && err.message || err) }); }
+}
+
+/* ---------- instalación (ejecutar una vez desde el editor; se puede repetir) ---------- */
+function avInstalar() {
+  if (typeof BigInt !== "function") throw new Error("Este proyecto corre con el motor viejo de Apps Script: en Configuración del proyecto, marca «Habilitar el tiempo de ejecución de Chrome V8».");
+  var K = avClaves(), j = avJwt("https://fcm.googleapis.com", K);
+  if (j.split(".").length !== 3 || j.split(".")[2].length !== 86) throw new Error("La firma de los avisos no salió bien");
+  ScriptApp.getProjectTriggers().forEach(function (t) { var f = t.getHandlerFunction(); if (f === "avRevisar" || f === "avPronto") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("avRevisar").timeBased().everyMinutes(AV.cada).create();
+  var n = avRevisar(true);
+  var msg = "Avisos NTX instalados. Lo que ya estaba pendiente (" + n + ") no se avisa; desde ahora cada novedad llega al teléfono.\n\n" +
+    "Falta activarlos en el teléfono: portal › ADMIN › «Activar avisos en este teléfono».";
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Portal NTX: avisos instalados", msg);
+  Logger.log(msg); return msg;
+}
+
+/* ---------- revisión: qué hay de nuevo ---------- */
+// Revisa ya (en ~1 min) cuando un vendedor acaba de hacer algo. Un solo disparador pendiente a la vez.
+function avPronto() {
+  try {
+    var c = CacheService.getScriptCache(); if (c.get("AV_PRONTO")) return;
+    c.put("AV_PRONTO", "1", 50);
+    ScriptApp.newTrigger("avProntoCorre").timeBased().after(15 * 1000).create();
+  } catch (e) {}
+}
+function avProntoCorre() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "avProntoCorre") { try { ScriptApp.deleteTrigger(t); } catch (e) {} } });
+  avRevisar();
+}
+// Devuelve cuántas novedades encontró. silencio = true: solo las marca como vistas (instalación).
+function avRevisar(silencio) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
+  try {
+    var props = PropertiesService.getScriptProperties(), ahora = Math.floor(Date.now() / 1000), desde = ahora - AV.dias * 86400;
+    var vistos = {}; try { vistos = JSON.parse(props.getProperty("AV_VISTOS") || "{}"); } catch (e) {}
+    var nuevos = [], mira = function (clave, aviso) {
+      var h = sha(clave).slice(0, 10); if (vistos[h]) return; vistos[h] = ahora; if (aviso) nuevos.push(aviso);
+    };
+    avFuentes(desde, mira);
+    for (var h in vistos) if (vistos[h] < ahora - (AV.dias + 2) * 86400) delete vistos[h];
+    props.setProperty("AV_VISTOS", JSON.stringify(vistos));
+    if (!silencio && nuevos.length) avEmite(nuevos);
+    return nuevos.length;
+  } finally { lock.releaseLock(); }
+}
+var avEsYo = function (tag, nombre) { var t = String(tag || "").toLowerCase(), n = String(nombre || "").toLowerCase(); return t === "rm" || n.indexOf("mango") === 0; };
+var avPrim = function (s) { return String(s || "").replace(/\s*\(.*\)$/, "").trim(); };
+// Cada fuente por separado: si una hoja falla, las otras siguen avisando.
+function avFuentes(desde, mira) {
+  var prueba = function (f) { try { f(); } catch (e) { Logger.log("avisos: " + (e && e.message || e)); } };
+  // 1) pedidos y presupuestos del portal
+  prueba(function () {
+    pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).forEach(function (f) {
+      if ((Number(f.ts) || 0) < desde || avEsYo(f.tag, f.Vendedor)) return;
+      var tipo = String(f.Tipo) === "presupuesto" ? "Presupuesto" : "Pedido", est = String(f.Estado), cli = String(f.Cliente || "Cliente"), ven = avPrim(f.Vendedor);
+      var doc = String(f.Documento || ""), tot = Number(f.Total) > 0 ? din(f.Total) : "";
+      mira("p:" + f.pid, { ti: tipo + " nuevo · " + ven, tx: [cli, tot, doc].filter(String).join(" · ") });
+      if (est === "revisar") mira("r:" + f.pid, { ti: tipo + " por revisar · " + ven, tx: cli + " · " + String(f["Observación"] || "no se creó en Holded").slice(0, 120) });
+    });
+  });
+  // 2) cobros anotados por los vendedores (un pago para varias notas = un solo aviso)
+  prueba(function () {
+    var grupos = {};
+    leerCobros(hojaCobros()).forEach(function (f) {
+      if (f.ts < desde || f.org === "admin" || avEsYo(f.tag, f.vendedor) || f.estado === "anulado") return;
+      var g = f.gr || f.uid; (grupos[g] = grupos[g] || []).push(f);
+      if (f.dce === "por aprobar") mira("dc:" + f.uid, { ti: "Descuento de contado por aprobar · " + avPrim(f.vendedor), tx: f.cliente + " · " + f.nota + " · " + f.dc + " %" });
+      if (f.avv && f.avvTs >= desde) mira("av:" + f.uid + ":" + f.avvTs, { ti: avPrim(f.vendedor) + " avisa una diferencia", tx: "Recibo " + f.recibo + " · " + f.cliente + " · " + f.nota });
+    });
+    for (var g in grupos) {
+      var L = grupos[g], f0 = L[0], tot = 0; L.forEach(function (x) { tot += x.nominal; });
+      mira("c:" + g, { ti: "Cobro de " + avPrim(f0.vendedor), tx: f0.cliente + " · " + din(tot) + " · " + (L.length > 1 ? L.length + " notas" : f0.nota) + (f0.recibo ? " (" + f0.recibo + ")" : "") });
+    }
+  });
+  // 3) solicitudes de factura fiscal y comprobantes de retención
+  prueba(function () {
+    fcFilas(fcHoja("Solicitudes factura", FC_SOL), FC_SOL).forEach(function (o) {
+      if (String(o.Estado).trim().toLowerCase() !== "pendiente" || (Number(o.ts) || 0) < desde || avEsYo(o.tag, o.Vendedor)) return;
+      mira("f:" + o.uid, { ti: "Factura fiscal pedida · " + avPrim(o.Vendedor), tx: String(o.Cliente) + " · " + String(o.Nota) + (o.Comentarios ? " · " + String(o.Comentarios).slice(0, 80) : "") });
+    });
+    fcFilas(fcHoja("Retenciones", FC_RET), FC_RET).forEach(function (o) {
+      if (!(Number(o["Retención %"]) > 0) || o["Recibido en administración"] || (Number(o.ts) || 0) < desde || avEsYo(o.tag, o.Vendedor)) return;
+      mira("t:" + o.notaId + ":" + o.ts, { ti: "Comprobante de retención · " + avPrim(o.Vendedor), tx: String(o.Cliente) + " · " + String(o.Nota) + " · " + o["Retención %"] + " %" });
+    });
+  });
+  // 4) notas con stock por corregir
+  prueba(function () {
+    pdFilas(pdHoja("Revisión notas", PD_REV), PD_REV).forEach(function (f) {
+      if (f.visto || f.Revisado || !/STOCK:/.test(String(f.Avisos || ""))) return;
+      mira("s:" + f.notaId, { ti: "Stock por corregir · " + String(f.Nota), tx: String(f.Cliente) + " · " + String(f.Avisos).replace(/^.*?STOCK:\s*/, "").slice(0, 100) });
+    });
+  });
+  // 5) vendedor que pide entrar desde otro dispositivo (la aprobación sigue siendo por el correo)
+  prueba(function () {
+    var p = PropertiesService.getScriptProperties().getProperties();
+    for (var k in p) if (k.indexOf("REQ_") === 0) {
+      var r = {}; try { r = JSON.parse(p[k]); } catch (e) {}
+      var v = VENDEDORES[r.tag] || {}; mira("d:" + k, { ti: avPrim(v.nombre || r.tag) + " pide entrar desde otro dispositivo", tx: (r.et || "Dispositivo nuevo") + " · apruébalo o recházalo desde el correo" });
+    }
+  });
+}
+
+/* ---------- lista de avisos y envío ---------- */
+function avSec() { return Number(PropertiesService.getScriptProperties().getProperty("AV_SEC") || 0); }
+function avLog() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("AV_LOG") || "[]"); } catch (e) { return []; } }
+function avEmite(lista) {
+  var props = PropertiesService.getScriptProperties(), L = avLog(), t = Math.floor(Date.now() / 1000), n = avSec();
+  lista.forEach(function (a) { L.push({ n: ++n, t: t, ti: String(a.ti).slice(0, 80), tx: String(a.tx || "").slice(0, 160) }); });
+  props.setProperty("AV_SEC", String(n));
+  L = L.slice(-AV.log); while (JSON.stringify(L).length > 8000) L.shift();
+  props.setProperty("AV_LOG", JSON.stringify(L));
+  avPush();
+}
+function avSubs() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("AV_SUBS") || "[]"); } catch (e) { return []; } }
+function avGuardaSubs(S) { PropertiesService.getScriptProperties().setProperty("AV_SUBS", JSON.stringify(S)); }
+function avSuscribe(s) {
+  var o; try { while (s.length % 4) s += "="; o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(s)).getDataAsString("UTF-8")); } catch (e) { return { estado: "error", msg: "Suscripción ilegible" }; }
+  var ep = String(o.endpoint || "");
+  if (!/^https:\/\/[a-z0-9.-]+\//i.test(ep) || ep.length > 900) return { estado: "error", msg: "Suscripción no válida" };
+  var e = sha(ep).slice(0, 32), S = avSubs().filter(function (x) { return x.e !== e; });
+  var prev = avSubs().filter(function (x) { return x.e === e; })[0];
+  S.push({ e: e, ep: ep, ua: String(o.ua || "").slice(0, 60), alta: Math.floor(Date.now() / 1000), vn: prev ? prev.vn : avSec() });
+  avGuardaSubs(S.slice(-6));
+  return { estado: "ok", e: e };
+}
+function avBaja(e) { avGuardaSubs(avSubs().filter(function (x) { return x.e !== e; })); return { estado: "ok" }; }
+// El service worker pide lo que su teléfono aún no recibió (máximo 2 días)
+function avListaSw(e) {
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var S = avSubs(), s = S.filter(function (x) { return x.e === e; })[0]; if (!s) return { estado: "no" };
+    var ahora = Math.floor(Date.now() / 1000), vn = Number(s.vn) || 0, L = avLog().filter(function (x) { return x.n > vn && x.t > ahora - 2 * 86400; });
+    s.vn = avSec(); avGuardaSubs(S);
+    return { estado: "ok", ahora: ahora, av: L };
+  } finally { lock.releaseLock(); }
+}
+// Push sin contenido a cada teléfono suscrito. 404/410 = el teléfono ya no existe: se borra.
+function avPush() {
+  var S = avSubs(); if (!S.length) return;
+  var K = avClaves(), jwts = {};
+  var req = S.map(function (s) {
+    var aud = s.ep.match(/^https:\/\/[^\/]+/i)[0];
+    if (!jwts[aud]) jwts[aud] = avJwt(aud, K);
+    return { url: s.ep, method: "post", payload: "", muteHttpExceptions: true,
+      headers: { TTL: "86400", Urgency: "high", Topic: "ntx-admin", Authorization: "vapid t=" + jwts[aud] + ", k=" + K.pub } };
+  });
+  var R = UrlFetchApp.fetchAll(req), quita = {};
+  R.forEach(function (r, i) { var c = r.getResponseCode(); if (c === 404 || c === 410) quita[S[i].e] = 1; else if (c >= 300) Logger.log("avisos push " + c + ": " + r.getContentText().slice(0, 200)); });
+  if (Object.keys(quita).length) avGuardaSubs(avSubs().filter(function (x) { return !quita[x.e]; }));
+}
+
+/* ---------- VAPID: ES256 (ECDSA P-256 + SHA-256) con BigInt; k determinista (RFC 6979). Probado contra los vectores del RFC. ---------- */
+var AV_EC = null;
+function avEc() {
+  if (AV_EC) return AV_EC;
+  var B = function (h) { return BigInt("0x" + h); };
+  AV_EC = { p: B("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff"), n: B("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
+    b: B("5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b"),
+    G: [B("6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"), B("4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")] };
+  return AV_EC;
+}
+function avMod(a, m) { var r = a % m; return r < BigInt(0) ? r + m : r; }
+function avPow(b, e, m) { var r = BigInt(1), one = BigInt(1), two = BigInt(2); b = avMod(b, m); while (e > BigInt(0)) { if (e % two === one) r = (r * b) % m; b = (b * b) % m; e = e / two; } return r; }
+function avInv(a, m) { return avPow(a, m - BigInt(2), m); }
+// puntos en coordenadas jacobianas [X, Y, Z]; Z = 0 es el infinito
+function avDbl(P) {
+  var p = avEc().p, X = P[0], Y = P[1], Z = P[2], z = BigInt(0), three = BigInt(3), two = BigInt(2), four = BigInt(4), eight = BigInt(8);
+  if (Z === z || Y === z) return [BigInt(1), BigInt(1), z];
+  var YY = (Y * Y) % p, S = (four * X * YY) % p, ZZ = (Z * Z) % p, M = (three * (X - ZZ) * (X + ZZ)) % p;
+  var X3 = avMod(M * M - two * S, p), Y3 = avMod(M * (S - X3) - eight * YY * YY, p), Z3 = (two * Y * Z) % p;
+  return [X3, Y3, Z3];
+}
+function avAdd(P, Q) {
+  var p = avEc().p, z = BigInt(0), two = BigInt(2);
+  if (P[2] === z) return Q; if (Q[2] === z) return P;
+  var Z1Z1 = (P[2] * P[2]) % p, Z2Z2 = (Q[2] * Q[2]) % p, U1 = (P[0] * Z2Z2) % p, U2 = (Q[0] * Z1Z1) % p;
+  var S1 = (P[1] * Q[2] * Z2Z2) % p, S2 = (Q[1] * P[2] * Z1Z1) % p;
+  if (U1 === U2) return S1 === S2 ? avDbl(P) : [BigInt(1), BigInt(1), z];
+  var H = avMod(U2 - U1, p), R = avMod(S2 - S1, p), HH = (H * H) % p, HHH = (H * HH) % p, V = (U1 * HH) % p;
+  var X3 = avMod(R * R - HHH - two * V, p), Y3 = avMod(R * (V - X3) - S1 * HHH, p), Z3 = (P[2] * Q[2] * H) % p;
+  return [X3, Y3, Z3];
+}
+function avMul(k, G) {
+  var R = [BigInt(1), BigInt(1), BigInt(0)], A = [G[0], G[1], BigInt(1)], s = k.toString(2);
+  for (var i = 0; i < s.length; i++) { R = avDbl(R); if (s[i] === "1") R = avAdd(R, A); }
+  var p = avEc().p, zi = avInv(R[2], p), zi2 = (zi * zi) % p;
+  return [(R[0] * zi2) % p, (R[1] * zi2 * zi) % p];
+}
+// bytes: arreglos de 0..255
+function avHex(b) { return b.map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
+function avInt(b) { return BigInt("0x" + (avHex(b) || "0")); }
+function avBytes(n, len) { var h = n.toString(16); while (h.length < len * 2) h = "0" + h; var o = []; for (var i = 0; i < len; i++) o.push(parseInt(h.substr(i * 2, 2), 16)); return o; }
+function avU(b) { return b.map(function (x) { return x & 255; }); }
+function avS(b) { return b.map(function (x) { return x > 127 ? x - 256 : x; }); }
+function avSha(b) { return avU(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, avS(b))); }
+function avHmac(k, b) { return avU(Utilities.computeHmacSignature(Utilities.MacAlgorithm.HMAC_SHA_256, avS(b), avS(k))); }
+function avUtf8(s) { return avU(Utilities.newBlob(s).getBytes()); }
+function avB64(b) { return Utilities.base64EncodeWebSafe(avS(b)).replace(/=+$/, ""); }
+function avFirma(d, msg) {
+  var C = avEc(), n = C.n, h = avSha(msg), z = avMod(avInt(h), n), x = avBytes(d, 32), h1 = avBytes(z, 32);
+  var V = [], K = []; for (var i = 0; i < 32; i++) { V.push(1); K.push(0); }
+  K = avHmac(K, V.concat([0], x, h1)); V = avHmac(K, V);
+  K = avHmac(K, V.concat([1], x, h1)); V = avHmac(K, V);
+  for (;;) {
+    V = avHmac(K, V); var k = avInt(V);
+    if (k > BigInt(0) && k < n) {
+      var r = avMod(avMul(k, C.G)[0], n);
+      if (r > BigInt(0)) { var s = avMod(avInv(k, n) * avMod(z + r * d, n), n); if (s > BigInt(0)) return avBytes(r, 32).concat(avBytes(s, 32)); }
+    }
+    K = avHmac(K, V.concat([0])); V = avHmac(K, V);
+  }
+}
+function avClaves() {
+  var props = PropertiesService.getScriptProperties(), d = props.getProperty("AV_PRIV"), pub = props.getProperty("AV_PUB");
+  if (d && pub) return { d: BigInt("0x" + d), pub: pub };
+  var C = avEc(), sem = avSha(avUtf8(Utilities.getUuid() + Utilities.getUuid() + Date.now() + Math.random()));
+  var dn = avMod(avInt(sem), C.n - BigInt(1)) + BigInt(1), Q = avMul(dn, C.G);
+  pub = avB64([4].concat(avBytes(Q[0], 32), avBytes(Q[1], 32)));
+  props.setProperty("AV_PRIV", dn.toString(16)); props.setProperty("AV_PUB", pub);
+  return { d: dn, pub: pub };
+}
+function avJwt(aud, K) {
+  var cab = avB64(avUtf8(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  var cue = avB64(avUtf8(JSON.stringify({ aud: aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: AV.sub })));
+  return cab + "." + cue + "." + avB64(avFirma(K.d, avUtf8(cab + "." + cue)));
+}
