@@ -77,7 +77,7 @@ async function avActiva(){
     const p = await Notification.requestPermission();
     if(p !== "granted"){ AVS.msg = p === "denied" ? "El teléfono tiene bloqueadas las notificaciones del portal: actívalas en los ajustes de la app (Notificaciones) y vuelve a tocar el botón." : "No se activó: hay que tocar «Permitir»."; return; }
     await avReg(); const reg = await navigator.serviceWorker.ready;
-    const k = await admSrv("avclave"); if(!k || k.estado !== "ok") throw new Error((k && k.msg) || "El receptor todavía no tiene los avisos instalados.");
+    let k = null; try{ k = await admSrv("avclave"); }catch(_){ throw new SyntaxError("sin receptor"); }   // sin la versión nueva del receptor, Google responde una página y Safari dice «Load failed» if(!k || k.estado !== "ok") throw new Error((k && k.msg) || "El receptor todavía no tiene los avisos instalados.");
     let sub = await reg.pushManager.getSubscription();
     const clave = avB64u(k.clave), igual = sub && sub.options && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === clave.join();
     if(sub && !igual){ try{ await sub.unsubscribe(); }catch(_){ } sub = null; }
