@@ -1333,9 +1333,11 @@ function admCnHtml(v){
     <small>Con la foto del RIF Claude saca la razón social, el número y la dirección fiscal para crear la ficha.</small></div>`;
 }
 function admCopTxt(v){
-  if(!v || !v.nuevo) return "convierte " + (v ? v.num : "") + " en nota";
+  if(!v) return "";
+  const ff = v.ff ? "\nFactura fiscal: la pidió " + (admVenTxt(v.vend) || "el vendedor") + " con el " + (v.tipo === "presupuesto" ? "presupuesto" : "pedido") + "; después de la nota haz de una vez la factura fiscal (AdriMan)." + (v.ffc ? "\nInstrucciones para la factura: " + v.ffc : "") : "";
+  if(!v.nuevo) return "convierte " + v.num + " en nota" + ff;
   const tel = admNvTel(v), nom = admNvNom(v);
-  return "convierte " + v.num + " en nota\nCliente nuevo: crea su ficha en Holded con los datos del RIF (razón social, RIF y dirección fiscal) y haz la nota a su nombre." +
+  return "convierte " + v.num + " en nota" + ff + "\nCliente nuevo: crea su ficha en Holded con los datos del RIF (razón social, RIF y dirección fiscal) y haz la nota a su nombre." +
     "\nRIF: " + (admNvRif(v) ? "foto adjunta al " + (v.tipo === "presupuesto" ? "presupuesto" : "pedido") + " " + v.num + " en Holded" : "(falta)") +
     "\nTeléfono: " + (tel || "(falta)") + (nom ? "\nNombre en el pedido: " + nom : "") + "\nVendedor: " + (admVenTxt(v.vend) || "sin vendedor");
 }
@@ -1361,8 +1363,8 @@ function admCard(v, conAnt){
   return `<article class="od ao ${cl}"><button class="aoh" data-ad="abre" data-id="${esc(v.id)}" aria-expanded="${ab}">
       <span class="ah1"><b class="aoc">${esc(admCli(v))}</b><b class="bs num aot">${money(v.total)}</b></span>
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
-      <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${ADM_SVG.cv}</span>
-      ${v.nota ? `<span class="aon">📝 ${esc(v.nota)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
+      <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
+      ${v.nota ? `<span class="aon">📝 ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">🧾 ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
     <div class="f"><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
@@ -1455,7 +1457,7 @@ $("vCob").addEventListener("click", e => {
   else if(k === "cop"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id);
     if(v && v.nuevo){ const f = [!admNvRif(v) && "la foto del RIF", !admNvTel(v) && "el teléfono"].filter(Boolean);
       admCopia(admCopTxt(v)); if(f.length) setTimeout(() => admToast("Copiado, pero falta " + f.join(" y ") + " del cliente nuevo"), 50); }
-    else admCopia("convierte " + a.dataset.num + " en nota"); }
+    else admCopia(v ? admCopTxt(v) : "convierte " + a.dataset.num + " en nota"); }
   else if(k === "rifsel"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return;
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf";
     inp.onchange = () => { if(inp.files && inp.files[0]) admRifSube(v, inp.files[0]); }; inp.click(); }

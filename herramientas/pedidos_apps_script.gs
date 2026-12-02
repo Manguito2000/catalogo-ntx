@@ -87,6 +87,7 @@ function pdOrden(d) {
   return {
     id: String(d.id), t: d.t, ci: String(d.ci || ""), cn: String(d.cn || "").trim(), nm: String(d.nm || ""),
     tl: String(d.tl || "").replace(/[^0-9+()\/ -]/g, "").trim().slice(0, 30), rf: d.rf == 1, ye: d.ye == 1,
+    ff: d.ff == 1, fc: String(d.fc || "").replace(/[·\r\n]+/g, ", ").trim().slice(0, 300),         // factura fiscal pedida con el pedido (2 dic 2026)
     tipo: d.tp === "q" ? "presupuesto" : "pedido", tarifa: String(d.tf || ""), desc: d.d == null ? 0 : Number(d.d), contado: d.c == 1, nota: String(d.n || "").trim(),
     lineas: String(d.l || "").split(",").filter(String).map(function (x, i) {
       var j = x.lastIndexOf("*");
@@ -118,6 +119,7 @@ function pdProcesar(d) {
     if (!id) return out({ estado: "revisar", obs: "Holded no devolvió el documento: " + JSON.stringify(rp.datos).slice(0, 200) });
     var chk = pdComprobar(tipo, id, v), rif = "";
     try { rif = pdRifDoc(o.id, tipo, id); } catch (eR) {}
+    if (o.ff) PropertiesService.getScriptProperties().setProperty("FF_" + id, JSON.stringify({ num: chk.num, tag: tag, cm: o.fc, t: Math.floor(Date.now() / 1000) }));
     return out({ estado: "holded", doc: chk.num, docId: id, total: chk.total, obs: ["Stock confirmado. Total " + din(chk.total) + "."].concat(v.avisos, chk.avisos, rif ? [rif] : []).join(" ") });
   } catch (e) {
     if (e && e.temporal) return out({ estado: "cola", obs: "Holded no respondió (" + e.codigo + "); se reintenta solo." });
@@ -156,6 +158,7 @@ function pdValidar(o, idx, cont, tag, vend, ahora) {
   if (desc > 0 && !/cr[eé]dito/i.test(o.nota)) o.contado = true; if (o.contado) partes.push("Pago de contado " + desc + "%"); else if (desc > 0) partes.push("Descuento " + desc + "%");
   if (nuevo) partes.push("CLIENTE NUEVO: " + o.cn + (o.ye ? " · EL VENDEDOR DICE QUE EL CLIENTE YA EXISTE (revisar ficha y vendedor asignado)" : "") +
     (o.tl ? " · Tel: " + o.tl : "") + (o.rf ? " · RIF adjunto" : "") + (!o.ye && !o.tl && !o.rf ? " (falta crear su ficha: RIF y teléfono llegan por WhatsApp)" : ""));
+  if (o.ff) partes.push("FACTURA FISCAL SOLICITADA" + (o.fc ? ": " + o.fc : ""));   // antes de «Nota:», que debe ir justo antes de «Ref»
   if (o.nota) partes.push("Nota: " + o.nota);
   partes.push("Ref " + o.id);
   var body = { contactId: o.ci, date: ahora, notes: partes.join(" · "), items: items };
@@ -163,6 +166,7 @@ function pdValidar(o, idx, cont, tag, vend, ahora) {
   var dv = "";
   if (nuevo) dv = "CLIENTE NUEVO: " + o.cn + (o.ye ? " · ⚠ ya existe según el vendedor" : "") + (o.tl ? " · Tel " + o.tl : "") + (o.nota ? " · 📝 " + o.nota : "");
   else if (o.nota) dv = "📝 NOTA DE " + String(vend || tag).toUpperCase() + ": " + o.nota;
+  if (o.ff) dv = "🧾 FACTURA FISCAL" + (dv ? " · " + dv : "");
   if (dv) body.desc = dv.length > 250 ? dv.slice(0, 249) + "…" : dv;
   return { ok: true, body: body, esperado: Math.round(esperado * 100) / 100, avisos: avisos };
 }
@@ -201,6 +205,7 @@ function pdCorreo(d, p, r) {
   if (o.cn) obs = [obs.replace(/\s*RIF adjunto en Holded\.|\s*RIF: se adjunta en unos minutos\./, ""), "Cliente nuevo: " + o.cn + " · " +
     (o.ye ? "el vendedor dice que el cliente YA EXISTE en Holded: revisa su ficha y a qué vendedor está asignado" :
     (o.tl ? "Tel " + o.tl : "sin teléfono") + " · " + (o.rf ? (r.estado === "holded" ? "la foto del RIF va adjunta al documento en Holded" : "la foto del RIF queda en Drive (carpeta «RIF clientes nuevos NTX»)") : "sin foto del RIF"))].filter(String).join(" · ");
+  if (o.ff) obs = [obs, "🧾 Factura fiscal solicitada" + (o.fc ? ": " + o.fc : "")].filter(String).join(" · ");
   MailApp.sendEmail({ to: destinatarios(), subject: asunto, name: "Portal de ventas NTX",
     body: cab + (obs ? "\n" + obs : "") + "\n\n" + c.texto,
     htmlBody: '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto 10px;background:' + color + ';color:#fff;border-radius:10px;padding:10px 14px;font-weight:700">' +
@@ -223,6 +228,7 @@ function pdCiclo() {
   }
   try { res.push(pdRevisarNotas(false)); } catch (e2) { res.push("notas: " + e2.message); }
   try { res.push(pdRifPendientes()); } catch (e3) { res.push("rif: " + e3.message); }
+  try { res.push(pdFacturasPedidas()); } catch (e4) { res.push("facturas pedidas: " + e4.message); }
   return res.join(" · ");
 }
 function pdReintentar() {
@@ -439,6 +445,7 @@ function pdBandeja(q) {
       total: Math.round(Number(x.total) * 100) / 100, tarifa: /TARIFA BCV/.test(notes) ? "bcv" : /Pedido desde Pedidos NTX/.test(notes) ? "usd" : "",
       contado: /Pago de contado/i.test(notes) || (/Descuento \d/.test(notes) && !/cr[eé]dito/i.test(notes)), desc: Number(x.discount) || Math.max.apply(null, [0].concat((x.products || []).map(function (p) { return Number(p.discount) || 0; }))),
       vence: x.dueDate ? Math.round((Number(x.dueDate) - Number(x.date)) / 86400) : 0, nota: pdNotaVendedor(x), nuevo: x.contact === PD.nuevo,
+      ff: /FACTURA FISCAL SOLICITADA/.test(notes), ffc: (notes.match(/FACTURA FISCAL SOLICITADA:\s*([^·]+?)\s*(?:·|$)/) || [])[1] || "",
       tel: x.contact === PD.nuevo ? ((notes.match(/Tel:\s*([^·]+?)\s*(?:·|$)/) || [])[1] || "") : "", rif: x.contact === PD.nuevo && (/RIF adjunto/.test(notes) || !!rifAdm[x.id]),
       portal: !!pt || /Pedido desde Pedidos NTX/.test(notes), lineas: (x.products || []).map(function (p) { return [pdSku(p), Number(p.units) || 0, Number(p.price) || 0, Number(p.discount) || 0]; }),
       dias: Math.floor((ahora - Number(x.date)) / 86400) };
@@ -562,6 +569,39 @@ function pdRifPendientes() {
   });
   return n + " RIF adjuntados";
 }
+/* ---------- 4) factura fiscal pedida con el pedido (2 dic 2026) ---------- */
+// El vendedor marca «Pedir factura fiscal» en un pedido BCV. Al crear el documento queda la propiedad FF_<id del pedido>.
+// Cuando sale la nota de ese pedido (enlace «from» o etiqueta so######/e######), se crea sola la solicitud en «Solicitudes factura»,
+// igual que si el vendedor la hubiera pedido desde Cobranzas: Mango la ve en ADMIN › Facturas y el vendedor la ve en su nota.
+function pdFacturasPedidas() {
+  var props = PropertiesService.getScriptProperties(), todas = props.getProperties(), pend = {}, porNum = {}, ahora = Math.floor(Date.now() / 1000), desde = ahora, n = 0;
+  Object.keys(todas).forEach(function (p) {
+    if (p.indexOf("FF_") !== 0) return;
+    var i; try { i = JSON.parse(todas[p]); } catch (e) { props.deleteProperty(p); return; }
+    if (ahora - Number(i.t) > 90 * 86400) { props.deleteProperty(p); return; }       // nunca se convirtió en nota
+    var id = p.slice(3); pend[id] = i; porNum[String(i.num || "").toLowerCase()] = id; desde = Math.min(desde, Number(i.t) || ahora);
+  });
+  if (!Object.keys(pend).length) return "sin facturas pedidas";
+  pdGet("documents/invoice?starttmp=" + (desde - 86400) + "&endtmp=" + (ahora + 86400)).forEach(function (nt) {
+    var f = nt.from || {}, id = f.id && pend[f.id] ? f.id : "";
+    if (!id) (nt.tags || []).forEach(function (t) { if (porNum[t] && pend[porNum[t]]) id = porNum[t]; });
+    if (!id) return;
+    pdSolicitudFactura(nt, pend[id]); props.deleteProperty("FF_" + id); delete pend[id]; n++;
+  });
+  return n + " solicitudes de factura creadas";
+}
+function pdSolicitudFactura(nt, i) {
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var h = fcHoja("Solicitudes factura", FC_SOL);
+    if (fcFilas(h, FC_SOL).some(function (o) { return o.notaId === nt.id; })) return;    // ya la había pedido el vendedor
+    var ya = fcDeTags(nt.tags), ahora = new Date();
+    h.appendRow(fcFila(FC_SOL, { "Fecha": fecha(ahora.toISOString()), "Vendedor": pdNombre(i.tag), "Cliente": fcTxt(nt.contactName, 120), "Nota": String(nt.docNumber || ""),
+      "Comentarios": fcTxt("Pedida junto con el pedido " + (i.num || "") + (i.cm ? ". " + i.cm : ""), 600), "Estado": ya ? "emitida" : "pendiente", "Factura": ya ? ya[0] : "",
+      "Atendida el": ya ? fecha(ahora.toISOString()) : "", "ts": Math.floor(ahora.getTime() / 1000), "tag": i.tag || "", "notaId": nt.id, "uid": Utilities.getUuid().slice(0, 13) }));
+  } finally { lock.releaseLock(); }
+}
+
 function pdRifCarpeta() {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty("PD_RIF_DIR");
   if (id) try { return DriveApp.getFolderById(id); } catch (e) {}

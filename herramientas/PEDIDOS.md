@@ -31,6 +31,12 @@ Hecho (21 nov 2026): las pantallas de la bandeja en la pestaña ADMIN del portal
 - La bandeja (V) trae además `tel` (de las notas «Tel: …») y `rif` (notas con «RIF adjunto» o subido desde ADMIN).
 - «Copiar para Claude»: `convierte SO… en nota` + «Cliente nuevo: crea su ficha… con los datos del RIF» + RIF (foto adjunta o «(falta)»), Teléfono, Nombre en el pedido, Vendedor. Claude descarga la foto adjunta del documento en Holded, lee razón social, RIF y dirección fiscal, crea el contacto con la etiqueta del vendedor, pasa el pedido a ese contacto y hace la nota.
 
+## Factura fiscal pedida con el pedido (2 dic 2026)
+- Portal (`factura_pagina.js/.css` + `aplicar_factura.py`, después de `aplicar_rif.py`): en tarifa BCV, casilla «Pedir factura fiscal (AdriMan)» con instrucciones opcionales. El pedido (`?p=`) lleva `ff:1` y `fc`. Se guarda en el pedido en curso y en los de espera; si se cambia a USD no se envía.
+- Receptor: notas del documento «… · FACTURA FISCAL SOLICITADA[: instrucciones] · Nota: … · Ref …» (siempre antes de «Nota:»); descripción empieza con «🧾 FACTURA FISCAL»; el correo lo dice. Al crear el documento queda la propiedad `FF_<docId>` {num, tag, cm, t}.
+- `pdCiclo` → `pdFacturasPedidas`: cuando sale la nota de ese pedido (from o etiqueta so######), crea la fila en «Solicitudes factura» (como `?a=solfac`), con Comentarios «Pedida junto con el pedido SO…. instrucciones»; si la nota ya tiene `fac######`, la crea como «emitida». Se descarta a los 90 días si nunca hubo nota.
+- Bandeja: V trae `ff` y `ffc`; la tarjeta muestra la etiqueta FACTURA FISCAL y 🧾 instrucciones; «Copiar para Claude» agrega «Factura fiscal: la pidió … después de la nota haz de una vez la factura fiscal (AdriMan)».
+
 ## Rutas nuevas del receptor (GET, mismo /exec)
 - `?p=<pedido>` (sin `a`): lo de arriba. Devuelve HTML para el vendedor.
 - `?a=bandeja&k=<ADMIN>[&f=1]` → JSON (caché 60 s; `f=1` la salta):
