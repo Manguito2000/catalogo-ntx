@@ -179,7 +179,7 @@ function avPush() {
     var aud = s.ep.match(/^https:\/\/[^\/]+/i)[0];
     if (!jwts[aud]) jwts[aud] = avJwt(aud, K);
     return { url: s.ep, method: "post", payload: "", muteHttpExceptions: true,
-      headers: { TTL: "86400", Urgency: "high", Topic: "ntx-admin", Authorization: "vapid t=" + jwts[aud] + ", k=" + K.pub } };
+      headers: { TTL: "86400", Urgency: "high", Authorization: "vapid t=" + jwts[aud] + ", k=" + K.pub } };
   });
   var R = UrlFetchApp.fetchAll(req), quita = {};
   R.forEach(function (r, i) { var c = r.getResponseCode(); if (c === 404 || c === 410) quita[S[i].e] = 1; else if (c >= 300) Logger.log("avisos push " + c + ": " + r.getContentText().slice(0, 200)); });
