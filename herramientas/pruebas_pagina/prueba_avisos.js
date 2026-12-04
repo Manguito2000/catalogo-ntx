@@ -1,4 +1,4 @@
-// Prueba de avisos_pagina.js (página) y avisos_apps_script.gs (receptor) con dobles mínimos.
+// Prueba de los avisos de la página (bloque /*AVISOS*/ de fuente/app.js) y avisos_apps_script.gs (receptor) con dobles mínimos.
 const fs = require("fs"), vm = require("vm"), path = require("path"), crypto = require("crypto");
 let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log("FALLA", n); };
 (async () => {
@@ -9,11 +9,11 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   const ctx = { console, JSON, Math, Date, Number, String, Array, Object, RegExp, Promise, setTimeout:() => 0, clearTimeout(){}, setInterval:() => 0, encodeURIComponent, unescape, btoa:s => Buffer.from(s, "binary").toString("base64"), atob:s => Buffer.from(s, "base64").toString("binary"), Uint8Array,
     document:{ addEventListener(){}, hidden:false, createElement:() => mk("nuevo"), body:{ appendChild(e){ els.avBan = e; } } }, navigator:{ userAgent:"Android", platform:"Linux" }, window:{}, location:{ hash:"" },
     localStorage:{ getItem:k => k in store ? store[k] : null, setItem:(k, v) => { store[k] = String(v); } },
-    S:{ adm:"K" }, VISTA:"admin", SCRIPT_URL:"https://x/exec", $:mk, esc:x => String(x),
+    S:{ adm:"K" }, NI: new Proxy({}, { get: () => "" }), VISTA:"admin", SCRIPT_URL:"https://x/exec", $:mk, esc:x => String(x),
     admSrv:async (a, ex) => { llamadas.push([a, ex]); return resp; }, admCarga:f => llamadas.push(["carga", f]),
     admRender(){ mk("vCob").innerHTML = '<div><button data-ad="tab"></button></div>'; } };
   ctx.globalThis = ctx; vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "avisos_pagina.js"), "utf8") + ";globalThis.X={AVS,avPoll,avBarra,setTono:f=>{avTono=f}};", ctx);
+  vm.runInContext(require("../fuente_bloque.js")("/*AVISOS*/", "/*FIN-AVISOS*/") + ";globalThis.X={AVS,avPoll,avBarra,setTono:f=>{avTono=f}};", ctx);
   vm.runInContext("avTono = () => globalThis.__son = (globalThis.__son||0)+1;", ctx);
   await ctx.X.avPoll(); si("primera vez: no suena", ctx.X.AVS.ult === 0 && !ctx.__son && JSON.parse(store["ntx-av"]).ult === 0);
   resp = { estado:"ok", ahora:1300, sec:2, av:[{ n:1, t:1200, ti:"Pedido nuevo · Elías", tx:"TALLER X · $10.00" }, { n:2, t:1250, ti:"Cobro de Gabriel", tx:"Y" }] };

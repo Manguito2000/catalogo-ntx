@@ -1,0 +1,3254 @@
+
+const ITEMS = [{"c":"MT1","l":"motores","b":["CHEVROLET","DODGE"],"f":"CHEVROLET","m":"Century · Ram reforzado · Caliber · Cavalier · Sunfire","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT3","l":"motores","b":["CHEVROLET","HONDA","TOYOTA"],"f":"CHEVROLET","m":"Grand Vitara XL5 · Civic · CR-V · Accord 02/07 · Hiace","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT7","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Silverado 2008 · Avalanche · Tahoe","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT8","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Spark 04/08 · Meriva","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT10","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Aveo 05/10","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT12","l":"motores","b":["KIA","HYUNDAI"],"f":"CHEVROLET","m":"Picanto 08 · Elantra (todos)","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT14","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Optra","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT622","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Optra 2 cuadrantes","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT16","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Corsa principal con clip","t":["PRINCIPAL"],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT22","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Aveo radiador","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT25","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Corsa 97/99 tipo Bosch","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"MT28","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Aveo 2016 radiador (único)","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT305","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Montana","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT100","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee 88/94","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT103","l":"motores","b":["DODGE"],"f":"JEEP · CHRYSLER · DODGE","m":"Spirit","t":[],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT104","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Grand Cherokee 00/05 · Liberty 3.7 99/07","t":["2 PINES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT108","l":"motores","b":["CHRYSLER"],"f":"JEEP · CHRYSLER · DODGE","m":"Neon 01/05 dual","t":["CON RESISTENCIA"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT109","l":"motores","b":["CHRYSLER"],"f":"JEEP · CHRYSLER · DODGE","m":"Neon 02/04","t":["CON RESISTENCIA"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT110","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee Limited 4.7 00/05 · Base genérica","t":["3 CABLES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT111","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee Limited 4.7 (estrella)","t":["3 CABLES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT112","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Grand Cherokee 4.0L 04 · Liberty 3.7L 05/06","t":["3 PINES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT115","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee KK","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT120","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Grand Cherokee 4G","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT300","l":"motores","b":["FORD","FIAT"],"f":"FORD","m":"Focus (el 440) · Palio 1.3","t":[],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT403TV","l":"motores","b":["FORD"],"f":"FORD","m":"Fiesta · EcoSport (todas) tipo Valeo","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":true,"x":["A400"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT405","l":"motores","b":["FORD"],"f":"FORD","m":"Fiesta Titanium","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A407"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT407","l":"motores","b":["FORD"],"f":"FORD","m":"Fiesta · EcoSport Titanium (conector marrón)","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A407"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT417","l":"motores","b":["FORD","CHEVROLET","CADILLAC"],"f":"FORD","m":"F-150 · Tahoe · Silverado · Avalanche · Escalade 10/14","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT500","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic 97/98 · CR-V 00/05","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.84},{"c":"MT501","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic 98/05","t":[],"s":"","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT503","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic · Fit · CR-V","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["A503"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT507","l":"motores","b":["MITSUBISHI","TOYOTA"],"f":"HONDA","m":"Montero plano grande · Starlet · Paseo · RAV4","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT510","l":"motores","b":["HONDA"],"f":"HONDA","m":"CR-V 08 · Civic 1.8 · Fit Emotion","t":["A/A","CON RESISTENCIA"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT513","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic 2015","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT600","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Accent","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT601","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Accent rosca","t":[],"s":"","fj":"Rosca","fo":"","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT602","l":"motores","b":["HYUNDAI","KIA"],"f":"HYUNDAI","m":"Accent · Kia 2002/06","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT604","l":"motores","b":["HYUNDAI","KIA"],"f":"HYUNDAI","m":"Tucson 07/09 · Sorento 2005","t":["4 CABLES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT605","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Getz 1.6","t":["CON RESISTENCIA"],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT607","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Santa Fe 01/05","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT608","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Tucson ix manual 07/11","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT609","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Elantra","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT200-24V","l":"motores","b":["HYUNDAI","DAEWOO"],"f":"HYUNDAI","m":"H65 · 3 Tornillos","t":["24V"],"s":"UNIVERSAL","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT700","l":"motores","b":["KIA"],"f":"KIA","m":"Rio","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT701","l":"motores","b":["KIA"],"f":"KIA","m":"Picanto 2010/2014","t":["160 W"],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT705","l":"motores","b":["KIA"],"f":"KIA","m":"Pregio · Rio CVVT pata cerrada","t":[],"s":"","fj":"Rosca","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT706","l":"motores","b":["KIA","HYUNDAI"],"f":"KIA","m":"Picanto automático 05/07 · Getz 1.6 giro izquierdo","t":["3 CABLES","CON RESISTENCIA"],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":["A701"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT714","l":"motores","b":["KIA"],"f":"KIA","m":"Rio · Soluto 19/25 acople estrella C18A macho","t":["280 W"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT800","l":"motores","b":["MAZDA"],"f":"MAZDA","m":"323 95/97","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT801","l":"motores","b":["MAZDA"],"f":"MAZDA","m":"Mazda 3","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT900","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 93/96","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT901","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 93/96 con válvula","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT902","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 95/00 con válvula mediano","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT903","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 93/06 2 conectores motor pequeño","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT905","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 97/99 · Signo","t":["A/A"],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT908","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 96/02","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT909","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Plano 3 puntas (adaptar) · Signo 05/08 · Lancer","t":[],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT909G","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 03/06 eje largo plano","t":[],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque mediano","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT909G24V","l":"motores","b":["THERMO KING"],"f":"MITSUBISHI","m":"Adaptable reforzado plano 3 puntas","t":["24V"],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque mediano","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT910","l":"motores","b":["MITSUBISHI","TOYOTA"],"f":"MITSUBISHI","m":"Lancer grande principal (igual a MT1200)","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.873},{"c":"MT911","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer mediano","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT913","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Plano","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT914","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer Touring 06/14","t":["2 PINES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT916","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 2000 · ASX 2012","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT917","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Mirage · Attrage (nuevos)","t":["4 PINES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A917"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT920","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer Touring CS6 · CS3 · Signo cable largo (aplica)","t":["A/A","2 PINES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT926","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"L200 · Montero Sport","t":[],"s":"","fj":"Rosca","fo":"Doble saque mediano","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT928","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer Touring CS6 · CS3 · Signo cable largo (original)","t":["A/A","2 PINES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1000","l":"motores","b":["NISSAN","MITSUBISHI","MAZDA"],"f":"NISSAN","m":"B13 · B14 90/99 · Lancer 08 · Mazda 626 00/02","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1001","l":"motores","b":["NISSAN","MITSUBISHI"],"f":"NISSAN","m":"B15 · Murano · X-Trail · Tiida · Lancer 2005/09","t":["4 PINES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A1001"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1002","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"B14 · B15 · X-Trail · Murano · Tiida","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1003","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"B13 90/99 · B14 · B15","t":["4 CABLES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1004","l":"motores","b":["NISSAN","MITSUBISHI"],"f":"NISSAN","m":"B14 · X-Trail principal · Lancer 2005/09 · Touring 02/14","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A1002"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1005","l":"motores","b":["NISSAN","FORD"],"f":"NISSAN","m":"B12 · B13 · Ford Laser","t":["A/A","2 CABLES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1006","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"Sentra 1.1/1.4/1.6 95/98 · B13 95/99","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1009","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"B14 · X-Trail · Tiida · Murano 99/10 (conector Invertido)","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1102","l":"motores","b":["RENAULT"],"f":"RENAULT","m":"Twingo","t":[],"s":"","fj":"Rosca","fo":"Doble saque fino","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1200","l":"motores","b":["TOYOTA","MITSUBISHI"],"f":"TOYOTA","m":"Corolla Araya · Baby Camry 1.6 sincrónico · Lancer grande principal","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1201","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Terios 02/07 · Camry 02/06","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1202","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla automático 97/99 1.6/1.8 · Baby Camry grande","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A511"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1203","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Yaris (todos)","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A1234"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1204","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Yaris con cable","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT101","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla New Sensation 08/11 automático","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1205","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Ávila","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.938},{"c":"MT1206","l":"motores","b":["TOYOTA","MITSUBISHI"],"f":"TOYOTA","m":"Starlet 97/00 · Lancer 00/04","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.817},{"c":"MT1208","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla 96/02 plano","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["A503"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1215","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla New Sensation sincrónico","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1216","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Hiace 05/14","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1220","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Terios 08/10","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A1234"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1227","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Coaster condensador","t":["24V","160 W"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A1227"],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT1228","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Yaris 14/16 tipo original","t":["180 W"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1243","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla Cross · Yaris Cross · RAV4 (Nuevas)","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["A1243"],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT1700","l":"motores","b":["VENIRAUTO"],"f":"VENIRAUTO · CHERY","m":"Centauro 1.6 principal","t":["PRINCIPAL"],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1701","l":"motores","b":["VENIRAUTO"],"f":"VENIRAUTO · CHERY","m":"Samán · Pasador en el eje","t":[],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1702","l":"motores","b":["CHERY","CARRO CHINO"],"f":"VENIRAUTO · CHERY","m":"Orinoco","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT1900","l":"motores","b":["CHEVROLET","SUZUKI"],"f":"SUZUKI","m":"Grand Vitara XL7 · Swift","t":["4 CABLES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1902","l":"motores","b":["CHEVROLET","HONDA"],"f":"SUZUKI","m":"Grand Vitara XL5 · Honda Civic","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1907","l":"motores","b":["SUZUKI"],"f":"SUZUKI","m":"Swift 13/15 · Vitara 2014/2022 · Baleno 17/19","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1915-OM","l":"motores","b":["SUZUKI","MITSUBISHI"],"f":"SUZUKI","m":"Jimny · L200 original","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1920","l":"motores","b":["SUZUKI"],"f":"SUZUKI","m":"Ciaz · Celerio 17/19","t":["280 W"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1922","l":"motores","b":["SUZUKI","TOYOTA","MITSUBISHI"],"f":"SUZUKI","m":"Ertiga · Vitara XL7 · Yaris 22/24 · Camry 22 · Outlander · Xpander 22","t":["4 CABLES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"A11","l":"aspas","b":["CHEVROLET"],"f":"","m":"Aveo","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":23.5,"i1":true,"i2":false,"sc":null},{"c":"A22","l":"aspas","b":["CHEVROLET"],"f":"","m":"Aveo","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":29,"i1":true,"i2":false,"sc":null},{"c":"A305TV","l":"aspas","b":["FIAT"],"f":"","m":"Fire","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":38.5,"i1":true,"i2":false,"sc":null},{"c":"A400","l":"aspas","b":["FORD"],"f":"","m":"Fiesta","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT403TV"],"d":34.6,"i1":true,"i2":false,"sc":null},{"c":"A407","l":"aspas","b":["FORD"],"f":"","m":"Fiesta Titanium","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["MT405","MT407"],"d":34.4,"i1":true,"i2":false,"sc":null},{"c":"A501","l":"aspas","b":["HONDA"],"f":"","m":"Civic · Accord · Fit","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":29.2,"i1":true,"i2":false,"sc":null},{"c":"A503","l":"aspas","b":["HONDA"],"f":"","m":"Civic 06/08 · Pilot 03","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["MT503","MT1208"],"d":27.7,"i1":true,"i2":false,"sc":null},{"c":"A506","l":"aspas","b":["HONDA"],"f":"","m":"CR-V 2.0 / 2.4","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":31.4,"i1":true,"i2":false,"sc":null},{"c":"A507","l":"aspas","b":["HONDA","TOYOTA"],"f":"","m":"CR-V · Terios Bego · Yaris 04 · RAV4","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":30,"i1":true,"i2":false,"sc":null},{"c":"A508","l":"aspas","b":["HONDA","MITSUBISHI","TOYOTA"],"f":"","m":"Varios modelos","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":27.5,"i1":true,"i2":false,"sc":null},{"c":"A511","l":"aspas","b":["TOYOTA","HONDA"],"f":"","m":"Corolla 1.6 (motor grande) · Honda","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT1202"],"d":29.7,"i1":true,"i2":false,"sc":null},{"c":"A512","l":"aspas","b":["HONDA"],"f":"","m":"Varios modelos","t":["PRINCIPAL","GIRO CONTRARIO"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":33.6,"i1":true,"i2":false,"sc":null},{"c":"A513","l":"aspas","b":["HONDA"],"f":"","m":"Fit 05/08","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":29.8,"i1":true,"i2":false,"sc":null},{"c":"A514","l":"aspas","b":["HONDA"],"f":"","m":"CR-V 07/08","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":30.1,"i1":true,"i2":false,"sc":null},{"c":"A515","l":"aspas","b":["HONDA"],"f":"","m":"Civic 1.2","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":28,"i1":true,"i2":false,"sc":null},{"c":"A516","l":"aspas","b":["HONDA"],"f":"","m":"Civic 06/08 · Fit · CR-V 07/08 · Pilot 03 · Odyssey 2.4 09/11","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":30,"i1":true,"i2":false,"sc":null},{"c":"A517","l":"aspas","b":["HONDA"],"f":"","m":"Odyssey 2.4 09/11","t":["A/A","CW"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":31.9,"i1":true,"i2":false,"sc":null},{"c":"A612","l":"aspas","b":["HYUNDAI"],"f":"","m":"i10 2019","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":33.1,"i1":true,"i2":false,"sc":null},{"c":"A701","l":"aspas","b":["KIA"],"f":"","m":"Picanto","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":["MT706"],"d":34.1,"i1":true,"i2":false,"sc":null},{"c":"A917","l":"aspas","b":["MITSUBISHI"],"f":"","m":"Mirage 2014-2019","t":["GIRO CONTRARIO"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT917"],"d":35.4,"i1":true,"i2":false,"sc":null},{"c":"A1001","l":"aspas","b":["NISSAN","MITSUBISHI"],"f":"","m":"X-Trail · Murano · Lancer GLX","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["MT1001"],"d":33.2,"i1":true,"i2":false,"sc":null},{"c":"A1002","l":"aspas","b":["MITSUBISHI"],"f":"","m":"Lancer 2005/2009","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["MT1004"],"d":31.7,"i1":true,"i2":false,"sc":null},{"c":"A1100","l":"aspas","b":["RENAULT"],"f":"","m":"Megane · Logan","t":[],"s":"","fj":"Rosca","fo":"Doble saque fino","lg":false,"x":[],"d":38.3,"i1":true,"i2":false,"sc":null},{"c":"A1200","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla · Hiace","t":["ORIGINAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":35.8,"i1":true,"i2":false,"sc":null},{"c":"A1202","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla GLi 2009-2014","t":["ORIGINAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":37.5,"i1":true,"i2":false,"sc":null},{"c":"A1204","l":"aspas","b":["TOYOTA","MITSUBISHI","HONDA"],"f":"","m":"Varios modelos","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":29.9,"i1":true,"i2":false,"sc":null},{"c":"A1205","l":"aspas","b":["TOYOTA","MITSUBISHI"],"f":"","m":"Varios modelos","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":24.2,"i1":true,"i2":false,"sc":null},{"c":"A1227","l":"aspas","b":["TOYOTA"],"f":"","m":"Coaster","t":["4 PALETAS"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT1227"],"d":26.9,"i1":true,"i2":false,"sc":null},{"c":"A1233","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla · Tercel (motor mediano)","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":28,"i1":true,"i2":false,"sc":null},{"c":"A1234","l":"aspas","b":["TOYOTA"],"f":"","m":"Yaris 06/08 · Terios Bego","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT1203","MT1220"],"d":34,"i1":true,"i2":false,"sc":null},{"c":"A1243","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla Cross","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["MT1243"],"d":46.3,"i1":true,"i2":false,"sc":null},{"c":"BOB3","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Van de Carga 2008 · Silverado 8 Cil 05/08 · Impala 06 y 07/09","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB9","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Corsa 2011 · Montana · Aveo · Spark · Optra","t":["TIPO PAQUETE","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB19","l":"bobinas","b":["CHEVROLET","HUMMER"],"f":"","m":"Silverado 07 · Tahoe 02/06 · Hummer H2 02/06 · Avalanche 02/06 · Cheyenne 07","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"BOB21","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Cruze 12/14","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB24","l":"bobinas","b":["FORD"],"f":"","m":"Explorer 06/08 · F-250 Super Duty 05/08 5.4L · FX4","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB32","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Orlando","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB104","l":"bobinas","b":["CHRYSLER"],"f":"","m":"Neon 00/05","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB409","l":"bobinas","b":["FORD","MAZDA"],"f":"","m":"Laser 1.6/1.8 96/98 · Allegro 95/99","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB500","l":"bobinas","b":["HONDA"],"f":"","m":"Civic 92/97 · 2002","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB502","l":"bobinas","b":["HONDA"],"f":"","m":"Civic 03/09 · Fit","t":["TIPO LÁPIZ","TRASERA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB503","l":"bobinas","b":["HONDA"],"f":"","m":"Civic Modelo Viejo","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB505","l":"bobinas","b":["HONDA"],"f":"","m":"Civic 98/02","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB519","l":"bobinas","b":["HONDA"],"f":"","m":"Accord 90/97","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB603","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"Tucson 07/09 · Tiburon 03/08 · Sportage 05/07","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB606","l":"bobinas","b":["HYUNDAI"],"f":"","m":"Getz 1.6 · Accent 10/11 sincrónico","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB607","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"H1 · Sonata 99/05 · Optima 06/10","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB608","l":"bobinas","b":["HYUNDAI"],"f":"","m":"Tucson Individual","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB609","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"Accent 09/11 · Rio · Rio 5 08/11 · Santa Fe","t":["TIPO LÁPIZ","2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB611","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"3000GT · Diamante · Sigma 3.0","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB616","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"Santa Fe 07/09 automático · Optima 08/10","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB623","l":"bobinas","b":["HYUNDAI","MITSUBISHI"],"f":"","m":"Excel","t":["TIPO CONVENCIONAL","2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB700","l":"bobinas","b":["KIA"],"f":"","m":"Carens 98/02 · Sportage 2.0","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB701","l":"bobinas","b":["KIA"],"f":"","m":"Sorento · Sedona 3.5 03/07","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB702","l":"bobinas","b":["KIA"],"f":"","m":"Sorento 03/06","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB703","l":"bobinas","b":["KIA"],"f":"","m":"Sportage 06/09","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB800","l":"bobinas","b":["MAZDA"],"f":"","m":"Mazda 6 2002","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB802","l":"bobinas","b":["MAZDA"],"f":"","m":"BT-50","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB804","l":"bobinas","b":["MAZDA"],"f":"","m":"Mazda 6 · Mazda 3 06/09 · CX-7 07/09","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB809","l":"bobinas","b":["MAZDA"],"f":"","m":"Mazda 3 03/09","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB813","l":"bobinas","b":["MAZDA"],"f":"","m":"CX-5 · CX-9 · Mazda 3 12/15","t":["TIPO LÁPIZ","4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB900","l":"bobinas","b":["MITSUBISHI","DAEWOO","KIA"],"f":"","m":"Panel · Tico · Kia 90/95","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB905","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"F-693 93/94","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB906","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"Lancer Touring · Mirage · Galant Mx","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB909","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"Lancer 03/06 (Corta)","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB919","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"Lancer 2.0 · Space Wagon 99/01 · Galant","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1001","l":"bobinas","b":["NISSAN"],"f":"","m":"Sentra B13 · B14 (Inyección)","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1002","l":"bobinas","b":["NISSAN"],"f":"","m":"X-Trail 2008 · Murano","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1003","l":"bobinas","b":["NISSAN"],"f":"","m":"Sentra B15 2006/2008","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1004","l":"bobinas","b":["NISSAN"],"f":"","m":"Tiida","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1006","l":"bobinas","b":["NISSAN"],"f":"","m":"Murano 03/07 · Pathfinder 03/07 · Armada · Frontier","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1008","l":"bobinas","b":["NISSAN"],"f":"","m":"Versa 11/14 · X-Trail 02/13 · Sentra B15 07/18 (13 Cm)","t":["TIPO LÁPIZ","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1100","l":"bobinas","b":["RENAULT"],"f":"","m":"Twingo 8V · Logan 04/09 · Clio 8V","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1103","l":"bobinas","b":["RENAULT"],"f":"","m":"Logan 2006/2008","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1105","l":"bobinas","b":["RENAULT","JEEP"],"f":"","m":"R11 · R18 · R21 · Clio · Cherokee 91","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1201","l":"bobinas","b":["TOYOTA"],"f":"","m":"Machito · Autana · Burbuja 4.5 (con Guía y Gancho)","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1203","l":"bobinas","b":["TOYOTA"],"f":"","m":"Machito · Autana · Burbuja 4.5 (Sin Guía)","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1205","l":"bobinas","b":["TOYOTA"],"f":"","m":"Hilux 97/05 · Machito 4.5","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1206","l":"bobinas","b":["TOYOTA"],"f":"","m":"Terios 2000/07 (Modelo Viejo)","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1208","l":"bobinas","b":["TOYOTA"],"f":"","m":"Yaris 00/06","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1210","l":"bobinas","b":["TOYOTA"],"f":"","m":"4RUNNER · Celica · Dyna · Camry 83/93","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1211","l":"bobinas","b":["TOYOTA"],"f":"","m":"Tercel · Corolla 87/93 · Araya Bb · Camry (Pequeña)","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1216","l":"bobinas","b":["TOYOTA"],"f":"","m":"RAV4 · 4RUNNER 2012","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1220","l":"bobinas","b":["TOYOTA","LEXUS"],"f":"","m":"Corolla 95 · Lexus","t":["TIPO LÁPIZ","2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1400","l":"bobinas","b":["UNIVERSAL"],"f":"","m":"Con Resistencia Seca","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1500","l":"bobinas","b":["CHERY","DAEWOO"],"f":"","m":"Qq · Arauca · Tico","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1501","l":"bobinas","b":["VOLKSWAGEN","CHERY"],"f":"","m":"Gol · Qq","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1505","l":"bobinas","b":["CHEVROLET","CHANGAN","GEELY"],"f":"","m":"Aveo Ls 1.3L · 1.5L","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1601","l":"bobinas","b":["PEUGEOT"],"f":"","m":"1.6 · 4 Cilindros","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1902","l":"bobinas","b":["CHEVROLET","SUZUKI"],"f":"","m":"Vitara 6 Cil (Corea)","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1907","l":"bobinas","b":["SUZUKI","CHEVROLET"],"f":"","m":"Verona 06 · Epica","t":["TIPO LÁPIZ","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"CAR1","l":"carboneras","b":["HYUNDAI","KIA"],"f":"","m":"HYUNDAI · KIA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8315"],["ORIG","36170-21740"],["ORIG","MD607555"]]},{"c":"CAR2","l":"carboneras","b":["MITSUBISHI","HYUNDAI"],"f":"","m":"LANCER","t":["ARRANQUE","4 CARBONES","CARBÓN PEQUEÑO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8321"]]},{"c":"CAR3","l":"carboneras","b":["JEEP"],"f":"","m":"CHEROKEE · GRAND CHEROKEE 98/99","t":["ARRANQUE","4 CARBONES","CARBÓN GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8309"],["ORIG","M649T01771"]]},{"c":"CAR4","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"CIELO · LANOS · NUBIRA · BLAZER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36159-25010"]]},{"c":"CAR5","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"ESPERO · BLAZER · GRAND BLAZER 98","t":["ARRANQUE","4 CARBONES","TIPO PG200"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-122"]]},{"c":"CAR6","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"MATIZ · CIELO · SPARK","t":["ARRANQUE","4 CARBONES","GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-126"]]},{"c":"CAR7","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"SPARK","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8317"]]},{"c":"CAR8","l":"carboneras","b":["HYUNDAI","KIA","MITSUBISHI"],"f":"","m":"ATOS · ACCENT 08 · ELANTRA","t":["ARRANQUE","4 CARBONES","BASE BAQUELITA","TIPO VALEO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[]},{"c":"CAR9","l":"carboneras","b":["HYUNDAI","KIA"],"f":"","m":"ACCENT 15/18 · i30 · PICANTO · SOUL","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9410"],["ORIG","36170-22805"],["ORIG","36165-48100"]]},{"c":"CAR10","l":"carboneras","b":["KIA"],"f":"","m":"K2700","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36100-4A200"]]},{"c":"CAR11","l":"carboneras","b":["KIA","HYUNDAI"],"f":"","m":"SORENTO · SPORTAGE · SANTA FE · TUCSON IX","t":["ARRANQUE","4 CARBONES","TIPO PG260"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-114"],["ORIG","36159-2F000"]]},{"c":"CAR12","l":"carboneras","b":["CHEVROLET","DAEWOO"],"f":"","m":"OPTRA · AVEO","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-119"],["ORIG","36100-2G000"]]},{"c":"CAR13","l":"carboneras","b":["KIA","HYUNDAI"],"f":"","m":"PICANTO 08/10 · GETZ · ATOS","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36170-02550"],["ORIG","36165-48100"]]},{"c":"CAR14","l":"carboneras","b":["HYUNDAI"],"f":"","m":"i30 · ACCENT 12/13","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36165-48100"]]},{"c":"CAR15","l":"carboneras","b":["HYUNDAI","KIA"],"f":"","m":"ELANTRA · TUCSON IX · SPORTAGE","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-136"]]},{"c":"CAR17","l":"carboneras","b":["TOYOTA","HYUNDAI"],"f":"","m":"YARIS · SANTA FE","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8213"],["ORIG","27370-23120"]]},{"c":"CAR18","l":"carboneras","b":["KIA"],"f":"","m":"PICANTO 2016","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36100-03402"]]},{"c":"CAR19","l":"carboneras","b":["KIA","RENAULT"],"f":"","m":"SPORTAGE · SORENTO · LOGAN · MEGANE","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8303"]]},{"c":"CAR21","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"SPORTERO 4M40","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8339"],["ORIG","MD618967"]]},{"c":"CAR25","l":"carboneras","b":["TOYOTA"],"f":"","m":"YARIS 13/18","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8223"]]},{"c":"CAR26","l":"carboneras","b":["KIA"],"f":"","m":"SPORTAGE 2012","t":["ARRANQUE","4 CARBONES","TIPO BOSCH"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9123"]]},{"c":"CAR27","l":"carboneras","b":["MITSUBISHI","HYUNDAI"],"f":"","m":"CANTER · COUNTY MOTOR 4D33 · HD65","t":["ARRANQUE","4 CARBONES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36100-41100"]]},{"c":"CAR28","l":"carboneras","b":["NISSAN"],"f":"","m":"SENTRA B15","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8115"],["REF","69-8114"],["ORIG","23378-53J02"]]},{"c":"CAR29","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"LANCER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8311"]]},{"c":"CAR30","l":"carboneras","b":["MITSUBISHI","HYUNDAI","MAZDA"],"f":"","m":"MITSUBISHI · HYUNDAI · MAZDA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8313"]]},{"c":"CAR31","l":"carboneras","b":["KIA","MITSUBISHI","DAEWOO"],"f":"","m":"KIA · MITSUBISHI · DAEWOO","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9111"]]},{"c":"CAR32","l":"carboneras","b":["TOYOTA"],"f":"","m":"HILUX · FORTUNER 05/16","t":["ARRANQUE","4 CARBONES","GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9115"]]},{"c":"CAR33","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"CANTER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8113"]]},{"c":"CAR36","l":"carboneras","b":["HYUNDAI"],"f":"","m":"TUCSON 08/10","t":["ARRANQUE","4 CARBONES","BASE BAQUELITA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8327"]]},{"c":"CAR38","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA 2000","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8201"]]},{"c":"CAR39","l":"carboneras","b":["NISSAN"],"f":"","m":"SENTRA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8117"],["ORIG","2114-63104"]]},{"c":"CAR40","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA 16V","t":["ARRANQUE","4 CARBONES","REDUCCIÓN"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8207"]]},{"c":"CAR41","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"MITSUBISHI","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8118"]]},{"c":"CAR42","l":"carboneras","b":["CHEVROLET"],"f":"","m":"ARRANQUE PMGR (CON REDUCCIÓN)","t":["ARRANQUE","4 CARBONES","REDUCCIÓN"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8319"]]},{"c":"CAR43","l":"carboneras","b":["MAZDA","FORD"],"f":"","m":"MAZDA · BRONCO · EXPLORER · F-150 · F-350 TRITON","t":["ARRANQUE","4 CARBONES","BASE BAQUELITA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-201"],["ORIG","E9OZ-11061-A"]]},{"c":"CAR44","l":"carboneras","b":["FORD"],"f":"","m":"F-150 · EXPLORER · EXPEDITION","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-202"],["ORIG","F81U-11434-AA"]]},{"c":"CAR45","l":"carboneras","b":["CHEVROLET","DODGE","TOYOTA","FIAT"],"f":"","m":"AVEO · NEON · COROLLA · PALIO · SIENA","t":["ARRANQUE","4 CARBONES","TIPO BOSCH"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9116"]]},{"c":"CAR46","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA 02/06","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8202"]]},{"c":"CAR47","l":"carboneras","b":["TOYOTA","HONDA"],"f":"","m":"HILUX · CR-V · CIVIC · PILOT · ODYSSEY · ACCORD","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8206"],["ORIG","27370-0F060"],["ORIG","31105-RAA-A01"]]},{"c":"CAR48","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA ARAYA · BB · CAMRY PANTALLITA","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8203"]]},{"c":"CAR49","l":"carboneras","b":["TOYOTA"],"f":"","m":"RAV-4 · HIGHLANDER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8213"]]},{"c":"CAR50","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA · KAVAK · FORTUNER · 4RUNNER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8212"]]},{"c":"CAR51","l":"carboneras","b":["CHEVROLET","FORD","CHRYSLER","TOYOTA","FIAT"],"f":"","m":"CORSA · FIESTA · NEON · COROLLA · PALIO","t":["ARRANQUE","4 CARBONES","BOSCH GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9121"]]},{"c":"CAR52","l":"carboneras","b":["HYUNDAI","CHEVROLET"],"f":"","m":"ELANTRA · AVEO 12/15","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-137"]]},{"c":"CAR53","l":"carboneras","b":["HONDA"],"f":"","m":"HR-V · CR-V · CIVIC 06/15 · ACCORD · ELEMENT","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-85200"],["ORIG","31210-PSA-J51"]]},{"c":"CAR54","l":"carboneras","b":["HONDA"],"f":"","m":"HR-V · CR-V · CIVIC 06/15 · ACCORD · ELEMENT","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-85200"],["ORIG","31210-PSA-J51"]]},{"c":"CAR55","l":"carboneras","b":["HONDA"],"f":"","m":"HONDA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[]},{"c":"CAR59","l":"carboneras","b":["TOYOTA","FORD","MAZDA","SUZUKI"],"f":"","m":"YARIS · TERIOS · FIESTA · MAZDA · SUPER CARRY","t":["ARRANQUE","4 CARBONES","TIPO VALEO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-81180"],["ORIG","128000-2520"]]},{"c":"69-8330","l":"carboneras","b":["MITSUBISHI","JEEP","CHEVROLET"],"f":"","m":"LANCER 08 · GRAND CHEROKEE · KK · COMMANDER · CAVALIER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","MD619996"],["ORIG","M321X14071"]]},{"c":"C6A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Optra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C8","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta 02/03","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C9A","l":"conectores","b":["CHEVROLET","FIAT","FORD"],"f":"","m":"Chevrolet Corsa · Ford EcoSport, Fiesta 04/12, Focus · Fiat","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C10","l":"conectores","b":["MITSUBISHI","NISSAN"],"f":"","m":"Nissan X-Trail · Mitsubishi Lancer","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C16","l":"conectores","b":["HONDA","SUZUKI","TOYOTA"],"f":"","m":"Honda · Toyota · Suzuki","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C17","l":"conectores","b":["HYUNDAI","MITSUBISHI"],"f":"","m":"Mitsubishi · Hyundai","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C18","l":"conectores","b":["CHEVROLET","TOYOTA"],"f":"","m":"Toyota Yaris, Corolla · Chevrolet Aveo, Optra","t":["EL PAR","MT10/12/14/22/1203"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C19","l":"conectores","b":["HONDA","NISSAN","SUZUKI"],"f":"","m":"Nissan · Honda · Suzuki","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C20A","l":"conectores","b":["MITSUBISHI","NISSAN"],"f":"","m":"Nissan X-Trail · Mitsubishi Lancer","t":["MT1004"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C21A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C23A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris (tipo Valeo)","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C24A","l":"conectores","b":["MITSUBISHI"],"f":"","m":"Mitsubishi","t":["IM345","4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C25","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal tipo T","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C26A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris, Corolla","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C27A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Accent · Kia Rio, Picanto","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C28A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan Pathfinder","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO"},{"c":"C29A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Vitara, Grand Vitara","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C30A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan Murano, Sentra B15, Pathfinder","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C31A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C32A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["1 Y 4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"COMPRESOR A/A"},{"c":"C36A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C37A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MÓDULO TBI"},{"c":"C38A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["4 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MÓDULO TBI"},{"c":"C39A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C40A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C42A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Conector universal","t":["EL PAR","3 VÍAS"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C43A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Conector universal","t":["EL PAR","4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C45A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Spark, Aveo","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C47A","l":"conectores","b":["HONDA"],"f":"","m":"Honda Civic, CR-V 02/05","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C48A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai Accent 00/02 (cil. 1 y 2)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C49A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai Accent 00/02 (cil. 3 y 4)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C50A","l":"conectores","b":["KIA"],"f":"","m":"Kia Picanto","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C51A","l":"conectores","b":["MAZDA"],"f":"","m":"Honda Civic, Fit","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C53A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Elantra, Sonata · Kia Optima, Carens","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C54A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Vitara 2.5 / 2.7 06/07","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C55A","l":"conectores","b":["CHRYSLER","FORD","JEEP"],"f":"","m":"Jeep · Chrysler · Ford Super Duty 5.4L","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C56A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C58A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA TIPO PISTOLA"},{"c":"C59A","l":"conectores","b":["RENAULT"],"f":"","m":"Renault Logan, Mégane, Clio","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C60A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Accent · Kia Rio, Picanto 11/14","t":["3 PINES","39220-38030"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C61A","l":"conectores","b":["KIA"],"f":"","m":"Kia Rio","t":["39220-18010"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C62A","l":"conectores","b":["JEEP","MITSUBISHI"],"f":"","m":"Regulador Mitsubishi · IAC Jeep Cherokee y otros","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"REGULADOR / SENSOR IAC"},{"c":"C63A","l":"conectores","b":["MITSUBISHI"],"f":"","m":"Mitsubishi Lancer","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"DISTRIBUIDOR"},{"c":"C65A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Sensores varios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSORES"},{"c":"C66A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C67A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Varios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULAS Y SENSORES"},{"c":"C74A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal tipo T","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR / SOPLADOR"},{"c":"C75A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR CIGÜEÑAL / ÁRBOL DE LEVAS"},{"c":"C85A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["6 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECCIÓN ELECTRÓNICA"},{"c":"C86A","l":"conectores","b":["CHEVROLET","JEEP"],"f":"","m":"Chevrolet · Jeep (CS130)","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"REGULADOR"},{"c":"C87A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Silverado, Tahoe, Trailblazer, Blazer, Corsa, Optra, Aveo","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR / VÁLVULA DE ACEITE"},{"c":"C88A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Optra 2.0L","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C89A","l":"conectores","b":["FORD","TOYOTA"],"f":"","m":"Toyota · Ford Explorer, Ranger 4.0","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C90A","l":"conectores","b":["HYUNDAI","JEEP","MITSUBISHI","TOYOTA"],"f":"","m":"Inyector Toyota, Hyundai, Mitsubishi · Sensor temp. Jeep","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR / SENSOR DE TEMPERATURA"},{"c":"C91A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C92A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Elantra, Accent · Kia Sportage","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C94A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Corolla","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR / DISTRIBUIDOR"},{"c":"C112A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal (con gancho)","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR"},{"c":"C113A","l":"conectores","b":["CHEVROLET","KIA"],"f":"","m":"Chevrolet Aveo, Optra · Kia","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL / LEVAS"},{"c":"C114A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C115A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat Palio, Siena 1.8","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE POSICIÓN DEL CIGÜEÑAL"},{"c":"C116A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C117A","l":"conectores","b":["DAEWOO","FORD","SUZUKI"],"f":"","m":"Ford Festiva · Suzuki Swift · Daewoo Matiz","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"MÓDULO DISTRIBUIDOR"},{"c":"C118A","l":"conectores","b":["CHERY","VOLKSWAGEN"],"f":"","m":"Volkswagen · Chery QQ","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO CAPTADORA"},{"c":"C119A","l":"conectores","b":["DAEWOO","FORD","SUZUKI"],"f":"","m":"Ford Festiva · Daewoo Matiz · Suzuki Swift","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO"},{"c":"C122A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Varios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA / SENSORES"},{"c":"C123A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"LUZ DE CRUCE"},{"c":"C124A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Optra","t":["MACHO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C124B","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Optra","t":["HEMBRA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C125A","l":"conectores","b":["CHEVROLET","DAEWOO","FORD","SUZUKI"],"f":"","m":"Chevrolet Corsa · Ford Festiva · Suzuki Swift · Daewoo Matiz","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C126A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Blazer, Cheyenne","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA IAC"},{"c":"C128A","l":"conectores","b":["JEEP"],"f":"","m":"Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA / TPS"},{"c":"C130A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet LUV D-Max","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C131A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR TPS"},{"c":"C132A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C133A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat Orinoco","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"SENSOR MAF / MAP"},{"c":"C134A","l":"conectores","b":["FORD"],"f":"","m":"Ford Focus, Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C135A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet NPR","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE ACEITE / VÁLVULA DE TEMPERATURA"},{"c":"C137A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat (motor Fire)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C138A","l":"conectores","b":["PEUGEOT"],"f":"","m":"Delphi · Peugeot","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE PRESIÓN"},{"c":"C139A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR TPS"},{"c":"C140A","l":"conectores","b":["DODGE","JEEP"],"f":"","m":"Dodge Neón · Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA IAC"},{"c":"C142A","l":"conectores","b":["CHEVROLET","DODGE"],"f":"","m":"Dodge Neón · Chevrolet Corsa","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C143A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bombillo 880 · 881 · 889","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBILLO"},{"c":"C148A","l":"conectores","b":["FORD","MAZDA"],"f":"","m":"Ford Explorer, Focus, Tritón, Fusion · Mazda","t":["BOB400"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C150A","l":"conectores","b":["PEUGEOT"],"f":"","m":"Peugeot","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAP"},{"c":"C151A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO DE ENCENDIDO"},{"c":"C152A","l":"conectores","b":["CHRYSLER","DODGE"],"f":"","m":"Bobina Dodge Neón · Sensor Chrysler","t":["BOB410"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA / SENSOR"},{"c":"C153A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Esteem, Vitara","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR"},{"c":"C154A","l":"conectores","b":["FIAT","FORD"],"f":"","m":"Fiat Palio · Ford Sierra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C156A","l":"conectores","b":["FORD"],"f":"","m":"Ford Explorer","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C158A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"PARE / NEUTRO"},{"c":"C159A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Optra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C160A","l":"conectores","b":["DAEWOO","HYUNDAI"],"f":"","m":"Bobina Hyundai Accent · Sensor vel. Daewoo Lanos","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA / SENSOR DE VELOCIDAD"},{"c":"C161A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bombillo H13","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBILLO"},{"c":"C162A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Spark","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"FARO"},{"c":"C164A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bombillo 9006 (cerámica)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBILLO"},{"c":"C165A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CONTACTOS"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SÓCATE"},{"c":"C165B","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["1 CONTACTO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SÓCATE"},{"c":"C166A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Cerámica","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SÓCATE BOMBILLO H4"},{"c":"C167A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bosch (R1213)","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RELAY"},{"c":"C168A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bosch verde cerámica (AR161)","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RELAY"},{"c":"C171A","l":"conectores","b":["RENAULT"],"f":"","m":"Renault","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C172A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat Palio 1.3 16V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C173A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bosch","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C174A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C175A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Spark","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C176A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Vitara, Esteem","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C177A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Conector universal","t":["EL PAR","6 VÍAS"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C178A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE GOLPETEO"},{"c":"C179A","l":"conectores","b":["FORD","JEEP"],"f":"","m":"Regulador alt. Ford Fiesta · Bobina Jeep Cherokee","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"REGULADOR / BOBINA"},{"c":"C180A","l":"conectores","b":["CHEVROLET","FORD"],"f":"","m":"Chevrolet LUV D-Max · Ford (nuevos)","t":["6 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C182A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PRESOSTATO"},{"c":"C183A","n":"Mismo C112A","eq":"C112A","l":"conectores","b":["CHEVROLET","FORD"],"f":"","m":"Chevrolet Corsa, Aveo · Ford Bronco","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C184A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C186A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Spark","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RAMAL DE INYECCIÓN"},{"c":"C188A","l":"conectores","b":["FORD"],"f":"","m":"Ford EcoSport Titanium","t":["MT407"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C194A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Silverado, Tahoe, Avalanche","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C195A","l":"conectores","b":["KIA"],"f":"","m":"Kia","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE PRESIÓN DE ACEITE"},{"c":"C196A","l":"conectores","b":["FORD"],"f":"","m":"Ford","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PRESIÓN DE ACEITE"},{"c":"C199A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C200A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAP"},{"c":"C204A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta Move (moderna)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C209A","l":"conectores","b":["CHEVROLET","FIAT","RENAULT"],"f":"","m":"Conector universal","t":["3 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C212A","l":"conectores","b":["FIAT","JEEP"],"f":"","m":"Jeep Cherokee · Fiat Orinoco","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C214A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota (izquierdo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C215A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota (derecho)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C216A","l":"conectores","b":["FORD"],"f":"","m":"Ford Grand Tiger","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C218A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C219A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota (nuevos)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR ÁRBOL DE LEVAS"},{"c":"C223A","l":"conectores","b":["KIA"],"f":"","m":"Kia","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C224A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C225A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C229A","l":"conectores","b":["MAZDA","NISSAN"],"f":"","m":"Chevrolet LUV D-Max","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR TPS"},{"c":"C237A","l":"conectores","b":["FORD"],"f":"","m":"Ford Explorer","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C238A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PRESIÓN DE ACEITE"},{"c":"C239A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAP"},{"c":"C240A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["1 PIN"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TEMPERATURA"},{"c":"C242A","l":"conectores","b":["JEEP"],"f":"","m":"Jeep Grand Cherokee 99+","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C243A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana, Burbuja, Machito 4.5","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C244A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Kia Optima, Sportage · Hyundai","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C247A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C248A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Cruze 12/14","t":["BOB21"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C249A","l":"conectores","b":["MITSUBISHI"],"f":"","m":"Mitsubishi","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR IAC"},{"c":"C253A","l":"conectores","b":["CHEVROLET","TOYOTA"],"f":"","m":"Toyota Corolla, Yaris, 4Runner · Chevrolet Aveo","t":["9 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C254A","l":"conectores","b":["FORD","MAZDA"],"f":"","m":"Mazda Allegro · Ford Laser","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C257A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Cruze","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C259A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana, Corolla, Celica","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"DISTRIBUIDOR"},{"c":"C260A","l":"conectores","b":["FORD"],"f":"","m":"Ford Explorer, Sport Trac, Tritón FX4","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C261A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota 4Runner, Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C262A","l":"conectores","b":["JEEP"],"f":"","m":"Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C265A","l":"conectores","b":["DODGE"],"f":"","m":"Dodge Caliber","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA Y SENSORES"},{"c":"C267A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Tucson · Kia Sportage","t":["EL PAR","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C268A","l":"conectores","b":["FORD","MAZDA"],"f":"","m":"Mazda · Ford Escape, Focus, Fusion","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA VVT"},{"c":"C269A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C270A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C274A","l":"conectores","b":["DODGE","JEEP"],"f":"","m":"Dodge Caliber · Jeep Compass","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA / SENSOR DE LEVAS"},{"c":"C275A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR VVT"},{"c":"C276A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR VÁLVULA DE RETROCESO"},{"c":"C278A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana, Prado, Yaris, Burbuja","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C279A","l":"conectores","b":["HONDA"],"f":"","m":"Honda Civic Emotion, CR- V, Accord 2.4","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C281A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota 4Runner, Corolla, Fortuner","t":["9 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C290A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Grand Vitara XL7","t":["10 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C291A","l":"conectores","b":["DAIHATSU","TOYOTA"],"f":"","m":"Toyota · Daihatsu Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RAMAL DE CAJA"},{"c":"C292A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fusion","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RESISTENCIA MOTOR SOPLADOR A/A"},{"c":"C293A","l":"conectores","b":["CHERY"],"f":"","m":"Chery Orinoco","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RESISTENCIA ELECTROVENTILADOR"},{"c":"C1901A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Vitara","t":["MT1900/1901"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C68A","l":"conectores","b":["PEUGEOT"],"f":"BOMBAS DE GASOLINA","m":"Peugeot","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C84A","l":"conectores","b":["FORD"],"f":"BOMBAS DE GASOLINA","m":"Ford EcoSport","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C93A","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Yaris, 4Runner, Hilux, Kavak","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C136A","l":"conectores","b":["RENAULT"],"f":"BOMBAS DE GASOLINA","m":"Renault","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C141A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Corsa","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C144A","l":"conectores","b":["FORD","HONDA","MAZDA","NISSAN"],"f":"BOMBAS DE GASOLINA","m":"Bomba Mazda 3, Ford Focus · MAF Ford Explorer · Módulo Honda, Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA / MULTIUSO"},{"c":"C146A","l":"conectores","b":["DODGE","JEEP"],"f":"BOMBAS DE GASOLINA","m":"Dodge Neón · regleta Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C147A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Optra, Aveo","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C149A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Blazer, Cavalier, Malibu","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C155A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Blazer, Silverado, Cheyenne","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C181A","l":"conectores","b":["FORD","SUZUKI","TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Terios · Suzuki Vitara · Ford Laser","t":["45 CM"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C181B","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Terios","t":["35 CM"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C187A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Aveo","t":["SET"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"TAPA BOMBA DE GASOLINA"},{"c":"C211A","l":"conectores","b":["DODGE","MITSUBISHI"],"f":"BOMBAS DE GASOLINA","m":"Mitsubishi Lancer Touring · Dodge Caliber","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C213A","l":"conectores","b":["HYUNDAI"],"f":"BOMBAS DE GASOLINA","m":"Hyundai Elantra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C217A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Camión Rey","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C226A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal (pequeño)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C227A","l":"conectores","b":["MAZDA"],"f":"BOMBAS DE GASOLINA","m":"Mazda Allegro","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C232A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet LUV D-Max","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C233A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal","t":["MACHO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CONECTOR UNIVERSAL 6 VÍAS"},{"c":"C241A","l":"conectores","b":["VOLKSWAGEN"],"f":"BOMBAS DE GASOLINA","m":"Volkswagen Fox","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C245A","l":"conectores","b":["FORD"],"f":"BOMBAS DE GASOLINA","m":"Ford Fiesta","t":["3 CONECTORES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C250A","l":"conectores","b":["FORD"],"f":"BOMBAS DE GASOLINA","m":"Ford Tritón","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO DE GASOLINA"},{"c":"C258A","l":"conectores","b":["MITSUBISHI"],"f":"BOMBAS DE GASOLINA","m":"Mitsubishi Signo, Lancer, Montero, L300","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"PILA DE GASOLINA"},{"c":"C263A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal (pequeño)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INTERNO BOMBA DE GASOLINA"},{"c":"C264A","l":"conectores","b":["CHINOS / IRANÍES","JAC"],"f":"BOMBAS DE GASOLINA","m":"Carros chinos · JAC · carros iraníes","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C266A","l":"conectores","b":["MITSUBISHI"],"f":"BOMBAS DE GASOLINA","m":"Mitsubishi","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"FLOTANTE DE GASOLINA"},{"c":"C272A","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Corolla 2015 en adelante","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PILA BOMBA DE GASOLINA"},{"c":"C1206","l":"conectores","b":["CHEVROLET","TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Yaris, Corolla · Chevrolet Meriva","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C1207","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"CMG1","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG2","l":"conectores","b":["HYUNDAI","KIA"],"f":"BOMBAS DE GASOLINA","m":"Hyundai · Kia Sportage (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG2-PL","l":"conectores","b":["HYUNDAI","KIA"],"f":"BOMBAS DE GASOLINA","m":"Hyundai · Kia Sportage","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"CMG3","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Trailblazer (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG3-PL","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Trailblazer","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"CMG4","l":"conectores","b":["MAZDA"],"f":"BOMBAS DE GASOLINA","m":"Mazda BT-50 (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG4-PL","l":"conectores","b":["MAZDA"],"f":"BOMBAS DE GASOLINA","m":"Mazda BT-50","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"CMG6","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet D-Max, Silverado (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG6-PL","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet D-Max, Silverado","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"MB141967","l":"relays","b":["TOYOTA","HONDA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI 4P CON BASE MULTIUSO 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R20","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM DMAX AVALANCHE 4P FINOS","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R21","l":"relays","b":["FORD"],"f":"RELAYS","m":"FORD 4P EDGE EXPLORER ECO SPORT (CHICO) 8T2Z-14N089-C","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R22","l":"relays","b":["CHEVROLET","UNIVERSAL"],"f":"RELAYS","m":"GM UNIVERSAL 4P (FINOS) PILA BOMBA GASOLINA 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R23","l":"relays","b":["CHEVROLET","UNIVERSAL"],"f":"RELAYS","m":"GM UNIVERSAL 5P (FINOS) BOMBA GASOLINA, A/A 12V","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R24","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM BLAZER 4P FINOS","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R25","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM BLAZER 5P OVALADO A/A","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R26","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM 4P FINITOS COBERTOR ANCHO A/C 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R27","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM 5P FINITOS COBERTOR ANCHO A/C 12V","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R28","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM CORSA","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"R30","l":"relays","b":["FORD"],"f":"RELAYS","m":"FORD 4P (2 FINAS 2 GRUESAS) MULTIUSOS 40AMP","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R72","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"UNIVERSAL 4P E/V TRACTORES AGRICOLAS 12V 120A (PIAGGIO)","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300","l":"relays","b":["FIAT"],"f":"RELAYS","m":"FIAT 4P 2/ANCH2/FIN 80AMP 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300-24V","l":"relays","b":["FIAT"],"f":"RELAYS","m":"FIAT 4P (2ANCH/2FIN) 80AMP 12V 24V","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300-4P GRIS","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 2 ANCHOS 2 FINOS (COMPRESOR A/C, BOMBA DE GASOLINA, INYECCIÓN) GRIS RT28 SOCKET C191A","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300-5P AZUL","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 3 ANCHOS 2 FINOS (COMPRESOR A/C, BOMBA DE GASOLINA, INYECCIÓN) AZUL RT28 SOCKET C191A","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R404","l":"relays","b":["FORD"],"f":"RELAYS","m":"FORD FIESTA 5P","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R902","l":"relays","b":["HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"HYUNDAI HONDA MITSUBISHI 4P CHICO GANCHO 95220-M2000","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R903","l":"relays","b":["HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"HYUNDAI HONDA MITSUBISHI 4P DE POTENCIA SIN GANCHO 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V ANGOSTO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (MOLDE PEQUEÑO) NEGRO 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V AZUL","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (AZUL) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V BLANCO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (BLANCO) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V GRIS","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (GRIS) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V MARRON","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (MARRON) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V NEGRO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (NEGRO) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1002","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN SENTRA 4P (E/V,A/A, LUZ, INYECCION) AMARILLO 2523079978","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1007","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 5P (LUCES, BOCINA, E/V, ARRANQUE) AZUL 40A 12V","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1201","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA COROLLA 3P METÁLICO","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1206","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P COROLLA/HILUX/HIACE LUCES, A/C, 90987-02004 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1207","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA COROLLA 4P IMPARES METALICO","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) NEGRO SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213-12V BLANCO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) BLANCO SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213-12V MARRON","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) MARRON SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213-12V VERDE","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) VERDE SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1214","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4 PATAS AZUL","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1400","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"UNIVERSAL 5P 80/100 AMP TRANSPARENTE TIPO BOSCH","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1400-24V","l":"relays","b":[],"f":"RELAYS","m":"TIPO BOSCH 5P LED. CONECTOR C168A 24V","t":["5 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R90424V","l":"relays","b":["TOYOTA","HINO","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA 4P INY, BOMBA GASOLINA, COMPUTADORA / MITSUBISHI / HINO 300/500 24V","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RH01","l":"relays","b":["HONDA"],"f":"RELAYS","m":"HONDA 5P A/C VERDE 0567008160 160 39762-SM4","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RH02","l":"relays","b":["TOYOTA","HONDA"],"f":"RELAYS","m":"HONDA/TOYOTA 4P (INY, E/V, MODULO CONT) CELESTE 12V 056700-9340","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RHY03","l":"relays","b":["HYUNDAI"],"f":"RELAYS","m":"HYUNDAI 4P 95220-21000 ANCHO","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG50","l":"relays","b":[],"f":"RELAYS","m":"5P LADRILLO","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG58","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"4P UNIVERSAL 80A 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG67","l":"relays","b":[],"f":"RELAYS","m":"3P AZUL 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG300","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P BOMBA GASOLINA COROLLA/HILUX/RAV4 VERDE 30A 12V 01-RT20/21","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN01","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 3 PIN AZUL 25230-C9961","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN03","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 3P 3BT-M1","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN04","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN 4P NEGRO ISUZU 3BT-1M","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN06","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 4P E/V, SWICHE, INYECCION SENTRA/D21/PATHFINDER AZUL 25230-C9970","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN07","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 4P PATHFINDER/FRONTIER LUCES/MOTOR 25230-01700","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN08","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 4P 25230-79971","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN11","l":"relays","b":["NISSAN","INFINITI"],"f":"RELAYS","m":"NISSAN 5P ARRANQUE SENTRA/PATHFINDER/INFINITY Q45 NEGRO 25230-C9962","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN12","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 4P VERDE 8-94248-989-0","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN13","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 5P AZUL 25230-C9905","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN14","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 5P NEGRO 25230-R8201","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN15","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN 6P SENTRA/PICKUP/ISUZU A/C MARRÓN 25230-C9925","t":["6 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT07","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P PPAL MULTIUSO COROLLA VERDE 90987-02002","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT08","l":"relays","b":["TOYOTA","HINO"],"f":"RELAYS","m":"TOYOTA HINO 24V 4 PATAS 30 AMP 85920-1620","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT09","l":"relays","b":["TOYOTA","HINO"],"f":"RELAYS","m":"TOYOTA HINO 24V 4 PATAS DISPAREJAS 85920-1810","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT10","l":"relays","b":["TOYOTA","HINO"],"f":"RELAYS","m":"TOYOTA HINO 24V 4P AZUL 85920-1820","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT11","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P E/V LUCES MARRÓN 12V 90987-02006","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT19","l":"relays","b":["TOYOTA","LEXUS"],"f":"RELAYS","m":"TOYOTA VERDE E/V CAMRY LEXUS 4P 90987-03003 156700-0130 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT21","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 5P MULTIUSO E/V, SOPLADOR MARRON 12V 90987-04003","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT22","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P ARRANQUE VIOLETA 12V 156700-0010","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT23","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA LUCES 4P NEGRO 90987-02010","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"ZY242-12V","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"4P UNIVERSAL (E/V, LUCES, COMPRESOR, A/C, BOMBA, BOMBA GASOLINA, ARRANQUE, CORNETA) 40A","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"25230-7996A","l":"relays","b":["NISSAN","INFINITI"],"f":"RELAYS","m":"NISSAN B13/FRONTIER/PATHFINDER/INFINITY/M37/M35/QX56/QX4 A/C 8P","t":["8 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"85926-30020","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA LUCES HILUX/COROLLA/HIACE/RAV4/LAND CRUISER/TACOMA /4RUNNER/CAMRY 4P 85926-30","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"90987-04002","l":"relays","b":["TOYOTA","LEXUS","HONDA"],"f":"RELAYS","m":"TOYOTA/HONDA/LEXUS 5P ARR/INY/SOPLADOR 2018 (3FIN/2GRUE) NEGRO 40A","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"90987-04010","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA HIACE 5 PATAS","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F1400","l":"relays","b":["UNIVERSAL"],"f":"FLASHERS","m":"UNIV CORTO 3P MODERNO","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F1500-24V","l":"relays","b":["UNIVERSAL"],"f":"FLASHERS","m":"UNIVERSAL CORTO 3P 24V","t":["3 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F4300","l":"relays","b":["UNIVERSAL"],"f":"FLASHERS","m":"UNIVERSAL 3P 12V CORTO 25730-F4300","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F4300 GRIS","l":"relays","b":["NISSAN"],"f":"FLASHERS","m":"NISSAN B14 3P (LUZ INTERMITENTE/LUZ DIRECCIONAL) 1V GRIS","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"FLG205","l":"relays","b":[],"f":"FLASHERS","m":"DE LUZ 3P ELECTRONICO REDONDO 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"FLN190","l":"relays","b":[],"f":"FLASHERS","m":"3P NEGRO B*L*E 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"FLN200","l":"relays","b":[],"f":"FLASHERS","m":"DE LUZ 2P ELECTRONICO REDONDO 12V","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"81980-60010-24V GRIS","l":"relays","b":[],"f":"FLASHERS","m":"3P 24V GRIS","t":["3 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"96312545","l":"relays","b":[],"f":"FLASHERS","m":"3P 12V VERDE 31*49A*49","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"8198016010","l":"relays","b":["TOYOTA"],"f":"FLASHERS","m":"TOYOTA 3P COROLLA RAV4 YARIS LUZ INTERMITENTE 12V NEGRO","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"8198022060","l":"relays","b":[],"f":"FLASHERS","m":"3P NEGRO B*L*E 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"8198022070","l":"relays","b":["TOYOTA"],"f":"FLASHERS","m":"TOYOTA 3P LUZ DE CRUCE VERDE B*L*E 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"9555034000","l":"relays","b":[],"f":"FLASHERS","m":"3P 12 VERDE CON GANCHO L*B*E","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c": "V001", "l": "sensores", "b": ["CHEVROLET", "DAEWOO"], "f": "VÁLVULAS DE TEMPERATURA", "m": "AVEO CORSA OPTRA CIELO LANOS 96182634", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V002", "l": "sensores", "b": ["CHEVROLET"], "f": "VÁLVULAS DE TEMPERATURA", "m": "SILVERADO TAHOE 5.3 16G 12608814", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V003", "l": "sensores", "b": ["CHEVROLET"], "f": "VÁLVULAS DE TEMPERATURA", "m": "GM VARIOS", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V004", "l": "sensores", "b": ["CHEVROLET", "SUZUKI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "GM ESTEEM 95/02 VITARA GRAND VITARA 99/04", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V1500", "l": "sensores", "b": ["CHEVROLET", "DAEWOO"], "f": "VÁLVULAS DE TEMPERATURA", "m": "ORIGINAL SPARK EPICA MATIZ TICO 96325864", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V400", "l": "sensores", "b": ["FORD"], "f": "VÁLVULAS DE TEMPERATURA", "m": "FORD FIESTA KA ECOSPORT 1.6/ ORIG XS6E12A648BA", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V402", "l": "sensores", "b": ["FORD"], "f": "VÁLVULAS DE TEMPERATURA", "m": "FORD FUSION 3.0 2005-2009 ESCAPE 2004-2008 3L8Z-12A648-AA", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V403", "l": "sensores", "b": ["FORD", "MAZDA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "FORD EXPLORER 97/01 RANGER 01/03 SPORT TRAC MAZDA 626 94/02 MX-6 2 PIN", "t": ["2 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V600", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "KIA PICANTO/ HYUNDAI ATOS 1.1 39220-38010", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V601", "l": "sensores", "b": ["HYUNDAI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HYUNDAI SONATA 99-02 39220-35710", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V602", "l": "sensores", "b": ["HYUNDAI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HYUNDAI SONATA 99-02 / ACCENT /ELANTRA /EXCELL / BRISAS", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V604", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HYUNDAI ACCENT TUCSON IX / ELANTRA / GETZ /SANTA FE / H1 / KIA RIO / SORENTO / OPTIMA 3 PIN", "t": ["3 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1000", "l": "sensores", "b": ["NISSAN"], "f": "VÁLVULAS DE TEMPERATURA", "m": "NISSAN X-TRAIL 01/13 / VERSA / TIIDA 07/12 / SENTRA / PATHFINDER 96/12 FRONTIER", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1100", "l": "sensores", "b": ["RENAULT"], "f": "VÁLVULAS DE TEMPERATURA", "m": "RENAULT LOGAN TWINGO MEGANE KANGOO 7700101968", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1900", "l": "sensores", "b": ["SUZUKI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "SUZUKI VITARA / GRAND VITARA/ SWIFT 2 PIN", "t": ["2 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1201", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HILUX YARIS PRADO COROLLA FORTUNER 89422-33030", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1202", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA MERU COROLLA 89422-20010", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1203", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "COROLLA TERIOS YARIS 3 PINES 89422-16010", "t": ["3 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1204", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA COROLLA HILUX MERU 4RUNNER 89422-35010", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V1205", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA COROLLA BABY CAMRY ARAYA SKY 96177604", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1209", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA PRADO 4.2L 98/08 HILUX 2.2/2.4L HIACE 2.4/2.5L 99/08 LAND CRUISER / COASTER 2.4/3.0L /TACOMA 1 PIN", "t": ["1 PIN"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1210", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA COROLLA 1.8L 03/14 / HIGHLANDER / TUNDRA 04/12 / LEXUS LX300 2 PIN", "t": ["2 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V603", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "HYUNDAI TUCSON IX 2.0L / ACCENT 1.6L / ELANTRA 1.8L / KIA PICANTO / RIO / SPORTAGE", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "VU1", "l": "sensores", "b": ["TOYOTA", "HYUNDAI", "KIA", "MITSUBISHI", "SUBARU"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "TOYOTA COASTER / TERIOS / STARLET / COROLLA / MITSUBISHI / HYUNDAI / KIA / SUBARU 1 PIN (LUZ TABLERO)", "t": ["1 PIN"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V1200", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "TOYOTA HILUX/MERU/COROLLA/YARIS 83530-28020", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1208", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "TOYOTA HILUX 4RUNNER FORTUNER PRADO HIACE 1 PIN DE LUZ 190A", "t": ["1 PIN"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V406", "l": "sensores", "b": ["FORD", "KIA"], "f": "SENSORES DE CIGÜEÑAL", "m": "FORD FIESTA BALITA 1.25L 1.4L 1.6L 1.8L / KIA 1.3L FOCUS 2.0L 01/04", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V407", "l": "sensores", "b": ["FORD"], "f": "SENSORES DE CIGÜEÑAL", "m": "FORD EXPLORER 02/10 F-150 TRITON F-250 F-350 SUPER DUTY EXPEDITION FX4", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V605", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "SENSORES DE CIGÜEÑAL", "m": "HYUNDAI ACCENT 1.3/1.5 97/99 ELANTRA / GETZ 1.6 KIA RIO 1.5 97/02 CABLE CORTO 39108-22060", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V100", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP CHEROKEE 87/90 WRANGLER AVIONCITO", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V102", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP GRAND CHEROKEE 5.1 L RAM 1500", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V103", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP GRAND CHEROKEE 4.0L 93/00 WRANGLER", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V104", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP CHEROKEE / GRAND CHEROKEE 4.0L 93/96 WRANGLER (AVIONCITO)", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V105", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP CHEROKEE V8 / WRANGLER / COMANCHE 91/92", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V901", "l": "sensores", "b": ["MITSUBISHI"], "f": "SENSORES DE CIGÜEÑAL", "m": "MITSUBISHI MONTERO LS/SPORT 98/04 (MD184055)", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V902", "l": "sensores", "b": ["MITSUBISHI", "CHERY"], "f": "SENSORES DE CIGÜEÑAL", "m": "MITSUBISHI L200 / L300 / GALANT / SPACE WAGON / CHERY TIGGO / GRAND TIGER", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V405", "l": "sensores", "b": ["FORD", "MAZDA"], "f": "SENSORES DE ÁRBOL DE LEVAS", "m": "FORD EXPLORER ESCAPE 3,5 L MAZDA 3/6", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V408", "l": "sensores", "b": ["FORD"], "f": "SENSORES DE ÁRBOL DE LEVAS", "m": "FORD FIESTA POWER ECOSPORT / MAX KA 01/06 EXPLORER 4.0L 97/10 SPORT TRAC RANGER 04/11", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V900", "l": "sensores", "b": ["MITSUBISHI"], "f": "SENSORES DE ÁRBOL DE LEVAS", "m": "MITSUBISHI ECLIPSE 94/99 GALANT 94/95", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "EV1", "l": "electros", "b": ["CHEVROLET"], "f": "ELECTROVENTILADORES", "m": "GM CORSA 97/99 A/A", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "EV6", "l": "electros", "b": ["CHEVROLET"], "f": "ELECTROVENTILADORES", "m": "GM OPTRA / TACOMA", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "EV10", "l": "electros", "b": ["CHEVROLET", "SUZUKI"], "f": "ELECTROVENTILADORES", "m": "SOPLA UNIVERSAL 12V / GRAND VITARA XL-5 99-05 VITARA 99-04 A/C", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "TEV900", "l": "electros", "b": ["MITSUBISHI"], "f": "ELECTROVENTILADORES", "m": "MITS LANCER (TOURING) 02-07 GALANT 03-06", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "SACA24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Condensador del A/A de techo · Yutong y unidades de 24V · 12\" 7 aspas", "t": ["24V", "SACA CALOR"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "SOPLA24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Condensador del A/A de techo · Yutong y unidades de 24V · 12\" 7 aspas", "t": ["24V", "EMPUJA AIRE"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "SACA25-12V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Extractor de calor con rejilla · condensador del A/A de techo · unidades de 12V", "t": ["12V"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "SACA25-24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Extractor de calor con rejilla · condensador del A/A de techo · Yutong y unidades de 24V", "t": ["24V"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "EV1500-24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Extractor de calor para empotrar · autobuses de 24V y neveras", "t": ["24V"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO"}, {"c": "S1517-24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Soplador caracol doble · evaporador del A/A de techo · Mack y Peterbilt 99/08 · Thermo King", "t": ["24V", "EVAPORADOR"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO"}, {"c": "ES51", "l": "magnetos", "b": ["CHEVROLET"], "f": "MAGNETOS", "m": "GM 8 CIL", "t": ["8 CILINDROS"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "ES55", "l": "magnetos", "b": ["CHEVROLET"], "f": "MAGNETOS", "m": "GM 6 CIL", "t": ["6 CILINDROS"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "LX342", "l": "magnetos", "b": ["CHEVROLET"], "f": "MAGNETOS", "m": "GM BLAZER TBI", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "C251A", "l": "captadoras", "b": ["MITSUBISHI", "SUZUKI"], "f": "CAPTADORAS", "m": "Lancer · Swift carburado", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "C252A", "l": "captadoras", "b": ["TOYOTA"], "f": "CAPTADORAS", "m": "Corolla Araya · Sky · Baby Camry", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}];
+const LINEAS = [{"id":"motores","n":"MOTORES","u1":"motor","u2":"motores"},{"id":"aspas","n":"ASPAS","u1":"aspa","u2":"aspas"},{"id":"bobinas","n":"BOBINAS","u1":"bobina","u2":"bobinas"},{"id":"carboneras","n":"CARBONERAS","u1":"carbonera","u2":"carboneras"},{"id":"conectores","n":"CONECTORES","u1":"conector","u2":"conectores","paso":4,"smin":8},{"id":"relays","n":"RELAYS","u1":"relay o flasher","u2":"relays y flashers"},{"id":"sensores","n":"SENSORES Y VÁLVULAS","u1":"sensor o válvula","u2":"sensores y válvulas","nota":"Las válvulas se piden de 5 en 5; los sensores, de 1 en 1."},{"id":"electros","n":"ELECTROVENTILADORES","u1":"electroventilador","u2":"electroventiladores"},{"id":"magnetos","n":"MAGNETOS","u1":"magneto","u2":"magnetos"},{"id":"captadoras","n":"CAPTADORAS","u1":"bobina captadora","u2":"bobinas captadoras"}];
+const LIN = Object.fromEntries(LINEAS.map(l => [l.id, l]));
+const TARIFAS = [["usd","USD"],["bcv","BCV"]], TIDX = {usd:0,lista:1,bcv:2}, TNAME = {usd:"USD",lista:"Lista",bcv:"BCV"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+/*FASE0*/
+/* formato venezolano: 1.234,56 (punto de miles, coma decimal) */
+const nVE = (n, d) => { d = d == null ? 2 : d; const x = Math.round(Math.abs(Number(n) || 0) * Math.pow(10, d)) / Math.pow(10, d); const [e, f] = x.toFixed(d).split("."); return (Number(n) < 0 && x > 0 ? "−" : "") + e.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (f ? "," + f : ""); };
+const NI = (() => { const s = p => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; return {
+  nota: s('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'), pin: s('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>'),
+  ok: s('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), recibo: s('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  chat: s('<path d="M4 5h16v11H9l-5 4z"/>'), campana: s('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>') }; })();
+const ntxBadge = n => { try{ if(navigator.setAppBadge){ if(n > 0) navigator.setAppBadge(n); else navigator.clearAppBadge(); } }catch(_){} };
+/*FIN-FASE0*/
+const money = n => "$" + nVE(n);
+const BY = Object.fromEntries(ITEMS.map(i => [i.c, i]));
+ITEMS.forEach(i => i.k = norm([i.c, i.c.replace(/^[A-Z]+/,""), i.b.join(" "), i.h || "", (i.r || []).map(r => r[1] + " " + r[1].replace(/[^A-Za-z0-9]/g,"")).join(" "), i.m, i.t.join(" "), i.w || "", i.s, i.x.join(" "), i.fj, i.fo, i.n || "", i.d ? i.d + " " + String(i.d).replace(".",",") : ""].join(" ")));
+const cm = v => String(v).replace(".",",");
+const cname = c => !c ? "Sin cliente" : c.nuevo ? (c.nombreNuevo || "").trim() + " (cliente nuevo)" : c.nombre;
+
+/* estado */
+const S = { linea:LINEAS[0].id, pp:{}, nuevo:null, q:"", brand:"", onlyStock:false, tarifa:"usd", tipo:"pedido", cart:{}, cliente:null, nota:"", cq:"", desc:{modo:"no",pct:10}, rol:"cargando", yo:null, vend:{}, accesos:[], esDueno:false,
+            precios:null, fecha:null, clientes:[], pedidos:null, dbOk:null, enviado:null, sending:false, err:"" };
+let db = null;
+const MODO = "vendedor", VEND = [], SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
+const EXT = MODO === "vendedor", LSE = "ntx-enviados", LSC = "ntx-codigo";
+const listo = () => EXT ? S.rol === "vendedor" : !!db && (S.rol === "total" || S.rol === "vendedor");
+const LS = "ntx-pedido-motores";
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({linea:S.linea, cart:S.cart, cliente:S.cliente, nota:S.nota, ff:S.ff, ffc:S.ffc, tarifa:S.tarifa, tipo:S.tipo, onlyStock:S.onlyStock, desc:S.desc})); }catch(e){} }
+try{ const d = JSON.parse(localStorage.getItem(LS) || "null"); if(d){ for(const k of ["cliente","nota","ff","ffc","tarifa","tipo","onlyStock"]) if(d[k] != null) S[k] = d[k]; if(LIN[d.linea]) S.linea = d.linea; if(d.desc && ["no","contado","otro"].includes(d.desc.modo)) S.desc = { modo:d.desc.modo, pct:Number(d.desc.pct) || 10 }; if(!TARIFAS.some(x => x[0] === S.tarifa)) S.tarifa = "usd"; for(const [c,q] of Object.entries(d.cart||{})) if(BY[c] && q > 0) S.cart[c] = q; } }catch(e){}
+
+const price = (c, t) => { const p = S.precios && S.precios[c]; const v = p ? p[TIDX[t || S.tarifa]] : null; return typeof v === "number" && v > 0 ? v : null; };
+const lin = c => (BY[c] && LIN[BY[c].l]) || {};
+const paso = c => (BY[c] && BY[c].p) || lin(c).paso || 1;
+/* stock disponible para pedir: en las líneas con "smin" (conectores), tener smin o menos cuenta como sin stock */
+const stock = c => { const p = S.precios && S.precios[c]; if(!(p && typeof p[3] === "number")) return null; return p[3] <= (lin(c).smin || 0) ? Math.min(p[3], 0) : p[3]; };
+/* cantidad válida: en líneas con paso (de 4 en 4) se ajusta al múltiplo; uno por encima baja, dos o más sube; mínimo un paso */
+/* sin stock (stock conocido y en 0 o menos): no se puede pedir */
+const sinStock = c => { const s = stock(c); return s != null && s <= 0; };
+/* tope de pedido: lo disponible en stock (en líneas con paso, el múltiplo que cabe); sin stock conocido no hay tope */
+const tope = c => { const s = stock(c); if(s == null) return 999; const k = paso(c); return Math.max(0, Math.floor(s / k) * k); };
+/* saca del pedido lo que se quedó sin stock (pedido guardado de antes o stock refrescado) */
+function purgaSinStock(){ const q = [], aj = [];
+  Object.keys(S.cart).forEach(c => { const t = tope(c); if(sinStock(c) || (t <= 0 && stock(c) != null)){ delete S.cart[c]; q.push(c); } else if(S.cart[c] > t){ S.cart[c] = t; aj.push(c); } });
+  if(!q.length && !aj.length) return; S.quit = [...new Set([...(S.quit || []), ...q])]; S.ajus = [...new Set([...(S.ajus || []), ...aj])].filter(c => S.cart[c]); save(); renderBar(); }
+const ajusta = (c, q) => { const s = paso(c); if(s <= 1 || q <= 0) return q; const r = q % s; return Math.max(s, r === 0 ? q : r * 4 <= s ? q - r : q - r + s); };
+const head = i => i.h || i.b[0] || "";
+const img = (c, sfx) => "img/" + encodeURIComponent(c) + (sfx || "") + ".jpg";
+const cartLines = () => ITEMS.filter(i => S.cart[i.c] > 0).map(i => ({ i, q:S.cart[i.c], p:price(i.c) }));
+const cartTotal = () => cartLines().reduce((a, l) => a + (l.p || 0) * l.q, 0);
+const descPct = () => S.desc.modo === "contado" ? 15 : S.desc.modo === "otro" ? Math.max(0, Math.min(15, Number(S.desc.pct) || 0)) : 0;
+const neto = () => { const d = descPct(); return Math.round(cartLines().reduce((a, l) => a + Math.round((l.p || 0) * l.q * (100 - d)) / 100, 0) * 100) / 100; };
+const misClientes = () => S.rol === "total" ? S.clientes : S.rol === "vendedor" && S.yo ? S.clientes.filter(c => c.t === S.yo.tag) : [];
+const cartUnits = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
+
+/* iconos de eje y fijación (los del catálogo) */
+function ico(k){
+  const st = 'fill="none" stroke="currentColor" stroke-width="2.6"', f = 'var(--icofill)';
+  const b = {
+    doble:`<path d="M11 8.2 A15 15 0 0 1 29 8.2 V31.8 A15 15 0 0 1 11 31.8 Z" fill="${f}" ${st}/>`,
+    media:`<path d="M26 6.1 A15 15 0 1 0 26 33.9 Z" fill="${f}" ${st}/>`,
+    rosca:`<rect x="3" y="15" width="8" height="10" fill="${f}" ${st}/><rect x="9" y="13" width="26" height="14" rx="1" fill="${f}" ${st}/><path d="M14 13l2 14M20 13l2 14M26 13l2 14" stroke="currentColor" stroke-width="1.8"/>`,
+    pasador:`<circle cx="20" cy="20" r="13" fill="${f}" ${st}/><rect x="1.5" y="17" width="37" height="6" rx="2" fill="var(--red)"/>`,
+    clip:`<rect x="3" y="14" width="30" height="12" rx="2" fill="${f}" ${st}/><path d="M27 8 C34 8 34 32 27 32" fill="none" stroke="var(--red)" stroke-width="3"/>`,
+    acople:`<path d="M20 4 L24 16 L36 20 L24 24 L20 36 L16 24 L4 20 L16 16 Z" fill="${f}" ${st}/>`
+  }[k];
+  return b ? `<svg viewBox="0 0 40 40" aria-hidden="true">${b}</svg>` : "";
+}
+function ejeChips(i){
+  let o = "";
+  const kf = {Rosca:"rosca",Pasador:"pasador",Clip:"clip","Acople estrella":"acople"}[i.fj] || "";
+  if(i.fj) o += `<span class="ej">${ico(kf)}Fijación ${esc(i.fj)}</span>`;
+  if(i.fj !== "Acople estrella"){
+    if(i.fo && i.fo !== "No aplica"){ const ks = i.fo.startsWith("Doble") ? "doble" : i.fo.startsWith("Media") ? "media" : /pasador/i.test(i.fo) ? "pasador" : ""; o += `<span class="ej">${ico(ks)}${i.fo.startsWith("Eje ") ? "" : "Eje "}${esc(i.fo)}</span>`; }
+    if(i.lg) o += `<span class="ej">Eje largo</span>`;
+  }
+  return o;
+}
+
+/* catálogo */
+function stockPill(c){
+  const s = stock(c); if(s == null) return "";
+  if(s <= 0) return `<span class="st no">Sin stock</span>`;
+  return `<span class="st ${s <= 2 ? "low" : "ok"} num">${s} disp.</span>`;
+}
+function buyHtml(c){
+  const q = S.cart[c] || 0, p = price(c);
+  const pr = p != null ? `<span class="pr bs num">${money(p)}</span>` : (S.precios ? `<span class="st no">Sin precio</span>` : "");
+  const ctl = q > 0
+    ? `<span class="stp"><button data-act="dec" data-c="${esc(c)}" aria-label="Quitar uno de ${esc(c)}">−</button><input class="num" id="q-${esc(c)}" type="number" inputmode="numeric" min="0" max="999" value="${q}" data-c="${esc(c)}" aria-label="Cantidad de ${esc(c)}"><button data-act="inc" data-c="${esc(c)}" aria-label="Agregar uno de ${esc(c)}"${q + paso(c) > tope(c) ? " disabled title=\"Es todo lo disponible\"" : ""}>+</button></span>`
+    : sinStock(c) ? `<button class="add" disabled aria-label="${esc(c)} sin stock: no se puede pedir">AGREGAR</button>`
+    : `<button class="add" data-act="inc" data-c="${esc(c)}">AGREGAR${paso(c) > 1 ? " " + paso(c) : ""}</button>`;
+  return pr + stockPill(c) + ctl;
+}
+function cardHtml(i){
+  const ph = i.i1 ? `<img class="v1" loading="lazy" src="${esc(img(i.c))}" alt="${esc(i.c)}"${i.sc ? ` style="transform:scale(${i.sc})"` : ""}>` + (i.i2 ? `<span class="mas" aria-hidden="true">+1</span>` : "") : `<span class="nof">FOTO<br>PRÓXIMAMENTE</span>`;
+  const tags = (i.w ? `<span class="tg pw"><svg viewBox="0 0 14 20" width="9" height="13" aria-hidden="true"><path d="M9 0 0 11h5l-2 9 11-12H8z" fill="currentColor"/></svg>${esc(i.w)}</span>` : "") + i.t.map(t => `<span class="tg">${esc(t)}</span>`).join("") + (i.s ? `<span class="tg">${esc(i.s)}</span>` : "") + i.x.map(a => BY[a] ? `<button class="tg asp" data-act="goto" data-c="${esc(a)}">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)} ›</button>` : `<span class="tg asp">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)}</span>`).join("");
+  return `<article class="cd${S.cart[i.c] ? " in" : ""}" id="cd-${esc(i.c)}">
+    <button class="ph" data-act="zoom" data-c="${esc(i.c)}" aria-label="Ampliar fotos de ${esc(i.c)}">${ph}</button>
+    <div><div class="cr"><div class="cod bs">${esc(i.c)}</div>${i.d ? `<span class="dia bs num">Ø ${cm(i.d)} cm</span>` : ""}</div>${head(i) ? `<div class="b1 bs">${esc(head(i))}</div>` : ""}${!i.h && i.b.length > 1 ? `<div class="b2">+ ${esc(i.b.slice(1).join(" · "))}</div>` : ""}
+    <div class="chp">${ejeChips(i)}${tags}</div>${i.n ? (i.eq && BY[i.eq] ? `<button class="nta" data-act="goto" data-c="${esc(i.eq)}">${NI.pin} ${esc(i.n)} ›</button>` : `<div class="nta">${NI.pin} ${esc(i.n)}</div>`) : ""}<div class="app">${esc(i.m)}</div>${(i.r || []).length ? `<div class="rfs">${i.r.map(r => `<span class="rf num"><em>${esc(r[0])}</em>${esc(r[1])}</span>`).join("")}</div>` : ""}</div>
+    <div class="buy" id="buy-${esc(i.c)}">${buyHtml(i.c)}</div></article>`;
+}
+function filtered(){
+  const words = norm(S.q).split(/\s+/).filter(Boolean);
+  return ITEMS.filter(i => i.l === S.linea && (!S.brand || i.b.includes(S.brand)) && words.every(w => i.k.includes(w)) && (!S.onlyStock || i.n || (stock(i.c) || 0) > 0));
+}
+function enOtras(){
+  const words = norm(S.q).split(/\s+/).filter(Boolean); if(!words.length) return "";
+  return LINEAS.filter(l => l.id !== S.linea).map(l => { const n = ITEMS.filter(i => i.l === l.id && words.every(w => i.k.includes(w))).length;
+    return n ? `<button class="oth" data-lin="${l.id}">${n} ${n === 1 ? "resultado" : "resultados"} en ${l.n} ›</button>` : ""; }).join("");
+}
+function renderGrid(){
+  const qx = $("qx"); if(qx) qx.hidden = !S.q;
+  const L = filtered(); let h = "", fam = null;
+  const grouped = !S.q && !S.brand;
+  for(const i of L){ if(grouped && i.f && i.f !== fam){ fam = i.f; h += `<h2 class="fam bs">${esc(fam)}</h2>`; } h += cardHtml(i); }
+  const ln = LIN[S.linea], tot = ITEMS.filter(i => i.l === S.linea).length;
+  $("grid").innerHTML = enOtras() + (h || `<div class="empty">Nada en ${ln.n} coincide con la búsqueda.<br>Prueba con otro código, marca o modelo.</div>`);
+  $("cnt").textContent = L.length === tot ? `${tot} ${ln.u2}` : `${L.length} de ${tot} ${ln.u2}`;
+}
+function renderBrands(){
+  const bs = [...new Set(ITEMS.filter(i => i.l === S.linea).flatMap(i => i.b))].filter(b => b !== "CARRO CHINO").sort();
+  $("brands").innerHTML = [["","TODAS"], ...bs.map(b => [b,b])].map(([v,l]) => `<button data-b="${esc(v)}" aria-pressed="${S.brand === v}">${esc(l)}</button>`).join("");
+}
+function renderLin(){
+  $("lin").innerHTML = LINEAS.map(l => `<button data-lin="${l.id}" aria-pressed="${S.linea === l.id}">${l.n}</button>`).join("");
+  const on = $("lin").querySelector('[aria-pressed="true"]'), row = $("linRow");
+  if(on && row) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  const pm = $("pasoMsg"); if(pm){ const L = LIN[S.linea]; const pt = L.nota || (L.paso > 1 ? `Los ${L.u2} se piden de ${L.paso} en ${L.paso}.` : ""); pm.hidden = !pt; pm.textContent = pt; }
+}
+function setLinea(id, q){
+  if(!LIN[id]) return; S.linea = id; S.brand = ""; if(q != null){ S.q = q; $("q").value = q; }
+  save(); renderLin(); renderBrands(); renderGrid(); window.scrollTo(0,0);
+}
+function renderSeg(){
+  $("segT").innerHTML = TARIFAS.map(([k,l]) => `<button data-t="${k}" aria-pressed="${S.tarifa === k}">${l}</button>`).join("");
+}
+function renderBar(){
+  const u = cartUnits(), n = cartLines().length, v = location.hash.replace("#","") || "catalogo";
+  $("bar").hidden = !(u > 0 && v === "catalogo");
+  $("barTxt").textContent = `${u} ${u === 1 ? "pieza" : "piezas"} · ${n} ${n === 1 ? "código" : "códigos"}`;
+  $("barTot").textContent = S.precios ? money(cartTotal()) : "";
+}
+function setQty(c, q, keepInput){
+  q = Math.max(0, Math.min(999, Math.floor(Number(q) || 0)));
+  if(q > 0 && sinStock(c)){ q = 0; keepInput = false; }
+  const q0 = q; q = ajusta(c, q); if(q !== q0) keepInput = false; if(q > 999) q -= paso(c);
+  const t = tope(c); if(q > t){ q = t; keepInput = false; }
+  const had = !!S.cart[c]; if(q > 0) S.cart[c] = q; else delete S.cart[c];
+  S.enviado = null; save();
+  const buy = $("buy-" + c), cd = $("cd-" + c);
+  if(buy && !(keepInput && had && q > 0)) buy.innerHTML = buyHtml(c);
+  if(cd) cd.classList.toggle("in", q > 0);
+  renderBar();
+}
+
+/* pedido */
+function orderText(o){
+  const L = o.lineas.map(l => `${l.q} x ${l.c}${l.p != null ? "  " + money(l.p) : ""}`).join("\n");
+  return `PEDIDO NTX (${o.tipo === "presupuesto" ? "presupuesto" : "pedido"})\nCliente: ${o.cliente ? (o.cliente.nuevo ? "CLIENTE NUEVO: " + (o.cliente.nombreNuevo || "").trim() : o.cliente.nombre) : "(sin cliente)"}${o.cliente && o.cliente.nuevo && o.cliente.tel ? "\nTeléfono: " + o.cliente.tel : ""}\nTarifa: ${TNAME[o.tarifa] || o.tarifa}${o.desc ? "\nDescuento: " + o.desc + "%" + (o.contado ? " (contado)" : "") : ""}\n${L}${o.total ? "\nTotal: " + money(o.total) : ""}${o.ff ? "\nFactura fiscal: sí" + (o.ffc ? " (" + o.ffc + ")" : "") : ""}${o.por && o.por.nombre ? "\nVendedor: " + o.por.nombre : ""}${o.nota ? "\nNota: " + o.nota : ""}${EXT ? "\n#NTX1." + ref(o) : ""}`;
+}
+function ref(o){
+  const d = { v:1, id:o.id, k:o.por ? o.por.id : "", t:o.creado, ci:o.cliente ? o.cliente.id : "", cn:o.cliente && o.cliente.nuevo ? (o.cliente.nombreNuevo || "").trim() : "", tl:o.cliente && o.cliente.nuevo ? String(o.cliente.tel || "").trim() : "", rf:o.cliente && o.cliente.nuevo && !o.cliente.existe && (RIF || o.rif) ? 1 : 0, ye:o.cliente && o.cliente.nuevo && o.cliente.existe ? 1 : 0, tp:o.tipo === "presupuesto" ? "q" : "p",
+    tf:o.tarifa, d:o.desc || 0, c:o.contado ? 1 : 0, n:o.nota || "", ff:o.ff ? 1 : 0, fc:o.ff ? (o.ffc || "") : "", l:o.lineas.map(x => x.c + "*" + x.q).join(","),
+    nm:o.cliente && !o.cliente.nuevo ? (o.cliente.nombre || "") : "", vn:o.por ? (o.por.nombre || "") : "", pr:o.lineas.map(x => x.p != null ? x.p : "").join(","), tt:o.total || 0 };
+  const b = new TextEncoder().encode(JSON.stringify(d)); let s = ""; b.forEach(x => s += String.fromCharCode(x));
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+const waHref = o => "https://wa.me/?text=" + encodeURIComponent(orderText(o));
+const sendHref = o => SCRIPT_URL ? SCRIPT_URL + "?p=" + ref(o) : waHref(o);
+function buildOrder(){
+  const lines = cartLines();
+  const now = new Date().toISOString();
+  return { id:now.replace(/[-:T]/g,"").slice(0,14) + "-" + Math.random().toString(36).slice(2,6), creado:now, estado:EXT ? "enviado" : "nuevo", tipo:S.tipo, tarifa:S.tarifa, cliente:S.cliente, nota:S.nota.trim(), ff:ffOn() ? 1 : 0, ffc:ffOn() ? String(S.ffc || "").trim() : "",
+           lineas:lines.map(l => ({ c:l.i.c, q:l.q, p:l.p })), subtotal:Math.round(cartTotal()*100)/100, desc:descPct(), contado:S.desc.modo === "contado", total:neto(), unidades:cartUnits(),
+           por:S.yo ? { id:S.yo.id || "", nombre:S.yo.nombre || "", tag:S.yo.tag || "" } : null, holded:"", obs:"" };
+}
+/* botón de enviar. En el portal de vendedores es un enlace cuando se puede enviar y un botón gris cuando no;
+   el campo del cliente nuevo lo vuelve a pintar al escribir (antes solo cambiaba el aviso y el botón seguía gris). */
+function sendCtl(can){
+  const t = SCRIPT_URL ? "ENVIAR PEDIDO" : "ENVIAR POR WHATSAPP";
+  return EXT ? (can ? `<a class="send" id="sendA" href="${esc(sendHref(buildOrder()))}" target="_blank" rel="noopener" data-act="vsend">${t}</a>` : `<button class="send" id="sendA" disabled>${t}</button>`)
+    : `<button class="send" data-act="send" ${can ? "" : "disabled"}>${S.sending ? "GUARDANDO…" : "ENVIAR PEDIDO A CLAUDE"}</button>`;
+}
+function renderPed(){
+  const el = $("vPed");
+  if(S.enviado && EXT){
+    el.innerHTML = `<h2 class="bs">Pedido enviado</h2>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>${SCRIPT_URL ? "Se abrió una pestaña que debe decir «Pedido recibido». Si no la viste, reenvíalo por WhatsApp con el botón de abajo." : "Se abrió WhatsApp con el pedido listo: envíaselo a Mango. Si no se abrió, toca el botón de abajo o copia el resumen."}</div>
+      <a class="ghost" href="${esc(waHref(S.enviado))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
+      <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
+    return;
+  }
+  if(S.enviado){
+    el.innerHTML = `<h2 class="bs">Pedido guardado</h2>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>Claude lo pasa a Holded en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
+      <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
+      <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
+    return;
+  }
+  const lines = cartLines();
+  if(!lines.length){ el.innerHTML = `${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}<div class="box"><p class="hint">Todavía no has agregado piezas. Vuelve al catálogo y toca AGREGAR en las que necesites.</p></div><button class="send" data-act="cat">IR AL CATÁLOGO</button>`; return; }
+  const cl = S.cliente && S.cliente.nuevo
+    ? `<div class="sel"><span>Cliente nuevo<small>Llega a Holded a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
+       <input class="fld" id="cn" type="text" autocomplete="off" placeholder="Nombre del cliente nuevo" value="${esc(S.cliente.nombreNuevo || "")}" aria-label="Nombre del cliente nuevo">
+       ${rifHtml()}`
+    : S.cliente
+    ? `<div class="sel"><span>${esc(S.cliente.nombre)}${S.cliente.tag ? `<small>#${esc(S.cliente.tag)}</small>` : ""}</span><button class="txt" data-act="clx">Cambiar</button></div>`
+    : `<input class="fld" id="cq" type="search" autocomplete="off" placeholder="${S.rol === "cargando" || (S.rol === "total" && !S.clientes.length) ? "Cargando clientes…" : "Escribe el nombre del cliente"}" value="${esc(S.cq)}" aria-label="Buscar cliente"><div id="sug"></div>${S.nuevo ? `<button class="ghost" data-act="clnew">Cliente nuevo, aún no registrado</button>` : ""}`;
+  const ls = lines.map(({i,q,p}) => { const s = stock(i.c); const w = s != null && q > s ? `<div class="w">Pides ${q} y hay ${Math.max(0,s)} en stock</div>` : "";
+    return `<div class="ln"><div><div class="c bs">${esc(i.c)}</div><div class="d">${esc([head(i), i.m].filter(Boolean).join(" · "))}</div>${w}</div>
+      <span class="stp"><button data-act="dec" data-c="${esc(i.c)}" aria-label="Quitar uno de ${esc(i.c)}">−</button><input class="num" id="pq-${esc(i.c)}" type="number" inputmode="numeric" min="0" max="999" value="${q}" data-c="${esc(i.c)}" aria-label="Cantidad de ${esc(i.c)}"><button data-act="inc" data-c="${esc(i.c)}" aria-label="Agregar uno de ${esc(i.c)}"${q + paso(i.c) > tope(i.c) ? " disabled title=\"Es todo lo disponible\"" : ""}>+</button></span>
+      <div class="m num"><span>${p != null ? money(p) + " c/u" : "Sin precio en esta tarifa"}</span><button class="txt" data-act="del" data-c="${esc(i.c)}">Quitar</button><b>${p != null ? money(p*q) : "—"}</b></div></div>`; }).join("");
+  const can = canSend();
+  el.innerHTML = `${S.retMsg ? `<div class="okb" style="margin-bottom:10px">${esc(S.retMsg)}</div>` : ""}
+    <div class="box"><span class="lbl">Cliente</span>${cl}</div>
+    <div class="box"><div class="two">
+      <div><span class="lbl">Documento</span><div class="seg" role="group" aria-label="Documento">${[["pedido","Pedido"],["presupuesto","Presupuesto"]].map(([k,l]) => `<button data-tipo="${k}" aria-pressed="${S.tipo === k}">${l}</button>`).join("")}</div></div>
+      <div><span class="lbl">Tarifa</span><div class="seg" role="group" aria-label="Tarifa">${TARIFAS.map(([k,l]) => `<button data-t="${k}" aria-pressed="${S.tarifa === k}">${l}</button>`).join("")}</div></div>
+      <div><span class="lbl">Descuento</span><div class="dsc"><div class="seg" role="group" aria-label="Descuento">${[["no","Sin descuento"],["contado","Contado 15%"],["otro","Otro"]].map(([k,l]) => `<button data-desc="${k}" aria-pressed="${S.desc.modo === k}">${l}</button>`).join("")}</div>
+        ${S.desc.modo === "otro" ? `<label class="pct"><input class="fld num" id="dp" type="number" inputmode="numeric" min="1" max="15" step="1" value="${descPct()}" aria-label="Porcentaje de descuento"> %<small>máximo 15</small></label>` : ""}</div></div>
+    </div></div>
+    ${ffHtml()}<div class="box"><span class="lbl">Piezas</span><div>${ls}</div>
+      <div class="sum"><span class="lbl">${cartUnits()} ${cartUnits() === 1 ? "pieza" : "piezas"} · total</span><b class="bs num">${S.precios ? money(neto()) : "—"}</b></div>
+      ${S.precios && descPct() ? `<p class="hint num" style="text-align:right">Subtotal ${money(cartTotal())} · ${S.desc.modo === "contado" ? "contado" : "descuento"} ${descPct()}%: −${money(cartTotal() - neto())}</p>` : ""}</div>
+    <div class="box"><label class="lbl" for="nota">${EXT ? "Nota (opcional)" : "Nota para Claude (opcional)"}</label><textarea class="fld" id="nota" placeholder="Ej.: despachar el viernes, entregar en la sucursal">${esc(S.nota)}</textarea></div>
+    ${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}
+    ${(S.ajus || []).length ? `<div class="msg">Se bajaron a lo disponible en stock: ${S.ajus.map(esc).join(", ")}.</div>` : ""}
+    ${S.err ? `<div class="msg">${esc(S.err)}</div>` : ""}
+    ${sendCtl(can)}
+    <p class="hint" id="sendHint">${sendHint()}</p>
+    <button class="ghost hold" data-act="hold">Guardar en espera (sin enviar)</button>
+    ${db || EXT ? "" : `<div class="box"><pre class="copy" id="cp">${esc(orderText(buildOrder()))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>`}
+    <button class="ghost" data-act="vaciar">Vaciar pedido</button>`;
+  if(!S.cliente) renderSug();
+}
+/* pedidos en espera: se guardan en este teléfono sin enviarse, hasta que el cliente decida la tarifa */
+const LSH = "ntx-espera";
+function cargaEspera(){ try{ S.espera = (JSON.parse(localStorage.getItem(LSH) || "[]") || []).filter(o => o && o.cart); }catch(e){ S.espera = []; } marcaEspera(); }
+function guardaEspera(){ try{ localStorage.setItem(LSH, JSON.stringify(S.espera || [])); }catch(e){} marcaEspera(); }
+function marcaEspera(){ const b = $("espN"); if(!b) return; const n = (S.espera || []).length; b.hidden = !n; b.textContent = n; }
+function holdTotal(o, t){ const pct = o.desc && o.desc.modo === "contado" ? 15 : o.desc && o.desc.modo === "otro" ? Math.max(0, Math.min(15, Number(o.desc.pct) || 0)) : 0;
+  let s = 0, falta = false; for(const [c,q] of Object.entries(o.cart)){ const p = price(c, t); if(p == null) falta = true; else s += p * q; }
+  return { v:Math.round(s * (100 - pct)) / 100, falta, pct }; }
+function aEspera(){ if(!cartLines().length) return;
+  S.espera = [{ id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...(S.espera || [])];
+  guardaEspera(); RIF = null; rifGuarda(); S.cart = {}; S.cliente = null; S.cq = ""; S.nota = ""; S.ff = false; S.ffc = ""; S.desc = {modo:"no",pct:10}; S.tipo = "pedido"; S.quit = []; S.ajus = []; S.err = null; S.enviado = null; S.retMsg = "";
+  save(); renderGrid(); renderBar(); S.envTab = "espera"; S.espMsg = "Pedido guardado en espera. No se envió: cuando el cliente decida la tarifa, tócalo aquí y envíalo."; go("enviados"); }
+function retomar(id){ const o = (S.espera || []).find(x => x.id === id); if(!o) return;
+  S.espera = S.espera.filter(x => x.id !== id);
+  if(cartLines().length) S.espera = [{ id:Date.now().toString(36) + "c", creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...S.espera]; /* el pedido que estaba en curso no se pierde: pasa a espera */
+  S.cart = {}; for(const [c,q] of Object.entries(o.cart || {})) if(BY[c] && q > 0) S.cart[c] = q;
+  S.cliente = o.cliente || null; RIF = o.rif || null; rifGuarda(); S.tipo = o.tipo || "pedido"; S.nota = o.nota || ""; S.ff = !!o.ff; S.ffc = o.ffc || ""; S.desc = o.desc && o.desc.modo ? {...o.desc} : {modo:"no",pct:10}; S.cq = ""; S.err = null; S.enviado = null; S.quit = []; S.ajus = [];
+  if(S.cliente && !S.cliente.nuevo && S.rol === "vendedor" && S.clientes.length && !misClientes().some(c => c.id === S.cliente.id)) S.cliente = null;
+  guardaEspera(); purgaSinStock(); save(); renderGrid(); renderBar();
+  S.retMsg = "Pedido retomado: " + cname(S.cliente) + "\nElige la tarifa que decidió el cliente y envíalo. Los precios y el stock son los de hoy.";
+  go("pedido"); }
+function renderEspera(){ const L = S.espera || []; let h = "";
+  if(S.espMsg){ h += `<div class="okb">${esc(S.espMsg)}</div>`; S.espMsg = ""; }
+  if(!L.length) return h + `<div class="box"><p class="hint">No tienes pedidos en espera. Desde la pantalla del pedido, toca «Guardar en espera» para apartar uno sin enviarlo mientras el cliente decide la tarifa.</p></div>`;
+  h += `<div class="box"><p class="hint">Estos pedidos no se han enviado y solo están en este teléfono. No apartan mercancía: al retomarlos se revisan los precios y el stock del momento.</p></div>`;
+  return h + L.map(o => { const d = new Date(o.creado), u = holdTotal(o, "usd"), b = holdTotal(o, "bcv");
+    const sin = Object.keys(o.cart).filter(c => !BY[c] || sinStock(c));
+    return `<article class="od esp"><div class="h"><b>${esc(cname(o.cliente))}</b><span class="st no">En espera</span></div>
+      <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"}${u.pct ? " · " + (o.desc.modo === "contado" ? "contado " : "descuento ") + u.pct + "%" : ""}</div>
+      <div class="i num">${Object.entries(o.cart).map(([c,q]) => `${q} × ${esc(c)}`).join(" · ")}</div>
+      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}
+      ${sin.length ? `<div class="ss">Sin stock hoy: ${sin.map(esc).join(", ")}</div>` : ""}
+      <div class="tt num"><div><span>USD</span>${S.precios ? money(u.v) + (u.falta ? "*" : "") : "—"}</div><div><span>BCV</span>${S.precios ? money(b.v) + (b.falta ? "*" : "") : "—"}</div></div>
+      ${u.falta || b.falta ? `<div class="i" style="font-size:12px">* Hay piezas sin precio en esa tarifa.</div>` : ""}
+      <div class="f"><button class="send" style="flex:1;margin:0" data-act="hret" data-id="${esc(o.id)}">RETOMAR Y ENVIAR</button>${S.hdel === o.id ? `<button class="txt" data-act="hdok" data-id="${esc(o.id)}">Sí, borrar</button><button class="txt" data-act="hdno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="hdel" data-id="${esc(o.id)}">Borrar</button>`}</div></article>`; }).join(""); }
+cargaEspera();
+const nombreOk = () => !S.cliente || !S.cliente.nuevo || !!(S.cliente.nombreNuevo || "").trim();
+const canSend = () => !!(listo() && S.cliente && nombreOk() && nuevoOk() && !S.sending && !cartLines().some(l => sinStock(l.i.c)));
+function sendHint(){
+  if(EXT) return !listo() ? "Ingresa tu código de vendedor en el catálogo para poder enviar." : !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
+    : SCRIPT_URL ? "Al enviar se abre una pestaña que confirma «Pedido recibido»." : "Al enviar se abre WhatsApp con el pedido listo para mandárselo a Mango.";
+  if(db && S.rol === "pendiente") return "Tu acceso como vendedor aún no está activado. Avísale a Mango.";
+  return !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
+    : db ? "El pedido queda guardado aquí y Claude lo pasa a Holded en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
+}
+function renderSug(){
+  const box = $("sug"); if(!box) return;
+  const w = norm(S.cq).split(/\s+/).filter(Boolean);
+  if(!w.length){ box.innerHTML = ""; return; }
+  const L = misClientes().filter(c => w.every(x => c.k.includes(x))).slice(0, 8);
+  box.innerHTML = L.length ? `<div class="sug">${L.map(c => `<button data-cl="${esc(c.id)}"><span>${esc(c.n)}</span>${c.t ? `<em>#${esc(c.t)}</em>` : ""}</button>`).join("")}</div>` : `<p class="hint">${S.rol === "vendedor" ? "Ningún cliente tuyo con ese nombre. Si no es de tu cartera, envíalo como cliente nuevo." : "Ningún cliente con ese nombre en Holded."}</p>`;
+}
+async function send(){
+  if(!canSend()) return;
+  const o = buildOrder(); S.sending = true; S.err = ""; renderPed();
+  try{
+    const id = o.creado.replace(/[-:T]/g,"").slice(0,14) + "-" + Math.random().toString(36).slice(2,6);
+    await db.doc("pedidos/" + id).set(o);
+    S.enviado = o; S.cart = {}; S.nota = ""; S.ff = false; S.ffc = ""; S.cliente = null; S.cq = ""; S.desc = {modo:"no",pct:10}; save(); renderGrid();
+  }catch(e){ S.err = "No se pudo guardar el pedido (" + ((e && e.code) || "error") + "). Revisa la conexión y vuelve a tocar Enviar."; }
+  S.sending = false; renderPed(); renderBar(); window.scrollTo(0,0);
+}
+
+/* enviados */
+function renderEnv(){
+  const el = $("vEnv"); if(!S.espera) cargaEspera(); if(!S.envTab) S.envTab = (S.espera || []).length ? "espera" : "enviados";
+  const ne = (S.espera || []).length;
+  let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["espera","En espera" + (ne ? " (" + ne + ")" : "")],["enviados","Enviados"]].map(([k,l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
+  if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
+  h += `<h2 class="bs">Pedidos enviados</h2>`;
+  if(EXT && S.rol === "vendedor" && verPed().length) h += `<div class="box"><p class="hint">Cada pedido se borra solo de esta lista a los 7 días de enviado. Quitarlo de aquí no lo anula: ya llegó a administración.</p><div class="two">${S.del === "*" ? `<button class="txt" data-act="qall">Sí, limpiar toda la lista</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="qall">Limpiar lista</button>`}</div></div>`;
+  if(EXT && !(S.pedidos || []).length) h += `<div class="box"><p class="hint">Aún no has enviado pedidos desde este teléfono. Los que envíes quedan anotados aquí durante 7 días.</p></div>`;
+  else if(!db && S.dbOk === false && !EXT) h += `<div class="box"><p class="hint">Aquí no se pueden ver los pedidos guardados.</p></div>`;
+  else if(S.pedidos == null) h += `<div class="box"><p class="hint">Cargando pedidos…</p></div>`;
+  else if(!S.pedidos.length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
+  else if(!verPed().length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
+  else h += verPed().map(o => { const d = new Date(o.creado);
+    const st = o.estado === "holded" ? `<span class="st ok">En Holded${o.holded ? " · " + esc(o.holded) : ""}</span>` : o.estado === "revisar" ? `<span class="st low">Por revisar</span>` : o.estado === "procesando" ? `<span class="st no">Procesando…</span>` : o.estado === "enviado" ? `<span class="st env">Enviado</span>` : `<span class="st no">Por procesar</span>`;
+    return `<article class="od"><div class="h"><b>${esc(cname(o.cliente))}</b>${st}</div>
+      <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"} · tarifa ${esc(TNAME[o.tarifa] || o.tarifa)}${o.desc ? " · " + (o.contado ? "contado " : "descuento ") + Number(o.desc) + "%" : ""}${S.rol === "total" && o.por && o.por.nombre ? " · " + esc(o.por.nombre) : ""}</div>
+      <div class="i num">${(o.lineas || []).map(l => `${l.q} × ${esc(l.c)}`).join(" · ")}</div>
+      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}${o.obs ? `<div class="i" style="color:var(--warn)">Claude: ${esc(o.obs)}</div>` : ""}
+      <div class="f"><span class="pr bs num">${money(o.total || 0)}</span>${o.estado === "nuevo" ? (S.del === o.id ? `<button class="txt" data-act="delok" data-id="${esc(o.id)}">Sí, anular</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Anular</button>`) : ""}${EXT && o.estado === "enviado" ? (S.del === o.id ? `<button class="txt" data-act="qok" data-id="${esc(o.id)}">Sí, quitar</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Quitar de la lista</button>`) : ""}</div></article>`; }).join("");
+  if(S.esDueno && db){
+    const ids = [...new Set([...S.accesos.map(a => a.id), ...Object.keys(S.vend)])], tags = [...new Set(S.clientes.map(c => c.t).filter(x => x && !x.includes(",")))].sort();
+    h += `<h2 class="bs" style="margin-top:14px">Vendedores</h2><div class="box">` + (ids.length ? ids.map(id => { const a = S.accesos.find(x => x.id === id) || {}, v = S.vend[id] || {}, n = a.nombre || v.nombre || "Sin nombre";
+        return `<div class="vd"><span><b>${esc(n)}</b><small>${v.tag ? "Ve los clientes #" + esc(v.tag) : "Pendiente: aún no puede enviar pedidos"}</small></span>
+          <select class="fld" data-acc="${esc(id)}" data-n="${esc(n)}" aria-label="Cartera de ${esc(n)}"><option value="">Sin acceso</option>${tags.map(x => `<option value="${esc(x)}"${v.tag === x ? " selected" : ""}>#${esc(x)}</option>`).join("")}</select></div>`; }).join("")
+      : `<p class="hint">Cuando un vendedor abra esta página con su cuenta, aparece aquí para que le asignes su cartera de clientes.</p>`) + `</div>`;
+  }
+  if(EXT && S.rol === "vendedor") h += `<p class="hint">Sesión de ${esc(S.yo.nombre)}. Esta lista vive solo en este teléfono; el número de Holded lo confirma administración.</p><button class="ghost" data-act="salir">Cerrar sesión de vendedor</button>`;
+  el.innerHTML = h;
+}
+const verPed = () => (S.pedidos || []).filter(o => S.rol !== "vendedor" || (o.por && S.yo && o.por.id === S.yo.id));
+
+/* vistas por hash */
+/* al salir del catálogo se guarda la pieza que estaba arriba en pantalla; al volver, la página queda otra vez en esa pieza */
+try{ history.scrollRestoration = "manual"; }catch(_){}
+let VISTA = null, POS = null;
+function guardaPos(){
+  const hb = document.querySelector("header.top").getBoundingClientRect().bottom;
+  const cd = [...$("grid").querySelectorAll(".cd")].find(x => x.getBoundingClientRect().bottom > hb + 8);
+  POS = { y:window.scrollY, c:cd ? cd.id : "", off:cd ? cd.getBoundingClientRect().top : 0 };
+}
+function vuelvePos(){
+  if(!POS) return; const p = POS;
+  const f = () => { const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
+  f(); requestAnimationFrame(f); setTimeout(f, 120);
+}
+function route(){
+  const v = ({pedido:"pedido", enviados:"enviados", cobros:"cobros", admin:"admin"})[location.hash.replace("#","")] || "catalogo";
+  const prev = VISTA; VISTA = v;
+  $("vCat").hidden = v !== "catalogo"; $("vPed").hidden = v !== "pedido"; $("vEnv").hidden = v !== "enviados"; $("vCob").hidden = v !== "cobros" && v !== "admin";
+  $("tools").hidden = v !== "catalogo"; $("btnBack").hidden = v === "catalogo" || v === "cobros" || v === "admin"; $("btnEnv").hidden = v !== "catalogo"; $("btnSalir").hidden = !(EXT && S.rol === "vendedor" && v === "catalogo");
+  $("lin").hidden = v !== "catalogo"; $("ttl").hidden = v === "catalogo"; $("ttl").textContent = v === "pedido" ? "PEDIDO" : v === "cobros" ? "COBRANZAS" : v === "admin" ? "ADMINISTRACIÓN" : "MIS PEDIDOS"; if(v !== "pedido") S.retMsg = "";
+  if(v === "pedido") renderPed(); if(v === "enviados") renderEnv();
+  if(v === "cobros"){ if(prev !== "cobros") cobAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) cobRender(); }
+  if(v === "admin"){ if(prev !== "admin") admAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) admRender(); }
+  cobNav(v);
+  renderBar();
+  if(v === "catalogo" && prev && prev !== "catalogo") vuelvePos();
+}
+const go = h => {
+  const cur = VISTA || "catalogo";
+  if(cur === "catalogo" && h !== "catalogo") guardaPos();
+  if(h !== "catalogo" || cur === "catalogo") window.scrollTo(0,0);
+  if(location.hash.replace("#","") === h) route(); else location.hash = h;
+};
+
+/* eventos */
+/* buscador: la X borra todo de un toque; al terminar de buscar, el catálogo vuelve a donde estaba */
+let POSQ = null;
+function posCat(){ const hb = document.querySelector("header.top").getBoundingClientRect().bottom;
+  const cd = [...$("grid").querySelectorAll(".cd")].find(x => x.getBoundingClientRect().bottom > hb + 8);
+  return { y:window.scrollY, c:cd ? cd.id : "", off:cd ? cd.getBoundingClientRect().top : 0, lin:S.linea, br:S.brand }; }
+function irPos(p){ const f = () => { const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
+  f(); requestAnimationFrame(f); setTimeout(f, 120); }
+function setQ(v){ const antes = S.q || "";
+  if(!antes && v) POSQ = posCat();
+  S.q = v; renderGrid();
+  if(v && !antes) window.scrollTo(0,0);
+  if(!v){ const p = POSQ; POSQ = null; if(p && p.lin === S.linea && p.br === S.brand) irPos(p); } }
+$("q").addEventListener("input", e => setQ(e.target.value));
+$("qx").addEventListener("click", () => { $("q").value = ""; setQ(""); $("q").blur(); });
+$("brands").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.brand = b.dataset.b; renderBrands(); renderGrid(); window.scrollTo(0,0); });
+$("onlyStock").addEventListener("change", e => { S.onlyStock = e.target.checked; save(); renderGrid(); });
+$("btnCart").addEventListener("click", () => go("pedido"));
+$("btnBack").addEventListener("click", () => go("catalogo"));
+$("btnEnv").addEventListener("click", () => { S.envTab = (S.espera || []).length ? "espera" : "enviados"; S.hdel = null; go("enviados"); });
+/* cerrar sesión desde la cabecera: el primer toque pide confirmar, el segundo (en 4 s) sale */
+{ let t = null; const bs = $("btnSalir"), lb = bs.querySelector("span");
+  bs.addEventListener("click", () => {
+    if(!bs.classList.contains("sure")){ bs.classList.add("sure"); lb.textContent = "¿Salir? Toca otra vez"; clearTimeout(t); t = setTimeout(() => { bs.classList.remove("sure"); lb.textContent = "Salir"; }, 4000); return; }
+    clearTimeout(t); try{ localStorage.removeItem(LSC); }catch(_){}
+    if(window.NTX_CERRADO) location.replace(location.pathname); else location.reload();
+  });
+}
+$("zClose").addEventListener("click", () => $("zoom").hidden = true);
+$("zoom").addEventListener("click", e => { if(e.target === $("zoom")) $("zoom").hidden = true; });
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("zoom").hidden = true; });
+function setTarifa(t){ S.tarifa = t; save(); renderSeg(); renderGrid(); renderBar(); if(!$("vPed").hidden) renderPed(); }
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-t]"); if(t){ setTarifa(t.dataset.t); return; }
+  const li = e.target.closest("[data-lin]"); if(li){ setLinea(li.dataset.lin); return; }
+  const ds = e.target.closest("[data-desc]"); if(ds){ S.desc.modo = ds.dataset.desc; save(); renderPed(); return; }
+  const tp = e.target.closest("[data-tipo]"); if(tp){ S.tipo = tp.dataset.tipo; save(); renderPed(); return; }
+  const cl = e.target.closest("[data-cl]"); if(cl){ const c = S.clientes.find(x => x.id === cl.dataset.cl); if(c){ S.cliente = {id:c.id, nombre:c.n, tag:c.t || ""}; S.cq = ""; save(); renderPed(); } return; }
+  const et = e.target.closest("[data-envtab]"); if(et){ S.envTab = et.dataset.envtab; S.hdel = null; renderEnv(); return; }
+  const a = e.target.closest("[data-act]"); if(!a) return;
+  const c = a.dataset.c, act = a.dataset.act, inPed = !$("vPed").hidden;
+  if(act === "inc"){ setQty(c, (S.cart[c] || 0) + paso(c)); if(inPed) renderPed(); }
+  else if(act === "dec"){ const q = (S.cart[c] || 0) - paso(c); setQty(c, q < paso(c) ? 0 : q); if(inPed) renderPed(); }
+  else if(act === "del"){ setQty(c, 0); renderPed(); }
+  else if(act === "zoom"){ const i = BY[c]; if(!i || !i.i1) return; $("z1").src = img(c); $("z2").hidden = !i.i2; if(i.i2) $("z2").src = img(c, "_2"); $("zoom").hidden = false; }
+  else if(act === "goto"){ const d = BY[c]; if(d) setLinea(d.l, c); }
+  else if(act === "rifsel"){ const f = $("rifF"); if(f) f.click(); }
+  else if(act === "clnew"){ RIF = null; rifGuarda(); S.rifErr = ""; S.cliente = { id:S.nuevo.id, nombre:S.nuevo.nombre, nuevo:true, nombreNuevo:S.cq.trim() }; S.cq = ""; save(); renderPed(); const f = $("cn"); if(f) f.focus(); }
+  else if(act === "clx"){ if(S.cliente && S.cliente.nuevo){ RIF = null; rifGuarda(); S.rifErr = ""; } S.cliente = null; save(); renderPed(); const f = $("cq"); if(f) f.focus(); }
+  else if(act === "send") send();
+  else if(act === "vsend"){ if(!canSend()){ e.preventDefault(); return; } const o = buildOrder(); a.href = sendHref(o); o.rif = !!(o.cliente && o.cliente.nuevo && !o.cliente.existe && RIF); rifEncola(o);
+    setTimeout(() => { S.pedidos = [o, ...(S.pedidos || [])].slice(0, 40); try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){}
+      S.enviado = o; S.cart = {}; S.nota = ""; S.ff = false; S.ffc = ""; S.cliente = null; S.cq = ""; S.desc = {modo:"no",pct:10}; save(); renderGrid(); renderPed(); renderBar(); window.scrollTo(0,0); }, 500); }
+  else if(act === "salir" && EXT && window.NTX_CERRADO){ try{ localStorage.removeItem(LSC); }catch(_){} location.replace(location.pathname); }
+  else if(act === "salir"){ try{ localStorage.removeItem(LSC); }catch(_){} S.rol = "sincodigo"; S.yo = null; S.precios = null; S.clientes = []; S.nuevo = null; S.cliente = null; save(); codeUI(); renderGrid(); go("catalogo"); }
+  else if(act === "cat") go("catalogo");
+  else if(act === "hold") aEspera();
+  else if(act === "hret") retomar(a.dataset.id);
+  else if(act === "hdel"){ S.hdel = a.dataset.id; renderEnv(); }
+  else if(act === "hdno"){ S.hdel = null; renderEnv(); }
+  else if(act === "hdok"){ const id = a.dataset.id; S.hdel = null; S.espera = (S.espera || []).filter(o => o.id !== id); guardaEspera(); renderEnv(); }
+  else if(act === "nuevo"){ S.enviado = null; S.quit = []; S.ajus = []; go("catalogo"); }
+  else if(act === "vaciar"){ if(a.dataset.sure){ S.cart = {}; S.quit = []; S.ajus = []; save(); renderGrid(); go("catalogo"); } else { a.dataset.sure = "1"; a.textContent = "Toca otra vez para vaciar el pedido"; } }
+  else if(act === "copy"){ const txt = $("cp").textContent; const done = () => { a.textContent = "Copiado"; }; const sel = () => { const r = document.createRange(); r.selectNodeContents($("cp")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); a.textContent = "Texto seleccionado: cópialo"; };
+    try{ navigator.clipboard.writeText(txt).then(done, sel); }catch(_){ sel(); } }
+  else if(act === "delask"){ S.del = a.dataset.id; renderEnv(); }
+  else if(act === "delno"){ S.del = null; renderEnv(); }
+  else if(act === "delok"){ const id = a.dataset.id; S.del = null; if(db) db.doc("pedidos/" + id).delete().catch(() => {}); }
+  else if(act === "qok"){ const id = a.dataset.id; S.del = null; S.pedidos = (S.pedidos || []).filter(o => o.id !== id); try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} renderEnv(); }
+  else if(act === "qall"){ if(S.del !== "*"){ S.del = "*"; renderEnv(); } else { S.del = null; const mios = new Set(verPed().map(o => o.id)); S.pedidos = (S.pedidos || []).filter(o => !mios.has(o.id)); try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} renderEnv(); } }
+});
+document.addEventListener("change", e => {
+  if(e.target.id === "dp"){ S.desc.pct = Math.max(1, Math.min(15, Math.round(Number(e.target.value) || 0))); save(); renderPed(); return; }
+  if(e.target.dataset && e.target.dataset.acc && S.esDueno && db){ const m = Object.assign({}, S.vend), id = e.target.dataset.acc;
+    if(e.target.value) m[id] = { tag:e.target.value, nombre:e.target.dataset.n || "" }; else delete m[id];
+    db.doc("datos/vendedores").set({ m }).catch(() => { renderEnv(); }); return; }
+  const c = e.target.dataset && e.target.dataset.c; if(e.target.matches(".stp input") && c){ setQty(c, e.target.value); if(!$("vPed").hidden) renderPed(); } });
+document.addEventListener("input", e => {
+  if(e.target.id === "cq"){ S.cq = e.target.value; renderSug(); }
+  else if((e.target.id === "cn" || e.target.id === "ctel") && S.cliente){ if(e.target.id === "ctel") S.cliente.tel = e.target.value; else S.cliente.nombreNuevo = e.target.value; save(); const ok = canSend();
+    const b = document.querySelector('[data-act="send"]'); if(b) b.disabled = !ok;
+    const x = EXT ? $("sendA") : null; if(x && (x.tagName === "A") !== ok) x.outerHTML = sendCtl(ok);
+    const h = $("sendHint"); if(h) h.textContent = sendHint(); }
+  else if(e.target.id === "nota"){ S.nota = e.target.value; save(); }
+});
+window.addEventListener("hashchange", route);
+/* en PC, las barras de líneas y de marcas se mueven con la rueda del mouse o arrastrando, como con el dedo en el teléfono */
+document.querySelectorAll(".scroller").forEach(sc => {
+  sc.addEventListener("wheel", e => {
+    const max = sc.scrollWidth - sc.clientWidth; if(max <= 0 || e.ctrlKey) return;
+    let d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if(!d) return;
+    if(e.deltaMode === 1) d *= 32; else if(e.deltaMode === 2) d *= sc.clientWidth;
+    if((d < 0 && sc.scrollLeft <= 0) || (d > 0 && sc.scrollLeft >= max - 1)) return;
+    e.preventDefault(); sc.scrollLeft += d;
+  }, { passive:false });
+  let x0 = null, s0 = 0, moved = false;
+  sc.addEventListener("pointerdown", e => { if(e.pointerType !== "mouse" || e.button !== 0) return; x0 = e.clientX; s0 = sc.scrollLeft; moved = false; });
+  window.addEventListener("pointermove", e => { if(x0 == null) return; const dx = e.clientX - x0;
+    if(!moved && Math.abs(dx) > 6){ moved = true; sc.classList.add("drag"); } if(moved){ sc.scrollLeft = s0 - dx; e.preventDefault(); } });
+  window.addEventListener("pointerup", () => { if(x0 == null) return; x0 = null; sc.classList.remove("drag"); });
+  sc.addEventListener("click", e => { if(moved){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  sc.addEventListener("dragstart", e => e.preventDefault());
+});
+
+/* datos vivos: precios, stock, clientes y pedidos */
+function dataMsg(){
+  const m = $("dataMsg");
+  if(S.dbOk === false){ m.hidden = false; m.textContent = "Aquí no se pudieron cargar precios ni stock. Puedes armar el pedido y copiar el resumen para Claude."; }
+  else if(S.precios && S.fecha){ const d = new Date(S.fecha); m.hidden = true; $("cnt").title = "Precios y stock de Holded al " + d.toLocaleString("es-VE"); const f = $("dfe"); if(f){ f.hidden = false; f.className = "dfe" + (Date.now() - d > 20 * 3600e3 ? " vieja" : ""); f.textContent = "Precios y stock al " + d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } }
+  else { m.hidden = true; const f = $("dfe"); if(f) f.hidden = true; }
+}
+async function boot(){
+  let timer = setTimeout(() => { if(S.dbOk == null){ S.dbOk = false; dataMsg(); if(!$("vEnv").hidden) renderEnv(); } }, 10000);
+  try{ db = window.claude && window.claude.use ? await window.claude.use("db") : null; }catch(e){ db = null; }
+  if(!db){ clearTimeout(timer); S.dbOk = false; dataMsg(); route(); return; }
+  let user = null, uid = null, uname = "";
+  try{ user = window.claude.use ? await window.claude.use("user") : null; }catch(e){}
+  try{ if(user){ S.esDueno = !!(await user.isOwner()); uid = await user.id(); uname = (await user.name().catch(() => "")) || ""; } }catch(e){}
+  const setRol = () => {
+    if(!user || S.esDueno){ S.rol = "total"; S.yo = { id:uid || "", nombre:uname || "Mango", tag:"" }; }
+    else if(uid && S.vend[uid] && S.vend[uid].tag){ S.rol = "vendedor"; S.yo = { id:uid, nombre:uname || S.vend[uid].nombre || S.vend[uid].tag, tag:S.vend[uid].tag }; }
+    else { S.rol = "pendiente"; S.yo = { id:uid || "", nombre:uname, tag:"" }; }
+    $("accMsg").hidden = S.rol !== "pendiente";
+    if(S.cliente && !S.cliente.nuevo && S.rol === "vendedor" && S.clientes.length && !misClientes().some(c => c.id === S.cliente.id)){ S.cliente = null; save(); }
+    if(!$("vPed").hidden && !document.activeElement.matches("input,textarea")) renderPed(); if(!$("vEnv").hidden) renderEnv();
+  };
+  let registrado = false;
+  db.doc("datos/vendedores").onSnapshot(s => { const d = s.exists ? s.data() : null; S.vend = (d && d.m) || {}; setRol();
+      if(S.rol === "pendiente" && uid && !registrado){ registrado = true; db.doc("accesos/" + uid).set({ nombre:uname, visto:new Date().toISOString() }).catch(() => {}); } },
+    () => { setRol(); });
+  if(S.esDueno) db.collection("accesos").limit(50).onSnapshot(q => { S.accesos = q.docs.map(x => Object.assign({ id:x.id }, x.data())); if(!$("vEnv").hidden) renderEnv(); }, () => {});
+  if(!$("vPed").hidden) renderPed();
+  LINEAS.forEach(l => db.doc("datos/" + l.id).onSnapshot(s => { clearTimeout(timer); S.dbOk = true; const d = s.exists ? s.data() : null;
+      if(d && d.p){ S.pp[l.id] = d.p; S.fecha = d.fecha; } else delete S.pp[l.id];
+      const all = Object.assign({}, ...Object.values(S.pp)); S.precios = Object.keys(all).length ? all : null; purgaSinStock(); dataMsg(); renderGrid(); route(); },
+    () => { clearTimeout(timer); if(S.dbOk == null){ S.dbOk = false; dataMsg(); } }));
+  db.doc("datos/clientes").onSnapshot(s => { const d = s.exists ? s.data() : null; S.nuevo = d && d.nuevo && d.nuevo.id ? d.nuevo : null; S.clientes = ((d && d.l) || []).map(c => ({ id:c[0], n:c[1], t:c[2] || "", k:norm(c[1] + " " + (c[2] || "") + " " + (c[3] || "")) })); if(!$("vPed").hidden && !S.cliente && !S.cq) renderPed(); }, () => {});
+  db.collection("pedidos").orderBy("creado","desc").limit(40).onSnapshot(q => { S.pedidos = q.docs.map(x => Object.assign({ id:x.id }, x.data())); if(!$("vEnv").hidden) renderEnv(); }, () => { S.pedidos = []; if(!$("vEnv").hidden) renderEnv(); });
+}
+$("onlyStock").checked = S.onlyStock;
+/* página de vendedores: sin base de datos; precios, stock y clientes vienen cifrados y se abren con el código */
+function codeUI(msg){
+  $("codeBox").hidden = S.rol === "vendedor" || S.rol === "cargando";
+  if(msg) $("codeTxt").textContent = msg;
+}
+let VENDS = VEND, VULT = -1;
+async function unlock(code){
+  const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(!c && !(window.NTX_KM && code === window.NTX_PASE)) return false;
+  if(!(window.crypto && crypto.subtle)){ codeUI("Este navegador no puede abrir el catálogo con código. Prueba con Chrome o Safari actualizados."); return false; }
+  const b = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
+  /* la portada ya abrió los datos al entrar (window.NTX_D0): no se vuelven a descifrar. En los refrescos se prueba primero el paquete
+     de este vendedor (VULT: misma posición en datos.json) para no calcular la llave de todos. */
+  const pre = window.NTX_D0 && code === window.NTX_PASE ? window.NTX_D0 : null; window.NTX_D0 = null;
+  if(pre && typeof pre.i === "number") VULT = pre.i;
+  const orden = VENDS.map((v, i) => i); if(VULT > 0 && VULT < orden.length){ orden.splice(VULT, 1); orden.unshift(VULT); }
+  for(const ix of (pre ? [-1] : orden)){
+    try{
+      let d;
+      if(ix < 0) d = pre.d;
+      else {
+        const v = VENDS[ix];
+        const km = window.NTX_KM && code === window.NTX_PASE ? window.NTX_KM : await crypto.subtle.importKey("raw", new TextEncoder().encode(c), "PBKDF2", false, ["deriveKey"]);
+        const key = await crypto.subtle.deriveKey({ name:"PBKDF2", salt:b(v.s), iterations:150000, hash:"SHA-256" }, km, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
+        d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:b(v.i) }, key, b(v.d))));
+        VULT = ix;
+      }
+      S.precios = d.p; S.fecha = d.fecha; S.nuevo = d.nuevo || null; S.rol = "vendedor"; S.yo = { id:d.v.k, nombre:d.v.nombre, tag:d.v.tag };
+      S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
+      if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
+      
+      S.nt = d.nt || []; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+    }catch(e){}
+  }
+  return false;
+}
+async function bootVend(){
+  let saved = window.NTX_PASE || "";
+  /* con código guardado (la portada de acceso ya lo validó) no se muestra la casilla del código mientras se abren los datos */
+  S.rol = saved ? "cargando" : "sincodigo"; try{ S.pedidos = JSON.parse(localStorage.getItem(LSE) || "[]") || []; }catch(e){ S.pedidos = []; }
+  cargaEspera();
+  /* los pedidos enviados se borran solos de esta lista a los 7 días */
+  { const lim = Date.now() - 7 * 864e5, n0 = S.pedidos.length; S.pedidos = S.pedidos.filter(o => !(Date.parse(o.creado) < lim)); if(S.pedidos.length !== n0){ try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} } }
+  codeUI(); route();
+  /* precios, stock, clientes y cuentas: datos.json (cifrado por vendedor). La portada ya lo bajó y abrió al entrar (window.NTX_D0). */
+  if(window.NTX_D0 && Array.isArray(window.NTX_D0.lista)) VENDS = window.NTX_D0.lista;
+  else try{ const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(r.ok){ const j = await r.json(); if(j && Array.isArray(j.v) && j.v.length) VENDS = j.v; } }catch(e){}
+  const go1 = async () => { const b = $("codeGo"); b.disabled = true; b.textContent = "…"; const ok = await unlock($("code").value); b.disabled = false; b.textContent = "ENTRAR"; if(!ok && S.rol !== "vendedor") codeUI("Ese código no abre el catálogo. Revísalo y vuelve a intentar."); };
+  $("codeGo").addEventListener("click", go1); $("code").addEventListener("keydown", e => { if(e.key === "Enter") go1(); });
+  if(saved && !(await unlock(saved))){ S.rol = "sincodigo"; codeUI(); }
+}
+/*COBRANZAS*/
+/* Pestaña Cobranzas del portal de ventas NTX (herramientas/COBRANZAS.md). Se inyecta en el catálogo con herramientas/aplicar_cobranzas.py.
+   Datos: S.nt (notas del vendedor, vienen de datos.json) + cobros que anota el vendedor (los guarda y concilia el receptor de Apps Script). */
+const CB = { tab:"pend", solo:false, nota:null, edit:null, rec:null, last:"", url:{}, f:{ ef:"", us:"", ze:"", mp:"", bs:"", bsb:"", tb:"", ta:"", fp:"", rf:"", dd:"", dc:"", nv:"" }, err:"", busy:false, ok:null, cobros:null, cola:[], avisos:[], del:null, t0:0, img:{}, cargado:false, sync:"", sol:[], ret:{}, fac:null, facTxt:"", facErr:"", facBusy:false, msgOk:"", up:"", caps:[], capCola:[], tasas:[], mpOn:false, bsOn:false, on:{} };
+const LSK = "ntx-cobros", LSQ = "ntx-cobros-cola", CAPLS = "ntx-cap-cola";
+/* Descuento BCV (%): sale de config.json del repositorio (un solo número para todo el sistema). Mientras carga, el último conocido o 15. */
+let DBCV = 15; try{ DBCV = Number(localStorage.getItem("ntx-dbcv")) || 15; }catch(e){}
+const FBCV = () => 1 - DBCV / 100;          // dólares reales por cada dólar BCV
+fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { const iv = Number(j && j.iva); if(iv > 0 && iv < 50 && iv !== IVAP){ IVAP = iv; try{ localStorage.setItem("ntx-iva", String(iv)); }catch(e){} if(VISTA === "cobros") cobRender(); }
+  cbCfgContado(j); const v = Number(j && j.descuento_bcv);
+  if(v > 0 && v < 90 && v !== DBCV){ DBCV = v; try{ localStorage.setItem("ntx-dbcv", String(v)); }catch(e){} if(VISTA === "cobros") cobRender(); } }).catch(() => {});
+let IVAP = 16; try{ IVAP = Number(localStorage.getItem("ntx-iva")) || 16; }catch(e){}   // IVA (%): un solo número, en config.json (iva)
+const r2 = n => Math.round(n * 100) / 100;
+const cbNum = v => { const t = String(v == null ? "" : v).trim(), x = /\d[.,]\d{3}[.,]\d/.test(t) || (/,/.test(t) && /\./.test(t)) ? Number(t.replace(/[.,](?=\d{3}(?:[.,]|$))/g, "").replace(",", ".")) : Number(t.replace(",", ".")); return isFinite(x) && x > 0 ? r2(x) : 0; };
+/* Montos de una nota "en sus dólares": USD en las notas USD, dólares a tasa BCV en las notas BCV. El vendedor solo ve y cobra eso;
+   la conversión a dólares reales (factor BCV) la hace el sistema para administración. */
+const NT = r => ({ id:r[0], num:r[1], cid:r[2], fecha:r[3], vence:r[4], total:r[5], pagado:r[6], pend:r[7], tar:r[8], desc:r[9], real:r[10], pagos:r[12] || [], fac:r[13] || null,
+  sal:r[8] === "b" ? (r[11] != null ? r[11] : r2(r[10] / FBCV())) : r[10] });
+/* monto en Bs: «31.275» (punto de miles, sin céntimos) son treinta y un mil, no 31,27 */
+const cbNumBs = v => { const t = String(v == null ? "" : v).trim(); return /^\d{1,3}(\.\d{3})+$/.test(t) ? cbNum(t.replace(/\./g, "")) : cbNum(t); };
+const esB = n => !!n && n.tar === "b";
+const cbM = (v, n) => money(v) + (esB(n) ? " BCV" : "");
+/* lo que un cobro le descuenta a la nota, en dólares de la nota (los cobros antiguos no traen "bv": se deduce) */
+const cbBv = (c, n) => c.bv != null && c.bv !== "" ? Number(c.bv) : esB(n) ? r2(c.ab / FBCV()) : c.ab;
+/* ---------- facturas AdriMan: neto, IVA, retención y solicitud ---------- */
+/* La nota facturada se cobra en NETO; el IVA lo paga el cliente aparte. n.fac = [número de factura, IVA en dólares de la nota | null]. */
+const cbNeto = n => esB(n) ? (n.desc > 0 ? r2(n.total / (1 - n.desc / 100)) : n.total) : n.total;       // total de la nota en sus dólares
+const cbIvaT = n => !n || !n.fac ? 0 : n.fac[1] != null ? r2(n.fac[1]) : r2(cbNeto(n) * IVAP / 100);       // IVA total de la factura
+const cbIvaR = n => { const t = n && n.fac ? cbNeto(n) : 0; return t > 0 ? cbIvaT(n) / t : IVAP / 100; };  // IVA por cada dólar neto
+const cbRet = n => (CB.ret && CB.ret[n.id]) || null;
+const cbIvaDe = (n, neto) => { const iva = r2(neto * cbIvaR(n)), rt = (cbRet(n) || {}).rt || 0, ret = r2(iva * rt / 100); return { iva, rt, ret, paga:r2(iva - ret) }; };
+const cbSolDe = n => (CB.sol || []).find(q => q.n === n.id && q.est === "pendiente") || null;
+const cbNotas = () => { const L = (S.nt || []).map(NT); if(CB.adNota && VISTA === "admin" && !L.some(n => n.id === CB.adNota[0])) L.push(NT(CB.adNota)); return L; };   // + la nota que cobra administración
+const cbCliente = id => { const c = (S.clientes || []).find(x => x.id === id); return c ? c.n : (CB.adCli && CB.adCli[id]) || ((S.nt || []).find(r => r[2] === id && r[14]) || [])[14] || "Cliente"; };   // r[14]: nombre del cliente que manda refrescar_datos.py (notas de clientes fuera de la cartera, por etiqueta de la nota o del cliente)
+/* IVA ya cobrado de una nota facturada (cobros no anulados) y lo que falta: el IVA no va a Holded, solo se lleva aquí */
+const cbIvaRec = n => CB.adX && n && n.id === CB.adX.id && VISTA === "admin" ? r2(CB.adX.ivr || 0) : r2(cbCobros().filter(c => c.n === n.id && c.est !== "anulado" && c.est !== "rechazo").reduce((s, c) => s + (Number(c.iv) || 0), 0));
+const cbIvaPend = n => !n || !n.fac ? 0 : Math.max(0, r2(cbIvaT(n) - cbIvaRec(n)));
+/* IVA de una nota facturada. El neto se cubre primero; lo que entra después (en bolívares) es IVA. Mientras el IVA no esté resuelto
+   (completo, o lo recibido + la retención marcada = IVA de la factura) la nota sigue abierta para más pagos, aunque Holded ya tenga el neto. */
+const cbIvaTol = n => Math.max(0.5, r2(cbIvaT(n) * 0.03));
+function cbIvaFalta(n){
+  if(!n || !n.fac) return 0; const t = cbIvaT(n), rt = (cbRet(n) || {}).rt || 0;
+  return Math.max(0, r2(t - cbIvaRec(n) - t * rt / 100));
+}
+/* ¿qué pasó con el IVA tras este cobro? Solo se concluye cuando lo recibido cuadra con un caso claro; si no, el IVA queda "parcial" y la nota abierta.
+   Devuelve { est: completo | r75 | sinIva | parcial, rt: 0 | 75 | null, txt } o null mientras el neto no esté completo. */
+function cbIvaDetecta(n, saldoAntes, c){
+  if(!n || !n.fac) return null;
+  const queda = Math.max(0, r2(saldoAntes - c.bv)); if(queda >= 0.01) return null;          // el neto aún no está completo: todo lo que entra es neto
+  const esper = cbIvaT(n), rec = r2(cbIvaRec(n) + (c.iv || 0)), tol = cbIvaTol(n);
+  if(esper < 0.5) return null;
+  if(rec >= esper - tol) return { est:"completo", rt:0, txt:"Entró el IVA completo." };
+  if(Math.abs(rec - esper * 0.25) <= tol) return { est:"r75", rt:75, txt:"Entró el 25 % del IVA (" + cbM(rec, n) + "): el cliente retuvo el 75 %. Falta el comprobante de retención. Si en realidad va a pagar el resto del IVA, cámbialo a «No retiene» y anótalo cuando llegue." };
+  if(rec < 0.01) return { est:"sinIva", rt:null, txt:"El neto está completo y no entró IVA. Si el cliente retuvo el 100 %, márcalo en la nota; si va a pagar el IVA aparte, la nota sigue abierta para anotarlo." };
+  return { est:"parcial", rt:null, txt:"Van " + cbM(rec, n) + " de IVA de " + cbM(esper, n) + ". Faltan " + cbM(r2(esper - rec), n) + (rec < esper * 0.25 - tol ? ", o " + cbM(r2(esper * 0.25 - rec), n) + " si el cliente retiene el 75 %" : "") + ". La nota sigue abierta para el próximo pago." };
+}
+/* tasa BCV (Bs por dólar) vigente en una fecha aaaa-mm-dd: la última publicada con fecha valor igual o anterior. CB.tasas = [[fecha, tasa]] del receptor */
+function cbTasaDe(f){
+  const t = (CB.tasas || []).filter(x => x && x[0] && (!f || x[0] <= f)).sort((a, b) => a[0] < b[0] ? 1 : -1)[0];
+  return t ? Number(t[1]) || 0 : 0;
+}
+/*CONTADO*/
+/* Descuento de contado en notas a crédito (23 nov 2026): copia exacta de herramientas/contado.js (probada aparte con contado_pruebas.js; si se cambia uno, cambiar el otro). */
+/* Descuento de contado en notas a crédito (23 nov 2026, regla de Mango). Función pura: sirve igual en el receptor (Apps Script) y en la página.
+   Si el cliente paga dentro de los primeros N días hábiles de la nota (config.json → contado_dias_habiles, hoy 4), el descuento
+   (config.json → descuento_contado, hoy 15 %) se aplica solo y administración recibe el aviso. Si paga después, queda por aprobar.
+
+   Cómo se cuentan los días hábiles: el día en que se hizo la nota NO cuenta; se cuentan de lunes a viernes, sin feriados
+   (config.json → feriados), hasta el día del pago inclusive. Nota del lunes pagada el viernes = 4 días hábiles → automático.
+   Día del pago = la fecha del pago (la de la captura o la que se escribió); si falta, hoy. Nunca después de hoy ni antes de la nota.
+
+   Fechas siempre como texto aaaa-mm-dd (día de calendario en Venezuela). */
+function chDia(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "")); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }
+function chTxt(t) { var d = new Date(t); return d.getUTCFullYear() + "-" + ("0" + (d.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + d.getUTCDate()).slice(-2); }
+/* días hábiles DESPUÉS de "desde" y hasta "hasta" inclusive (0 si es el mismo día o antes) */
+function diasHabiles(desde, hasta, feriados) {
+  var a = chDia(desde), b = chDia(hasta), fer = {}, n = 0;
+  if (isNaN(a) || isNaN(b)) return NaN;
+  (feriados || []).forEach(function (f) { fer[String(f)] = 1; });
+  for (var t = a + 86400000; t <= b && n < 400; t += 86400000) {
+    var w = new Date(t).getUTCDay();
+    if (w !== 0 && w !== 6 && !fer[chTxt(t)]) n++;
+  }
+  return n;
+}
+/* ¿El descuento de contado se aplica solo?
+   o = { nota: "aaaa-mm-dd", pago: "aaaa-mm-dd" | "", hoy: "aaaa-mm-dd", limite: 4, feriados: [...] }
+   → { dh: días hábiles hasta el pago, pago: día usado, auto: true | false } */
+function contadoDecide(o) {
+  var hoy = o.hoy, pago = /^\d{4}-\d{2}-\d{2}$/.test(String(o.pago || "")) ? String(o.pago) : hoy;
+  if (chDia(pago) > chDia(hoy)) pago = hoy;
+  if (chDia(pago) < chDia(o.nota)) pago = o.nota;
+  var lim = Number(o.limite) >= 0 ? Number(o.limite) : 4, dh = diasHabiles(o.nota, pago, o.feriados);
+  return { dh: dh, pago: pago, auto: !isNaN(dh) && dh <= lim };
+}
+/* Monto del descuento: sobre el total de la nota SIN descuento (Holded aplica el descuento a toda la nota). */
+function contadoMonto(baseNota, pct) { return Math.round((Number(baseNota) || 0) * (Number(pct) || 0)) / 100; }
+/* Descuento que hace cuadrar lo recibido (para administración): el % con que la nota queda saldada con lo que ya entró y lo que se va a registrar.
+   pendiente = lo que Holded dice que falta HOY (sin descuento), recibido = lo que se va a registrar (y los demás cobros sin registrar), base = total sin descuento.
+   → % con dos decimales (0 si no hace falta descuento; null si haría falta más del 50 %). */
+function contadoCuadre(pendiente, recibido, base) {
+  var falta = Math.round(((Number(pendiente) || 0) - (Number(recibido) || 0)) * 100) / 100;
+  if (falta <= 0.009) return 0;
+  if (!(base > 0)) return null;
+  var p = Math.round(falta / base * 10000) / 100;
+  return p > 50 ? null : p;
+}
+/*FINCONTADO*/
+let DCP = 15, DCL = 4, DCF = [];   // % normal, días hábiles para que se aplique solo, feriados (config.json; último conocido si no hay conexión)
+try{ DCP = Number(localStorage.getItem("ntx-dcp")) || 15; const l = localStorage.getItem("ntx-dcl"); if(l !== null && l !== "" && Number(l) >= 0 && Number(l) < 30) DCL = Number(l); DCF = JSON.parse(localStorage.getItem("ntx-dcf") || "[]") || []; }catch(e){}
+function cbCfgContado(j){
+  if(!j) return; const d = Number(j.descuento_contado), l = Number(j.contado_dias_habiles);
+  if(d > 0 && d < 50) DCP = d; if(l >= 0 && l < 30) DCL = l; if(Array.isArray(j.feriados)) DCF = j.feriados.map(String);
+  try{ localStorage.setItem("ntx-dcp", String(DCP)); localStorage.setItem("ntx-dcl", String(DCL)); localStorage.setItem("ntx-dcf", JSON.stringify(DCF)); }catch(e){}
+}
+/* día de calendario (aaaa-mm-dd) de una fecha de Holded */
+const cbDiaTxt = ts => { const d = new Date((ts + 7200) * 1000); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); };
+/* ¿este cobro pidió el descuento de contado y no se lo rechazaron? */
+const cbDcCont = c => !!c && Number(c.dc) > 0 && c.est !== "anulado" && c.est !== "rechazo" && c.dce !== "rechazado";
+/* lo que ese descuento le quita a lo que falta de la nota: solo si ya está aceptado y Holded todavía no lo tiene (nota sin descuento en los datos) */
+const cbDcPc = (c, n) => cbDcCont(c) && (c.dce === "automático" || c.dce === "aprobado") && !(n.desc > 0) ? Number(c.dcm) || 0 : 0;
+const cbDcTxt = c => !c || !(Number(c.dc) > 0) ? "" : c.dce === "rechazado" ? "Descuento de " + c.dc + " % no aprobado: la nota sigue debiendo " + money(c.dcm)
+  : "Descuento de contado " + c.dc + " % (−" + money(c.dcm) + ") · " + (c.dce === "por aprobar" ? "por aprobar" + (c.dh != null ? " (pagó al día hábil " + c.dh + ")" : "") : c.dce === "aprobado" ? "aprobado" : "aplicado solo" + (c.dh != null ? " (día hábil " + c.dh + " de " + DCL + ")" : ""));
+/* ¿esta nota admite el descuento de contado? Solo notas en dólares, sin descuento ni factura, y sin otro cobro que ya lo pidió. */
+function cbDcOk(n, ed){
+  if(!n || esB(n) || n.fac || n.desc > 0 || CB.multi || !(DCP > 0)) return false;
+  return !cbCobros().some(c => c.n === n.id && !(ed && c.id === ed.id) && cbDcCont(c));
+}
+/* el descuento que el vendedor está escribiendo ahora (CB.f.dc = % o "" si no lo marcó): { pct, dcm, dec } o null */
+function cbDcDraft(n, ed){
+  if(!cbDcOk(n, ed) || CB.f.dc === "" || CB.f.dc == null) return null;
+  const pct = Math.round((Number(String(CB.f.dc).replace(",", ".")) || 0) * 100) / 100; if(!(pct > 0 && pct <= 50)) return null;
+  const adm = !!(CB.adNota && CB.adNota[0] === n.id && VISTA === "admin");
+  const dec = adm ? { dh:null, pago:"", auto:true, adm:true } : contadoDecide({ nota:cbDiaTxt(n.fecha), pago:CB.f.fp, hoy:cbHoy(), limite:DCL, feriados:DCF });
+  return { pct, dcm:Math.round(cbNeto(n) * pct) / 100, dec, adm };
+}
+const cbHoy = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const cbCom = (v, dec) => { if(!(v > 0)) return ""; let s = Number(v).toFixed(dec == null ? 2 : dec); if(dec > 2) s = s.replace(/0+$/, "").replace(/\.$/, ""); return s.replace(".", ","); };
+/*LECTOR*/
+/* ---------- lector de capturas de pago ----------
+   El teléfono lee la captura con el OCR de ocr/ (Tesseract.js) y lxLee() interpreta el texto: método, monto, fecha, hora, referencia
+   y a cuál cuenta de la empresa se pagó. Las cuentas (CB_CTAS: id, nombre, met, claves) no están en el código: llegan cifradas
+   en los datos de cada vendedor (datos.json, campo ctas; ver herramientas/refrescar_datos.py). met: ze Zelle · us USDT/USDC · bs bolívares · mp Mercantil Panamá */
+let CB_CTAS = [];   // se llenan al abrir los datos del vendedor (d.ctas, cifradas en datos.json)
+const LX_MES = { ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, sep:9, set:9, oct:10, nov:11, dic:12, jan:1, apr:4, aug:8, dec:12 };
+const lxSin = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+/* "64.413,10" · "1,095.59" · "445.84" · "7373,00": los dos últimos dígitos tras el último punto o coma son los céntimos */
+function lxNum(s){
+  s = String(s).replace(/\s/g, ""); const m = /[.,](\d{2})$/.exec(s);
+  return m ? Number(s.slice(0, -3).replace(/[.,]/g, "") + "." + m[1]) || 0 : Number(s.replace(/[.,]/g, "")) || 0;
+}
+const lxIso = (y, m, d) => { y = +y; m = +m; d = +d; if(y < 100) y += 2000; return y >= 2020 && y <= 2035 && m >= 1 && m <= 12 && d >= 1 && d <= 31 ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : ""; };
+/* fecha del pago. dd/mm/aaaa es lo normal en Venezuela; si el día y el mes pueden cruzarse, gana la más cercana a la fecha de la imagen (ref, aaaa-mm-dd) */
+function lxFecha(t, ref){
+  const p = lxSin(t).replace(/\s+/g, " "), c = []; let m;
+  const r1 = /\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})\b/g;
+  while((m = r1.exec(p))){ const a = lxIso(m[3], m[2], m[1]), b = lxIso(m[3], m[1], m[2]); if(a) c.push(a); if(b && b !== a) c.push(b); }
+  const r2 = /\b([a-z]{3})[a-z]*\.? (\d{1,2}),? (20\d\d)\b/gi;
+  while((m = r2.exec(p))){ const k = LX_MES[m[1].toLowerCase()]; if(k){ const a = lxIso(m[3], k, m[2]); if(a) c.push(a); } }
+  const r3 = /\b(\d{1,2}) (?:de )?([a-z]{3})[a-z]*\.?,? (?:de )?(20\d\d)\b/gi;
+  while((m = r3.exec(p))){ const k = LX_MES[m[2].toLowerCase()]; if(k){ const a = lxIso(m[3], k, m[1]); if(a) c.push(a); } }
+  if(!c.length) return "";
+  if(!ref) return c[0];
+  const dif = f => Math.abs(new Date(f + "T12:00:00") - new Date(ref + "T12:00:00"));
+  return c.slice().sort((a, b) => dif(a) - dif(b))[0];
+}
+/* monto: se prefiere el que viene después de "monto", "cantidad", "pagado con"…; si no, el mayor de la moneda del pago */
+function lxMonto(t, bs){
+  const re = bs ? /(?:Bs\.?S?\.?|VES)\s*([\d.,]*\d[.,]\d{2})(?!\d)|([\d.,]*\d[.,]\d{2})\s*(?:Bs|VES)\b/gi
+                : /(?:US\$|\$|USD)\s?([\d.,]*\d[.,]\d{2})(?!\d)|([\d.,]*\d[.,]\d{2})\s*(?:USD[TC]?|US\$)\b/gi;
+  const c = []; let m;
+  while((m = re.exec(t))){ const v = lxNum(m[1] || m[2]); if(v > 0 && v < 1e9) c.push({ v, et:/(monto|cantidad|pagado con|total|importe|transferir)[^\d$]{0,40}$/i.test(t.slice(Math.max(0, m.index - 45), m.index)) }); }
+  if(!c.length) return 0;
+  const e = c.find(x => x.et); return e ? e.v : Math.max.apply(null, c.map(x => x.v));
+}
+function lxRef(t){
+  const p = t.replace(/\s+/g, " "); let m;
+  if((m = /n[uú]mero de ([a-z0-9]{6,}) confirmaci/i.exec(p))) return m[1];
+  if((m = /confirmaci[oó]n:? ([a-z0-9]*[a-z][a-z0-9]*)\b/.exec(p)) && m[1].length >= 6) return m[1];   // Zelle: letras minúsculas (y números)
+  if((m = /comprobante(?: n(?:ro|°|º|o)\.?)?:? ?([A-Z0-9]{6,})/i.exec(p))) return m[1];
+  if((m = /(?:n[uú]mero de referencia|referencia|ref\.|n[uú]mero de operaci[oó]n|operaci[oó]n|[i1l]d de orden|n[uú]mero de orden)\s*:?\s*(\d{6,})/i.exec(p))) return m[1];
+  return "";
+}
+function lxDestino(t){
+  const p = t.replace(/\s+/g, " "); let m;
+  if((m = /(?:celular de )?destino:? (04\d{2}-?\d{7})/i.exec(p))) return m[1];
+  if((m = /alias:? ?(\S+)/i.exec(p))) return "Binance " + m[1];
+  if((m = /nombre del beneficiario:? ([A-Za-zÁÉÍÓÚÑáéíóúñ .]{4,40}?)(?= [A-Z][a-z]+:| Concepto| Procesado|$)/.exec(p))) return m[1].trim();
+  if((m = /beneficiario:? ([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ .]{3,40}?)(?= [A-Z][a-z]|$)/.exec(p))) return m[1].trim();
+  if((m = /([a-z0-9._]+ ?[@e]gmail\.? ?com)/i.exec(p))) return m[1].replace(/ /g, "");
+  if((m = /tel[eé]fono:? (04\d{9})/i.exec(p))) return m[1];
+  return "";
+}
+/* textos: lo que dio cada pasada del OCR; fechaImg: día de la imagen (aaaa-mm-dd), para escoger la fecha y como respaldo */
+function lxLee(textos, fechaImg){
+  const t = (Array.isArray(textos) ? textos : [textos]).join("\n"), llano = lxSin(t).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const cta = CB_CTAS.find(c => (c.claves || []).some(k => k && llano.indexOf(String(k).toLowerCase()) >= 0)) || null;
+  let met = cta && cta.met ? cta.met : "";
+  if(!met){
+    if(/zelle|recibi[oó] tu dinero|su pago fue enviado|inscrito como|registrado como/i.test(t)) met = "ze";
+    else if(/\bUSD[TC]\b|cuenta spot|id de orden|binance|cuenta flexible/i.test(t)) met = "us";
+    else if(/transferencia a terceros|mercantil bank/i.test(t) && /\bUSD\b|\$/.test(t)) met = "mp";
+    else if(/\bBs\b|pago ?m[oó]vil|pagom[oó]vil|bol[ií]vares|\bVES\b/i.test(t)) met = "bs";
+  }
+  const f = lxFecha(t, fechaImg), h = /\b(\d{1,2}:\d{2}(?::\d{2})?\s?[ap]\.?\s?m\.?)/i.exec(t);
+  return { met, mon:met === "bs" ? "Bs" : met ? "USD" : "", monto:met ? lxMonto(t, met === "bs") : 0, fecha:f || fechaImg || "", fechaDe:f ? "captura" : fechaImg ? "imagen" : "",
+    hora:h ? h[1].replace(/\s/g, "").toUpperCase() : "", ref:lxRef(t), ct:cta ? cta.id : "", dest:cta ? cta.nombre : lxDestino(t) };
+}
+const lxCompleto = r => !!(r.met && r.monto > 0 && r.ref && r.fechaDe === "captura");
+/*FIN-LECTOR*/
+/* ---------- captura del pago: se lee en el teléfono (ocr/) y se guarda con el cobro ----------
+   El lector (unos 3,6 MB) se baja UNA sola vez por teléfono, en segundo plano poco después de entrar al portal, y queda guardado
+   en el teléfono (Cache Storage; el modelo de español lo guarda el propio lector en IndexedDB). Al abrir Cobranzas se deja listo
+   en memoria, así que al adjuntar una captura solo falta leerla (1–3 s). Si algo de eso falla, se usa el camino normal (red). */
+const OCR_V = "ts511-1";                                   // cambiarlo si cambian los archivos de ocr/ (obliga a bajarlos de nuevo)
+const OCR = { p:null, w:null, baja:null, pct:0, fase:"", t:{} };   // fase: "" · baja (bajando, pct) · prep (iniciando) · listo · error
+const ocrUrl = f => new URL("ocr/" + f, location.href).href;
+const OCR_SIMD = (() => { try{ return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }catch(e){ return false; } })();
+const OCR_ARCH = [["lib", "tesseract.min.js", 66695], ["wk", "worker.min.js", 123724], ["core", OCR_SIMD ? "tesseract-core-simd-lstm.wasm.js" : "tesseract-core-lstm.wasm.js", 3938500], ["spa", "spa.traineddata.gz", 2100190]];
+const ocrYa = () => { try{ return localStorage.getItem("ntx-ocr") === OCR_V; }catch(e){ return false; } };
+/* baja un archivo contando los bytes (para el %); si la señal se cae y no llega nada en 40 s, se corta */
+async function ocrTrae(url, cada){
+  const ac = window.AbortController ? new AbortController() : null; let pe = null; const vigila = () => { clearTimeout(pe); pe = setTimeout(() => ac && ac.abort(), 40000); };
+  vigila();
+  try{
+    const r = await fetch(url, ac ? { signal:ac.signal } : {}); if(!r.ok) throw new Error("http " + r.status);
+    if(!r.body || !r.body.getReader) return await r.blob();
+    const rd = r.body.getReader(), partes = []; let n = 0;
+    for(;;){ const x = await rd.read(); if(x.done) break; partes.push(x.value); n += x.value.length; cada(n); vigila(); }
+    return new Blob(partes);
+  } finally { clearTimeout(pe); }
+}
+/* los archivos del lector, desde el teléfono si ya están; si no, de la red (y se guardan). Devuelve direcciones locales (blob:) */
+function ocrBaja(){
+  if(OCR.baja) return OCR.baja;
+  OCR.baja = (async () => {
+    const t0 = Date.now(), U = {}, ya = ocrYa(); let c = null;
+    try{ if(window.caches) c = await caches.open("ntx-ocr-" + OCR_V); }catch(e){}
+    const falta = []; for(const a of OCR_ARCH){ if(a[0] === "spa"){ if(!ya) falta.push(a); continue; } const r = c ? await c.match(ocrUrl(a[1])).catch(() => null) : null; if(r) U[a[0]] = URL.createObjectURL(await r.blob()); else falta.push(a); }
+    const tot = falta.reduce((x, a) => x + a[2], 0); let hecho = 0;
+    if(falta.length){ OCR.fase = "baja"; OCR.pct = 0; ocrAviso(); }
+    for(const [k, f, tam] of falta){
+      const b = await ocrTrae(ocrUrl(f), n => { const p = Math.min(99, Math.floor((hecho + Math.min(n, tam)) * 100 / tot)); if(p !== OCR.pct){ OCR.pct = p; ocrAviso(); } });
+      hecho += tam;
+      if(k === "spa") continue;                                // el modelo: el lector lo toma enseguida (caché del navegador) y lo guarda en IndexedDB
+      if(c){ try{ await c.put(ocrUrl(f), new Response(b, { headers:{ "Content-Type":"text/javascript" } })); }catch(e){} }
+      U[k] = URL.createObjectURL(b);
+    }
+    if(falta.length) OCR.t.baja = Date.now() - t0;
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+    try{ if(window.caches) (await caches.keys()).filter(k => /^ntx-ocr-/.test(k) && k !== "ntx-ocr-" + OCR_V).forEach(k => caches.delete(k)); }catch(e){}
+    return U;
+  })();
+  OCR.baja.catch(() => { OCR.baja = null; if(OCR.fase === "baja") OCR.fase = "error"; ocrAviso(); });
+  return OCR.baja;
+}
+const ocrScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error("no cargó")); }; document.head.appendChild(s); });
+/* el lector en memoria. Primero con los archivos guardados en el teléfono; si eso fallara en algún navegador, con las direcciones normales */
+function ocrListo(){
+  if(OCR.p) return OCR.p;
+  OCR.p = (async () => {
+    const U = await ocrBaja(), t0 = Date.now(); OCR.fase = "prep"; ocrAviso();
+    const lang = ocrUrl("").replace(/\/$/, ""); let w = null;
+    try{
+      if(!window.Tesseract) await ocrScript(U.lib || ocrUrl("tesseract.min.js"));
+      if(U.wk && U.core) w = await Promise.race([Tesseract.createWorker("spa", 1, { workerPath:U.wk, corePath:U.core + "#nucleo.js", langPath:lang, workerBlobURL:false }), new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo")), 20000))]);
+    }catch(e){ w = null; }
+    if(!w){ if(!window.Tesseract) await ocrScript(ocrUrl("tesseract.min.js"));
+      w = await Tesseract.createWorker("spa", 1, { workerPath:ocrUrl("worker.min.js"), corePath:ocrUrl(""), langPath:lang, workerBlobURL:false }); OCR.t.red = 1; }
+    OCR.t.ini = Date.now() - t0; OCR.w = w; OCR.fase = "listo"; try{ localStorage.setItem("ntx-ocr", OCR_V); }catch(e){} ocrAviso();
+    return w;
+  })();
+  OCR.p.catch(() => { OCR.p = null; OCR.fase = "error"; ocrAviso(); });
+  return OCR.p;
+}
+/* en segundo plano: bajar el lector una vez (no con «ahorro de datos» activo) y, en Cobranzas, dejarlo listo en memoria */
+const ocrPrevio = () => { try{ if(!ocrYa() && !(navigator.connection && navigator.connection.saveData)) ocrBaja().catch(() => {}); }catch(e){} };
+const ocrTibio = () => setTimeout(() => { ocrListo().catch(() => {}); }, 400);
+setTimeout(ocrPrevio, 5000);
+/* texto de espera de cada captura; se actualiza en su sitio (sin redibujar el formulario) */
+const ocrEspera = () => OCR.fase === "baja" ? "Bajando el lector de capturas (solo esta vez): " + OCR.pct + " %" : OCR.fase === "prep" ? "Preparando el lector…" : "Leyendo la captura…";
+function ocrAviso(){
+  document.querySelectorAll(".cbocr").forEach(e => { e.textContent = ocrEspera(); });
+  document.querySelectorAll(".cbocrh").forEach(e => { e.hidden = !(OCR.fase === "baja" || OCR.fase === "prep"); });
+  try{ if(CB.nota && $("cbGo")) cbSum(); }catch(e){}
+}
+const ocrImg = f => new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => res(im); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("imagen")); }; im.src = u; });
+/* lienzo para leer: el lado corto queda en ~1000 px (lo que mejor lee el lector, y rápido); "preparado" = gris, invertido si la
+   pantalla era oscura y contraste estirado, lo que también saca bien el texto sobre recuadros de color */
+function ocrLienzo(im, prep){
+  let k = Math.min(2, 1000 / Math.min(im.width, im.height)); if(Math.max(im.width, im.height) * k > 4000) k = 4000 / Math.max(im.width, im.height);
+  const cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+  if(!prep) return cv;
+  const d = g.getImageData(0, 0, cv.width, cv.height), a = d.data, W = cv.width, H = cv.height, hist = new Array(256).fill(0);
+  let sum = 0, n = 0;
+  for(let i = 0; i < a.length; i += 4){ const y = Math.round(a[i] * .299 + a[i + 1] * .587 + a[i + 2] * .114); a[i] = y; const p = i / 4, x = p % W, z = (p / W) | 0;
+    if(x > W / 4 && x < 3 * W / 4 && z > H / 4 && z < 3 * H / 4){ sum += y; n++; } }
+  const inv = n && sum / n < 110;
+  for(let i = 0; i < a.length; i += 4){ const y = inv ? 255 - a[i] : a[i]; a[i] = y; hist[y]++; }
+  const tot = a.length / 4; let lo = 0, hi = 255, acc = 0;
+  for(; lo < 255 && (acc += hist[lo]) < tot * .01; lo++); acc = 0; for(; hi > 0 && (acc += hist[hi]) < tot * .01; hi--);
+  const span = Math.max(1, hi - lo);
+  for(let i = 0; i < a.length; i += 4){ const y = Math.max(0, Math.min(255, Math.round((a[i] - lo) * 255 / span))); a[i] = a[i + 1] = a[i + 2] = y; }
+  g.putImageData(d, 0, 0); return cv;
+}
+/* primero la captura preparada (casi siempre basta con esa); si falta algo, buscando texto suelto; y por último tal cual */
+async function ocrLee(f, fechaImg){
+  const w = await ocrListo(), t0 = Date.now(), im = await ocrImg(f), textos = []; let r = null, k = 0;
+  try{
+    for(const [prep, psm] of [[true, "3"], [true, "11"], [false, "3"]]){
+      k++; await w.setParameters({ tessedit_pageseg_mode:psm });
+      textos.push((await w.recognize(ocrLienzo(im, prep))).data.text);
+      r = lxLee(textos, fechaImg); if(lxCompleto(r)) break;
+    }
+  } finally { URL.revokeObjectURL(im.src); }
+  r.ms = Date.now() - t0; r.pas = k; return r;
+}
+const cbRefN = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+/* lo que el vendedor debe revisar después de leer la captura */
+function cbCapAvisos(r, n){
+  const av = [];
+  if(!r.met) av.push("No reconocí la forma de pago. Llena los montos a mano.");
+  else if(!(r.monto > 0)) av.push("No encontré el monto en la captura. Escríbelo a mano.");
+  if(r.met && r.met !== "ef" && !r.ct) av.push("No reconozco la cuenta a la que se pagó" + (r.dest ? " (" + r.dest + ")" : "") + ". Revisa que sea de la empresa.");
+  const ct = CB_CTAS.find(c => c.id === r.ct);
+  if(ct && ct.solo_factura && !n.fac) av.push("Ese pago entró a " + ct.nombre + ", que es para notas con factura. Esta nota no tiene factura.");
+  if(ct && ct.sin_factura && n.fac) av.push("Esta nota tiene factura: el pago debía ir a la cuenta de AdriMan, no a " + ct.nombre + ".");
+  if(r.fechaDe !== "captura") av.push("Esta captura no tiene fecha: escribe abajo el día en que el cliente pagó.");
+  const rf = cbRefN(r.ref);
+  const igual = cbCobros().find(c => c.est !== "anulado" && c.est !== "rechazo" && ((rf.length >= 6 && String(c.rf || "").split("·").some(x => cbRefN(x) === rf)) ||
+    (r.monto > 0 && c.fp && c.fp === r.fecha && Math.abs((Number(c[r.met === "bs" ? "bsb" : r.met]) || 0) - r.monto) < 0.01)));
+  if(igual) av.push("Parece el mismo pago del recibo " + (igual.rec || "anterior") + (igual.nn ? " (nota " + igual.nn + ")" : "") + ". Si es un pago repartido en dos notas, está bien.");
+  return av;
+}
+/* Varias capturas por cobro (p. ej. un Zelle y un pago móvil, o dos Zelle). Cada forma de pago que traen las capturas se llena con la SUMA de sus montos;
+   el efectivo y lo que no tenga captura no se toca. Al quitar una captura, se recalcula. La fecha del pago es la de la captura en bolívares (fija la tasa)
+   o la más reciente; las referencias se juntan con « · ». */
+function cbCapRecalc(n){
+  const L = (CB.caps || []).filter(c => c.lec), S = { ze:0, us:0, mp:0, bsb:0 }, set = new Set();
+  L.forEach(c => { const r = c.lec, k = r.met === "bs" ? "bsb" : r.met; if(r.monto > 0 && k in S){ S[k] += r.monto; set.add(k); } });
+  const man = CB.man || {};                                                       // lo que el vendedor escribió a mano no se toca
+  (CB.capSet || []).forEach(k => { if(!set.has(k) && !man[k]){ CB.f[k] = ""; if(k === "bsb" && !man.bs) CB.f.bs = ""; } });
+  set.forEach(k => { if(!man[k]) CB.f[k] = cbCom(r2(S[k])); });
+  set.forEach(k => { if(k !== "bsb") CB.on[k] = true; }); if(set.has("mp")) CB.mpOn = true; if(set.has("bsb")){ CB.bsOn = true; CB.on.bs = true; }
+  /* (25 nov 2026) la captura dice la forma de pago aunque no se lea el monto: se abre ESE campo (en nota USD, «Nota en USD / pago en Bs») y se
+     cierra el «Efectivo» que sale por defecto, para que el monto escrito a mano no termine como efectivo (pasó con R-0010) */
+  const mets = new Set(L.map(c => c.lec.met).filter(m => m && m !== "ef"));
+  mets.forEach(m => { if(m === "bs"){ CB.bsOn = true; CB.on.bs = true; } else { CB.on[m] = true; if(m === "mp") CB.mpOn = true; } });
+  if(mets.size && !esB(n) && !man.ef && !(cbNum(CB.f.ef) > 0)){ CB.on.ef = false; CB.capEf = true; }
+  else if(!mets.size && CB.capEf){ delete CB.on.ef; CB.capEf = false; }
+  CB.capSet = Array.from(set);
+  const conF = L.filter(c => c.lec.fechaDe === "captura" && c.lec.fecha), fb = conF.find(c => c.lec.met === "bs"), fs = conF.map(c => c.lec.fecha).sort();
+  if(!man.fp){ if(cbCapSinFecha()) CB.f.fp = ""; else if(fb) CB.f.fp = fb.lec.fecha; else if(fs.length) CB.f.fp = fs[fs.length - 1]; }   // sin fecha en alguna captura: la escribe el vendedor
+  if(set.has("bsb") && esB(n) && !CB.tbMan){ const t = cbTasaDe(CB.f.fp); if(t) CB.f.tb = cbCom(t, 4); }
+  if(set.has("bsb") && (!man.bs || cbBsUsd(n))) cbBsCalc(n);
+  const refs = Array.from(new Set(L.map(c => c.lec.ref).filter(Boolean)));
+  if(man.rf){} else if(refs.length) CB.f.rf = refs.join(" · "); else if(CB.capRf && CB.f.rf === CB.capRf) CB.f.rf = "";
+  CB.capRf = refs.length ? CB.f.rf : "";
+  L.forEach((c, i) => { c.av = cbCapAvisos(c.lec, n); const rf = cbRefN(c.lec.ref);
+    if(rf.length >= 6 && L.slice(0, i).some(o => cbRefN(o.lec.ref) === rf)) c.av.push("Esta captura parece la misma que otra que ya adjuntaste."); });
+}
+/* (24 nov 2026) una captura sin fecha legible (o que no se pudo leer) NO toma la fecha de la imagen ni la de hoy: el vendedor escribe el día del pago,
+   porque administración la usa para cuadrar con el banco. Sin esa fecha no se guarda el cobro. */
+const cbCapSinFecha = () => (CB.caps || []).some(c => c.est === "error" || (c.lec && c.lec.fechaDe !== "captura"));
+/* (25 nov 2026) la captura es de bolívares (o Zelle, USDT, Mercantil Panamá) pero el cobro no trae nada en esa forma de pago: casi seguro el monto
+   quedó en otro campo (R-0010: pago móvil anotado como efectivo). No se guarda hasta corregirlo, salvo que el vendedor diga que la captura está bien. */
+const CAP_MT = { bs:"bolívares", ze:"Zelle", us:"USDT / USDC", mp:"Mercantil Panamá" };
+function cbCapMal(n, c){
+  if(CB.capOk || cbCapLeyendo()) return "";
+  const mets = Array.from(new Set((CB.caps || []).filter(k => k.lec && k.lec.met && k.lec.met !== "ef").map(k => k.lec.met)));
+  const falta = mets.filter(m => m === "bs" ? !(c.bs > 0 || cbNumBs(CB.f.bsb) > 0) : !(Number(c[m]) > 0));
+  if(!falta.length) return "";
+  const dn = falta.indexOf("bs") < 0 ? "" : esB(n) ? " Escríbelo en «Bolívares tasa BCV»." : " Escríbelo en «Nota en USD / pago en Bs»: el monto en Bs y luego «Cubre la nota completa» (o la tasa acordada).";
+  return "La captura es de un pago en " + falta.map(m => CAP_MT[m] || m).join(" y ") + ", pero el cobro no trae nada en " + (falta.length > 1 ? "esas formas" : "esa forma") + " de pago" + (c.ef > 0 ? " (lo anotaste como efectivo)" : "") + "." + dn;
+}
+const cbFpOk = () => /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "");
+const cbFpFalta = () => cbCapSinFecha() && !(CB.man && CB.man.fp && cbFpOk());
+const cbFpFutura = () => cbFpOk() && CB.f.fp > cbHoy();
+function cbFpHtml(){
+  if(!cbCapSinFecha()) return "";
+  const ok = !cbFpFalta();
+  return `<label class="cbfpx${ok ? " ok" : ""}"><span><b>${ok ? "Fecha del pago" : "La captura no tiene fecha"}</b><small>${ok ? "La escribiste tú: revisa que sea el día en que el cliente pagó." : "Escribe el día en que el cliente hizo el pago (no el de hoy, si pagó otro día): administración la usa para cuadrar con el banco."}</small></span>
+    <input class="fld" id="cb_fpx" data-cb-in="fp" type="date" max="${esc(cbHoy())}" value="${CB.man && CB.man.fp ? esc(CB.f.fp || "") : ""}"></label>`;
+}
+const cbCapLeyendo = () => OCR.fase === "listo" && (CB.caps || []).some(c => c.est === "leyendo");
+const CAPMAX = 4;
+/* bolívares: monto en Bs ÷ tasa (BCV en notas BCV, la acordada en notas USD) = dólares de la nota */
+/* (25 nov 2026) nota en USD: si el vendedor fijó los dólares («Cubre la nota completa» o «Equivale en $» a mano), la tasa sale sola: Bs ÷ $ (tasa implícita).
+   Si escribió la tasa, los dólares salen de Bs ÷ tasa. CB.bsFix = "usd" | "ta" dice cuál de los dos manda. */
+/* manda el monto en $ si el vendedor lo fijó, o si hay $ y todavía no hay tasa escrita */
+const cbBsUsd = n => !esB(n) && (CB.bsFix === "usd" || (CB.bsFix !== "ta" && cbNum(CB.f.bs) > 0 && (!(cbNum(CB.f.ta) > 0) || CB.taImp)));
+function cbBsCalc(n){
+  const bsb = cbNumBs(CB.f.bsb);
+  if(cbBsUsd(n)){ CB.taImp = true; const d = cbNum(CB.f.bs); if(bsb > 0 && d > 0) CB.f.ta = cbCom(bsb / d, 2); return; }
+  const t = cbNum(esB(n) ? CB.f.tb : CB.f.ta);
+  if(bsb > 0 && t > 0) CB.f.bs = cbCom(r2(bsb / t));
+}
+/* lo que falta por cobrar después de las otras formas de pago (en dólares de la nota) */
+function cbResto(x, key){ const f = Object.assign({}, CB.f, { [key]:"" }); return Math.max(0, r2(x.saldo - cbCalc(x.n, f).bv)); }
+async function cbCapElegida(files){
+  const n = cbNotas().find(x => x.id === CB.nota); if(!n || !files || !files.length) return;
+  CB.caps = CB.caps || [];
+  const nuevas = Array.from(files).slice(0, Math.max(0, CAPMAX - CB.caps.length)).map((f, i) => ({ f, url:URL.createObjectURL(f), est:"leyendo", lec:null, av:[] }));
+  if(!nuevas.length) return; CB.caps = CB.caps.concat(nuevas); cobRender();
+  for(const cap of nuevas){                                                        // una tras otra: el lector es uno solo
+    if(CB.caps.indexOf(cap) < 0) continue;
+    const d = cap.f.lastModified ? new Date(cap.f.lastModified) : new Date(), fi = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    /* sin límite mientras se baja el lector (se ve el %); la lectura en sí tiene 90 s, y si no hay lector, nada se pierde: se llena a mano */
+    try{ await ocrListo(); const r = await Promise.race([ocrLee(cap.f, fi), new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo")), 90000))]); cap.lec = r; cap.est = "listo"; }
+    catch(e){ cap.est = "error"; cap.err = OCR.fase === "error" ? "lector" : String(e && e.message || "error"); }
+    if(CB.caps.indexOf(cap) < 0 || CB.nota !== n.id) continue;
+    cbCapRecalc(n); if((VISTA === "cobros" || VISTA === "admin") && CB.nota === n.id) cobRender();
+  }
+}
+function cbCapQuita(i){
+  const n = cbNotas().find(x => x.id === CB.nota), c = (CB.caps || [])[i]; if(!c) return;
+  if(c.url) URL.revokeObjectURL(c.url); CB.caps.splice(i, 1); if(n) cbCapRecalc(n); cobRender();
+}
+/* (25 nov 2026) al corregir un cobro sus capturas vuelven al formulario: se leen de nuevo y se suben con el recibo nuevo (antes se perdían) */
+async function cbCapTrae(pide, nId){
+  const fs = [];
+  try{ let tot = 1;
+    for(let i = 0; i < Math.min(tot, CAPMAX); i++){ const r = await pide(i); if(!(r && r.estado === "ok" && r.b64)) break; tot = Number(r.n) || 1;
+      const bin = atob(r.b64), u = new Uint8Array(bin.length); for(let j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+      const tp = r.tipo || "image/jpeg"; fs.push(new File([u], "captura" + (i + 1) + "." + (tp.split("/")[1] || "jpg"), { type:tp })); } }
+  catch(e){}
+  if(fs.length && CB.nota === nId) await cbCapElegida(fs);
+  else if(!fs.length && CB.nota === nId){ CB.err = "No pude traer la captura del cobro anterior: adjúntala de nuevo."; cobRender(); }
+}
+/* los montos del cobro que se corrige: cuentan como escritos a mano (la nueva lectura de la captura no los pisa) */
+function cbFDe(c){
+  const m = v => Number(v) > 0 ? String(v).replace(".", ",") : "";
+  CB.f = Object.assign(cbF0(), { ef:m(c.ef), us:m(c.us), ze:m(c.ze), mp:m(c.mp), bs:m(c.bs), bsb:m(c.bsb), tb:Number(c.tbc) > 0 ? cbCom(Number(c.tbc), 4) : "", ta:m(c.ta), fp:c.fp || "", rf:c.rf || "", dd:m(c.dd), dc:cbDcCont(c) ? m(c.dc) : "", nv:c.nv || "" });
+  CB.man = {}; ["ef", "us", "ze", "mp", "bs", "bsb", "fp", "rf"].forEach(k => { if(CB.f[k]) CB.man[k] = true; });
+  CB.mpOn = Number(c.mp) > 0; CB.bsOn = Number(c.bsb) > 0; CB.tbMan = Number(c.tbc) > 0;
+}
+const cbCapLimpia = () => { (CB.caps || []).forEach(c => { if(c.url) URL.revokeObjectURL(c.url); }); CB.caps = []; CB.capSet = []; CB.capRf = ""; CB.on = {}; CB.man = {}; CB.capEf = false; CB.capOk = false; CB.bsFix = ""; CB.taImp = false; };   // también olvida qué formas de pago se abrieron
+function cbCapHtml(){
+  const L = CB.caps || [], M = { ze:"Zelle", us:"USDT / USDC", bs:"Bolívares", mp:"Mercantil Panamá" };
+  const item = (c, i) => { let st = "";
+    if(c.est === "leyendo") st = `<p class="hint"><b class="cbocr">${esc(ocrEspera())}</b></p><p class="hint cbocrh"${OCR.fase === "baja" || OCR.fase === "prep" ? "" : " hidden"}>Si tienes apuro, llena los montos a mano: lo que escribas no se cambia.</p>`;
+    else if(c.est === "error") st = `<div class="msg">${c.err === "lector" ? "No pude bajar el lector de capturas (señal débil). Llena el monto a mano; la captura igual se guarda con el cobro. La próxima vez lo intento de nuevo." : "No pude leer esta captura. Llena su monto a mano; la captura igual se guarda con el cobro."}</div>`;
+    else if(c.lec){ const r = c.lec;
+      st = `<div class="cblx"><b>${mtChip(r.met)}${esc(M[r.met] || "No reconocí la forma de pago")}${r.monto > 0 ? " · " + (r.mon === "Bs" ? "Bs " + nVE(r.monto) : money(r.monto)) : ""}</b>
+        <small>${[r.fecha ? cbFecha2(r.fecha) : "", r.ref ? "ref. " + esc(r.ref) : "", r.dest ? "a " + esc(r.dest) : ""].filter(Boolean).join(" · ")}</small></div>` + c.av.map(a => `<div class="msg">${esc(a)}</div>`).join(""); }
+    return `<div class="cbcap"><img class="cbth" src="${esc(c.url)}" alt="Captura del pago ${i + 1}"><div class="cbcapt">${st}<button type="button" class="txt" data-cb="capdel" data-i="${i}" style="justify-self:start">Quitar esta captura</button></div></div>`; };
+  return `<div class="cbcaps">${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
+    <input type="file" id="cbCapF" accept="image/*" multiple hidden>${L.length < CAPMAX ? `<button type="button" class="ghost" data-cb="capsel">${L.length ? "+ ADJUNTAR OTRA CAPTURA" : "ADJUNTAR CAPTURAS DEL PAGO"}</button>` : ""}</div>`;
+}
+const cbFecha2 = f => { const d = new Date(f + "T12:00:00"); return isNaN(d) ? f : d.toLocaleDateString("es-VE", { day:"numeric", month:"short", year:"numeric" }); };
+/* la captura se sube a administración después de guardar el cobro (cola en el teléfono: si no hay señal, se intenta luego) */
+async function cbCapGuarda(id, rec, f, i, gr){
+  i = i || 0;
+  try{ const a = await cbArchivo(f, 1400, .75); CB.capCola = (CB.capCola || []).filter(x => !(x.id === id && (x.i || 0) === i)).concat([{ id, i, rec, tipo:a.tipo, b64:a.b64, n:0, gr:gr || "" }]); cbSave(); }catch(e){}
+  CB.capNueva = true; cbCapFlush();
+}
+async function cbCapFlush(){
+  if(CB.capSub || !(CB.capCola || []).length) return; CB.capSub = true; CB.capNueva = false;
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  for(const it of CB.capCola.slice()){
+    if(CB.cola.some(o => (o.id === it.id || (it.gr && o.gr === it.gr)) && o.est === "cola")) continue;           // el cobro (o alguna nota del mismo pago) aún no llegó al receptor
+    let r = null;
+    try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"cap", cod, d, k:S.adm || "", x:{ id:it.id, i:it.i || 0 }, tipo:it.tipo, b64:it.b64 }) }); r = JSON.parse(await res.text()); }
+    catch(e){ break; }                                                              // sin conexión: se intenta luego
+    const fuera = () => { CB.capCola = CB.capCola.filter(x => !(x.id === it.id && (x.i || 0) === (it.i || 0))); };
+    if(r && r.estado === "ok"){ fuera(); const c = (CB.cobros || []).find(x => x.id === it.id); if(c) c.cap = Math.max(Number(c.cap) || 0, (it.i || 0) + 1); }
+    else if(++it.n >= 6 || (r && r.estado === "no")) fuera();                         // el receptor no la acepta: no se insiste para siempre
+  }
+  cbSave(); CB.capSub = false;
+  if(CB.capNueva){ CB.capNueva = false; setTimeout(cbCapFlush, 300); }   // llegó otra captura mientras se subía la anterior
+}
+const cbLoad = () => {
+  if(CB.cargado) return; CB.cargado = true;
+  try{ CB.cobros = JSON.parse(localStorage.getItem(LSK) || "null"); }catch(e){ CB.cobros = null; }
+  try{ CB.cola = JSON.parse(localStorage.getItem(LSQ) || "[]") || []; }catch(e){ CB.cola = []; }
+  try{ const f = JSON.parse(localStorage.getItem("ntx-cobros-fx") || "null"); if(f){ CB.sol = f.sol || []; CB.ret = f.ret || {}; } }catch(e){}
+  try{ CB.capCola = JSON.parse(localStorage.getItem(CAPLS) || "[]") || []; }catch(e){ CB.capCola = []; }
+  try{ CB.tasas = JSON.parse(localStorage.getItem("ntx-tasas") || "[]") || []; }catch(e){ CB.tasas = []; }
+};
+const cbSave = () => { try{ localStorage.setItem(LSK, JSON.stringify(CB.cobros || [])); localStorage.setItem(LSQ, JSON.stringify(CB.cola || [])); localStorage.setItem("ntx-cobros-fx", JSON.stringify({ sol:CB.sol || [], ret:CB.ret || {} })); localStorage.setItem("ntx-tasas", JSON.stringify(CB.tasas || [])); }catch(e){}
+  try{ localStorage.setItem(CAPLS, JSON.stringify(CB.capCola || [])); }catch(e){} };   // las capturas van aparte: si no caben, se quedan en memoria hasta subir
+const cbCobros = () => { cbLoad(); const ids = new Set((CB.cobros || []).map(c => c.id)); return (CB.cobros || []).concat(CB.cola.filter(c => !ids.has(c.id))); };
+const pendiente = c => c.est === "cobrado" || c.est === "revisar" || c.est === "cola";
+function cbVisible(n){
+  let pc = 0; const tengo = new Set(n.pagos.map(p => p[0]));
+  cbCobros().forEach(c => {
+    if(c.n !== n.id) return;
+    if(pendiente(c)) pc += cbBv(c, n) + cbDcPc(c, n);
+    else if(c.est === "confirmado" && (c.pg || []).some(p => !tengo.has(p[0]))) pc += cbBv(c, n) + cbDcPc(c, n);   // confirmado, pero los datos de Holded que tiene el teléfono aún no traen ese pago
+    else if(c.est === "confirmado") pc += cbDcPc(c, n);                                                           // pago ya en Holded; el descuento aceptado aún no (administración lo pone)
+  });
+  if(CB.adX && n.id === CB.adX.id && VISTA === "admin") (CB.adX.pc || []).forEach(p => { if(!cbCobros().some(c => c.id === p[0])) pc += Number(p[4]) || 0; });   // cobros de los vendedores aún sin registrar
+  pc = r2(pc); return { pc, saldo:Math.max(0, r2(n.sal - pc)) };
+}
+/* Holded guarda las fechas como medianoche de España: sumando 2 h y leyendo en UTC sale el día de calendario correcto en cualquier teléfono */
+const cbDia = ts => { const d = new Date((ts + 7200) * 1000); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+function cbVence(n){
+  if(!n.vence) return null; const h = new Date(); h.setHours(0,0,0,0);
+  return Math.round((cbDia(n.vence) - h) / 864e5);
+}
+const cbVTxt = d => d == null ? "" : d < 0 ? "Vencida hace " + (-d) + (d === -1 ? " día" : " días") : d === 0 ? "Vence hoy" : "Vence en " + d + (d === 1 ? " día" : " días");
+const cbFecha = s => s ? cbDia(s).toLocaleDateString("es-VE", { day:"2-digit", month:"short" }) : "";
+const cbRows = () => cbNotas().map(n => { const x = Object.assign({ n, d:cbVence(n) }, cbVisible(n)); x.ivaF = n.fac && x.saldo < 0.01 ? cbIvaFalta(n) : 0;
+  if(x.pc >= 0.01 && x.saldo >= 0.01 && x.saldo < CENT && !x.ivaF){ x.cent = x.saldo; x.saldo = 0; }   // centavos que quedan tras un cobro anotado: no se cobran, los cuadra administración
+  return x; })
+  .filter(x => (x.n.pend >= 0.01 && (x.saldo >= 0.01 || x.pc >= 0.01)) || x.ivaF >= cbIvaTol(x.n));
+function cobBadge(){
+  const b = $("cobN"); if(!b) return; cbLoad();
+  const v = cbRows().filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01).length;
+  b.hidden = !v; b.textContent = v; cobNav(VISTA || "catalogo"); if(!S.adm) ntxBadge(v);
+  try{ if(S.adm && Date.now() - AD.t > 90000) admCarga(); }catch(e){}   // administración: la bandeja se carga apenas abre sesión
+}
+/* barra inferior del portal: PEDIDOS | COBRANZAS. Es el único sitio desde donde se cambia de ambiente. */
+function cobNav(v){
+  const on = EXT && S.rol === "vendedor", c = v === "cobros", ad = on && !!S.adm; $("nav").hidden = !on; document.body.classList.toggle("con-nav", on);
+  $("navAdm").hidden = !ad; $("nav").classList.toggle("n3", ad); $("navAdm").setAttribute("aria-current", v === "admin" ? "page" : "false");
+  if(v !== "catalogo") solCero();
+  if(v !== "admin" && CB.adNota){ admNotaCierra(); if(CB.ok && CB.ok.cobro && CB.ok.cobro.ad) CB.ok = null; }   // al salir de ADMIN se suelta el cobro de administración
+  if(v !== "admin"){ try{ admToast(""); }catch(e){} }
+  $("navCob").setAttribute("aria-current", c ? "page" : "false"); $("navPed").setAttribute("aria-current", c || v === "admin" ? "false" : "page");
+}
+const cbF0 = () => ({ ef:"", us:"", ze:"", mp:"", bs:"", bsb:"", tb:"", ta:"", fp:"", rf:"", dd:"", dc:"", nv:"", aj:"" });
+/* ---------- decimales (24 nov 2026, regla de Mango) ----------
+   Menos de $0,50 de diferencia entre la nota y lo que entró son centavos: el vendedor no los cobra ni los devuelve, y el recibo dice saldo $0,00.
+   Administración decide al registrar si «cuadra»: la nota se lleva a lo cobrado con una línea «Ajuste por redondeo» y el pago entra completo a su cuenta (ya no hay cuenta de ajustes). Hasta $3. */
+const CENT = 0.5, AJ_LINEA_MAX = 3;   // hasta $3 se cuadra con una línea en la nota (también con descuento general); más de $3 no se cuadra
+const cbEsAjuste = cta => /ajustes?\s+por\s+redondeo/i.test(String(cta || ""));   // pagos de la cuenta «Ajustes por redondeo» de Holded
+/* cobro de administración (serie A-): ¿cuadra los decimales al registrar? null = no aplica (vendedor, receptor viejo, otro cobro de la nota por
+   registrar o nota BCV sin su descuento en Holded) · si no la tocó, se marca sola cuando la diferencia es de centavos */
+function cbAjAdm(x, dif){
+  if(!x || x.multi || VISTA !== "admin" || !(AD.cb && AD.cb.d && AD.cb.d.aj) || !(CB.adNota && CB.adNota[0] === x.n.id) || ((CB.adX && CB.adX.pc) || []).length || (esB(x.n) && !(x.n.desc > 0))) return null;
+  if(Math.abs(dif) < 0.01 || Math.abs(dif) > AJ_LINEA_MAX + 0.001) return false;
+  return CB.f.aj === "" || CB.f.aj == null ? Math.abs(dif) < CENT : CB.f.aj === "1";
+}
+const cbDifTxt = (d, n) => d >= 0.01 ? (d < CENT ? "Quedan " + cbM(d, n) + " de centavos" : "Quedan " + cbM(d, n) + " por cobrar") : d <= -0.01 ? "Pagó " + cbM(-d, n) + " de más" : "Cubre la nota exacta";
+const cbSt = c => c.est === "confirmado" ? `<span class="st ok">Confirmado</span>` : c.est === "revisar" ? `<span class="st low">Revisar</span>` : c.est === "rechazo" ? `<span class="st dif">No registrado</span>` : c.est === "cola" ? `<span class="st no">Sin enviar</span>` : `<span class="st az">Por confirmar</span>`;
+const cbStK = c => c.est === "confirmado" ? "ok" : c.est === "revisar" ? "am" : c.est === "rechazo" ? "dif" : c.est === "cola" ? "" : "pc";   // franja de color de la tarjeta
+const cbHora = t => t ? new Date(t * 1000).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" }) : "";
+/* acciones de un cobro: ver recibo siempre; corregir o anular solo mientras administración no lo haya confirmado */
+function cbAcc(c){
+  if(c.ad) return c.rec ? `<button class="txt" data-cb="rec" data-id="${esc(c.id)}">Recibo</button>` : "";   // lo registró administración
+  const pe = pendiente(c), sure = CB.del === c.id, hay = cbNotas().some(n => n.id === c.n);
+  return (c.rec ? `<button class="txt" data-cb="rec" data-id="${esc(c.id)}">Recibo</button>` : "") +
+    (c.est === "rechazo" ? `<button class="txt" data-cb="delok" data-id="${esc(c.id)}">Quitar de la lista</button>` : !pe ? "" : sure ? `<button class="txt" data-cb="delok" data-id="${esc(c.id)}">Sí, anular</button><button class="txt" data-cb="delno" style="color:var(--mut)">No</button>`
+      : (hay && !c.gr ? `<button class="txt" data-cb="edit" data-id="${esc(c.id)}">Corregir</button>` : "") + `<button class="txt" data-cb="delask" data-id="${esc(c.id)}">${c.est === "cola" ? "Descartar" : "Anular"}</button>`);
+}
+
+/* ---------- pantallas ---------- */
+function cobRender(){
+  const el = $("vCob"); if(!el) return; cbLoad();
+  try{ const b = document.querySelector(".top"); document.documentElement.style.setProperty("--cbTopH", (b ? b.offsetHeight : 0) + "px"); }catch(e){}   // la caja de la nota se queda fija debajo de la banda
+  if(!(EXT && S.rol === "vendedor")){ el.innerHTML = `<div class="box"><p class="hint">Entra con tu código para ver tus cobranzas.</p></div>`; return; }
+  if(VISTA === "admin"){ admRender(); return; }
+  const av = CB.avisos.length ? CB.avisos.map((a, i) => `<div class="msg">${esc(a)} <button class="txt" data-cb="avok" data-i="${i}">Entendido</button></div>`).join("") : "";
+  if(CB.ok){ el.innerHTML = av + cbOkHtml(); cbRecPinta(CB.ok.cobro); return; }
+  if(CB.rec){ const c = rcTodos().find(x => x.id === CB.rec);
+    if(c && c.rec){ el.innerHTML = av + `<button class="txt" data-cb="recx" style="justify-self:start">‹ Volver</button><h2 class="bs">Recibo ${esc(c.rec)}</h2>` + cbRecHtml(c); cbRecPinta(c); return; }
+    CB.rec = null; }
+  if(CB.fac){ el.innerHTML = av + cbFacHtml(); return; }
+  if(CB.multi && CB.multi.paso === "notas"){ el.innerHTML = av + cbMultiNotasHtml(); return; }
+  if(CB.multi && CB.multi.paso === "reparto"){ const h = cbRepartoHtml(); if(h){ el.innerHTML = av + h; return; } CB.multi = null; }
+  if(CB.nota){ const h = cbFormHtml(); if(h){ el.innerHTML = av + h; if($("cbSum")) cbSum(); return; } }
+  if(CB.tab === "rc" && CB.rc.ficha){ const f = rcFichas().find(x => x.id === CB.rc.ficha); if(f){ el.innerHTML = av + rcDetalleHtml(f); return; } CB.rc.ficha = null; }
+  const ne = cbColapsa(cbCobros().filter(c => pendiente(c) && !c.ad)).length;
+  const tabs = tabsHtml("cb", "Cobranzas", [["pend", "Pendientes", "lista", 0], ["ent", "Por entregar", "mano", ne], ["rc", "Mis recibos", "recibo", 0]], CB.tab);
+  el.innerHTML = tabs + av + (CB.msgOk ? `<div class="okb"><b>${esc(CB.msgOk)}</b></div>` : "") + (CB.tab === "rc" ? rcHtml() : CB.tab === "ent" ? cbEntHtml() : cbPendHtml());
+}
+/* pestañas con símbolo arriba y el número en una burbuja roja (las tres o cuatro caben en un teléfono) */
+const TAB_ICO = {
+  lista:`<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>`, mano:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
+  recibo:`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>`, bolsa:`<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>`, doc:`<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>`,
+  factura:`<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>`, cobro:`<circle cx="9" cy="9" r="5.5"/><path d="M14.5 6.6A5.5 5.5 0 1 1 9.6 15"/>` };
+function tabsHtml(pfx, aria, L, act){
+  return `<div class="seg tabs ti4" role="group" aria-label="${esc(aria)}">${L.map(([k, l, ico, n]) => `<button data-${pfx === "cb" ? "cb" : "ad"}="tab" data-k="${k}" aria-pressed="${act === k}"${n ? ` aria-label="${esc(l)}, ${n} pendientes"` : ""}>
+    <span class="tico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[ico]}</svg>${n ? `<b class="pill" aria-hidden="true">${n}</b>` : ""}</span><span class="tlb">${esc(l)}</span></button>`).join("")}</div>`;
+}
+/* contador dentro de un chip de filtro, con el color del estado (y siempre con su texto al lado) */
+const cntB = (n, k) => ` <b class="cpill ${k || ""}">${n}</b>`;
+function cbPendHtml(){
+  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de Holded (12:40 pm y 6:40 pm).</p></div>`;
+  const todas = cbRows(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
+  const lista = CB.solo ? venc : todas;
+  const sum = a => r2(a.reduce((s, x) => s + x.saldo, 0)), deB = a => r2(a.filter(x => esB(x.n)).reduce((s, x) => s + x.saldo, 0));
+  const pie = a => `${a.length} ${a.length === 1 ? "nota" : "notas"}${deB(a) >= 0.01 ? " · " + money(deB(a)) + " en BCV" : ""}`;
+  let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
+    <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
+    <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
+  if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos de Holded se refrescan a las 12:40 pm y a las 6:40 pm.</p></div>`;
+  const g = {}; lista.forEach(x => (g[x.n.cid] = g[x.n.cid] || []).push(x));
+  const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
+  ids.forEach(id => {
+    const rows = g[id].sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0));
+    const nm = cbMultiCand(id).length;
+    h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b><span class="bs num">${money(sum(rows))}</span></div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
+      const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
+      return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
+        <span class="r"><span class="s bs num">${money(x.saldo)}</span>${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
+    }).join("") + `</section>`;
+  });
+  return h + `<p class="hint">${CB.vivo ? "Saldos de Holded al momento" : "Saldos de Holded al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
+}
+/* ---------- cada forma de pago tiene su color y su símbolo (nunca solo el color: siempre va con el nombre) ----------
+   Colores tomados de la paleta Okabe-Ito (se distinguen con daltonismo), oscurecidos para que el símbolo contraste sobre su fondo. */
+const MT_ICO = { ef:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/></svg>`,
+  us:"₮", ze:"Z", bs:"Bs", mp:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 12 4.5l8.5 5M6 11v6M10 11v6M14 11v6M18 11v6M3.5 20h17"/></svg>` };
+const MT_NOM = { ef:"Efectivo", us:"USDT", ze:"Zelle", bs:"Bolívares", mp:"Mercantil Panamá" };
+const MT_CTA = { "CAJA CHICA":"ef", "USDT":"us", "NUEVO ZELLE":"ze", "MERCANTIL PANAMÁ":"mp", "Caja para Operaciones en Tránsito":"bs", "Bolivares Cuenta Juridica":"bs" };
+const mtChip = k => MT_ICO[k] ? `<span class="mt ${k}" aria-hidden="true">${MT_ICO[k]}</span>` : "";
+const mtCta = c => MT_CTA[c] || (/zelle/i.test(c) ? "ze" : /usdt/i.test(c) ? "us" : /caja chica/i.test(c) ? "ef" : /bol[ií]var|tr[aá]nsito/i.test(c) ? "bs" : /mercantil/i.test(c) ? "mp" : "");
+/* las formas de pago de un cobro como etiquetas: [símbolo] Zelle $500.00 · … */
+function cbMetHtml(c, conTasa){
+  const L = [["bs", c.bs], ["ef", c.ef], ["us", c.us], ["ze", c.ze], ["mp", c.mp]].filter(x => Number(x[1]) > 0).map(([k, v]) => {
+    let t = MT_NOM[k] + " " + money(v);
+    if(conTasa && k === "bs" && Number(c.bsb) > 0) t = "Bs " + nVE(c.bsb) + (Number(c.tbc || c.ta) > 0 ? " a " + cbCom(Number(c.tbc || c.ta), 2) : "");
+    return `<span class="mtl">${mtChip(k)}${esc(t)}</span>`; });
+  const x = [Number(c.iv) > 0 ? "incluye IVA " + money(c.iv) : "", Number(c.dd) > 0 ? "desc. divisas " + c.dd + " %" : "", Number(c.cap) > 1 ? c.cap + " capturas" : Number(c.cap) > 0 ? "captura" : ""].filter(Boolean);
+  return `<span class="mts">${L.join("")}</span>${x.length ? `<span class="mtx">${esc(x.join(" · "))}</span>` : ""}`;
+}
+function cbMetodos(c){ return [["Bs", c.bs], ["Efectivo", c.ef], ["USDT", c.us], ["Zelle", c.ze], ["Mercantil Panamá", c.mp]].filter(x => x[1] > 0).map(x => x[0] + " " + money(x[1])).join(" · ") + (Number(c.iv) > 0 ? " · IVA " + money(c.iv) : "") + (Number(c.dd) > 0 ? " · desc. divisas " + c.dd + " %" : "") + (c.cap ? " · captura" : ""); }
+function cbEntHtml(){
+  const todos = cbColapsa(cbCobros().filter(c => c.est !== "anulado" && !c.ad)).sort((a, b) => (b.t || 0) - (a.t || 0)), pend = todos.filter(pendiente), conf = todos.filter(c => c.est === "confirmado" && (c.tsc || c.t || 0) >= Date.now() / 1000 - 7 * 86400);
+  const T = k => r2(pend.reduce((s, c) => s + (c[k] || 0), 0));
+  const otros = [["us", T("us")], ["ze", T("ze")], ["mp", T("mp")], ["bs", T("bs")]].filter(x => x[1] > 0);
+  let h = `<div class="box"><span class="lbl">Efectivo que debes entregar</span><b class="bs num" style="font-size:38px;line-height:1">${money(T("ef"))}</b>
+    ${otros.length ? `<span class="mts">${otros.map(([k, v]) => `<span class="mtl">${mtChip(k)}${MT_NOM[k]} ${money(v)}${k === "bs" ? " (en $)" : ""}</span>`).join("")}</span>` : ""}
+    <small class="hint">${pend.length ? pend.length + (pend.length === 1 ? " cobro" : " cobros") + " por confirmar" : "Nada por confirmar"}</small></div>`;
+  const card = c => `<article class="od fr ${cbStK(c)}"><div class="h"><b>${esc(c.cn || "Cliente")}</b>${cbSt(c)}</div>
+      <div class="i num">${esc(c.rec || "Sin número")} · ${c.unido ? "Pago compartido" : "Nota"} ${esc(c.nn || "")} · ${esc(cbHora(c.t))}</div><div class="i num">${cbMetHtml(c)}${c.ta ? `<span class="mtx">tasa ${esc(String(c.ta))}</span>` : ""}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</div>
+      ${(c.est === "revisar" || c.est === "rechazo") && c.obs ? `<div class="i" style="color:var(--warn)">${esc(c.obs)}</div>` : ""}
+      <div class="f"><span class="pr bs num">${money(c.nom)}</span>${cbAcc(c)}</div></article>`;
+  h += pend.length ? pend.map(card).join("") : `<div class="box"><p class="hint">No tienes cobros por entregar. Cuando cobres, anótalo desde la pestaña Pendientes.</p></div>`;
+  const rech = todos.filter(c => c.est === "rechazo");
+  if(rech.length) h += `<h2 class="bs" style="margin-top:6px">No registrados</h2><p class="hint">Administración no aceptó estos cobros (casi siempre porque la nota ya aparece pagada en Holded). Si entregaste el recibo, avisa a administración.</p>` + rech.map(card).join("");
+  if(conf.length) h += `<h2 class="bs" style="margin-top:6px">Confirmados esta semana</h2>` + conf.map(card).join("");
+  return h;
+}
+function cbSaldoNota(){
+  if(CB.multi && CB.multi.paso !== "notas"){   // un pago para varias notas: el saldo es la suma; la primera nota hace de representante (tarifa, formulario)
+    const L = cbMultiSel(); if(!L.length) return null; CB.nota = L[0].n.id;
+    return { n:L[0].n, pc:0, saldo:r2(L.reduce((s, q) => s + q.saldo, 0)), multi:L };
+  }
+  const n = cbNotas().find(x => x.id === CB.nota); if(!n) return null; const x = Object.assign({ n }, cbVisible(n));
+  const ed = CB.edit ? cbCobros().find(c => c.id === CB.edit && c.n === n.id && pendiente(c)) : null;
+  if(ed){ x.pc = Math.max(0, r2(x.pc - cbBv(ed, n) - cbDcPc(ed, n))); x.saldo = Math.max(0, r2(n.sal - x.pc)); x.ed = ed; } else CB.edit = null;   // al corregir, el cobro viejo se anula: su monto (y su descuento) vuelve a estar disponible
+  const dr = cbDcDraft(n, ed); if(dr){ x.dr = dr; x.saldoAnt = x.saldo; x.saldo = Math.max(0, r2(x.saldo - dr.dcm)); }   // descuento de contado que se está marcando: lo que falta ya cuenta con él
+  return x;
+}
+/* pantalla de una nota: su saldo, los abonos ya anotados (con recibo, corregir y anular) y, si aún falta por cobrar, el formulario */
+/* casilla «Descuento de contado» del formulario de cobro (el texto de lo que pasa lo pone cbSum en #cbDcI) */
+function cbDcHtml(n, x){
+  if(!cbDcOk(n, x.ed)) return "";
+  const on = CB.f.dc !== "" && CB.f.dc != null, adm = !!(CB.adNota && CB.adNota[0] === n.id && VISTA === "admin");
+  return `<div class="cbdc w2${on ? " on" : ""}" id="cbDc"><label class="cbdck"><input type="checkbox" data-cb="dcon"${on ? " checked" : ""}><span><b>Descuento manual</b><small>${adm ? "El cliente pagó casi de contado: se descuenta de lo que falta" : "Se lo diste al cliente porque pagó casi de contado"}</small></span></label>
+    ${on ? `<label class="cbdcp"><span>Descuento</span><span class="pct"><input class="fld num" id="cb_dc" data-cb-in="dc" type="text" inputmode="decimal" autocomplete="off" value="${esc(CB.f.dc)}"><b>%</b></span></label><div class="cbdci" id="cbDcI"></div>` : ""}</div>`;
+}
+function cbFormHtml(){
+  const x = cbSaldoNota(); if(!x){ CB.nota = null; CB.edit = null; if(CB.multi && CB.multi.paso !== "notas"){ CB.multi = null; cbCapLimpia(); } return ""; }
+  const n = x.n, bcv = esB(n), ed = x.ed, c0 = cbCalc(n, CB.f, x.saldo), MU = x.multi;
+  const F = (k, l) => `<label class="cbmf" data-mk="${k}"><span><span class="mfn">${mtChip(k)}${l}</span><span class="mfa"><button type="button" class="txt fill" data-cb="fill" data-k="${k}">Completar saldo</button><button type="button" class="mfx" data-cb="moff" data-k="${k}" aria-label="Quitar ${esc(MT_NOM[k])}">×</button></span></span><input class="fld num" id="cb_${k}" data-cb-in="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(CB.f[k])}"></label>`;
+  const abierto = k => cbNum(CB.f[k]) > 0 || (k === "mp" && CB.mpOn) || (CB.on && k in CB.on ? CB.on[k] : k === (bcv ? "bs" : "ef"));
+  const mios = MU ? [] : cbCobros().filter(c => c.n === n.id && c.est !== "anulado" && !(ed && c.id === ed.id)).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const adm = !MU && !!(CB.adNota && CB.adNota[0] === n.id && VISTA === "admin");
+  let h = MU ? `<button class="txt" data-cb="multiback" style="justify-self:start">‹ Cambiar las notas</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("pago")}
+    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(MU.map(q => q.n.num).join(" + "))}${bcv ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:26px">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}</span></div><div class="cbtl num" id="cbTopL" hidden></div></div>`
+  : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
+    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:26px">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
+      ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
+  if(!MU && !ed && !adm && x.saldo >= 0.01 && cbMultiOk(n) && cbMultiCand(n.cid).length >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
+  if(MU){}
+  else if(adm){ const pc = (CB.adX && CB.adX.pc) || [];
+    h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en Holded de una vez.</p>` +
+      (pc.length ? `<div class="msg">${pc.map(p => esc(p[2]) + " tiene por registrar el recibo " + esc(p[1]) + " (" + money(p[3]) + ")").join("<br>")}. Ya se descontó de lo que falta.</div>` : "") +
+      (AD.cb.d && AD.cb.d.aj && !pc.length ? `<label class="adaj" id="cbAjL" hidden><input type="checkbox" id="cbAj" data-cb="ajon"><span><b>Cuadrar decimales</b><small id="cbAjT"></small></span></label>` : "") + `</div>`; }
+  else if(!ed) h += cbFacBox(n, x);
+  if(mios.length && !ed) h += `<div class="box"><span class="lbl">Abonos que anotaste</span>` + mios.map(c => `<div class="cba"><div class="h"><b class="bs num">${money(c.nom)}</b>${cbSt(c)}</div>
+      <div class="i num">${esc(c.rec || "Sin número")} · ${esc(cbHora(c.t))}${Math.abs(cbBv(c, n) - c.nom) >= 0.01 ? " · abona " + cbM(cbBv(c, n), n) : ""}</div><div class="i num">${cbMetHtml(c)}</div>${c.dc > 0 ? `<div class="i" style="color:var(--${c.dce === "por aprobar" || c.dce === "rechazado" ? "warn" : "ok"})">${esc(cbDcTxt(c))}</div>` : ""}${c.nv ? `<div class="i">Tu nota: ${esc(c.nv)}</div>` : ""}${(c.est === "revisar" || c.est === "rechazo") && c.obs ? `<div class="i" style="color:var(--warn)">${esc(c.obs)}</div>` : ""}
+      <div class="f">${cbAcc(c)}</div></div>`).join("") + `</div>`;
+  const soloIva = !MU && x.saldo < 0.01 && !!n.fac && cbIvaPend(n) >= 0.5;
+  if(!MU && x.saldo < 0.01 && !ed && !soloIva) return h + `<div class="box"><p class="hint">Esta nota ya está cobrada por completo. Sale de tu lista cuando administración registre el pago en Holded. Si te equivocaste en un monto, toca «Corregir» en el abono.</p></div>`;
+  if(!CB.f.fp && !cbCapSinFecha()) CB.f.fp = cbHoy();
+  if(bcv && !CB.f.tb){ const t = cbTasaDe(CB.f.fp); if(t) CB.f.tb = cbCom(t, 4); }
+  /* bolívares. Nota BCV: «Bolívares tasa BCV (monto en $)»; debajo, si se tiene el monto en Bs, la tasa BCV de la fecha del pago se pone sola.
+     Nota en dólares: el desplegable «Nota en USD / pago en Bs» pide el monto en Bs y la tasa acordada (obligatoria); los dólares salen solos. */
+  const usdBs = !bcv && (c0.bs > 0 || cbNumBs(CB.f.bsb) > 0 || CB.bsOn), bcvBs = bcv && (CB.bsOn || cbNumBs(CB.f.bsb) > 0);
+  const bsRow = bcv
+    ? (bcvBs ? `<div class="cbbs" id="cbBsRow"><div class="w2 cbbsh"><b>Monto en Bs</b><button type="button" class="txt" data-cb="bsoff">Cerrar</button></div>
+      <label><span>Monto en Bs</span><input class="fld num" id="cb_bsb" data-cb-in="bsb" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(CB.f.bsb)}"></label>
+      <label><span>Tasa BCV</span><input class="fld num" id="cb_tb" data-cb-in="tb" type="text" inputmode="decimal" autocomplete="off" placeholder="Bs por $" value="${esc(CB.f.tb)}"></label>
+      <label class="w2"><span>Fecha del pago</span><input class="fld" id="cb_fp" data-cb-in="fp" type="date" value="${esc(CB.f.fp)}"></label>
+      <small class="hint w2">${CB.tasas.length ? "La tasa BCV de la fecha del pago se pone sola; cámbiala solo si el cliente usó otra." : "Escribe la tasa BCV del día del pago."} Los dólares BCV salen solos.</small></div>`
+      : `<button type="button" class="txt sub" data-cb="bson">¿Tienes el monto en Bs? Escríbelo en Bs</button>`)
+    : `<div class="cbbs cbusd" id="cbBsRow"><div class="w2 cbbsh"><span class="mfn">${mtChip("bs")}<b>Nota en USD / pago en Bs</b></span><button type="button" class="mfx" data-cb="bsoff" aria-label="Quitar el pago en bolívares">×</button></div>
+      <label><span>Monto en Bs</span><input class="fld num" id="cb_bsb" data-cb-in="bsb" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(CB.f.bsb)}"></label>
+      <label><span>Equivale en $</span><input class="fld num" id="cb_bs" data-cb-in="bs" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(CB.f.bs)}"></label>
+      <button type="button" class="ghost w2" data-cb="bsfull">Cubre la nota completa</button>
+      <label><span>Tasa</span><input class="fld num" id="cb_ta" data-cb-in="ta" type="text" inputmode="decimal" autocomplete="off" placeholder="Bs por $" value="${esc(CB.f.ta)}"></label>
+      <small class="hint w2" id="cbTaI">Si el pago cubre la nota, toca «Cubre la nota completa»: la tasa sale sola y solo verificas que sea la acordada. Si no, escribe la tasa acordada.</small>
+      <label><span>Fecha del pago</span><input class="fld" id="cb_fp" data-cb-in="fp" type="date" value="${esc(CB.f.fp)}"></label></div>`;
+  const NOMS = { bs:"Bolívares tasa BCV (monto en $)", ef:"Efectivo $", us:"USDT / USDC $", ze:"Zelle $", mp:"Mercantil Panamá $" };
+  const orden = bcv ? ["bs", "ef", "us", "ze", "mp"] : ["ef", "us", "ze", "mp"];
+  const vis = orden.filter(abierto), ocultos = orden.filter(k => !abierto(k));
+  const add = ocultos.map(k => `<button type="button" class="mchip" data-cb="mon" data-k="${k}">${mtChip(k)}${k === "bs" ? "Bolívares" : MT_NOM[k]}</button>`).join("") +
+    (!bcv && !usdBs ? `<button type="button" class="mchip" data-cb="bson">${mtChip("bs")}Nota en USD / pago en Bs</button>` : "");
+  const campos = vis.map(k => F(k, NOMS[k]) + (k === "bs" ? bsRow : "")).join("") + (usdBs ? bsRow : "") +
+    (add ? `<div class="mtadd"><span class="hint">${vis.length || usdBs ? "¿Pagó también con otra forma?" : "¿Cómo pagó el cliente?"}</span><div class="mchips">${add}</div></div>` : "") +
+    (bcv ? `<label id="cbDd" hidden><span>Descuento por pago en divisas</span><span class="pct"><input class="fld num" id="cb_dd" data-cb-in="dd" type="text" inputmode="decimal" autocomplete="off" placeholder="${DBCV}" value="${esc(CB.f.dd !== "" && CB.f.dd != null ? CB.f.dd : String(DBCV))}"><b>%</b></span><small class="hint">Lo normal es ${DBCV} %. Cámbialo solo si acordaste otro con el cliente.</small></label>` : "");
+  return h + `<div class="box"><span class="lbl">${ed ? "Montos corregidos" : mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
+      ${ed ? `<p class="hint">Al guardar se anula el recibo ${esc(ed.rec || "anterior")} y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
+      ${ed ? "" : `<p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, escríbelo tú${bcv ? " en dólares BCV. Si paga en divisas, se aplica el descuento" : " en dólares"}.</p>`}
+      ${ed && bcv ? `<p class="hint">Nota a tasa BCV: los montos van en dólares BCV.</p>` : ""}
+      ${n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : ""}
+      ${ed && (CB.caps || []).length ? `<p class="hint">Las capturas del cobro anterior pasan al recibo nuevo.</p>` : ""}${cbCapHtml() + cbFpHtml()}
+      <div class="cbf">${campos}${MU ? "" : cbDcHtml(n, x)}
+        <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
+        ${MU ? "" : `<label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label>`}</div>
+      <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
+      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "CONTINUAR" : "GUARDAR COBRO"}</button></div>`;
+}
+/* nom = lo que entregó el cliente · bv = lo que abona a la nota (en dólares de la nota) · ab = dólares reales (lo que registrará administración en Holded)
+   Nota BCV: bolívares abonan 1 a 1 en dólares BCV; las divisas abonan divisas / (1 − descuento). Reales: bolívares × factor BCV + divisas.
+   Nota facturada (siempre BCV): si con el saldo dado entra más que el neto, el excedente en bolívares es IVA (iv): no abona a la nota ni va a Holded. */
+function cbCalc(n, f, saldo){
+  const ef = cbNum(f.ef), us = cbNum(f.us), ze = cbNum(f.ze), mp = cbNum(f.mp), bs = cbNum(f.bs), div = r2(ef + us + ze + mp), nom = r2(div + bs);
+  if(!esB(n)) return { ef, us, ze, mp, bs, div, nom, dd:0, bv:nom, ab:nom, iv:0 };
+  const dt = String(f.dd == null ? "" : f.dd).trim(), dd = div > 0 ? (dt === "" ? DBCV : Math.max(0, Math.min(50, Number(dt.replace(",", ".")) || 0))) : 0;
+  const bruto = r2(bs + div / (1 - dd / 100)), iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, bruto - saldo))) : 0;
+  return { ef, us, ze, mp, bs, div, nom, dd, iv, bv:r2(bruto - iv), ab:r2((bs - iv) * FBCV() + div) };
+}
+/*REPARTO*/
+/* Un pago para varias notas (función pura; pruebas en herramientas/reparto_pruebas.js).
+   notas  = [{ id, saldo }] en dólares de la nota (dólares BCV en notas BCV), en el orden en que se pagan (la más vieja primero)
+   p      = { ef, us, ze, mp, bs, dd } en $, tal como se escribieron (bs = bolívares ya pasados a $: dólares BCV en nota BCV, o a la tasa acordada en nota en USD)
+   bcv    = true si las notas son BCV (las divisas abonan divisas / (1 − dd %); los bolívares 1 a 1)
+   aplica = null (automático: se salda primero la más vieja) o [lo que abona cada nota, en dólares de la nota] si el vendedor cambió el reparto
+   Devuelve { valor, filas:[{ id, bv, ef, us, ze, mp, bs }], sobra:{ ef, us, ze, mp, bs }, sobraV, err }.
+   Cada forma de pago se reparte completa: lo de cada fila más lo que sobra es exactamente lo que se escribió (al centavo). */
+function cbReparto(notas, p, bcv, aplica){
+  const K = bcv ? ["bs", "ef", "us", "ze", "mp"] : ["ef", "us", "ze", "mp", "bs"], C = x => Math.round((Number(x) || 0) * 100);
+  const dd = bcv ? Math.max(0, Math.min(50, Number(p.dd) || 0)) : 0, mult = k => bcv && k !== "bs" ? 1 / (1 - dd / 100) : 1;   // lo que abona a la nota cada centavo del pago
+  const resto = {}; K.forEach(k => { resto[k] = Math.max(0, C(p[k])); });
+  const valorC = Math.round(K.reduce((s, k) => s + resto[k] * mult(k), 0));                                                  // centavos de nota
+  let metas, err = "";
+  if(aplica){
+    metas = notas.map((n, i) => Math.max(0, C(aplica[i])));
+    const i = metas.findIndex((m, j) => m > C(notas[j].saldo) + 1);
+    if(i >= 0) err = "A la nota " + (notas[i].num || "") + " le estás abonando más de lo que falta.";
+    else if(metas.reduce((s, m) => s + m, 0) > valorC + 1) err = "El reparto suma más que el pago.";
+  } else { let q = valorC; metas = notas.map(n => { const m = Math.max(0, Math.min(C(n.saldo), q)); q -= m; return m; }); }
+  const filas = notas.map((n, i) => {
+    const f = { id:n.id, num:n.num, ef:0, us:0, ze:0, mp:0, bs:0 }; let falta = Math.min(metas[i], valorC);
+    for(const k of K){
+      if(falta < 1) break; if(resto[k] <= 0) continue;
+      const m = mult(k);
+      if(resto[k] * m <= falta + 0.5){ f[k] += resto[k]; falta -= resto[k] * m; resto[k] = 0; }
+      else { const t = Math.min(resto[k], Math.round(falta / m)); f[k] += t; resto[k] -= t; falta -= t * m; }
+    }
+    const bv = Math.round(K.reduce((s, k) => s + f[k] * mult(k), 0));
+    K.forEach(k => { f[k] = f[k] / 100; }); f.bv = bv / 100; return f;
+  });
+  const sobra = {}; K.forEach(k => { sobra[k] = resto[k] / 100; });
+  return { valor:valorC / 100, filas, sobra, sobraV:Math.round(K.reduce((s, k) => s + resto[k] * mult(k), 0)) / 100, err };
+}
+/*FIN REPARTO*/
+/*MULTI*/
+/* ---------- un pago para varias notas ----------
+   CB.multi = { cid, ids:[notas marcadas], paso:"notas"|"pago"|"reparto", bcv:null|true|false, man:false, ap:[lo que abona a cada nota, si lo cambió a mano] }
+   El teléfono manda UNA FILA POR NOTA con el mismo grupo (gr) y el mismo número de recibo; lo que sobra del pago va como saldo a favor (sf) en la primera fila. */
+const cbMultiOk = n => !!n && !n.fac && !cbSolDe(n);                      // primera versión: las notas con factura AdriMan se cobran una por una
+function cbMultiCand(cid){ return cbRows().filter(x => x.n.cid === cid && x.saldo >= 0.01 && cbMultiOk(x.n)).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
+function cbMultiSel(){ const M = CB.multi; return M ? cbMultiCand(M.cid).filter(x => M.ids.indexOf(x.n.id) >= 0) : []; }
+function cbMultiAbre(cid, pre, conservar){
+  CB.msgOk = ""; CB.edit = null; CB.del = null; CB.err = "";
+  if(!conservar){ CB.nota = null; CB.f = cbF0(); cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; }
+  const n = pre ? cbNotas().find(x => x.id === pre) : null;
+  CB.multi = { cid, ids:pre ? [pre] : [], paso:"notas", bcv:conservar && n ? esB(n) : null, man:false, ap:[] }; CB.nota = null;
+  cobRender(); window.scrollTo(0, 0);
+}
+const cbMultiCierra = () => { CB.multi = null; CB.nota = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; };
+const CB_CHK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+function cbPasosHtml(p){
+  const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
+  return `<ol class="cbpasos" aria-label="Pasos del cobro">${L.map((x, j) => `<li class="${j < i ? "hecho" : j === i ? "ahora" : ""}"${j === i ? ` aria-current="step"` : ""}>${j < i ? CB_CHK + x[1].slice(4) : esc(x[1])}</li>`).join("")}</ol>`;
+}
+function cbMultiNotasHtml(){
+  const M = CB.multi, cand = cbMultiCand(M.cid), sel = cand.filter(x => M.ids.indexOf(x.n.id) >= 0), tipo = sel.length ? esB(sel[0].n) : null, tot = r2(sel.reduce((s, x) => s + x.saldo, 0));
+  const fila = x => { const on = M.ids.indexOf(x.n.id) >= 0, off = !on && tipo !== null && esB(x.n) !== tipo, vc = x.d != null && x.d < 0;
+    return `<label class="mrn${on ? " on" : ""}${off ? " off" : ""}"><input type="checkbox" data-cb-m="${esc(x.n.id)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span class="mrt"><span class="n bs">${esc(x.n.num)}${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}</span><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : ""}">${esc(cbVTxt(x.d))}</span>${off ? " · otra tarifa" : ""}</small></span><b class="bs num">${esc(cbM(x.saldo, x.n))}</b></label>`; };
+  const conFac = cbRows().some(x => x.n.cid === M.cid && x.saldo >= 0.01 && !cbMultiOk(x.n));
+  return `<button class="txt" data-cb="multix" style="justify-self:start">‹ Volver a pendientes</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("notas")}
+    <div class="box"><b>${esc(cbCliente(M.cid))}</b><p class="hint">¿Qué notas paga este cobro? Marca todas las que cubre el mismo pago.</p></div>
+    <div class="box mrl">${cand.map(fila).join("")}</div>
+    ${tipo !== null && cand.some(x => esB(x.n) !== tipo) ? `<p class="hint">Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado.</p>` : ""}${conFac ? `<p class="hint">Las notas con factura AdriMan (o con factura pedida) no entran aquí: se cobran una por una.</p>` : ""}
+    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) : ""}</b></div>
+    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>CONTINUAR</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
+}
+function cbMultiSigue(){
+  const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n);
+  if(M.bcv !== null && M.bcv !== b){ CB.f = cbF0(); cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; }
+  M.bcv = b; M.ids = sel.map(x => x.n.id); M.paso = "pago"; M.man = false; M.ap = []; CB.nota = sel[0].n.id; CB.err = "";
+  if((CB.caps || []).some(k => k.lec)) cbCapRecalc(sel[0].n);       // capturas leídas mientras se elegían las notas
+  cobRender(); window.scrollTo(0, 0);
+}
+function cbMultiVa(){
+  const M = CB.multi, x = cbSaldoNota(); if(!M || !x || !x.multi) return; const c = cbCalc(x.n, CB.f, x.saldo);
+  if(c.nom <= 0 || cbCapLeyendo() || cbFpFalta() || cbFpFutura() || (!esB(x.n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0)) || (esB(x.n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0))) return;
+  M.paso = "reparto"; M.man = false; M.ap = []; CB.err = ""; cobRender(); window.scrollTo(0, 0);
+}
+function cbMultiCalc(){
+  const x = cbSaldoNota(); if(!x || !x.multi) return null; const n = x.n, c = cbCalc(n, CB.f, x.saldo), M = CB.multi;
+  const notas = x.multi.map(q => ({ id:q.n.id, num:q.n.num, saldo:q.saldo, n:q.n }));
+  const R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:c.bs, dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
+  return { x, n, c, notas, R };
+}
+/* menos de $0,50 que sobran de un pago para varias notas son centavos, no saldo a favor: se suman a la última nota que recibe pago
+   (queda pagada de más por centavos y administración la cuadra al registrar) */
+function cbCentavos(R){
+  if(R.err || !(R.sobraV >= 0.005 && R.sobraV < CENT)) return R;
+  const K = ["ef", "us", "ze", "mp", "bs"], i = R.filas.map(f => K.some(k => f[k] > 0.004)).lastIndexOf(true); if(i < 0) return R;
+  const f = R.filas[i]; K.forEach(k => { if(R.sobra[k] > 0){ f[k] = r2(f[k] + R.sobra[k]); R.sobra[k] = 0; } }); f.bv = r2(f.bv + R.sobraV); R.sobraV = 0; R.cent = true; return R;
+}
+const cbMrOk = m => !!m && !m.R.err && m.R.filas.some(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004) && !CB.busy;
+function cbMrEstado(f, nt, n){
+  const queda = r2(nt.saldo - f.bv);
+  return f.bv < 0.005 ? `<small>No recibe pago</small>` : queda <= -0.01 ? `<small>${esc(cbM(-queda, n))} de más · centavos</small><span class="st ok">SALDADA</span>` : queda < 0.01 ? `<span class="st ok">SALDADA</span>`
+    : queda < CENT ? `<small>centavos ${esc(cbM(queda, n))} · los cuadra administración</small><span class="st ok">SALDADA</span>` : `<small>queda ${esc(cbM(queda, n))}</small><span class="st az">ABONO</span>`;
+}
+function cbMrSumHtml(m){
+  const R = m.R, aplicado = r2(R.filas.reduce((s, f) => s + f.bv, 0)), sl = ["ef", "us", "ze", "mp", "bs"].filter(k => R.sobra[k] > 0.004);
+  return `<div class="mrtot"><span>Va a las notas</span><b class="bs num">${esc(cbM(aplicado, m.n))}</b></div>` +
+    (sl.length ? `<div class="msg mrsb"><b>Sobran ${esc(sl.map(k => MT_NOM[k] + " " + money(R.sobra[k])).join(" + "))}.</b> No se aplican a ninguna nota: le llegan a administración como saldo a favor del cliente.</div>` : "") +
+    (R.err || CB.err ? `<div class="cbe">${esc(R.err || CB.err)}</div>` : "");
+}
+function cbMrRefresca(){
+  const m = cbMultiCalc(); if(!m) return;
+  m.R.filas.forEach((f, i) => { const e = document.querySelector("#mrR" + i + " .mrs"); if(e) e.innerHTML = cbMrEstado(f, m.notas[i], m.n); });
+  const s = $("mrSum"); if(s) s.innerHTML = cbMrSumHtml(m); const g = $("mrGo"); if(g){ g.disabled = !cbMrOk(m); g.textContent = CB.busy ? "GUARDANDO…" : "GUARDAR COBRO"; }
+}
+function cbRepartoHtml(){
+  const m = cbMultiCalc(); if(!m) return ""; const { n, c, notas, R } = m, M = CB.multi;
+  const filas = R.filas.map((f, i) => { const nt = notas[i];
+    return `<div class="mrr" id="mrR${i}"><span class="mrt"><span class="n bs">${esc(nt.num)}</span><small>Debía ${esc(cbM(nt.saldo, n))}</small></span><span class="mrd">${M.man
+      ? `<label class="mra"><span class="mrsr">Abona a ${esc(nt.num)}</span><input class="fld num" data-ap="${i}" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(M.ap[i] == null ? "" : M.ap[i])}"></label>`
+      : `<b class="bs num mrv">${esc(cbM(f.bv, n))}</b>`}<span class="mrs">${cbMrEstado(f, nt, n)}</span></span></div>`; }).join("");
+  return `<button class="txt" data-cb="multipago" style="justify-self:start">‹ Cambiar el pago</button><h2 class="bs">Así se aplica el pago</h2>${cbPasosHtml("reparto")}
+    <div class="box"><span class="lbl">${esc(cbCliente(n.cid))} · ${esc(notas.map(q => q.num).join(" + "))}</span><div class="mrpago">${cbMetHtml(c)}<b class="bs num">${esc(money(c.nom))}</b></div></div>
+    <div class="mrh"><span class="lbl">${M.man ? "Reparto a mano" : "Primero la nota más vieja"}</span><button type="button" class="txt" data-cb="${M.man ? "multiauto" : "multiman"}">${M.man ? "Volver al reparto automático" : "Cambiar reparto"}</button></div>
+    <div class="box mrl">${filas}<div id="mrSum">${cbMrSumHtml(m)}</div></div>
+    <button class="send" id="mrGo" data-cb="multiguarda"${cbMrOk(m) ? "" : " disabled"}>GUARDAR COBRO</button><p class="hint" style="text-align:center">Sale un solo recibo con ${notas.length === 2 ? "las dos notas" : "las " + notas.length + " notas"}.</p>`;
+}
+/* guarda: una fila por nota que recibe pago, mismo grupo y mismo recibo; la primera lleva lo que sobra */
+async function cbMultiGuarda(){
+  const m = cbMultiCalc(); if(!m || CB.busy || !cbMrOk(m)) return; const { n, c, R } = m, bcv = esB(n);
+  if(!bcv && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0)) return;
+  const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004); if(!filas.length) return;
+  CB.err = ""; CB.busy = true; cbMrRefresca();
+  const gr = cbUid(), gn = filas.map(f => f.num).join(" + "), rec = cbSigRec(false), t = Math.floor(Date.now() / 1000), bsbT = cbNumBs(CB.f.bsb), tbc = bcv && bsbT > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0;
+  const sf = {}; ["ef", "us", "ze", "mp", "bs"].forEach(k => { if(R.sobra[k] > 0.004) sf[k] = r2(R.sobra[k]); });
+  const fp = /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", rf = (CB.f.rf || "").trim().slice(0, 120), conBs = filas.filter(f => f.bs > 0), sinSobraBs = !(R.sobra.bs > 0.004);
+  const lx = (lecs.map(l => [l.met, l.mon, l.monto, l.fecha + (l.fechaDe === "imagen" ? "(img)" : ""), l.hora, l.ref, l.ms ? "⏱" + (l.ms / 1000).toFixed(1) + "s/" + l.pas + "p" : ""].join(" ").trim())
+    .concat(caps.filter(k => k.est === "error").map(k => "ERR " + (k.err || ""))).join(" | ") + (caps.length && OCR.t.baja ? " | lector bajado en " + Math.round(OCR.t.baja / 1000) + "s" : "") + (caps.length && OCR.t.red ? " | lector por red" : "")).slice(0, 300);
+  let bsAsig = 0;
+  const rows = filas.map((f, i) => {
+    const div = r2(f.ef + f.us + f.ze + f.mp), nom = r2(div + f.bs), ultimoBs = conBs.length && conBs[conBs.length - 1] === f;
+    let bsb = 0; if(f.bs > 0 && bsbT > 0){ bsb = ultimoBs && sinSobraBs ? r2(bsbT - bsAsig) : r2(bsbT * f.bs / c.bs); bsAsig = r2(bsAsig + bsb); }
+    const lm = lecs.filter(l => l.met && l.met !== "ef" && f[l.met] > 0);
+    const o = { id:cbUid(), n:f.id, nn:f.num, cn:cbCliente(n.cid), t, nom, ab:bcv ? r2(f.bs * FBCV() + div) : nom, bv:f.bv, iv:0, dd:div > 0 ? c.dd : 0, tb:bcv ? "b" : "", ef:f.ef, us:f.us, ze:f.ze, mp:f.mp, bs:f.bs,
+      ta:f.bs > 0 && !bcv ? cbNum(CB.f.ta) : 0, bsb, tbc:f.bs > 0 ? tbc : 0, fp, ct:lm.map(l => l.ct || "?").join(","), cd:lm.filter(l => !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
+      lx:i === 0 ? lx : "", rf, est:"cola", rec, fa:"", cap:caps.length, gr, gn };
+    if(i === 0 && Object.keys(sf).length) o.sf = sf; return o; });
+  const out = []; let aCola = false;
+  for(let i = 0; i < rows.length; i++){
+    const o = rows[i]; if(aCola){ CB.cola.push(o); out.push(o); continue; }
+    const r = await cbEnviar(o);
+    if(r.err){
+      let deshecho = true;
+      if(i > 0){ deshecho = false; try{ const q = await cbSrv("anular", { r:rec }); if(q && q.estado === "ok" && Array.isArray(q.cobros)){ CB.cobros = q.cobros; cbSave(); deshecho = true; } }catch(e){} }
+      CB.busy = false; CB.t0 = 0; CB.err = r.err + (deshecho ? "" : " El cobro quedó a medias: avisa a administración del recibo " + rec + "."); cobRender(); if(deshecho) cbRefresca(); return;
+    }
+    if(r.ok){ if(r.cobro.rec && r.cobro.rec !== rec){ rows.forEach(q => { q.rec = r.cobro.rec; }); } cbMerge(r.cobro); out.push(r.cobro); }
+    else { CB.cola.push(o); out.push(o); aCola = true; }
+  }
+  if(aCola) cbSave(); CB.busy = false;
+  const rec2 = out[0].rec || rec; caps.forEach((k, i) => { if(k.f) cbCapGuarda(rows[0].id, rec2, k.f, i, gr); });
+  CB.multi = null; cbCapLimpia(); CB.f = cbF0(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.nota = null; CB.ok = { cobro:out[0], reg:null }; cobRender(); cobBadge(); window.scrollTo(0, 0);
+}
+/* ---- un pago de varias notas, visto como UN solo cobro (lista «Por entregar», recibo) ---- */
+function cbGrupoDe(c){
+  if(!c || !c.gr) return [c]; const L = cbCobros().filter(x => x.gr === c.gr && x.est !== "anulado"); if(!L.some(x => x.id === c.id)) L.push(c);
+  const o = String(c.gn || (L.find(x => x.gn) || {}).gn || "").split(" + "); return L.sort((a, b) => o.indexOf(a.nn) - o.indexOf(b.nn));
+}
+function cbUnido(c){ return c && c.gr ? cbUnirFilas(cbGrupoDe(c)) : c; }
+function cbUnirFilas(L){
+  const p = L[0], sf = (L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf || {}, sfT = r2(Object.keys(sf).reduce((s, k) => s + (Number(sf[k]) || 0), 0));
+  const S = k => r2(L.reduce((s, x) => s + (Number(x[k]) || 0), 0) + (Number(sf[k]) || 0));
+  const partes = L.map(x => ({ nn:x.nn, n:x.n, nom:Number(x.nom) || 0, bv:cbBv(x, cbNotas().find(q => q.id === x.n)) }));
+  return Object.assign({}, p, { unido:true, ef:S("ef"), us:S("us"), ze:S("ze"), mp:S("mp"), bs:S("bs"), bsb:r2(L.reduce((s, x) => s + (Number(x.bsb) || 0), 0)), nom:r2(L.reduce((s, x) => s + (Number(x.nom) || 0), 0) + sfT),
+    nn:L.map(x => x.nn).join(" + "), partes, sfT, cap:Math.max.apply(null, L.map(x => Number(x.cap) || 0)), iv:0, ab:r2(L.reduce((s, x) => s + (Number(x.ab) || 0), 0)),
+    est:L.some(x => x.est === "revisar") ? "revisar" : L.some(x => x.est === "cola") ? "cola" : L.every(x => x.est === "confirmado") ? "confirmado" : L.some(x => x.est === "rechazo") ? "rechazo" : "cobrado", obs:(L.find(x => x.obs) || {}).obs || "" });
+}
+function cbColapsa(list){ const vistos = new Set(); return list.map(c => { if(!c.gr) return c; if(vistos.has(c.gr)) return null; vistos.add(c.gr); return cbUnido(c); }).filter(Boolean); }
+/*FIN MULTI*/
+function cbSum(){
+  const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), resto = r2(x.saldo - c.bv);
+  const di = $("cbDcI"); if(di){
+    const dr = x.dr; di.className = "cbdci" + (dr && !dr.dec.auto ? " pa" : "");
+    di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${money(dr.dcm)}</b> · la nota queda en <b class="num">${money(r2(cbNeto(n) - dr.dcm))}</b></span>` +
+      (dr.adm ? `<span>Como es un cobro de administración, queda aprobado y se pone en Holded al guardar.</span>`
+        : dr.dec.auto ? `<span class="ok">Se aplica solo: el pago cae en el día hábil ${dr.dec.dh} de ${DCL}. Administración recibe el aviso.</span>`
+        : `<span class="pa">El pago cae en el día hábil ${dr.dec.dh} (el límite es ${DCL}): el descuento queda por aprobar por administración.</span>`) +
+      (c.bv > 0 && c.bv < x.saldo - 0.5 ? `<span>Con este descuento aún quedarían ${money(r2(x.saldo - c.bv))} por cobrar.</span>` : ""); }
+  const ti = $("cbTaI"); if(ti && !esB(n)){ const bsb = cbNumBs(CB.f.bsb), d = cbNum(CB.f.bs);
+    ti.innerHTML = bsb > 0 && d > 0 && cbBsUsd(n) ? `Tasa implícita: <b class="num">${esc(cbCom(bsb / d, 2))} Bs por $</b> (Bs ${esc(cbCom(bsb))} ÷ ${esc(money(d))}). Verifica que sea la que acordaste con el cliente.`
+      : bsb > 0 && d > 0 ? `Bs ${esc(cbCom(bsb))} ÷ ${esc(cbCom(cbNum(CB.f.ta), 2))} = ${esc(money(d))}.`
+      : !(bsb > 0) && d > 0 ? `<b>Falta el monto en Bs.</b> Escribe arriba los bolívares que pagó el cliente (el monto de la captura) y la tasa sale sola.`
+      : "Si el pago cubre la nota, toca «Cubre la nota completa»: la tasa sale sola y solo verificas que sea la acordada. Si no, escribe la tasa acordada."; }
+  const br = $("cbBsRow"); if(br && !esB(n)) br.hidden = !(c.bs > 0 || cbNumBs(CB.f.bsb) > 0 || CB.bsOn); const dl = $("cbDd"); if(dl) dl.hidden = !(c.div > 0);
+  const dif = r2(x.saldo - c.bv), ajA = cbAjAdm(x, dif), tl = $("cbTopL");
+  const aL = $("cbAjL"); if(aL) aL.hidden = true;
+  if(aL && ajA != null){ aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01; const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
+    const tx = $("cbAjT"); if(tx) tx.textContent = "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
+  if(tl){ tl.hidden = !(c.nom > 0); tl.innerHTML = c.nom > 0 ? `<span>Este cobro abona <b>${cbM(c.bv, n)}</b></span><span class="${dif >= CENT ? "" : "ok"}">${esc(cbDifTxt(dif, n))}</span>` : ""; }
+  const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + 0.5), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
+  s.innerHTML = esB(n)
+    ? (c.bs > 0 ? `<div><span>Bolívares</span><b class="num">${cbM(c.bs, n)}</b></div>` : "") + (c.div > 0 ? `<div><span>Divisas${c.dd ? " (−" + c.dd + " %)" : ""}</span><b class="num">${money(c.div)} → ${cbM(r2(c.bv - c.bs), n)}</b></div>` : "") +
+      `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
+    : `<div><span>Cobrado</span><b class="num">${money(c.nom)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${money(Math.max(0, resto))}</b></div>`;
+  if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
+    s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
+  if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va a Holded)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
+  else if(n.fac && c.bv > 0){ const iv = cbIvaDe(n, c.bv);
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA ${IVAP} % aparte</span><b class="num">${cbM(iv.iva, n)}</b></div>` + (iv.rt ? `<div><span>Retención ${iv.rt} % del IVA</span><b class="num">−${cbM(iv.ret, n)}</b></div>` : "") +
+      `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
+  const fpF = cbFpFalta(), fpX = cbFpFutura(); const fx = $("cb_fpx"); if(fx && fx.closest){ const w = fx.closest(".cbfpx"); if(w) w.classList.toggle("ok", !fpF); }
+  const capMal = c.nom > 0 ? cbCapMal(n, c) : "";
+  $("cbGo").disabled = c.nom <= 0 || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal; $("cbGo").textContent = CB.busy ? "GUARDANDO…" : cbCapLeyendo() ? "LEYENDO LAS CAPTURAS…" : x.multi ? "CONTINUAR" : CB.edit ? "GUARDAR CORRECCIÓN" : "GUARDAR COBRO";
+  $("cbErr").textContent = fpF && c.nom > 0 && !cbCapLeyendo() ? "La captura no tiene fecha: escribe la fecha del pago." : fpX ? "La fecha del pago no puede ser después de hoy." : sobra ? (n.fac ? "Eso es más que el neto (" + cbM(x.saldo, n) + ") y el IVA (" + cbM(cbIvaPend(n), n) + ") que faltan." : "Eso es más de lo que falta de la nota (" + cbM(x.saldo, n) + ").") : sinTasa ? "Escribe la tasa acordada con el cliente: es obligatoria cuando una nota en USD se paga en bolívares." : sinTasaB ? "Escribe la tasa BCV del día del pago para pasar los bolívares a dólares BCV." : CB.err;
+  if(capMal && !$("cbErr").textContent) $("cbErr").innerHTML = esc(capMal) + `<br><button type="button" class="txt" data-cb="capok">La captura está bien así: dejar guardar</button>`;
+}
+function cbOkHtml(){
+  const c0 = CB.ok.cobro, c = cbUnido(c0), n = cbNotas().find(x => x.id === c.n), sc = n ? cbVisible(n).saldo : 0;
+  if(c.unido){ const ns = (c.partes || []).map(p => cbNotas().find(q => q.id === p.n)).filter(Boolean), sT = r2(ns.reduce((s, q) => s + cbVisible(q).saldo, 0));
+    return `<div class="okb"><b>Cobro ${esc(c.rec || "")} guardado</b>${esc(c.cn || "")} · Notas ${esc(c.nn || "")}\n${money(c.nom)} cobrados${ns.length ? (sT < 0.01 ? " · notas saldadas" : " · quedan " + (ns[0] ? cbM(sT, ns[0]) : money(sT)) + " por cobrar") : ""}${c.sfT > 0 ? " · saldo a favor del cliente " + money(c.sfT) : ""}</div>
+    ${c.est === "cola" ? `<div class="msg">Ya puedes enviar el recibo. El cobro quedó guardado en este teléfono y se avisará a administración solo, en cuanto ${navigator.onLine === false ? "vuelva la conexión" : "responda el servidor de cobranzas"}.${CB.diag ? `<br><small style="font-weight:500">Detalle para soporte: ${esc(CB.diag)}</small>` : ""}</div>` : ""}
+    ${c.rec ? cbRecHtml(c0) : ""}<button class="ghost" data-cb="listo">Listo</button>`; }
+  return `<div class="okb"><b>Cobro ${esc(c.rec || "")} guardado</b>${esc(c.cn || "")} · Nota ${esc(c.nn || "")}\n${money(c.nom)} cobrados${n ? " · quedan " + cbM(sc, n) + " por cobrar de la nota" : ""}</div>
+    ${c.est === "cola" ? `<div class="msg">Ya puedes enviar el recibo. El cobro quedó guardado en este teléfono y se avisará a administración solo, en cuanto ${navigator.onLine === false ? "vuelva la conexión" : "responda el servidor de cobranzas"}.${CB.diag ? `<br><small style="font-weight:500">Detalle para soporte: ${esc(CB.diag)}</small>` : ""}</div>` : ""}
+    ${c.rec ? cbRecHtml(c) : ""}<button class="ghost" data-cb="listo">Listo</button>`;
+}
+/* ¿este teléfono puede mandar la imagen directo a otra aplicación? En computadora no: ahí se manda el texto y la imagen se descarga. */
+function cbPuedeImg(){
+  try{ return /Android|iPhone|iPad/i.test(navigator.userAgent || "") && !!(navigator.canShare && navigator.canShare({ files:[new File([new Blob(["x"], { type:"image/png" })], "r.png", { type:"image/png" })] })); }catch(e){ return false; }
+}
+function cbRecHtml(c){
+  const wa = "https://wa.me/?text=" + encodeURIComponent(cbReciboTxt(c)), im = cbPuedeImg();
+  return `<div class="box"><span class="lbl">Recibo para el cliente</span><img class="cbimg" id="cbImg" alt="Recibo ${esc(c.rec)}">
+    ${im ? `<button class="send" data-cb="share" data-id="${esc(c.id)}">ENVIAR RECIBO POR WHATSAPP</button><p class="hint">Se abre la lista de aplicaciones del teléfono: elige WhatsApp y luego al cliente. Se envía la imagen con su texto.</p>` : ""}
+    <a class="${im ? "ghost" : "send"}" href="${esc(wa)}" target="_blank" rel="noopener">${im ? "Enviar solo el texto por WhatsApp" : "ENVIAR RECIBO POR WHATSAPP (TEXTO)"}</a>
+    <a class="ghost" id="cbDl" download="Recibo ${esc(c.rec)}.png">Descargar la imagen del recibo</a></div>`;
+}
+/* la imagen se prepara al mostrar el recibo, así el botón de enviar la tiene lista al tocarlo */
+function cbRecPinta(c){
+  if(!c || !c.rec) return;
+  const pon = b => { const u = CB.url[c.id] || (CB.url[c.id] = URL.createObjectURL(b)), i = $("cbImg"), d = $("cbDl"); if(i) i.src = u; if(d) d.href = u; };
+  if(CB.img[c.id]) pon(CB.img[c.id]); else cbImg(c).then(b => { if(b){ CB.img[c.id] = b; pon(b); } });
+}
+
+/* ---------- servidor ---------- */
+async function cbSrv(a, ex){
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  const q = new URLSearchParams(Object.assign({ a, cod, d }, ex || {}));
+  let res; try{ res = await fetch(SCRIPT_URL + "?" + q.toString(), { cache:"no-store", redirect:"follow" }); }catch(e){ CB.diag = "sin respuesta (" + ((e && e.message) || e) + ")"; throw e; }
+  const t = await res.text();
+  try{ const j = JSON.parse(t); CB.diag = ""; return j; }catch(e){ CB.diag = "respuesta inesperada " + res.status + ": " + t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160); throw e; }
+}
+/* El número de recibo lo pone el teléfono, para poder entregar el recibo en el momento aunque no haya conexión.
+   Sigue la cuenta de lo último que conoce (lo guardado aquí y lo que devolvió el receptor). Si el receptor ya tenía ese número, asigna otro y se avisa. */
+const LSN = "ntx-cobros-n";
+function cbSigRec(ad){
+  if(ad){ let n = 0; try{ n = Number(localStorage.getItem(LSN + "-a")) || 0; }catch(e){}
+    [].concat(cbCobros(), (AD.cb && AD.cb.d && AD.cb.d.cob) || []).forEach(c => { const m = /^A-(\d+)$/.exec(c.rec || ""); if(m) n = Math.max(n, Number(m[1])); });
+    n += 1; try{ localStorage.setItem(LSN + "-a", String(n)); }catch(e){} return "A-" + ("000" + n).slice(-4); }
+  let n = 0, pre = ""; try{ n = Number(localStorage.getItem(LSN)) || 0; }catch(e){}
+  cbCobros().filter(c => !c.ad).forEach(c => { const m = /^([A-Z]+)-(\d+)$/.exec(c.rec || ""); if(m){ pre = pre || m[1]; n = Math.max(n, Number(m[2])); } });
+  n += 1; try{ localStorage.setItem(LSN, String(n)); }catch(e){}
+  const t = String((S.yo && S.yo.tag) || "x").toUpperCase();
+  return (pre || (t.charAt(0) === "A" ? t.charAt(0) + t.charAt(t.length - 1) : t.charAt(0))) + "-" + ("000" + n).slice(-4);
+}
+function cbCambioRec(o, c){ if(o.rec && c.rec && o.rec !== c.rec) CB.avisos.push("El recibo " + o.rec + " de " + (c.cn || "un cliente") + " quedó registrado con el número " + c.rec + ". Si ya se lo enviaste al cliente, envíale el nuevo."); }
+const cbB64 = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const cbUid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+function cbMerge(c){ CB.cobros = [c].concat((CB.cobros || []).filter(x => x.id !== c.id)); cbSave(); }
+/* devuelve {ok, cobro} | {err} (el servidor lo rechazó) | {net:true} (sin conexión) */
+async function cbEnviar(o){
+  let r;
+  try{ r = await cbSrv("cobro", { x:cbB64({ id:o.id, rec:o.rec || "", n:o.n, ef:o.ef, us:o.us, ze:o.ze, mp:o.mp || 0, bs:o.bs, iv:o.iv || 0, ab:o.ab, bv:o.bv, dd:o.dd || 0, tb:o.tb || "", ta:o.ta || 0,
+    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }); }catch(e){ return { net:true }; }
+  if(r && r.estado === "ok" && r.cobro){ if(r.aviso) CB.avisos.push(r.aviso); return { ok:true, cobro:Object.assign(r.cobro, o.ad ? { ad:1 } : {}), reg:r.reg }; }
+  if(r && r.estado === "no") return { err:"Este dispositivo ya no está autorizado. Habla con administración." };
+  return { err:(r && r.msg) || "No se pudo guardar el cobro." };
+}
+async function cbFlush(){
+  if(CB.flushing || !CB.cola.some(o => o.est === "cola")) return; CB.flushing = true;
+  for(const o of CB.cola.slice()){
+    if(o.est !== "cola") continue;
+    const r = await cbEnviar(o); if(r.net) break;
+    if(r.ok){ CB.cola = CB.cola.filter(x => x.id !== o.id); cbCambioRec(o, r.cobro); cbMerge(r.cobro); }
+    else { o.est = "rechazo"; o.obs = r.err; CB.avisos.push("El cobro " + (o.rec || "") + " de " + (o.cn || "un cliente") + " (" + money(o.nom) + ") no quedó registrado en administración: " + r.err + " Sigue a la vista en «Por entregar»."); }
+  }
+  cbSave(); CB.flushing = false;
+}
+async function cbRefresca(){
+  CB.sync = "";
+  await cbFlush();
+  try{ const hace = Date.now() / 1000 - 30 * 86400, ids = (S.nt || []).filter(r => r[7] >= 0.01 || r[13] || (r[12] || []).some(p => p[2] >= hace)).map(x => x[0]).slice(-90).join(",");
+    const r = await cbSrv("cobros", ids ? { ids } : {}); if(r && r.estado === "ok" && Array.isArray(r.cobros)){ CB.cobros = r.cobros; if(Array.isArray(r.sol)) CB.sol = r.sol; if(r.ret && typeof r.ret === "object") CB.ret = r.ret; if(Array.isArray(r.tasas) && r.tasas.length) CB.tasas = r.tasas; cbSave(); cbVivo(r.nt); } else if(r && r.estado === "no") CB.sync = "este dispositivo no está autorizado para cobros"; }
+  catch(e){ CB.sync = "sin conexión: se muestra lo último guardado"; }
+  cbCapFlush();
+  if(Date.now() - CB.t0 > 3e5){
+    CB.t0 = Date.now();
+    try{ const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(r.ok){ const j = await r.json(); if(j && Array.isArray(j.v) && j.v.length){ VENDS = j.v; if(window.NTX_PASE) await unlock(window.NTX_PASE); } } }catch(e){}
+  }
+  if(VISTA === "cobros" && !CB.nota && !CB.multi && !CB.ok && !CB.fac && !document.activeElement.matches("input,textarea")) cobRender();
+  cobBadge();
+}
+/* saldos al momento que devuelve el receptor: pisan los del último refresco de datos (que puede tener horas) */
+function cbVivo(m){
+  if(!m || !Array.isArray(S.nt)) return;
+  S.nt.forEach(r => { const v = m[r[0]]; if(v === undefined) return;
+    if(v === null){ if(r[7] >= 0.01){ r[6] = r[5]; r[7] = 0; r[10] = 0; r[11] = r[8] === "b" ? 0 : null; } return; }   // Holded ya no la tiene pendiente
+    r[5] = v[0]; r[6] = v[1]; r[7] = v[2]; r[9] = v[3]; r[12] = v[4] || []; if(v.length > 5) r[13] = v[5] || null;
+    r[10] = r[8] === "b" && !v[3] ? r2(v[2] * FBCV()) : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
+    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / (1 - v[3] / 100)) : v[2]) : null; });            // dólares BCV de lo que falta
+  CB.vivo = Date.now();
+}
+function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota = null; CB.edit = null; CB.rec = null; CB.ok = null; CB.del = null; CB.tab = CB.tab || "pend"; CB.rc.ficha = null; cobRender(); cobBadge(); cbRefresca(); if(CB.tab === "rc") rcCarga(true); }
+
+/* ---------- guardar ---------- */
+async function cbGuardar(){
+  const x = cbSaldoNota(); if(!x || CB.busy) return; const c = cbCalc(x.n, CB.f, x.saldo);
+  const ajG = cbAjAdm(x, r2(x.saldo - c.bv));
+  if(cbFpFalta() || cbFpFutura() || cbCapMal(x.n, c)) return;
+  if(c.nom <= 0 || (c.bv > x.saldo + 0.5 && !ajG) || c.iv > cbIvaPend(x.n) + 0.5 || (!esB(x.n) && c.bs > 0 && !(cbNum(CB.f.ta) > 0))) return;
+  const det = cbIvaDetecta(x.n, x.saldo, c), caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec);   // se calcula antes de guardar: después el cobro ya cuenta en el IVA recibido
+  CB.err = ""; CB.busy = true; cbSum();
+  if(x.ed){   // corrección: primero se anula el cobro anterior; el nuevo sale con recibo nuevo
+    if(x.ed.est === "cola"){ CB.cola = CB.cola.filter(k => k.id !== x.ed.id); cbSave(); }
+    else {
+      let r = null; try{ r = await cbSrv("anular", { r:x.ed.rec }); }catch(e){}
+      if(!(r && r.estado === "ok" && Array.isArray(r.cobros))){ CB.busy = false; CB.err = (r && r.msg) || "Sin conexión: no se pudo corregir. Intenta de nuevo."; cbSum(); return; }
+      CB.cobros = r.cobros; cbSave();
+    }
+    CB.edit = null;
+  }
+  const o = { id:cbUid(), n:x.n.id, nn:x.n.num, cn:cbCliente(x.n.cid), t:Math.floor(Date.now() / 1000), nom:c.nom, ab:c.ab, bv:c.bv, iv:c.iv, dd:c.dd, tb:esB(x.n) ? "b" : "", ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:c.bs,
+    ta:c.bs > 0 && !esB(x.n) ? cbNum(CB.f.ta) : 0, bsb:c.bs > 0 ? cbNumBs(CB.f.bsb) : 0, tbc:c.bs > 0 && esB(x.n) && cbNumBs(CB.f.bsb) > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0,
+    fp:/^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", ct:lecs.filter(l => l.met && l.met !== "ef").map(l => l.ct || "?").join(","), cd:lecs.filter(l => l.met && l.met !== "ef" && !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
+    lx:(lecs.map(l => [l.met, l.mon, l.monto, l.fecha + (l.fechaDe === "imagen" ? "(img)" : ""), l.hora, l.ref, l.ms ? "⏱" + (l.ms / 1000).toFixed(1) + "s/" + l.pas + "p" : ""].join(" ").trim())
+      .concat(caps.filter(k => k.est === "error").map(k => "ERR " + (k.err || ""))).join(" | ") + (caps.length && OCR.t.baja ? " | lector bajado en " + Math.round(OCR.t.baja / 1000) + "s" : "") + (caps.length && OCR.t.red ? " | lector por red" : "")).slice(0, 300),
+    rf:(CB.f.rf || "").trim().slice(0, 120), est:"cola", rec:"", fa:x.n.fac ? x.n.fac[0] : "", cap:caps.length };
+  const nv = String(CB.f.nv || "").trim().slice(0, 300); if(nv) o.nv = nv;
+  if(x.dr){ o.dc = x.dr.pct; o.dcm = x.dr.dcm; o.dce = x.dr.adm ? "aprobado" : x.dr.dec.auto ? "automático" : "por aprobar"; o.dh = x.dr.dec.dh; }   // el servidor lo vuelve a decidir; esto es lo que se ve si no hay conexión
+  if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = "1"; }
+  o.rec = cbSigRec(!!o.ad);
+  const r = await cbEnviar(o); CB.busy = false;
+  if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". Holded ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
+  let cobro, reg = null;
+  if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
+  caps.forEach((k, i) => { if(k.f) cbCapGuarda(o.id, cobro.rec, k.f, i); });                // las capturas se suben aparte, sin hacer esperar el recibo
+  if(det){ CB.avisos.push("Nota " + x.n.num + ": " + det.txt);                                 // IVA: completo, retención 75/100 o incompleto
+    if((det.est === "completo" || det.est === "r75") && det.rt !== ((cbRet(x.n) || {}).rt || 0)) cbRetSet(x.n.id, det.rt, null); }
+  cbCapLimpia();
+  CB.f = cbF0(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.nota = null; CB.ok = { cobro, reg }; cobRender(); cobBadge(); window.scrollTo(0, 0);
+}
+
+/* ---------- recibo (imagen + texto) ---------- */
+/* saldo pendiente de la(s) nota(s) del recibo: { saldo, n } (n = una nota, para saber si es BCV) */
+function cbSaldoRec(c){
+  const ids = c.unido ? (c.partes || []).map(p => p.n) : [c.n], ns = ids.map(id => cbNotas().find(x => x.id === id)).filter(Boolean);
+  return ns.length ? { saldo:r2(ns.reduce((s, q) => { const v = cbVisible(q).saldo; return s + (v < CENT ? 0 : v); }, 0)), n:ns[0] } : { saldo:null, n:null };   // centavos: el recibo dice saldo $0,00
+}
+function cbReciboTxt(c){
+  c = cbUnido(c); const sr = cbSaldoRec(c), n = sr.n, saldo = sr.saldo;
+  return `Recibo ${c.rec} · ${c.cn} · ${c.unido ? "Notas" : "Nota"} ${c.nn} · Cobrado ${money(c.nom)}${cbDcCont(c) ? " · Descuento de contado " + c.dc + " % (−" + money(c.dcm) + (c.dce === "por aprobar" ? ", por aprobar" : "") + ")" : ""}${saldo != null ? " · Saldo " + cbM(saldo, n) : ""}${c.unido && c.sfT > 0 ? " · Saldo a favor " + money(c.sfT) : ""}\nRecibo sujeto a verificación. NTX Original Parts`;
+}
+function cbImg(c){
+  return new Promise(res => {
+    c = cbUnido(c); const sr = cbSaldoRec(c), n = sr.n, saldo = sr.saldo, b = esB(n) || c.tb === "b";
+    const W = 900, filas = [["Cliente", c.cn || ""], [c.unido ? "Notas" : "Nota", c.nn || ""]].concat([[b ? "Bolívares (dólares BCV)" : "Bolívares (en $)", c.bs], ["Efectivo", c.ef], ["USDT / USDC", c.us], ["Zelle", c.ze], ["Transferencia Mercantil Panamá", c.mp]].filter(x => x[1] > 0).map(x => [x[0], money(x[1])]));
+    if(Number(c.bsb) > 0) filas.push(["Pagado en bolívares", "Bs " + cbCom(c.bsb) + (Number(c.tbc || c.ta) > 0 ? " a " + cbCom(Number(c.tbc || c.ta), 4) : "")]);
+    if(Number(c.iv) > 0) filas.push(["IVA incluido en el pago", money(c.iv) + (b ? " BCV" : "")]);
+    if(Number(c.dd) > 0) filas.push(["Descuento pago en divisas", c.dd + " %"]);
+    if(cbDcCont(c)) filas.push(["Descuento de contado " + c.dc + " %", "−" + money(c.dcm) + (c.dce === "por aprobar" ? " (por aprobar)" : "")]);
+    if(c.unido){ (c.partes || []).forEach(p => filas.push(["Abonado a " + p.nn, money(p.bv) + (b ? " BCV" : "")])); if(c.sfT > 0) filas.push(["Saldo a favor del cliente", money(c.sfT)]); }
+    else if(b && Math.abs(cbBv(c, n) - c.nom) >= 0.01) filas.push(["Abonado a la nota", money(cbBv(c, n)) + " BCV"]);
+    if(c.ta && !(Number(c.bsb) > 0)) filas.push(["Tasa", String(c.ta)]); if(c.rf) filas.push(["Referencia", c.rf]);
+    const fa = c.fa || (n && n.fac ? n.fac[0] : ""); if(fa){ filas.push(["Factura AdriMan", fa]); filas.push(["Importe", "neto, IVA aparte"]); }
+    const H = 330 + filas.length * 62 + 250, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+    const dibuja = logo => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#16161A"; g.fillRect(0, 0, W, 190);
+      if(logo){ const h = 86, w = logo.width * h / logo.height; g.drawImage(logo, 50, 52, w, h); }
+      g.fillStyle = "#fff"; g.textAlign = "right"; g.font = "800 40px Inter,Arial,sans-serif"; g.fillText("RECIBO DE COBRO", W - 50, 92); g.font = "700 34px Inter,Arial,sans-serif"; g.fillStyle = "#E3222C"; g.fillText(c.rec, W - 50, 144);
+      g.textAlign = "left"; g.fillStyle = "#55575C"; g.font = "600 28px Inter,Arial,sans-serif"; g.fillText(c.t ? new Date(c.t * 1000).toLocaleString("es-VE", { day:"2-digit", month:"long", year:"numeric", hour:"numeric", minute:"2-digit" }) : "", 50, 250);
+      let y = 330; g.font = "600 30px Inter,Arial,sans-serif";
+      filas.forEach(f => { g.fillStyle = "#55575C"; g.textAlign = "left"; g.fillText(f[0], 50, y); g.fillStyle = "#16161A"; g.textAlign = "right"; g.font = "700 30px Inter,Arial,sans-serif"; let t = String(f[1]); while(g.measureText(t).width > W - 330 && t.length > 4) t = t.slice(0, -2); g.fillText(t === String(f[1]) ? t : t + "…", W - 50, y); g.font = "600 30px Inter,Arial,sans-serif"; g.fillStyle = "#E3E5E8"; g.fillRect(50, y + 22, W - 100, 2); y += 62; });
+      y += 30; g.fillStyle = "#55575C"; g.textAlign = "left"; g.font = "700 28px Inter,Arial,sans-serif"; g.fillText("TOTAL COBRADO", 50, y); g.fillStyle = "#16161A"; g.textAlign = "right"; g.font = "800 68px Inter,Arial,sans-serif"; g.fillText(money(c.nom), W - 50, y + 4);
+      if(saldo != null){ y += 70; g.fillStyle = "#55575C"; g.textAlign = "left"; g.font = "600 28px Inter,Arial,sans-serif"; g.fillText(c.unido ? "Saldo pendiente de las notas" : "Saldo pendiente de la nota", 50, y); g.fillStyle = "#16161A"; g.textAlign = "right"; g.font = "700 32px Inter,Arial,sans-serif"; g.fillText(b ? money(saldo) + " BCV" : money(saldo), W - 50, y); }
+      g.fillStyle = "#55575C"; g.textAlign = "center"; g.font = "500 24px Inter,Arial,sans-serif"; g.fillText("Recibo sujeto a verificación por administración", W / 2, H - 56);
+      cv.toBlob(b => res(b), "image/png");
+    };
+    const im = new Image(); im.onload = () => dibuja(im); im.onerror = () => dibuja(null); im.src = "img/logo.png";
+  });
+}
+/* al compartir la imagen, el texto lleva solo el número de recibo y el de nota: basta para encontrarlo luego con el buscador de WhatsApp */
+async function cbShare(id){
+  const c = cbCobros().find(x => x.id === id) || (CB.ok && CB.ok.cobro && CB.ok.cobro.id === id ? CB.ok.cobro : null); if(!c || !c.rec) return; const txt = cbReciboTxt(c);
+  try{ const blob = CB.img[c.id] || await cbImg(c); CB.img[c.id] = blob; await navigator.share({ files:[new File([blob], "Recibo " + c.rec + ".png", { type:"image/png" })], text:"Recibo " + c.rec + " · " + (c.gr ? String(c.gn || c.nn || "") : "Nota " + (c.nn || "")) }); }
+  catch(e){ if(e && e.name === "AbortError") return; CB.avisos.push("Este teléfono no dejó compartir la imagen. Usa «Enviar solo el texto por WhatsApp»."); cobRender(); }
+}
+
+/* ---------- facturas AdriMan: pantallas del vendedor ---------- */
+/* debajo de cada nota de la lista: su estado de factura y el botón para pedirla */
+function cbFilaAcc(n, saldo){
+  const s = cbSolDe(n);
+  if(n.fac){ const ip = cbIvaDe(n, saldo), rt = ip.rt, f = saldo < 0.01 ? cbIvaFalta(n) : 0;
+    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
+    return `<div class="cbx"><small>IVA aparte: <b class="num">${cbM(ip.iva, n)}</b>${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
+  if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
+  if(!esB(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
+  return `<div class="cbx"><small>Sin factura legal</small><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Solicitar factura</button></div>`;
+}
+/* en la pantalla de la nota: pedir la factura, o (ya facturada) IVA aparte, retención y comprobante */
+function cbFacBox(n, x){
+  const s = cbSolDe(n);
+  if(!n.fac){
+    if(!s && !esB(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
+    return `<div class="box"><span class="lbl">Factura legal</span>` + (s
+      ? `<div class="sel"><span><b>Factura solicitada</b><small>${esc(cbHora(s.t))}${s.cm ? " · " + esc(s.cm.slice(0, 80)) + (s.cm.length > 80 ? "…" : "") : ""}</small></span></div>
+        <div class="f cbfa"><button class="txt" data-cb="facnew" data-id="${esc(n.id)}">Cambiar comentarios</button><button class="txt" data-cb="faccancel" data-id="${esc(s.id)}">Cancelar solicitud</button></div>`
+      : `<p class="hint">Si el cliente necesita factura con IVA, solicítala aquí. Con la factura, el monto de esta nota se entiende como neto y el IVA lo paga el cliente aparte.</p><button class="ghost" data-cb="facnew" data-id="${esc(n.id)}">SOLICITAR FACTURA</button>`) + `</div>`;
+  }
+  const rr = cbRet(n) || {}, rt = rr.rt || 0, ip = cbIvaDe(n, x.saldo), cp = rt ? rr.cp || "" : "", chip = (k, l, cur, at) => `<button data-cb="${at}" data-id="${esc(n.id)}" data-k="${k}" aria-pressed="${cur === k}">${l}</button>`;
+  return `<div class="box"><span class="lbl">Factura AdriMan ${esc(n.fac[0])}</span>
+    <p class="hint">Nota facturada: el monto a cobrar es el neto. El IVA lo paga el cliente aparte.</p>
+    <div class="cbsum"><div><span>Neto que falta</span><b class="num">${cbM(x.saldo, n)}</b></div>${x.saldo >= 0.01 ? `<div><span>IVA ${IVAP} % de lo que falta</span><b class="num">${cbM(ip.iva, n)}</b></div>` : ""}` +
+    (cbIvaRec(n) >= 0.01 || x.saldo < 0.01 ? `<div><span>IVA de la factura</span><b class="num">${cbM(cbIvaT(n), n)}</b></div><div><span>IVA ya recibido</span><b class="num">${cbM(cbIvaRec(n), n)}</b></div><div><span>IVA que falta${rt ? " (con la retención)" : ""}</span><b class="num">${cbM(cbIvaFalta(n), n)}</b></div>` : "") +
+    (rt ? `<div><span>Retención ${rt} % del IVA</span><b class="num">−${cbM(ip.ret, n)}</b></div><div class="big"><span>IVA que paga el cliente</span><b class="bs num">${cbM(ip.paga, n)}</b></div>` : "") + `</div>
+    <span class="lbl">¿El cliente retiene IVA?</span>
+    <div class="seg" role="group" aria-label="Retención de IVA">${chip(0, "No retiene", rt, "ret")}${chip(75, "Retiene 75 %", rt, "ret")}${chip(100, "Retiene 100 %", rt, "ret")}</div>` +
+    (rt ? `<span class="lbl">Comprobante de retención</span>
+    <p class="hint">Si el cliente retiene, hay que entregar el comprobante a administración. Dime cómo lo harás:</p>
+    <div class="seg" role="group" aria-label="Comprobante">${chip("adjunto", "Subir aquí", cp, "cp")}${chip("whatsapp", "Por WhatsApp", cp, "cp")}${chip("fisico", "En físico", cp, "cp")}</div>` +
+      (cp === "adjunto" ? `<input type="file" id="cbFile" accept="image/*,application/pdf" hidden><button class="ghost" data-cb="subir">${rr.url ? "SUBIR OTRO ARCHIVO" : "ELEGIR FOTO O PDF"}</button>
+        <p class="hint">Elige la foto o el PDF desde la galería o los archivos del teléfono (por ejemplo, lo que te mandaron por WhatsApp).</p>` : "") +
+      (CB.up ? `<div class="msg">${esc(CB.up)}</div>` : "") +
+      (rr.rec ? `<div class="okb"><b>Recibido en administración</b>${esc(rr.rec)}</div>` : rr.url ? `<div class="okb"><b>Comprobante subido</b>Administración lo verá en su bandeja.</div>` : cp === "whatsapp" ? `<p class="hint">Mándalo por WhatsApp a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : cp === "fisico" ? `<p class="hint">Llévalo a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : "") : "") + `</div>`;
+}
+function cbFacHtml(){
+  const n = cbNotas().find(x => x.id === CB.fac); if(!n){ CB.fac = null; return ""; }
+  const s = cbSolDe(n);
+  return `<button class="txt" data-cb="facx" style="justify-self:start">‹ Volver</button><h2 class="bs">Factura legal</h2>
+    <div class="box"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>Nota ${esc(n.num)}${esB(n) ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Neto de la nota</small><b class="bs num" style="font-size:26px">${cbM(cbNeto(n), n)}</b></span></div>
+      <p class="hint">La solicitud le llega a administración dentro de la app, no por correo. El monto de la nota se entiende como neto; el IVA (${IVAP} %) lo paga el cliente aparte.</p></div>
+    <div class="box"><label><span class="lbl">Comentarios o instrucciones (opcional)</span>
+      <textarea class="fld" id="cb_fcm" maxlength="600" placeholder="Ej.: facturar a nombre de…, el cliente retiene IVA, entregar con la mercancía…">${esc(CB.facTxt)}</textarea></label>
+      <small class="hint" id="cbFcn">${CB.facTxt.length} / 600</small><div class="cbe" id="cbFerr">${esc(CB.facErr)}</div>
+      <button class="send" id="cbFgo" data-cb="facsend"${CB.facBusy ? " disabled" : ""}>${CB.facBusy ? "ENVIANDO…" : s ? "ACTUALIZAR SOLICITUD" : "ENVIAR SOLICITUD"}</button></div>`;
+}
+async function cbFacEnviar(){
+  const n = cbNotas().find(x => x.id === CB.fac); if(!n || CB.facBusy) return;
+  CB.facBusy = true; CB.facErr = ""; cobRender();
+  try{
+    const r = await cbSrv("solfac", { x:cbB64({ n:n.id, cm:CB.facTxt.trim().slice(0, 600) }) });
+    if(r && r.estado === "ok"){ CB.sol = r.sol || []; cbSave(); CB.msgOk = "Solicitud de factura enviada · nota " + n.num; CB.fac = null; CB.facTxt = ""; CB.tab = "pend"; }
+    else CB.facErr = r && r.estado === "no" ? "Este dispositivo ya no está autorizado. Habla con administración." : (r && r.msg) || "No se pudo enviar la solicitud.";
+  }catch(e){ CB.facErr = "Sin conexión. Cuando tengas señal, vuelve a tocar «Enviar solicitud»."; }
+  CB.facBusy = false; cobRender(); window.scrollTo(0, 0);
+}
+async function cbFacCancelar(id){
+  try{ const r = await cbSrv("solcancel", { r:id }); if(r && r.estado === "ok"){ CB.sol = r.sol || []; cbSave(); } else CB.avisos.push((r && r.msg) || "No se pudo cancelar la solicitud."); }
+  catch(e){ CB.avisos.push("Sin conexión: no se pudo cancelar la solicitud. Intenta de nuevo."); }
+  cobRender();
+}
+/* retención: se ve al instante y se manda al receptor. rt = 0 | 75 | 100 (o null si solo cambia el comprobante); cp = adjunto | whatsapp | fisico (o null) */
+async function cbRetSet(nid, rt, cp){
+  const n = cbNotas().find(x => x.id === nid); if(!n) return; const cur = cbRet(n) || { rt:0, cp:"", url:"", rec:"" };
+  const nuevo = Object.assign({}, cur, { n:nid, nn:n.num, cn:cbCliente(n.cid), fa:n.fac ? n.fac[0] : "", rt:rt != null ? rt : cur.rt, cp:(rt === 0 ? "" : cp != null ? cp : cur.cp) || "" });
+  CB.ret = Object.assign({}, CB.ret, { [nid]: nuevo }); CB.up = ""; cbSave(); cobRender();
+  try{
+    const r = await cbSrv("ret", { x:cbB64({ n:nid, rt:nuevo.rt, cp:nuevo.cp === "adjunto" && !nuevo.url ? "" : nuevo.cp }) });
+    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, r.ret, { [nid]: Object.assign({}, r.ret[nid] || nuevo, nuevo.cp === "adjunto" && !(r.ret[nid] || {}).url ? { cp:"adjunto" } : {}) }); cbSave(); }
+    else CB.avisos.push((r && r.msg) || "No se pudo guardar la retención.");
+  }catch(e){ CB.avisos.push("Sin conexión: la retención quedó marcada en este teléfono pero no llegó a administración. Vuelve a marcarla cuando tengas señal."); }
+  cobRender();
+}
+/* foto o PDF → base64. Las fotos se reducen (lado mayor 1800 px, JPEG) para que la subida sea rápida con datos móviles */
+function cbArchivo(f, max, q){
+  return new Promise((res, rej) => {
+    if(f.size > 12e6) return rej(new Error("El archivo pesa más de 12 MB."));
+    if(f.type === "application/pdf"){
+      if(f.size > 6e6) return rej(new Error("El PDF pesa más de 6 MB. Mándalo por WhatsApp."));
+      const fr = new FileReader(); fr.onload = () => res({ tipo:"application/pdf", b64:String(fr.result).split(",")[1] }); fr.onerror = () => rej(new Error("No se pudo leer el archivo.")); fr.readAsDataURL(f); return; }
+    if(!/^image\//.test(f.type)) return rej(new Error("Sube una foto o un PDF."));
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const k = Math.min(1, (max || 1800) / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      res({ tipo:"image/jpeg", b64:cv.toDataURL("image/jpeg", q || .82).split(",")[1] }); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("No se pudo abrir la imagen. Si es un formato raro, haz una captura de pantalla o mándala por WhatsApp.")); };
+    im.src = url;
+  });
+}
+async function cbSubir(f){
+  const n = cbNotas().find(x => x.id === CB.nota); if(!n || !f) return; const rt = (cbRet(n) || {}).rt || 0;
+  if(!rt){ CB.avisos.push("Primero marca cuánto retiene el cliente (75 % o 100 %)."); cobRender(); return; }
+  CB.up = "Subiendo el comprobante…"; cobRender();
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  try{
+    const a = await cbArchivo(f);
+    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"ret", cod, d, x:{ n:n.id, rt }, nombre:f.name, tipo:a.tipo, b64:a.b64 }) });
+    const r = JSON.parse(await res.text());
+    if(r && r.estado === "ok" && r.ret){ CB.ret = r.ret; cbSave(); CB.up = ""; }
+    else { CB.up = ""; CB.avisos.push(r && r.estado === "no" ? "Este dispositivo ya no está autorizado. Habla con administración." : (r && r.msg) || "No se pudo subir el comprobante."); }
+  }catch(e){ CB.up = ""; CB.avisos.push(e && e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : "Sin conexión: el comprobante no se subió. Inténtalo de nuevo con señal, o mándalo por WhatsApp."); }
+  cobRender();
+}
+
+/* ---------- administración (solo la ve Mango: la llave viene dentro de sus datos cifrados) ----------
+   Tres pestañas: Pedidos · Presupuestos · Facturas (con Retenciones como filtro). Datos: a=bandeja (pedidos, presupuestos, cola, revisar, hechos)
+   y a=adm (solicitudes de factura y retenciones). Contrato en herramientas/PEDIDOS.md. Nada recarga la página: todo se pinta sobre vCob. */
+const AD = { sol:[], ret:[], ped:[], pre:[], cola:[], rev:[], hechos:[], cfg:{ hechosDias:7, presVence:15 }, ahora:0, recv:0,
+  tab:"ped", sub:"sol", ven:"", err:"", errB:"", busy:false, cargado:false, cargB:false, t:0, gen:0, abre:{}, fold:{}, tt:0 };
+async function admSrv(a, ex){
+  const res = await fetch(SCRIPT_URL + "?" + new URLSearchParams(Object.assign({ a, k:S.adm }, ex || {})).toString(), { cache:"no-store", redirect:"follow" });
+  return JSON.parse(await res.text());
+}
+const admNorm = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const admEsYo = s => { const n = admNorm(s); return !n || n === "rm" || n.indexOf("mango") === 0; };
+const admVenOk = s => !AD.ven ? true : AD.ven === "__yo" ? admEsYo(s) : admNorm(s) === admNorm(AD.ven);
+const admVenTxt = s => admEsYo(s) ? "Mango" : s;
+function admBadge(){
+  const b = $("admN"); if(!b) return;
+  const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
+  const n = AD.ped.length + AD.rev.length + AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length + stock + (AD.cb ? admCobN() : 0);
+  b.hidden = !n; b.textContent = n; ntxBadge(n);
+}
+function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
+function admAplicaB(r){
+  if(r && r.estado === "ok"){
+    AD.ped = r.ped || []; AD.pre = r.pre || []; AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = r.hechos || []; AD.cfg = r.cfg || AD.cfg;
+    AD.ahora = r.ahora || Math.floor(Date.now() / 1000); AD.recv = Date.now(); AD.errB = ""; AD.cargB = true; return true;
+  }
+  AD.errB = (r && r.estado === "no") ? "Esta llave de administración ya no es válida." : (r && r.msg) || "No se pudo leer la bandeja de pedidos."; return false;
+}
+const admEscribiendo = () => !!(document.activeElement && document.activeElement.matches && document.activeElement.matches("input,textarea"));
+async function admCarga(forzar){
+  if(!S.adm) return; AD.t = Date.now(); const g = AD.gen;
+  await Promise.all([
+    (async () => { try{ admAplica(await admSrv("adm")); }catch(e){ AD.err = "Sin conexión."; } })(),
+    (async () => { try{ const r = await admSrv("bandeja", forzar ? { f:1 } : null); if(g === AD.gen) admAplicaB(r); }catch(e){ AD.errB = "Sin conexión."; } })(),
+    admCobCarga(forzar)
+  ]);
+  admBadge(); if(VISTA === "admin" && !admEscribiendo()) admRender();
+}
+function admAbre(){ admRender(); admCarga(); }
+async function admAcc(ex, msg){
+  if(AD.busy) return; AD.busy = true;
+  try{ if(admAplica(await admSrv("admacc", ex))) admToast(msg || ""); }catch(e){ AD.err = "Sin conexión: no se guardó. Intenta de nuevo."; }
+  AD.busy = false; admBadge(); admRender();
+}
+/* cambios de la bandeja (ocultar, mostrar, revisado): se ven al instante y el servidor confirma después */
+async function admBac(ex, msg, local, undo){
+  AD.gen++; if(local) local(); admBadge(); admRender(); admToast(msg, undo);
+  try{ const r = await admSrv("bacc", ex); if(!admAplicaB(r)){ await admCarga(true); return; } }
+  catch(e){ AD.errB = "Sin conexión: el cambio no se guardó."; admCarga(true); return; }
+  admBadge(); admRender();
+}
+function admToast(txt, undo){
+  let t = $("admToast");
+  if(!t){ t = document.createElement("div"); t.id = "admToast"; t.setAttribute("role", "status");
+    t.addEventListener("click", e => { const b = e.target.closest("[data-undo]"); if(!b) return; const id = b.dataset.undo, fn = AD.undoFn; AD.undoFn = null; admToast("");
+      if(id === "fn"){ if(fn) fn(); return; } admBac({ h:id, e:"mostrar" }, "Devuelto a la bandeja"); });
+    document.body.appendChild(t); }
+  clearTimeout(AD.tt); if(!txt){ t.className = ""; return; }
+  AD.undoFn = typeof undo === "function" ? undo : null;
+  t.innerHTML = `<span>${esc(txt)}</span>` + (undo ? `<button data-undo="${typeof undo === "function" ? "fn" : esc(undo)}">Deshacer</button>` : ""); t.className = "on";
+  AD.tt = setTimeout(() => { t.className = ""; }, undo ? 6000 : 2600);
+}
+function admCopia(txt){
+  const ok = () => admToast("Copiado: pégalo en el chat con Claude");
+  const viejo = () => { const t = document.createElement("textarea"); t.value = txt; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try{ document.execCommand("copy"); ok(); }catch(e){} t.remove(); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, viejo); else viejo();
+}
+const admTxt = q => "Factura fiscal " + q.nn + "\nCliente: " + q.cn + "\nVendedor: " + q.ven + (q.cm ? "\nInstrucciones del vendedor: " + q.cm : "\nSin instrucciones adicionales del vendedor.");
+const ADM_VEND = ["Elías", "Gabriel", "Natasha", "Nersi", "Randy"];
+const ADM_SVG = {
+  ok:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  pr:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>',
+  cv:'<svg class="cv" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+};
+const admAnt = d => d <= 0 ? "hoy" : d === 1 ? "ayer" : "hace " + d + " días";
+const admAgCl = d => d > 2 ? "ag2" : d >= 1 ? "ag1" : "";
+const admAhora = () => (AD.ahora || Math.floor(Date.now() / 1000)) + Math.floor((Date.now() - (AD.recv || Date.now())) / 1000);
+function admHace(ts){
+  const m = Math.max(0, Math.round((admAhora() - ts) / 60));
+  return m < 1 ? "ahora mismo" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " d";
+}
+function admVends(){
+  const vistos = {}, extra = [];
+  [].concat(AD.ped, AD.pre, AD.cola, AD.rev, AD.hechos).forEach(x => { const n = admNorm(x.vend); if(n && !admEsYo(x.vend) && !vistos[n]){ vistos[n] = 1; extra.push(x.vend); } });
+  const base = ADM_VEND.slice(); extra.forEach(n => { if(!base.some(b => admNorm(b) === admNorm(n))) base.push(n); }); return base;
+}
+function admChips(){
+  const L = [["", "Todos"]].concat(admVends().map(n => [n, n]), [["__yo", "Yo"]]);
+  return `<div class="achips" role="group" aria-label="Vendedor">${L.map(([k, l]) => `<button class="achip" data-ad="ven" data-k="${esc(k)}" aria-pressed="${AD.ven === k}">${esc(l)}</button>`).join("")}</div>`;
+}
+const admCli = v => v.nuevo ? "Cliente nuevo" + (v.nombreNuevo ? ": " + v.nombreNuevo : v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? ": " + v.cliente : "") : (v.cliente || "Sin cliente");
+/* Cliente nuevo (2 dic 2026): en la tarjeta, Mango adjunta la foto del RIF (sube al pedido en Holded, igual que la del vendedor) y el teléfono.
+   «Copiar para Claude» los menciona, y Claude crea la ficha leyendo del RIF la razón social, el número y la dirección fiscal. */
+const LSNV = "ntx-adm-nuevos";
+let ADNV = {}; try{ ADNV = JSON.parse(localStorage.getItem(LSNV) || "{}") || {}; }catch(e){}
+const admNvGuarda = () => { try{ localStorage.setItem(LSNV, JSON.stringify(ADNV)); }catch(e){} };
+const admNvNom = v => v.nombreNuevo || (v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? v.cliente : "");
+const admNvTel = v => { const x = ADNV[v.id] || {}; return String(x.tel != null ? x.tel : v.tel || "").trim(); };
+const admNvRif = v => !!(v.rif || (ADNV[v.id] || {}).up === "ok");
+function admCnHtml(v){
+  const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok";
+  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : admNvRif(v) ? `<span class="anvs ok">${NI.ok} RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  return `<div class="anv"><b>Cliente nuevo${admNvNom(v) ? ": " + esc(admNvNom(v)) : ""}</b>
+    ${est}${x.up === "err" ? `<div class="msg">${esc(x.msg || "No se pudo subir la foto.")}</div>` : ""}
+    <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${admNvRif(v) ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
+    <label><span>Teléfono</span><input class="fld num" data-nv="tel" data-id="${esc(v.id)}" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="${esc(admNvTel(v))}"></label>
+    <small>Con la foto del RIF Claude saca la razón social, el número y la dirección fiscal para crear la ficha.</small></div>`;
+}
+function admCopTxt(v){
+  if(!v) return "";
+  const ff = v.ff ? "\nFactura fiscal: la pidió " + (admVenTxt(v.vend) || "el vendedor") + " con el " + (v.tipo === "presupuesto" ? "presupuesto" : "pedido") + "; después de la nota haz de una vez la factura fiscal (AdriMan)." + (v.ffc ? "\nInstrucciones para la factura: " + v.ffc : "") : "";
+  if(!v.nuevo) return "convierte " + v.num + " en nota" + ff;
+  const tel = admNvTel(v), nom = admNvNom(v);
+  return "convierte " + v.num + " en nota" + ff + "\nCliente nuevo: crea su ficha en Holded con los datos del RIF (razón social, RIF y dirección fiscal) y haz la nota a su nombre." +
+    "\nRIF: " + (admNvRif(v) ? "foto adjunta al " + (v.tipo === "presupuesto" ? "presupuesto" : "pedido") + " " + v.num + " en Holded" : "(falta)") +
+    "\nTeléfono: " + (tel || "(falta)") + (nom ? "\nNombre en el pedido: " + nom : "") + "\nVendedor: " + (admVenTxt(v.vend) || "sin vendedor");
+}
+async function admRifSube(v, f){
+  const id = v.id; ADNV[id] = Object.assign(ADNV[id] || {}, { up:"sube", msg:"", t:Date.now() }); admRender();
+  const fin = (up, msg) => { ADNV[id] = Object.assign(ADNV[id] || {}, { up, msg:msg || "", t:Date.now() }); admNvGuarda(); if(!admEscribiendo()) admRender(); };
+  let a; try{ a = await cbArchivo(f, 1800, .82); }catch(e){ return fin("err", e && e.message); }
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow",
+      body:JSON.stringify({ a:"rif", cod, d, k:S.adm || "", x:{ id:"ADM" + id, doc:id, dt:v.tipo === "presupuesto" ? "estimate" : "salesorder", cn:admNvNom(v) || "cliente nuevo" }, tipo:a.tipo, b64:a.b64 }) });
+    const r = JSON.parse(await res.text());
+    if(r && r.estado === "ok" && r.adjunto) return fin("ok");
+    if(r && r.estado === "ok") return fin("err", "La foto quedó en Drive, pero Holded no la aceptó todavía. Prueba otra vez en un rato.");
+    return fin("err", (r && r.msg) || "El receptor no aceptó la foto.");
+  }catch(e){ return fin("err", "Sin conexión: la foto no se subió. Intenta de nuevo."); }
+}
+function admCard(v, conAnt){
+  const ab = !!AD.abre[v.id], nl = (v.lineas || []).length, cl = conAnt ? admAgCl(v.dias) : "";
+  const cred = v.contado ? "Contado" : v.vence > 0 ? v.vence + " días" : "Sin crédito";
+  const tar = v.tarifa === "bcv" ? "BCV" : v.tarifa === "usd" ? "USD" : "";
+  const lin = ab ? `<div class="aol">` + (v.lineas || []).map(l => { const u = Number(l[1]) || 0, p = Number(l[2]) || 0, d = Number(l[3]) || 0;
+      return `<div><b>${esc(l[0])}</b><span class="num">${u} × ${money(p)}${d ? " −" + d + " %" : ""}</span><span class="num">${money(u * p * (1 - d / 100))}</span></div>`; }).join("") + `</div>` : "";
+  return `<article class="od ao ${cl}"><button class="aoh" data-ad="abre" data-id="${esc(v.id)}" aria-expanded="${ab}">
+      <span class="ah1"><b class="aoc">${esc(admCli(v))}</b><b class="bs num aot">${money(v.total)}</b></span>
+      <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
+      <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
+      ${v.nota ? `<span class="aon">${NI.nota} ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">${NI.recibo} ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
+    <div class="f"><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
+}
+/* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
+function admFranjas(tipo){
+  const es = x => (x.tipo === "presupuesto") === (tipo === "presupuesto") && admVenOk(x.vend);
+  const cola = AD.cola.filter(es), rev = AD.rev.filter(es); let h = "";
+  const bas = x => `<b>${esc(x.cliente || "Sin cliente")}</b> · ${esc(admVenTxt(x.vend))} · ${esc(x.tipo === "presupuesto" ? "Presupuesto" : "Pedido")}`;
+  if(cola.length) h += `<section class="astr az"><h3>En camino a Holded (${cola.length})</h3>` + cola.map(x => `<div class="ar"><div>${bas(x)}</div><small>Recibido ${esc(admHace(x.recibido))}${x.lineas ? " · " + esc(x.lineas) : ""}</small>${x.nota ? `<small>${NI.nota} ${esc(x.nota)}</small>` : ""}</div>`).join("") + `</section>`;
+  if(rev.length) h += `<section class="astr am"><h3>Revisar (${rev.length})</h3>` + rev.map(x => `<div class="ar"><div>${bas(x)}</div><div class="mot">${esc(x.obs || "No se pudo crear en Holded")}</div><small>Recibido ${esc(admHace(x.recibido))}${x.lineas ? " · " + esc(x.lineas) : ""}</small>${x.nota ? `<small>${NI.nota} ${esc(x.nota)}</small>` : ""}
+      <div class="f"><button class="txt" data-ad="ocu" data-id="${esc(x.id)}">Descartar</button></div></div>`).join("") + `</section>`;
+  return h;
+}
+/* qué le falta a una nota hecha: envío, vencimiento, descuento, nota del vendedor y avisos. El descuento global se espera una hora (Mango imprime y luego lo aplica). */
+function admProbs(h){
+  const p = [], t = s => String(s == null ? "" : s).trim(); let espera = false;
+  const envio = t(h.envio); if(envio && !/^(ok|n\/a|enviado solo)/i.test(envio)) p.push({ k:"Envío", t:envio, c:/no se pudo/i.test(envio) ? "rojo" : "" });
+  const venc = t(h.venc); if(venc && !/^(ok|corregido|pagada)/i.test(venc)) p.push({ k:"Vencimiento", t:venc, c:"" });
+  const desc = t(h.desc);
+  if(/^falta/i.test(desc)){ if(admAhora() - (h.primera || 0) > 3600) p.push({ k:"Descuento", t:desc, c:"" }); else espera = true; }
+  const nv = t(h.notaV); if(/^(falta|leer)/i.test(nv)) p.push({ k:"Nota del vendedor", t:nv, c:"" });
+  t(h.avisos).split(" · ").map(t).filter(Boolean).forEach(a => p.push({ k:"", t:a, c:/^STOCK:/i.test(a) ? "rojo" : "" }));
+  return { p, espera };
+}
+function admHechos(tipo){
+  const hs = AD.hechos.filter(h => (h.tipo === "presupuesto") === (tipo === "presupuesto") && admVenOk(h.vend)), ab = !!AD.fold["h" + tipo], n = hs.length;
+  let h = `<button class="afold" data-ad="fold" data-k="h${tipo}" aria-expanded="${ab}"><span>Hechos · últimos ${AD.cfg.hechosDias || 7} días (${n})</span>${ADM_SVG.cv}</button>`;
+  if(!ab) return h;
+  if(!n) return h + `<div class="box"><p class="hint">Nada en los últimos ${AD.cfg.hechosDias || 7} días.</p></div>`;
+  return h + `<div class="ahg">` + hs.map(x => {
+    const pr = admProbs(x), ok = !!x.ok || !!x.visto || !pr.p.length;
+    return `<div class="ahh ${ok ? "ok" : "pr"}"><div class="ahl"><span class="ahi">${ok ? ADM_SVG.ok : ADM_SVG.pr}</span>
+      <span class="ahx"><span class="num">${esc(x.origen || "")} → ${esc(x.nota || "")}</span> · <span class="num">${money(x.total)}</span> · ${esc(cbFecha(x.fecha))}<small>${esc(x.cliente || "")} · ${esc(admVenTxt(x.vend))}${x.visto && !x.ok ? " · revisado" : ""}</small></span></div>
+      ${!ok ? `<ul class="ahp">${pr.p.map(q => `<li class="${q.c}">${q.k ? "<b>" + esc(q.k) + ":</b> " : ""}${esc(q.t)}</li>`).join("")}</ul>` : pr.espera ? `<ul class="ahp"><li class="esp">Descuento: aún dentro de la hora para aplicarlo.</li></ul>` : ""}
+      ${!ok ? `<div class="f"><button class="txt" data-ad="rev" data-n="${esc(x.notaId)}">Revisado</button></div>` : x.visto && !x.ok ? `<div class="f"><button class="txt" data-ad="norev" data-n="${esc(x.notaId)}">Reabrir</button></div>` : ""}</div>`;
+  }).join("") + `</div>`;
+}
+function admPedidos(tipo){
+  const es = tipo === "presupuesto", lista = (es ? AD.pre : AD.ped).filter(v => admVenOk(v.vend)), vig = es ? lista.filter(v => !v.vencido) : lista, venc = es ? lista.filter(v => v.vencido) : [];
+  let h = admFranjas(tipo);
+  if(vig.length) h += vig.map(v => admCard(v, !es)).join("");
+  else if(!h && !venc.length) h += `<div class="box"><p class="hint">${AD.cargB ? (es ? "No hay presupuestos abiertos." : "No hay pedidos por convertir en nota.") : "Cargando…"}</p></div>`;
+  if(venc.length){ const ab = !!AD.fold.venc;
+    h += `<button class="afold" data-ad="fold" data-k="venc" aria-expanded="${ab}"><span>Vencidos (${venc.length}) · ${AD.cfg.presVence || 15} días o más</span>${ADM_SVG.cv}</button>` + (ab ? venc.map(v => admCard(v, false)).join("") : ""); }
+  return h + admHechos(tipo);
+}
+function admFacturas(){
+  const ps = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)), hs = AD.sol.filter(q => q.est !== "pendiente" && admVenOk(q.ven));
+  const pr = AD.ret.filter(r => !r.rec && admVenOk(r.ven)), rr = AD.ret.filter(r => r.rec && admVenOk(r.ven));
+  let h = `<div class="achips" role="group" aria-label="Filtro de facturas">${[["sol", "Solicitudes" + (ps.length ? " (" + ps.length + ")" : "")], ["ret", "Retenciones" + (pr.length ? " (" + pr.length + ")" : "")]].map(([k, l]) => `<button class="achip" data-ad="sub" data-k="${k}" aria-pressed="${AD.sub === k}">${l}</button>`).join("")}</div>`;
+  if(AD.sub === "sol"){
+    h += ps.length ? ps.map(q => `<article class="od"><div class="h"><b>${esc(q.cn)}</b><span class="st low">Por emitir</span></div>
+      <div class="i num">Nota ${esc(q.nn)} · ${esc(q.ven)} · ${esc(cbHora(q.t))}</div>
+      <div class="i" style="color:var(--ink)">${q.cm ? esc(q.cm) : "Sin instrucciones adicionales."}</div>
+      <div class="f"><button class="txt" data-ad="copia" data-id="${esc(q.id)}">Copiar para Claude</button><button class="txt" data-ad="desc" data-id="${esc(q.id)}">Descartar</button></div></article>`).join("")
+      : `<div class="box"><p class="hint">${AD.cargado ? "No hay solicitudes de factura por atender." : "Cargando…"}</p></div>`;
+    if(hs.length) h += `<h2 class="bs" style="margin-top:6px">Atendidas</h2>` + hs.map(q => `<article class="od"><div class="h"><b>${esc(q.cn)}</b>${q.est === "emitida" ? `<span class="st ok">Emitida${q.fa ? " · " + esc(q.fa) : ""}</span>` : `<span class="st no">${q.est === "cancelada" ? "Cancelada" : "Descartada"}</span>`}</div>
+      <div class="i num">Nota ${esc(q.nn)} · ${esc(q.ven)} · ${esc(cbHora(q.t))}</div>${q.cm ? `<div class="i">${esc(q.cm)}</div>` : ""}
+      ${q.est === "descartada" ? `<div class="f"><button class="txt" data-ad="reab" data-id="${esc(q.id)}">Reabrir</button></div>` : ""}</article>`).join("");
+    h += `<p class="hint">Al emitir la factura Claude marca la nota en Holded y la solicitud pasa sola a «Emitida» (se revisa cada hora).</p>`;
+  } else {
+    const via = r => r.cp === "adjunto" ? (r.url ? `<a class="txt" href="${esc(r.url)}" target="_blank" rel="noopener">Ver comprobante</a>` : "Dijo que lo sube, aún sin archivo") : r.cp === "whatsapp" ? "Lo envía por WhatsApp" : r.cp === "fisico" ? "Lo trae en físico" : "Aún no indica cómo lo entrega";
+    const card = (r, ok) => `<article class="od"><div class="h"><b>${esc(r.cn)}</b><span class="st ${ok ? "ok" : "low"}">${ok ? "Recibido" : "Retiene " + r.rt + " %"}</span></div>
+      <div class="i num">Nota ${esc(r.nn)}${r.fa ? " · Factura " + esc(r.fa) : ""} · ${esc(r.ven)}</div><div class="i">${ok ? "Recibido " + esc(r.rec) + " · " : "Retención " + r.rt + " % · "}${via(r)}</div>
+      <div class="f">${ok ? `<button class="txt" data-ad="norec" data-id="${esc(r.n)}">Deshacer</button>` : `<button class="txt" data-ad="rec" data-id="${esc(r.n)}">Marcar recibido</button>`}</div></article>`;
+    h += pr.length ? pr.map(r => card(r, false)).join("") : `<div class="box"><p class="hint">${AD.cargado ? "No hay comprobantes de retención por recibir." : "Cargando…"}</p></div>`;
+    if(rr.length) h += `<h2 class="bs" style="margin-top:6px">Recibidos</h2>` + rr.map(r => card(r, true)).join("");
+  }
+  return h;
+}
+function admRender(){
+  const el = $("vCob"); if(!el) return;
+  if(!S.adm){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es solo de administración.</p></div>`; return; }
+  if(AD.tab === "cob" && admCobForm(el)) return;                                         // cobro de administración: formulario o recibo
+  const nC = AD.cb ? admCobN() : 0;
+  const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
+  const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
+  const tabs = tabsHtml("ad", "Administración", [["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + admChips() + (err ? `<div class="msg">${esc(err)}</div>` : "");
+  h += AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>`;
+  el.innerHTML = h;
+}
+$("vCob").addEventListener("click", e => {
+  const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id;
+  if(k === "tab"){ AD.tab = a.dataset.k; if(AD.tab === "cob") admCobCarga(); admRender(); window.scrollTo(0, 0); }
+  else if(k === "sub"){ AD.sub = a.dataset.k; admRender(); }
+  else if(k === "ven"){ AD.ven = a.dataset.k; admRender(); }
+  else if(k === "abre"){ AD.abre[id] = !AD.abre[id]; admRender(); }
+  else if(k === "fold"){ AD.fold[a.dataset.k] = !AD.fold[a.dataset.k]; admRender(); }
+  else if(k === "cop"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id);
+    if(v && v.nuevo){ const f = [!admNvRif(v) && "la foto del RIF", !admNvTel(v) && "el teléfono"].filter(Boolean);
+      admCopia(admCopTxt(v)); if(f.length) setTimeout(() => admToast("Copiado, pero falta " + f.join(" y ") + " del cliente nuevo"), 50); }
+    else admCopia(v ? admCopTxt(v) : "convierte " + a.dataset.num + " en nota"); }
+  else if(k === "rifsel"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return;
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf";
+    inp.onchange = () => { if(inp.files && inp.files[0]) admRifSube(v, inp.files[0]); }; inp.click(); }
+  else if(k === "ocu") admBac({ h:id, e:"ocultar" }, "Quitado de la bandeja", () => { ["ped", "pre", "cola", "rev"].forEach(c => { AD[c] = AD[c].filter(x => x.id !== id); }); }, id);
+  else if(k === "rev") admBac({ n:a.dataset.n, e:"revisado" }, "Marcado como revisado", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = Math.floor(Date.now() / 1000); }); });
+  else if(k === "norev") admBac({ n:a.dataset.n, e:"pendiente" }, "Vuelve a quedar pendiente", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = ""; }); });
+  else if(k === "copia"){ const q = AD.sol.find(x => x.id === id); if(q) admCopia(admTxt(q)); }
+  else if(k === "desc") admAcc({ s:id, e:"descartada" }, "Solicitud descartada");
+  else if(k === "reab") admAcc({ s:id, e:"pendiente" }, "Solicitud reabierta");
+  else if(k === "rec") admAcc({ r:id, e:"recibido" }, "Comprobante marcado como recibido");
+  else if(k === "norec") admAcc({ r:id, e:"pendiente" }, "Marcado como pendiente otra vez");
+});
+setTimeout(() => { if(S.adm) admCarga(); }, 3000);
+setInterval(() => { if(S.adm && !document.hidden) admCarga(); }, 180000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm && Date.now() - AD.t > 60000) admCarga(); });
+
+/* ---------- Mis recibos: archivo de 3 meses (estilo Wallet) y ficha de la nota ----------
+   Fuentes: los cobros del vendedor (el receptor los da por 90 días: a=recibos) + los pagos que administración registró en Holded sin que el
+   vendedor hubiera anotado un cobro (vienen en S.nt, con la cuenta en que quedó cada pago). Un pago de Holded que ningún cobro reclama es «registrado por administración».
+   Colores: azul = por confirmar · verde = confirmado · rojo = con diferencia (monto distinto, cuenta distinta, cobro no registrado). */
+CB.rc = { q:"", f:"todos", open:null, ficha:null, hist:null, cargando:false, err:"", cap:{}, avBusy:"" };
+const RCLS = "ntx-recibos";
+try{ CB.rc.hist = JSON.parse(localStorage.getItem(RCLS) || "null"); }catch(e){}
+const rcGuarda = () => { try{ localStorage.setItem(RCLS, JSON.stringify(CB.rc.hist || [])); }catch(e){} };
+const RC_ET = { dif:"CON DIFERENCIA", pc:"POR CONFIRMAR", ok:"CONFIRMADO" };
+const RC_MET = { "CAJA CHICA":"Efectivo", "USDT":"USDT", "NUEVO ZELLE":"Zelle", "MERCANTIL PANAMÁ":"Transferencia $ Mercantil Panamá", "Caja para Operaciones en Tránsito":"Bolívares", "Bolivares Cuenta Juridica":"Bolívares (cuenta jurídica)" };
+const RC_ICO = { ok:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+  dif:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+  pend:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>` };
+const rcTodos = () => { const m = new Map(); (CB.rc.hist || []).forEach(c => m.set(c.id, c)); cbCobros().forEach(c => m.set(c.id, c));
+  return Array.from(m.values()).filter(c => c.est !== "anulado" && !(S.adm && c.ad && !(S.nt || []).some(r => r[0] === c.n))); };   // en el teléfono de Mango, los cobros A- de clientes de otros vendedores no son «suyos»
+const rcDia = ts => ts ? new Date(ts * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", "") : "";
+const rcDiaH = ts => ts ? cbDia(ts).toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", "") : "";
+const rcBs = v => "Bs " + nVE(v);
+const rcPendCap = id => (CB.capCola || []).find(x => x.id === id);
+const rcPendCaps = id => (CB.capCola || []).filter(x => x.id === id).sort((a, b) => (a.i || 0) - (b.i || 0));
+/* visor de capturas: pide la primera (dice cuántas hay) y luego las demás */
+async function capVisor(pide, locales){
+  const ov = document.createElement("div"); ov.id = "rcOv"; ov.innerHTML = `<button class="rcx" aria-label="Cerrar">Cerrar</button><div class="rcim"><p>Cargando la captura…</p></div>`; document.body.appendChild(ov);
+  const cierra = () => ov.remove(); ov.querySelector(".rcx").addEventListener("click", cierra); ov.addEventListener("click", e => { if(e.target === ov || e.target.classList.contains("rcim")) cierra(); });
+  const box = ov.querySelector(".rcim"), imgs = [];
+  const pinta = msg => { if(!document.body.contains(ov)) return; box.innerHTML = imgs.map((u, i) => `<img alt="Captura del pago ${i + 1}" src="${u}">`).join("") + (msg ? `<p>${esc(msg)}</p>` : ""); };
+  (locales || []).forEach(x => imgs.push("data:" + x.tipo + ";base64," + x.b64));
+  if(!pide){ pinta(imgs.length ? "" : "No hay captura."); return; }
+  try{ const r0 = await pide(0);
+    if(!(r0 && r0.estado === "ok" && r0.b64)){ pinta(imgs.length ? "" : (r0 && r0.msg) || "No se pudo cargar la captura."); return; }
+    imgs.unshift("data:" + r0.tipo + ";base64," + r0.b64); pinta(Number(r0.n) > 1 ? "Cargando las demás…" : "");
+    for(let i = 1; i < Math.min(Number(r0.n) || 1, CAPMAX); i++){ const r = await pide(i); if(r && r.estado === "ok" && r.b64) imgs.splice(i, 0, "data:" + r.tipo + ";base64," + r.b64); pinta(i < (Number(r0.n) || 1) - 1 ? "Cargando las demás…" : ""); } }
+  catch(e){ pinta(imgs.length ? "" : "Sin conexión: no se pudo cargar la captura. Intenta de nuevo."); }
+}
+const rcTieneCap = c => !!(c && (Number(c.cap) > 0 || rcPendCap(c.id)));
+/* cuántas veces se puede ver la lista antes de pedir de nuevo al servidor */
+async function rcCarga(forzar){
+  if(CB.rc.cargando || (!forzar && CB.rc.t && Date.now() - CB.rc.t < 45000)) return; CB.rc.cargando = true;
+  try{ const r = await cbSrv("recibos");
+    if(r && r.estado === "ok" && Array.isArray(r.cobros)){ CB.rc.hist = r.cobros; CB.rc.err = ""; CB.rc.t = Date.now(); rcGuarda(); }
+    else if(r && r.estado === "no") CB.rc.err = "Este dispositivo no está autorizado para cobros."; }
+  catch(e){ CB.rc.err = "Sin conexión: se muestra lo último guardado."; }
+  CB.rc.cargando = false;
+  if(VISTA === "cobros" && CB.tab === "rc" && !CB.nota && !CB.ok && !CB.fac && !CB.rec && !(document.activeElement && document.activeElement.matches("input,textarea"))) cobRender();
+}
+function rcMet(c){
+  const p = []; [["Efectivo", c.ef], ["USDT", c.us], ["Zelle", c.ze], ["Mercantil Panamá", c.mp]].forEach(x => { if(x[1] > 0) p.push(x[0]); });
+  if(c.bs > 0) p.push(Number(c.bsb) > 0 ? rcBs(c.bsb) + (Number(c.tbc || c.ta) > 0 ? " a " + cbCom(Number(c.tbc || c.ta), 2) : "") : "Bolívares");
+  if(Number(c.iv) > 0) p.push("incluye IVA " + money(c.iv));
+  return p.join(" + ") + (c.rf ? " · ref. " + c.rf : "");
+}
+/* estado de un recibo: s = ok | dif | pend, adm = lo que dice administración */
+function rcEst(c){
+  const e = rcEst0(c); if(!(Number(c.dc) > 0) || c.est === "anulado") return e;
+  if(c.dce === "rechazado") return { s:"dif", adm:cbDcTxt(c) + ". " + e.adm };
+  if(c.dce === "por aprobar") return { s:e.s === "ok" ? "pend" : e.s, adm:"Descuento de " + c.dc + " % por aprobar por administración. " + e.adm };
+  return e;
+}
+function rcEst0(c){
+  if(c.ad && c.est !== "confirmado") return { s:"pend", adm:"Administración lo está registrando en Holded" };
+  if(c.est === "confirmado" && c.ad && !c.dif) return { s:"ok", adm:"Registrado por administración" + (c.cr && c.cr !== "sin pago en Holded" ? " · Holded: " + c.cr : "") };
+  if(c.est === "confirmado") return c.dif ? { s:"dif", adm:c.dif } : { s:"ok", adm:c.cr && c.cr !== "sin pago en Holded" ? "Holded: " + c.cr : c.cr === "sin pago en Holded" ? "Era solo IVA: no se registra en Holded" : "Registrado en Holded" };
+  if(c.est === "revisar") return { s:"dif", adm:c.obs || "Administración está revisando este cobro" };
+  if(c.est === "rechazo") return { s:"dif", adm:"No registrado: " + (c.obs || "administración no lo aceptó") };
+  if(c.est === "cola") return { s:"pend", adm:"Sin enviar: se enviará cuando haya conexión" };
+  const soloEf = c.ef > 0 && !(c.us > 0 || c.ze > 0 || c.mp > 0 || c.bs > 0);
+  return { s:"pend", adm:soloEf ? "Efectivo por entregar en oficina" : "Esperando que administración lo registre" };
+}
+function rcRecCobro(c){ const e = rcEst(c); return { c, id:c.id, rec:c.rec || "Sin número", t:c.t || 0, dia:rcDia(c.t), met:rcMet(c), m:money(c.nom), mv:c.nom, s:e.s, adm:e.adm }; }
+function rcRecAdm(p, n){
+  const cta = p[3] || "", arch = !!p[4], m = money(p[1]), eq = esB(n) ? " · ≈ " + money(r2(p[1] / FBCV())) + " BCV" : "";
+  return { p, n, id:"a" + p[0], rec:"", t:p[2], dia:rcDiaH(p[2]), met:(RC_MET[cta] || cta || "Pago") + eq, m, mv:p[1], s:arch ? "dif" : "ok", adm:arch ? "Holded lo registró en una cuenta archivada: " + cta : "Holded: " + m + (cta ? " en " + cta : "") };
+}
+function rcFichas(){
+  const ahora = Math.floor(Date.now() / 1000), corte = ahora - 90 * 86400, nts = cbNotas(), todos = rcTodos(), g = {}, mapa = {};
+  nts.forEach(n => { mapa[n.id] = n; });
+  const reclamado = new Set(); todos.forEach(c => (c.pg || []).forEach(p => reclamado.add(p[0])));
+  const F = (id, num, cn, n) => g[id] || (g[id] = { id, ne:num || "", cli:cn || "Cliente", n:n || null, recs:[] });
+  todos.forEach(c => { if(!((c.t || 0) >= corte || pendiente(c))) return; const n = mapa[c.n]; F(c.n, n ? n.num : c.nn, n ? cbCliente(n.cid) : c.cn, n).recs.push(rcRecCobro(c)); });
+  nts.forEach(n => {
+    const pend = todos.filter(c => c.n === n.id && pendiente(c)), t0 = pend.length ? Math.min.apply(null, pend.map(c => c.t || ahora)) : 0;
+    (n.pagos || []).forEach(p => {
+      if(!p || reclamado.has(p[0]) || !(p[2] >= corte) || !(p[1] > 0.004) || cbEsAjuste(p[3])) return;   // un ajuste por redondeo no es un pago del cliente
+      if(t0 && p[2] >= t0 - 2 * 86400) return;                                  // casi seguro es el cobro pendiente, que Holded aún no confirma por su cuenta
+      F(n.id, n.num, cbCliente(n.cid), n).recs.push(rcRecAdm(p, n));
+    });
+  });
+  const L = Object.keys(g).map(k => g[k]);
+  L.forEach(f => {
+    f.recs.sort((a, b) => a.t - b.t); f.t = Math.max.apply(null, f.recs.map(r => r.t || 0));
+    const c0 = (f.recs.find(r => r.c) || {}).c || {};
+    f.bcv = f.n ? esB(f.n) : c0.tb === "b"; f.fac = f.n && f.n.fac ? f.n.fac[0] : (c0.fa || "");
+    f.monto = money(r2(f.recs.reduce((s, r) => s + (r.mv || 0), 0)));
+    f.sub = f.recs.length + (f.recs.length === 1 ? " recibo" : " recibos") + " · " + (f.bcv ? "BCV" : "nota USD") + (f.fac ? " · Fac. " + f.fac : "");
+    const dif = f.recs.find(r => r.s === "dif"), pend = f.recs.filter(r => r.s === "pend"), n = f.n, rr = n ? cbRet(n) || {} : {};
+    const ivaF = n && n.fac && cbVisible(n).saldo < 0.01 ? cbIvaFalta(n) : 0, sinComp = n && n.fac && rr.rt > 0 && !(rr.cp && (rr.cp !== "adjunto" || rr.url));
+    if(dif){ f.est = "dif"; f.nota = !dif.c ? "Holded lo registró en una cuenta archivada" : dif.c.est === "revisar" ? "Administración está revisando un cobro" : dif.c.est === "rechazo" ? "Un cobro no quedó registrado" : /archivada/.test(dif.adm) ? "Holded lo registró en una cuenta archivada" : "Holded lo registró en otra cuenta"; }
+    else if(pend.length || sinComp || ivaF >= cbIvaTol(n || {})){
+      f.est = "pc";
+      f.nota = sinComp ? "Retención " + rr.rt + " %: falta el comprobante" : pend.length ? (pend.every(r => r.c && r.c.ef > 0 && !(r.c.us > 0 || r.c.ze > 0 || r.c.mp > 0 || r.c.bs > 0)) ? "Efectivo por entregar en oficina" : "Esperando que administración lo registre") : "Falta IVA " + cbM(ivaF, n);
+    } else { f.est = "ok"; const sd = n ? cbVisible(n).saldo : 0; f.nota = !n ? "Registrado en Holded" : sd < 0.01 && n.pend < 0.01 ? "Saldada" : "Quedan " + cbM(sd, n) + " por cobrar"; }
+  });
+  return L.sort((a, b) => b.t - a.t);
+}
+const RC_MES = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
+function rcFichaHtml(f, ab){
+  const rec = r => `<div class="rcrr"><div class="rcrh"><b>${r.rec ? "Recibo " + esc(r.rec) + " · " + esc(r.dia) : "Pago registrado por administración · " + esc(r.dia)}</b><b class="bs">${esc(r.m)}</b></div>
+      ${r.c && r.c.gr ? `<span class="mtx">Pago compartido: ${esc(r.c.gn || "")}</span>` : ""}<span class="rcmt">${r.c ? cbMetHtml(r.c, true) + (r.c.rf ? `<span class="mtx">ref. ${esc(r.c.rf)}</span>` : "") : `<span class="mts"><span class="mtl">${mtChip(mtCta(r.p[3] || ""))}${esc(r.met)}</span></span>`}</span><span class="rce ${r.s}">${RC_ICO[r.s]}<span>${esc(r.adm)}</span></span>
+      ${r.c ? `<div class="rcbt">${r.c.rec ? `<button class="mini" data-cb="rec" data-id="${esc(r.c.id)}">Ver recibo</button>` : ""}${rcTieneCap(r.c) ? `<button class="mini" data-cb="rccap" data-id="${esc(r.c.id)}">Ver captura</button>` : ""}</div>` : ""}</div>`;
+  return `<div class="rcf${ab ? " ab" : ""}"><span class="rct ${f.est}">${RC_ET[f.est]}</span><div class="rcc">
+    <button class="rch" data-cb="rcopen" data-id="${esc(f.id)}" aria-expanded="${ab}"><span class="rcl"><span class="rcne bs">${esc(f.ne)}</span><span class="rccl">${esc(f.cli)}</span></span>
+      <span class="rcr"><span class="rcm bs">${esc(f.monto)}</span><span class="rcs">${esc(f.sub)}</span></span></button>
+    <p class="rcn ${f.est}">${esc(f.nota)}</p>
+    ${ab ? `<div class="rcd">${f.recs.map(rec).join("")}<div class="rcbt"><button class="mini dk" data-cb="rcficha" data-id="${esc(f.id)}">${f.est === "dif" ? "Ver la diferencia" : "Ver detalle"}</button></div></div>` : ""}</div></div>`;
+}
+function rcListaHtml(){
+  const todas = rcFichas(), q = admNorm(CB.rc.q), cnt = { todos:todas.length, pc:0, dif:0, ok:0 }; todas.forEach(f => cnt[f.est]++);
+  const fs = todas.filter(f => (CB.rc.f === "todos" || f.est === CB.rc.f) && (!q || admNorm(f.ne + " " + f.cli + " " + f.recs.map(r => r.rec).join(" ")).indexOf(q) >= 0));
+  const y = new Date().getFullYear(), meses = []; fs.forEach(f => { const d = new Date(f.t * 1000), k = d.getFullYear() * 12 + d.getMonth(); let m = meses.find(x => x.k === k); if(!m) meses.push(m = { k, nombre:RC_MES[d.getMonth()] + (d.getFullYear() !== y ? " " + d.getFullYear() : ""), fs:[] }); m.fs.push(f); });
+  let h = `<p class="hint rcsum">Últimos 3 meses · ${fs.length} ${fs.length === 1 ? "nota" : "notas"} · ${fs.reduce((s, f) => s + f.recs.length, 0)} recibos</p>`;
+  meses.forEach(m => { h += `<section class="rcg"><h2 class="bs">${esc(m.nombre)}</h2>${m.fs.map(f => rcFichaHtml(f, CB.rc.open === f.id)).join("")}</section>`; });
+  if(!fs.length) h += `<div class="box"><p class="hint">${todas.length ? "No hay recibos con ese filtro." : CB.rc.cargando || !CB.rc.hist ? "Cargando tus recibos…" : "Todavía no tienes recibos en los últimos 3 meses."}</p></div>`;
+  return h;
+}
+function rcHtml(){
+  const todas = rcFichas(), cnt = { todos:todas.length, pc:0, dif:0, ok:0 }; todas.forEach(f => cnt[f.est]++);
+  return `<label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input type="search" id="rcQ" aria-label="Buscar por cliente, nota o recibo" placeholder="Cliente, nota o recibo" autocomplete="off" value="${esc(CB.rc.q)}"></label>
+    <div class="achips" role="group" aria-label="Filtro">${[["todos", "Todas"], ["pc", "Por confirmar"], ["dif", "Con diferencia"], ["ok", "Confirmadas"]].map(([k, l]) => `<button class="achip" data-cb="rcf" data-k="${k}" aria-pressed="${CB.rc.f === k}">${l}${cntB(cnt[k], { pc:"az", dif:"dif", ok:"ok" }[k])}</button>`).join("")}</div>
+    ${CB.rc.err ? `<div class="msg">${esc(CB.rc.err)}</div>` : ""}<div id="rcL">${rcListaHtml()}</div>`;
+}
+/* ---- ficha de una nota: tu recibo frente a Holded ---- */
+function rcDetalleHtml(f){
+  const n = f.n, row2 = (lab, v, st) => `<span class="rk ${st || ""}">${lab}</span><span class="rv ${st || ""}">${v}</span>`, rows = (lab, a, b, st) => `<span class="rk ${st || ""}">${lab}</span><span class="rv ${st || ""}">${a}</span><span class="rv ${st || ""} h">${b}</span>`;
+  let h = `<button class="txt" data-cb="rcfx" style="justify-self:start">‹ Recibos</button>
+    <div class="rcf"><span class="rct ${f.est}">${RC_ET[f.est]}</span><div class="rcc rcx"><div class="rch2"><span class="rcne bs big">${esc(f.ne)}</span>${n && n.pend < 0.01 ? `<span class="st ok">Saldada en Holded</span>` : ""}</div>
+      <b class="rccl">${esc(f.cli)}</b><span class="rcs">${esc(f.sub)}${n ? " · total " + cbM(cbNeto(n), n) : ""}</span></div></div>`;
+  f.recs.forEach(r => {
+    const c = r.c;
+    if(!c){ h += `<section class="rcb"><div class="rcbh"><b>Pago registrado por administración</b><span>${esc(r.dia)}</span></div><div class="rcgr two">${row2("Monto", esc(r.m))}${row2("Cuenta", esc((r.p[3] || "sin dato") + (r.p[4] ? " (archivada)" : "")), r.s === "dif" ? "dif" : "")}${row2("Fecha", esc(r.dia))}</div>
+      <p class="hint" style="padding:0 14px 12px">Lo registró administración sin un cobro tuyo. ${esB(n) ? "En tu nota BCV equivale a unos " + esc(money(r2(r.mv / FBCV()))) + " BCV." : ""}</p></section>`; return; }
+    const conf = c.est === "confirmado", e = rcEst(c), hold = (c.pg || []).reduce((s, p) => s + (Number(p[1]) || 0), 0), hp = n ? (c.pg || []).map(p => (n.pagos || []).find(q => q[0] === p[0])).filter(Boolean)[0] : null;
+    const m = /^Holded: (.*) · tu recibo: (.*)$/.exec(c.dif || "");
+    if(r.s === "dif") h += `<div class="rca" role="alert">${RC_ICO.dif}<div><b>${m ? "La cuenta no coincide" : /archivada/.test(e.adm) ? "Cuenta archivada" : c.est === "revisar" ? "Administración está revisando este cobro" : c.est === "rechazo" ? "Cobro no registrado" : "Hay una diferencia"}</b>
+      <span>${m ? `Cobraste ${esc(money(c.nom))} (${esc(rcMet(c).split(" · ")[0])}). Administración lo registró en <b>${esc(m[1])}</b> y debía ir a <b>${esc(m[2])}</b>.${c.est === "confirmado" && hold && Math.abs(hold - c.ab) < 0.06 ? " El monto sí coincide." : ""}` : esc(e.adm)}</span></div></div>`;
+    h += `<section class="rcb"><div class="rcbh"><b>Recibo ${esc(c.rec || "sin número")}</b><span>${esc(cbHora(c.t))}</span></div><div class="rcgr"><span class="rk"></span><span class="rv hd">TU RECIBO</span><span class="rv hd h">HOLDED</span>
+      ${rows("Monto", esc(money(c.nom)) + (c.tb === "b" ? " BCV" : ""), conf ? `<span class="rok">${RC_ICO.ok}${esc(money(r2(hold)))}</span>` : `<span class="mut">Aún no está</span>`, c.est === "revisar" ? "dif" : "")}
+      ${rows("Cuenta", esc(c.ch || "—"), conf ? (c.cr ? esc(c.cr.replace(/ \$[\d.,]+/g, "")) : "—") : `<span class="mut">Aún no está</span>`, c.dif ? "dif" : "")}
+      ${rows("Fecha", esc(c.fp ? cbFecha2(c.fp) : rcDia(c.t)), hp ? esc(rcDiaH(hp[2])) : "—")}
+      ${rows("Referencia", esc(c.rf || "—"), `<span class="mut">No la trae</span>`)}</div></section>`;
+    h += `<section class="rcb rcsc"><div class="rcth" role="img" aria-label="Captura del pago">${RC_ICO.pend.replace(/<circle.*<\/svg>/, "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.8\"/><path d=\"M21 16l-5-5-8 8\"/></svg>")}<span>Captura</span></div>
+      <div class="rcct"><b>${rcTieneCap(c) ? "Captura del pago" : "Sin captura"}</b><span>${rcTieneCap(c) ? "La adjuntaste al cobrar. Queda guardada con el recibo." : "No adjuntaste captura a este cobro."}</span>${rcTieneCap(c) ? `<button class="mini" data-cb="rccap" data-id="${esc(c.id)}">Ver grande</button>` : ""}</div></section>`;
+    const hist = [[c.t, "Cobraste y anotaste el recibo", cbHora(c.t), ""]];
+    if(conf) hist.push([c.tsc || c.t, "Administración lo registró en Holded", (hp ? rcDiaH(hp[2]) + " · " : "") + (c.cr || ""), ""]);
+    if(r.s === "dif" && conf) hist.push([c.tsc || c.t, c.dif ? "El sistema detectó la cuenta distinta" : "Diferencia detectada", "revisión de cada hora", "dif"]);
+    if(c.est === "revisar") hist.push([c.t, "Administración lo está revisando", c.obs || "", "dif"]);
+    if(c.avv) hist.push([9e9, "Avisaste a administración", c.avv, ""]);
+    h += `<section class="rcb rchi"><h3 class="bs">HISTORIAL</h3><ol>${hist.sort((a, b) => a[0] - b[0]).map(x => `<li><i class="${x[3]}"></i><span><b class="${x[3]}">${esc(x[1])}</b><small>${esc(x[2])}</small></span></li>`).join("")}</ol></section>`;
+    h += `<div class="rcac">${r.s === "dif" && c.rec && c.est !== "rechazo" ? (c.avv ? `<p class="hint" style="text-align:center">Ya avisaste a administración (${esc(c.avv)}).</p>` : `<button class="send" data-cb="rcav" data-id="${esc(c.id)}"${CB.rc.avBusy === c.id ? " disabled" : ""}>${CB.rc.avBusy === c.id ? "AVISANDO…" : "AVISAR A ADMINISTRACIÓN"}</button><p class="hint" style="text-align:center">Le llega a administración con tu recibo y la captura.</p>`) : ""}
+      <div class="rcdb">${c.rec ? `<button class="ghost" data-cb="rec" data-id="${esc(c.id)}">Reenviar recibo</button>` : ""}${n ? `<button class="ghost" data-cb="open" data-id="${esc(n.id)}">Ver la nota</button>` : ""}</div></div>`;
+  });
+  return h;
+}
+/* captura a pantalla completa (la imagen vive en Drive de administración; el vendedor la ve a través del receptor) */
+async function rcVerCap(id){
+  const c = rcTodos().find(x => x.id === id); if(!c) return;
+  capVisor(c.rec && Number(c.cap) > 0 ? i => cbSrv("captura", { r:c.rec, i }) : null, rcPendCaps(id));
+}
+async function rcAvisar(id){
+  const c = rcTodos().find(x => x.id === id); if(!c || !c.rec || CB.rc.avBusy) return; CB.rc.avBusy = id; cobRender();
+  try{ const r = await cbSrv("avisar", { r:c.rec });
+    if(r && r.estado === "ok"){ [CB.cobros, CB.rc.hist].forEach(a => (a || []).forEach(x => { if(x.id === id) x.avv = r.avv || "hoy"; })); cbSave(); rcGuarda(); }
+    else CB.avisos.push((r && r.msg) || "No se pudo avisar a administración."); }
+  catch(e){ CB.avisos.push("Sin conexión: no se pudo avisar. Intenta de nuevo."); }
+  CB.rc.avBusy = ""; cobRender();
+}
+
+/* ---------- ADMIN › Cobros (parte 3): por registrar en Holded, con diferencia, por anotar en carpeta y cobro de administración (A-) ----------
+   Datos: a=adcob (el receptor concilia al momento con Holded). Registrar = a=adreg (el receptor escribe el pago en Holded, uno por cuenta).
+   El cobro de administración reutiliza el formulario del vendedor (lector de capturas incluido) con la nota en CB.adNota. */
+AD.cb = { d:null, err:"", t:0, cargando:false, sub:"reg", conf:"", busy:"", msg:[], pick:false, q:"", sigue:{}, anular:"", corr:"", hechos:{}, dcp:{}, fp:{} };
+$("vCob").addEventListener("change", e => { if(VISTA === "admin" && e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; admRender(); } });
+const admCobRegs = d => (d.cob || []).filter(c => c.est === "cobrado" || (c.est === "revisar" && (/^Lleva/.test(c.obs || "") || (c.reg || []).length)));
+const admCobDifs = d => (d.cob || []).filter(c => admCobRegs(d).indexOf(c) < 0);
+/* los cobros de un mismo pago (varias notas) se ven como UNA tarjeta por registrar */
+function admAgrupa(regs){
+  const vistos = {}, out = [];
+  regs.forEach(c => { if(!c.gr){ out.push([c]); return; } let g = vistos[c.gr]; if(!g){ g = vistos[c.gr] = []; out.push(g); } g.push(c); });
+  out.forEach(g => { if(g.length > 1){ const o = String(g[0].gn || "").split(" + "); g.sort((a, b) => o.indexOf(a.nn) - o.indexOf(b.nn)); } });
+  return out;
+}
+const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length : 0; };
+async function admCobCarga(forzar){
+  if(!S.adm || AD.cb.cargando || (!forzar && AD.cb.t && Date.now() - AD.cb.t < 25000)) return; AD.cb.cargando = true;
+  try{ const r = await admSrv("adcob");
+    if(r && r.estado === "ok"){ AD.cb.d = r; AD.cb.err = ""; AD.cb.t = Date.now(); if(Array.isArray(r.tasas) && r.tasas.length){ const m = new Map((CB.tasas || []).map(x => [x[0], x])); r.tasas.forEach(x => m.set(x[0], x)); CB.tasas = Array.from(m.values()); cbSave(); } }
+    else AD.cb.err = (r && r.estado === "no") ? "Esta llave de administración ya no es válida." : (r && r.msg) || "No se pudieron leer los cobros."; }
+  catch(e){ AD.cb.err = "Sin conexión: se muestra lo último que llegó."; }
+  AD.cb.cargando = false; admBadge();
+  if(VISTA === "admin" && AD.tab === "cob" && !CB.nota && !CB.ok && !admEscribiendo()) admRender();
+}
+/* tarifa de una nota por sus precios (igual que refrescar_datos.py): para las notas creadas después del último refresco */
+function admTarifa(ln){
+  if(!ln || !S.precios) return ""; const v = { u:0, l:0, b:0 }; let m = 0;
+  ln.forEach(([sku, pr]) => { const t = S.precios[String(sku).trim()]; if(!t || !(pr > 0)) return; m++;
+    let best = null; [["u", t[0]], ["l", t[1]], ["b", t[2]]].forEach(([q, ref]) => { if(ref > 0){ const d = Math.abs(pr - ref) / ref; if(!best || d < best[0]) best = [d, q]; } });
+    if(best && best[0] <= 0.02) v[best[1]]++; });
+  const q = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; return m && v[q] * 2 > m ? q : "";
+}
+function admFilaNota(x, tar){
+  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / (1 - d / 100)) : pen) : null;
+  return [x.id, x.num, x.c, x.f, x.v, x.tot, x.pag, pen, tar, d, real, bcv, x.pg || [], x.fac || null];
+}
+function admNotaAbre(id){
+  const x = ((AD.cb.d && AD.cb.d.np) || []).find(n => n.id === id); if(!x) return;
+  const tar = (S.ntar && S.ntar[id]) || admTarifa(x.ln) || "?";
+  CB.adCli = CB.adCli || {}; CB.adCli[x.c] = x.cn; CB.adX = x; CB.adNota = admFilaNota(x, tar === "l" ? "u" : tar);
+  if(x.fac && !(CB.ret && CB.ret[id])){ CB.ret = CB.ret || {}; CB.ret[id] = { rt:x.rt || 0 }; }
+  CB.nota = id; CB.f = cbF0(); cbCapLimpia(); CB.edit = null; CB.ok = null; CB.err = ""; CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.del = null;
+  admRender(); window.scrollTo(0, 0);
+}
+const admNotaCierra = () => { CB.nota = null; CB.adNota = null; CB.adX = null; CB.edit = null; cbCapLimpia(); };
+const admCtaMet = c => RC_MET[c] || c || "Pago";
+const admDia = ts => rcDiaH(ts);
+function admTasaHtml(){
+  const ts = (AD.cb.d && AD.cb.d.tasas) || CB.tasas || [], hoy = cbHoy(), t = ts.filter(x => x[0] <= hoy).sort((a, b) => a[0] < b[0] ? 1 : -1)[0], man = ts.filter(x => x[0] > hoy).sort((a, b) => a[0] < b[0] ? 1 : -1)[0];
+  if(!t) return "";
+  return `<div class="adtasa"><span>${t[0] === hoy ? "Tasa BCV de hoy" : "Tasa BCV del " + esc(cbFecha2(t[0]))} · se actualiza sola${man ? `<small>Para el ${esc(cbFecha2(man[0]))}: ${esc(cbCom(man[1], 2))}</small>` : ""}</span><b class="bs num">${esc(cbCom(t[1], 2))}</b></div>`;
+}
+function admCobCab(c){
+  return `<div class="adch"><span class="adcl"><span class="adcs">${esc(c.rec || "Sin número")} · ${esc(admVenTxt(c.ven))} · ${esc(rcDia(c.t))}${c.ad ? " · administración" : ""}</span><b class="adcn">${esc(c.cn || "Cliente")}</b>
+    <span class="adcs">${esc(c.nn || "")} · ${c.tb === "b" ? "BCV" : "nota USD"}${c.fa ? " · Fac. " + esc(c.fa) : ""}${c.gr && c.gn ? " · pago compartido: " + esc(c.gn) : ""}</span></span>
+    <span class="adcr"><b class="bs num">${money(c.nom)}</b>${c.tb === "b" ? `<small>TASA BCV</small>` : ""}</span></div>`;
+}
+const admMetTab = c => { const m = [["ef", "EFECTIVO"], ["us", "USDT"], ["ze", "ZELLE"], ["mp", "MERCANTIL PANAMÁ"], ["bs", "BOLÍVARES"]].filter(x => Number(c[x[0]]) > 0).map(x => x[1]); return (m.join(" + ") || "COBRO") + (c.fa && Number(c.bs) > 0 ? " · CON FACTURA" : ""); };
+function admParteTxt(c, p){
+  if(p.k !== "bs" || c.tb !== "b") return "";
+  const bcv = r2((Number(c.bs) || 0) - (Number(c.iv) || 0)); return bcv > 0 && Math.abs(bcv * FBCV() - p.m) < 0.05 ? " (" + money(bcv) + " BCV × " + cbCom(FBCV(), 2) + ")" : "";
+}
+/* ---- ADMIN: nota del vendedor y descuento de contado (23 nov 2026) ---- */
+const admNvHtml = c => c.nv ? `<div class="nvbox" role="note"><span class="nvi" aria-hidden="true">${NI.chat}</span><div><b>Nota de ${esc(admVenTxt(c.ven))}</b><p>${esc(c.nv)}</p></div></div>` : "";
+/* el % que hace que la nota quede saldada con lo que entra (lo de este cobro + los otros cobros por registrar de la misma nota) */
+function admDcCuadre(c, d){
+  const suma = r2((c.partes || []).filter(p => (c.reg || []).indexOf(p.k) < 0).reduce((s, p) => s + p.m, 0)), otros = r2(((d && d.cob) || []).filter(o => o.n === c.n && o.id !== c.id && (o.est === "cobrado" || o.est === "revisar")).reduce((s, o) => s + (Number(o.ab) || 0), 0));
+  return c.npen != null && c.nbase > 0 ? contadoCuadre(c.npen, r2(suma + otros), c.nbase) : null;
+}
+const admDcBot = (c, dis) => `<div class="adbt"><button class="ghost" data-ad="dcno" data-id="${esc(c.id)}"${dis}>Rechazar</button><button class="send dk" data-ad="dcap" data-id="${esc(c.id)}"${dis}>APROBAR</button></div>`;
+function admDcHtml(c){
+  const dis = AD.cb.busy === c.id ? " disabled" : "", d = AD.cb.d, v = (AD.cb.dcp || {})[c.id] || "";
+  if(c.dc > 0 && c.dce === "por aprobar") return `<div class="dcb pa"><b>Descuento de contado ${c.dc} % (−${money(c.dcm)}) por aprobar</b><span>${esc(admVenTxt(c.ven))} lo pidió y el pago cae en el día hábil ${c.dh != null ? c.dh : "?"} (el límite es ${DCL}). La nota quedaría en ${money(r2((c.nbase || 0) - c.dcm))}. No se puede registrar hasta que lo decidas.</span>
+    <div class="dcr"><label><span>Aprobar con otro %</span><input class="fld num" data-ad-dcp="${esc(c.id)}" type="text" inputmode="decimal" placeholder="${esc(String(c.dc).replace(".", ","))}" value="${esc(v)}"></label></div>${admDcBot(c, dis)}</div>`;
+  if(c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado")) return `<div class="dcb ok"><b>Descuento de contado ${c.dc} % (−${money(c.dcm)}) ${c.dce === "aprobado" ? "aprobado" : "aplicado solo"}</b><span>${c.dce === "automático" ? esc(admVenTxt(c.ven)) + " lo marcó y el pago cae en el día hábil " + (c.dh != null ? c.dh : "?") + " de " + DCL + ". " : ""}Al registrar se pone en Holded: la nota queda en ${money(r2((c.nbase || 0) - c.dcm))}.</span>
+    <div class="adbt"><button class="ghost" data-ad="dcno" data-id="${esc(c.id)}"${dis}>Quitar el descuento</button></div></div>`;
+  if(c.tb === "b" || c.fa || c.gr || !(c.nbase > 0) || c.nd > 0 || c.npen == null) return c.dce === "rechazado" ? `<div class="dcb"><b>Descuento de ${c.dc} % rechazado</b><span>La nota seguirá debiendo la diferencia.</span></div>` : "";
+  const cu = admDcCuadre(c, d);
+  return `<div class="dcb"><b>${c.dce === "rechazado" ? "Descuento rechazado: puedes ponerlo tú" : "Descuento de contado"}</b><span>Para que la nota quede saldada con lo que entró.</span>
+    <div class="dcr"><button class="mini" data-ad="dcpon" data-id="${esc(c.id)}" data-p="${esc(String(DCP))}"${dis}>${esc(String(DCP).replace(".", ","))} %</button>${cu > 0 ? `<button class="mini" data-ad="dcpon" data-id="${esc(c.id)}" data-p="${cu}"${dis}>Que cuadre · ${esc(String(cu).replace(".", ","))} %</button>` : ""}
+      <label><span>Otro %</span><input class="fld num" data-ad-dcp="${esc(c.id)}" type="text" inputmode="decimal" value="${esc(v)}"></label><button class="mini" data-ad="dcotro" data-id="${esc(c.id)}"${dis}>Poner</button></div></div>`;
+}
+/* cobro confirmado cuyo descuento falta ponerlo en Holded (dcf 1) o decidirlo (dcf 2): va en «Con diferencia» */
+function admDcfCard(c){
+  const dis = AD.cb.busy === c.id ? " disabled" : "";
+  return `<div class="adw"><span class="rct dif">${c.dcf === 2 ? "DESCUENTO POR DECIDIR" : "DESCUENTO POR PONER EN HOLDED"}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
+    ${c.dcf === 2 ? `<div class="dcb pa"><b>Descuento de contado ${c.dc} % (−${money(c.dcm)}) por aprobar</b><span>El pago ya está en Holded. ${esc(admVenTxt(c.ven))} pidió el descuento al día hábil ${c.dh != null ? c.dh : "?"} (el límite es ${DCL}).</span>
+      <div class="dcr"><label><span>Aprobar con otro %</span><input class="fld num" data-ad-dcp="${esc(c.id)}" type="text" inputmode="decimal" placeholder="${esc(String(c.dc).replace(".", ","))}" value="${esc((AD.cb.dcp || {})[c.id] || "")}"></label></div>${admDcBot(c, dis)}</div>`
+    : `<div class="dcb ok"><b>Descuento de contado ${c.dc} % (−${money(c.dcm)}) aceptado</b><span>El pago ya está en Holded, pero la nota aún no tiene el descuento: le quedan ${money(c.npen != null ? c.npen : 0)} pendientes.</span>
+      <div class="adbt"><button class="send dk" data-ad="dcholded" data-id="${esc(c.id)}"${dis}>PONER ${esc(String(c.dc).replace(".", ","))} % EN HOLDED</button></div></div>`}</article></div>`;
+}
+/* ---------- decimales al registrar (24 nov 2026) ----------
+   Lo que quedaría en Holded después de registrar este cobro y si se puede cuadrar: con el receptor nuevo, sin otro cobro de la nota por registrar
+   (se comería ese cobro) y sin ser una nota BCV que aún no tiene su descuento en Holded. Si Mango no la toca, la casilla se marca sola con centavos. */
+function admAjInfo(c){
+  const d = AD.cb.d || {}; if(!c || c.npen == null) return null;
+  const suma = r2((c.partes || []).filter(p => (c.reg || []).indexOf(p.k) < 0).reduce((s, p) => s + p.m, 0));
+  const dcPend = c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch && !(c.nd > 0) ? (Number(c.dcm) || 0) : 0;   // el descuento de contado se pone antes del pago
+  const dif = r2(c.npen - dcPend - suma), otro = (d.cob || []).find(y => y.n === c.n && y.id !== c.id && (y.est === "cobrado" || y.est === "revisar")) || null, bcvSin = c.tb === "b" && !(c.nd > 0);
+  const grande = Math.abs(dif) > AJ_LINEA_MAX + 0.001, puede = !!d.aj && Math.abs(dif) >= 0.01 && !grande && !otro && !bcvSin, k = AD.cb.aj || (AD.cb.aj = {});
+  return { dif, puede, otro, bcvSin, grande, linea:true, on:puede && (c.id in k ? !!k[c.id] : Math.abs(dif) < CENT) };
+}
+function admAjHtml(c, a, grupo){
+  if(!a || (grupo && Math.abs(a.dif) < 0.01)) return "";
+  const nh = `<div class="adnh">${grupo ? esc(c.nn) + " · " : ""}En Holded debe <b class="num">${money(c.npen)}</b> · ${a.dif >= 0.01 ? `al registrar quedarían <b class="num">${money(a.dif)}</b>` : a.dif <= -0.01 ? `el cobro se pasa por <b class="num">${money(-a.dif)}</b>` : `queda en <b class="num">${money(0)}</b>`}</div>`;
+  if(!a.puede) return nh + (a.otro && Math.abs(a.dif) >= 0.01 ? `<small class="hint">Para cuadrar los decimales, registra primero ${esc(a.otro.rec || "el otro cobro")}.</small>` : a.grande ? `<small class="hint">La diferencia pasa de ${money(AJ_LINEA_MAX)}: no se cuadra. ${a.dif > 0 ? "El pago se registra tal cual y la nota queda con saldo pendiente." : "Corrige el monto del cobro: no se puede registrar de más."}</small>` : "");
+  return nh + `<label class="adaj"><input type="checkbox" data-ad="ajt" data-id="${esc(c.id)}"${a.on ? " checked" : ""}><span><b>Cuadrar decimales${grupo ? " de " + esc(c.nn) : ""}</b><small>La nota pasa a ${money(r2(c.npen - a.dif))} con una línea «Ajuste por redondeo» de ${a.dif > 0 ? "−" : "+"}${money(Math.abs(a.dif))}; el pago entra completo a su cuenta</small></span></label>`;
+}
+const admAjTxt = a => !a || !a.on ? "" : " · línea de ajuste " + (a.dif > 0 ? "−" : "+") + money(Math.abs(a.dif)) + " en la nota";
+const admAjEx = c => { const a = admAjInfo(c); return a && a.on ? { aj:"1" } : {}; };
+/* notas pagadas que quedaron con centavos (sin cobro por registrar): se cuadran a $0,00 con un toque */
+const admCent = d => !d || !d.aj ? [] : (d.np || []).filter(n => n.pag > 0 && n.pen >= 0.01 && n.pen < 1 && !(n.pc || []).length && admVenOk(n.ven));
+const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(n.num)} · ${esc(admVenTxt(n.ven))}</span><b class="adcn">${esc(n.cn || "Cliente")}</b>
+    <span class="adcs">Pagado ${money(n.pag)} de ${money(n.tot)}</span></span><span class="adcr"><b class="bs num">${money(n.pen)}</b><small>PENDIENTE</small></span></div>
+    <p class="hint">Quedaron centavos en la nota. Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
+    <div class="adbt"><button class="send dk" data-ad="ajnota" data-id="${esc(n.id)}"${AD.cb.busy === n.id ? " disabled" : ""}>CUADRAR A CERO</button></div></article></div>`;
+/* (2 dic 2026, pedido de Mango) fecha del pago en Holded escrita a mano al registrar: un campo de fecha en la tarjeta (antes solo se veía la fecha
+   y había que dejarla en una nota). Si no se toca, todo sigue como antes (captura = su fecha; efectivo = hoy). Si se cambia, va a TODO el cobro
+   (y en un pago para varias notas, a todas) con ?a=adreg&fp=aaaa-mm-dd. */
+const admFp = c => { const v = (AD.cb.fp || {})[c.id]; return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ""; };
+const admFpEx = c => { const v = admFp(c); return v ? { fp:v } : {}; };
+const admFpVer = c => admFp(c) || c.fh || "";
+function admFpHtml(c){
+  const man = admFp(c), cambia = man && man !== c.fh;
+  return `<label class="adfp"><span>Fecha del pago en Holded</span><input class="fld" type="date" data-ad-fp="${esc(c.id)}" max="${esc(cbHoy())}" value="${esc(admFpVer(c))}"></label>
+    <small>${cambia ? "Cambiada a mano: " + esc(cbFecha2(man)) + (c.fhe ? " (también el efectivo)" : "") : c.fhe && c.fhe !== c.fh ? "El efectivo va con fecha de hoy (" + esc(cbFecha2(c.fhe)) + "), cuando lo recibes. Si cambias la fecha, va a todo el cobro." : "Tócala para cambiarla si el pago entró otro día."}</small>`;
+}
+function admRegCard(c){
+  const conf = AD.cb.conf === c.id, busy = AD.cb.busy === c.id, hechas = c.reg || [], partes = c.partes || [], falta = partes.filter(p => hechas.indexOf(p.k) < 0);
+  const soloEf = partes.length === 1 && partes[0].k === "ef", suma = r2(falta.reduce((s, p) => s + p.m, 0)), ret = (AD.ret || []).find(r => r.n === c.n);
+  const av = String(c.av || "").split(" · ").filter(Boolean);
+  if(c.est === "revisar" && c.obs) av.unshift(c.obs);
+  if(soloEf && Number(c.cap) > 0 && String(c.ct || "").replace(/,/g, "").trim()) av.unshift("La captura es de un pago por banco (bolívares, Zelle o similar), pero el cobro dice efectivo. Revísala y, si hace falta, toca «Corregir forma de pago o monto».");
+  if(c.tb === "b" && !(c.nd > 0) && c.npen != null) av.push("La nota aún no tiene el " + DBCV + " % en Holded: quedará un saldo hasta que se lo pongas.");
+  const aj = admAjInfo(c);
+  if(c.npen != null && suma > c.npen + 0.5 && !(aj && aj.on)) av.push("En Holded la nota solo tiene " + money(c.npen) + " pendientes.");
+  let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(c))}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
+    <span class="adm">${cbMetHtml(c, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
+    <div class="adbx">${partes.map(p => `<span class="mtl">${mtChip(p.k)}${hechas.indexOf(p.k) >= 0 ? "Ya está en Holded" : "Va a la nota"}</span><b class="num">${money(p.m)}</b><small>en ${esc(p.cta)}${esc(admParteTxt(c, p))}</small>`).join("")}
+      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : ""}
+      ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
+      ${admFpHtml(c)}</div>
+    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admDcHtml(c)}${admAjHtml(c, aj)}`;
+  const dcPa = c.dc > 0 && c.dce === "por aprobar";
+  if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
+  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
+      <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
+  else if(AD.cb.corr === c.id) h += `<div class="adcf"><b>¿Corregir ${esc(c.rec || "este cobro")}?</b><span>Se anula y se abre el formulario de la nota ${esc(c.nn || "")} con los mismos montos y ${Number(c.cap) > 0 ? "la misma captura" : "sin captura"}, para que lo arregles (p. ej. pasar el efectivo a bolívares). Al guardar sale un recibo A- nuevo y se registra en Holded de una vez.</span>
+      <div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbcorrsi" data-id="${esc(c.id)}">SÍ, CORREGIR</button></div></div>`;
+  else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}"${dcPa ? " disabled" : ""}>${soloEf ? "RECIBÍ EL EFECTIVO · REGISTRAR" : hechas.length ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED"}</button></div>` +
+    (!hechas.length && !c.gr ? `<div class="adbt"><button class="ghost" data-ad="cbcorr" data-id="${esc(c.id)}">Corregir forma de pago o monto</button></div>` : "");
+  return h + `</article></div>`;
+}
+/* un pago que cubre varias notas: UNA tarjeta; al registrar se anota un pago por cuenta y por nota (cada nota con su monto) */
+function admRegGrupo(L){
+  const c = L[0], u = cbUnirFilas(L), conf = AD.cb.conf === c.id, busy = AD.cb.busy === c.id, bcv = c.tb === "b";
+  const faltan = x => (x.partes || []).filter(p => (x.reg || []).indexOf(p.k) < 0), suma = r2(L.reduce((s, x) => s + faltan(x).reduce((t, p) => t + p.m, 0), 0));
+  const av = []; L.forEach(x => { String(x.av || "").split(" · ").filter(Boolean).forEach(a => av.push(x.nn + ": " + a)); if(x.est === "revisar" && x.obs) av.push(x.nn + ": " + x.obs);
+    if(x.tb === "b" && !(x.nd > 0) && x.npen != null) av.push("La nota " + x.nn + " aún no tiene el " + DBCV + " % en Holded: quedará un saldo hasta que se lo pongas.");
+    if(x.npen != null && faltan(x).reduce((t, p) => t + p.m, 0) > x.npen + 0.5 && !(admAjInfo(x) || {}).on) av.push("En Holded la nota " + x.nn + " solo tiene " + money(x.npen) + " pendientes."); });
+  const sfK = Object.keys((u.sfT > 0 && (L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf) || {});
+  const sfTxt = sfK.map(k => MT_NOM[k] + " " + money(((L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf || {})[k])).join(" + ");
+  const total = L.length + (L.length === 1 ? " nota" : " notas");
+  let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(u))} · PAGO DE ${esc(total.toUpperCase())}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(c.rec || "Sin número")} · ${esc(admVenTxt(c.ven))} · ${esc(rcDia(c.t))}</span><b class="adcn">${esc(c.cn || "Cliente")}</b>
+    <span class="adcs">${esc(u.nn)} · ${bcv ? "BCV" : "nota USD"}</span></span><span class="adcr"><b class="bs num">${money(u.nom)}</b>${bcv ? `<small>TASA BCV</small>` : ""}</span></div>
+    <span class="adm">${cbMetHtml(u, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
+    <p class="hint">El cliente hizo un solo pago: compara con tu cuenta el total de arriba (${money(u.nom)}), no cada nota por separado.</p>
+    <div class="adbx">${L.map(x => { const f = faltan(x), hechas = (x.reg || []).length && !f.length;
+      return `<span class="mtl"><b>${esc(x.nn)}</b></span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
+      ${u.sfT > 0 ? `<span>Saldo a favor (no va a ninguna nota)</span><b class="num">${money(u.sfT)}</b><small>${esc(sfTxt)} · queda como saldo a favor del cliente</small>` : ""}
+      ${admFpHtml(c)}</div>
+    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
+  if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
+  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
+      <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
+  else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}">${L.some(x => (x.reg || []).length) ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED · " + esc(total.toUpperCase())}</button></div>`;
+  return h + `</article></div>`;
+}
+/* registra las notas del pago una tras otra (el receptor ya sabe registrar cada nota); si una se detiene, se avisa y las demás quedan por registrar */
+async function admRegGrupoAcc(c){
+  const d = AD.cb.d, L = admAgrupa(admCobRegs(d)).find(g => g.some(x => x.id === c.id)) || [c];
+  AD.cb.busy = c.id; AD.cb.conf = ""; admRender(); let hechas = 0, parar = false;
+  for(const x of L){
+    let r = null; try{ r = await admSrv("adreg", Object.assign({ id:x.id }, admAjEx(x), admFpEx(c))); }catch(e){ AD.cb.msg.push("Sin conexión: se detuvo en la nota " + x.nn + ". Lo que ya se registró quedó en Holded; lo demás sigue por registrar."); parar = true; break; }
+    if(r && r.estado === "ok"){ const g = r.reg || {};
+      if(g.ok){ hechas++; if(g.aviso) AD.cb.msg.push(g.aviso); }
+      else if(g.ya){ hechas++; AD.cb.msg.push(g.msg || "La nota " + x.nn + " ya estaba en Holded."); }
+      else { AD.cb.msg.push(g.alto ? g.msg : "No se registró la nota " + x.nn + (g.error || g.msg ? ": " + (g.error || g.msg) : "") + "."); parar = true; break; } }
+    else { AD.cb.msg.push(((r && r.msg) || "No se pudo registrar la nota " + x.nn + ".") + (hechas ? " Las notas anteriores ya quedaron en Holded." : "")); parar = true; break; }
+  }
+  AD.cb.busy = ""; if(hechas) admToast((c.rec || "Pago") + ": " + hechas + (hechas === 1 ? " nota registrada" : " notas registradas") + " en Holded" + (parar ? " (faltan otras)" : ""));
+  await admCobCarga(true); admRender();
+}
+function admDifCard(c){
+  if(c.dcf) return admDcfCard(c);
+  const m = /^Holded: (.*) · tu recibo: (.*)$/.exec(c.dif || ""), arch = /archivada/.test(c.dif || ""), rev = c.est === "revisar", sig = AD.cb.sigue[c.id], an = AD.cb.anular === c.id;
+  const hold = (c.pg || []).reduce((s, p) => s + (Number(p[1]) || 0), 0), coincide = c.est === "confirmado" && hold && Math.abs(hold - c.ab) < 0.06;
+  let h = `<div class="adw"><span class="rct dif">${rev ? "MONTO DISTINTO" : arch ? "CUENTA ARCHIVADA" : "CUENTA DISTINTA"}</span><article class="rcc adc">${admCobCab(c)}`;
+  if(rev) h += `<div class="adbx dif"><span>${esc(c.obs || "Administración debe revisarlo")}</span></div>`;
+  else h += `<div class="adbx dif g2"><span>Recibo</span><b>${esc(rcMet(c).split(" · ")[0])} → ${esc(m ? m[2] : c.ch || "—")}</b><span>Holded</span><b class="rojo">${esc(m ? m[1] : (c.cr || "").replace(/ \$[\d.,]+/g, ""))}</b></div>`;
+  const pie = [c.avv ? admVenTxt(c.ven) + " avisó el " + c.avv : "", coincide ? "el monto sí coincide" : ""].filter(Boolean).join(" · ");
+  if(pie) h += `<span class="adcs">${esc(pie)}</span>`;
+  if(sig) h += `<div class="msg">Holded todavía dice ${esc((c.cr || "").replace(/ \$[\d.,]+/g, ""))}. Corrígelo en Holded, o déjalo así si fue a propósito.</div>`;
+  if(rev) h += an ? `<div class="adcf"><b>¿Anular el recibo ${esc(c.rec)}?</b><span>Desaparece de las cuentas por cobrar del vendedor.</span><div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbanusi" data-id="${esc(c.id)}">SÍ, ANULAR</button></div></div>`
+    : `<div class="adbt">${admCapBtn(c)}<button class="ghost" data-ad="cbanu" data-id="${esc(c.id)}">Anular</button><button class="send dk" data-ad="cbconf" data-id="${esc(c.id)}">CONFIRMAR ASÍ</button></div>`;
+  else h += `<div class="adbt">${admCapBtn(c)}${sig ? `<button class="ghost" data-ad="cbacep" data-id="${esc(c.id)}">Dejar así</button>` : ""}<button class="send dk" data-ad="cbrev" data-id="${esc(c.id)}"${AD.cb.busy === c.id ? " disabled" : ""}>${AD.cb.busy === c.id ? "REVISANDO…" : "YA LO CORREGÍ"}</button></div>`;
+  return h + `</article></div>`;
+}
+function admArchCard(p){
+  return `<div class="adw"><span class="rct dif">CUENTA ARCHIVADA</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">Directo en Holded · ${esc(admVenTxt(p.ven))} · ${esc(admDia(p.f))}</span><b class="adcn">${esc(p.cn)}</b><span class="adcs">${esc(p.nn)}</span></span><span class="adcr"><b class="bs num">${money(p.m)}</b></span></div>
+    <div class="adbx dif g2"><span>Holded</span><b class="rojo">${esc(p.cta)}</b></div><p class="hint">Muévelo en Holded a la cuenta activa que corresponde; sale de aquí solo.</p></article></div>`;
+}
+/* carpeta: por vendedor y por nota; el monto grande es el de Holded (el que se anota en el papel) y, en notas BCV, su equivalente pequeño */
+function admCarpetas(lista){
+  const g = {}; lista.forEach(x => { (g[x.ven] = g[x.ven] || {}); (g[x.ven][x.n] = g[x.ven][x.n] || []).push(x); });
+  return Object.keys(g).sort((a, b) => (a === "Sin vendedor") - (b === "Sin vendedor") || a.localeCompare(b, "es")).map(v => {
+    const notas = Object.keys(g[v]).map(n => g[v][n]).sort((a, b) => a[0].f - b[0].f);
+    return { ven:v, notas, n:notas.length, p:notas.reduce((s, x) => s + x.length, 0) };
+  });
+}
+function admCarHtml(lista){
+  if(!lista.length) return `<div class="adok">Todas las carpetas están al día.</div>`;
+  return admCarpetas(lista).map(cp => `<section class="adcp"><div class="adcph"><span><b class="bs">CARPETA ${esc(admVenTxt(cp.ven).toUpperCase())}</b><small>${cp.n} ${cp.n === 1 ? "nota" : "notas"} · ${cp.p} ${cp.p === 1 ? "pago" : "pagos"}</small></span>
+      <button class="mini" data-ad="carv" data-k="${esc(cp.ven)}">Toda anotada</button></div>` +
+    cp.notas.map(ps => { const x = ps[0], sal = x.pen < 0.01;
+      return `<article class="rcc adc adnt"><div class="adch"><span class="adcl"><span class="rcne bs">${esc(x.nn)}</span><b class="adcn">${esc(x.cn)}</b></span><span class="st ${sal ? "ok" : "az"}">${sal ? "Saldada" : "Quedan " + money(x.pen)}</span></div>
+        <div class="adpg">${ps.map(p => { const eq = p.rbv ? r2(p.m * p.rbv) : (S.ntar && S.ntar[p.n] === "b") || p.tb === "b" ? r2(p.m / FBCV()) : 0;
+          return `<span class="d">${esc(admDia(p.f))}</span><span class="m"><b class="mtl">${mtChip(mtCta(p.cta))}${esc(admCtaMet(p.cta))}${p.arch ? " (archivada)" : ""}</b><small>${p.rec ? "Recibo " + esc(p.rec) + (p.ad ? " · administración" : "") : "Directo en Holded, sin recibo"}</small></span>
+            <span class="v"><b class="num">${money(p.m)}</b>${eq ? `<small class="num">= ${money(eq)} BCV</small>` : ""}</span>`; }).join("")}</div>
+        <button class="send dk" data-ad="carn" data-id="${esc(x.n)}">YA LA ANOTÉ</button></article>`; }).join("") + `</section>`).join("");
+}
+async function admCarMarca(ps, e){
+  try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"adcar", k:S.adm, e, p:ps.map(p => [p.p, p.nn, p.m]) }) });
+    const r = JSON.parse(await res.text()); if(r && r.estado === "ok") return true; AD.cb.msg.push((r && r.msg) || "No se guardó la carpeta."); }
+  catch(err){ AD.cb.msg.push("Sin conexión: la carpeta no se guardó. Intenta de nuevo."); }
+  return false;
+}
+async function admCarHecho(ps, txt){
+  ps.forEach(p => { AD.cb.hechos[p.p] = 1; }); admBadge(); admRender();
+  const deshaz = async () => { ps.forEach(p => { delete AD.cb.hechos[p.p]; }); admRender(); if(await admCarMarca(ps, "pendiente")) admToast("Vuelve a la lista"); else admRender(); };
+  admToast(txt, deshaz);
+  if(!(await admCarMarca(ps, "anotado"))){ ps.forEach(p => { delete AD.cb.hechos[p.p]; }); admRender(); }
+}
+function admPicker(){
+  const np = (AD.cb.d && AD.cb.d.np) || [], q = admNorm(AD.cb.q);
+  const L = np.filter(n => admVenOk(n.ven) && (!q || admNorm(n.num + " " + n.cn + " " + n.ven).indexOf(q) >= 0)).sort((a, b) => b.f - a.f).slice(0, 40);
+  return L.length ? L.map(n => { const tar = (S.ntar && S.ntar[n.id]) || admTarifa(n.ln); return `<button class="adpk" data-ad="cbnota" data-id="${esc(n.id)}"><span><b class="bs">${esc(n.num)}</b> ${tar === "b" ? `<span class="tg">BCV</span>` : ""}${n.fac ? ` <span class="tg fa">FACTURA ${esc(n.fac[0])}</span>` : ""}<br><span>${esc(n.cn)}</span><small>${esc(admVenTxt(n.ven))}${n.pc.length ? " · " + n.pc.length + " por registrar" : ""}</small></span>
+      <span class="num">${money(n.pen)}<small>pendiente en Holded</small></span></button>`; }).join("") : `<div class="box"><p class="hint">${np.length ? "No hay notas pendientes con esa búsqueda." : "Cargando notas…"}</p></div>`;
+}
+function admCobros(){
+  const d = AD.cb.d, msgs = AD.cb.msg.map((m, i) => `<div class="msg">${esc(m)} <button class="txt" data-ad="cbmsg" data-i="${i}">Entendido</button></div>`).join("");
+  if(AD.cb.pick) return `<button class="txt" data-ad="cbpickx" style="justify-self:start">‹ Volver a cobros</button><h2 class="bs">Registrar un cobro</h2>
+    <p class="hint">Elige la nota. El recibo sale con la serie A- y el pago se registra en Holded de una vez.</p>
+    <label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input type="search" id="admQ" aria-label="Buscar nota o cliente" placeholder="Nota o cliente" autocomplete="off" value="${esc(AD.cb.q)}"></label>${msgs}<div id="admPk" class="adpkl">${admPicker()}</div>`;
+  if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
+  const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
+  const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size;
+  let h = admTasaHtml() + `<div class="achips" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
+  h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
+  if(AD.cb.sub === "reg"){
+    h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
+      <button class="ghost" data-ad="cbnew">+ REGISTRAR UN COBRO</button>`;
+    h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">No hay cobros por registrar.</div>`;
+  } else if(AD.cb.sub === "dif"){
+    h += `<div class="adhd"><h2 class="bs">CON DIFERENCIA</h2><p class="hint">Cobros cuya cuenta o monto en Holded no coincide con el recibo, pagos que quedaron en una cuenta archivada y notas que quedaron con centavos.</p></div>`;
+    h += difs.length || arch.length || cent.length ? difs.map(admDifCard).join("") + arch.map(admArchCard).join("") + cent.map(admCentCard).join("") : `<div class="adok">Nada con diferencia.</div>`;
+  } else {
+    h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN CARPETA</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
+  }
+  return h;
+}
+/* el formulario del cobro de administración (y su pantalla de «guardado») se pinta dentro de ADMIN */
+function admCobForm(el){
+  const av = CB.avisos.length ? CB.avisos.map((a, i) => `<div class="msg">${esc(a)} <button class="txt" data-cb="avok" data-i="${i}">Entendido</button></div>`).join("") : "";
+  if(CB.ok){ el.innerHTML = av + cbOkHtml() + admRegOk(); cbRecPinta(CB.ok.cobro); return true; }
+  if(!CB.nota || !CB.adNota) return false;
+  if(CB.adNota[8] === "?"){ const x = CB.adX || {};
+    el.innerHTML = `<button class="txt" data-cb="volver" style="justify-self:start">‹ Volver a cobros</button><h2 class="bs">Nota ${esc(CB.adNota[1])}</h2>
+      <div class="box"><b>${esc(x.cn || "")}</b><p class="hint">No pude saber si esta nota es en tasa BCV o en dólares (es muy nueva). ¿Cuál es?</p>
+      <div class="adbt"><button class="ghost" data-ad="cbtar" data-k="u">Nota en dólares</button><button class="ghost" data-ad="cbtar" data-k="b">Nota BCV</button></div></div>`; return true; }
+  const h = cbFormHtml(); if(!h) return false;
+  el.innerHTML = av + h; if($("cbSum")) cbSum(); return true;
+}
+function admRegOk(){
+  const o = CB.ok, c = o && o.cobro; if(!c || !c.ad) return "";
+  const g = o.reg;
+  if(c.est === "cola") return `<div class="msg">Cuando el cobro llegue al servidor se registra solo en Holded.</div>`;
+  if(g && g.ok) return `<div class="okb"><b>Registrado en Holded</b>${esc(g.msg || "")}</div>` + (g.aviso ? `<div class="msg">${esc(g.aviso)}</div>` : "");
+  if(g && g.ya) return `<div class="okb"><b>Ya estaba en Holded</b>${esc(g.msg || "")}</div>`;
+  return `<div class="msg">No se registró en Holded${g && (g.msg || g.error) ? ": " + esc(g.msg || g.error) : ""}. Quedó en «Por registrar» para que lo revises.</div>`;
+}
+async function admCobAccion(a, ex, ok){
+  AD.cb.busy = ex.id || ""; admRender();
+  let r = null; try{ r = await admSrv(a, ex); }catch(e){ AD.cb.msg.push("Sin conexión: no se hizo. Intenta de nuevo."); }
+  AD.cb.busy = ""; AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = "";
+  if(r && r.estado === "ok"){ if(ok) ok(r); } else if(r) AD.cb.msg.push(r.msg || "No se pudo.");
+  await admCobCarga(true); admRender();
+}
+/* ADMIN: ver la captura del cobro; si el vendedor no la subió, administración la puede adjuntar (a=cap con la llave ADMIN) */
+const admCapBtn = c => c.cap
+  ? `<button class="ghost" data-ad="cbcap" data-id="${esc(c.id)}">Ver captura</button>`
+  : `<button class="ghost" data-ad="cbcapadd" data-id="${esc(c.id)}">Sin captura · Adjuntar</button>`;
+async function admAdjuntaCap(id){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.addEventListener("change", async () => { const f = inp.files && inp.files[0]; if(!f) return;
+    try{ admToast("Subiendo la captura…"); const a = await cbArchivo(f, 1400, .75);
+      const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"cap", cod:S.cod || (function(){ try{ return localStorage.getItem(LSC) || ""; }catch(e){ return ""; } })(), d:(function(){ try{ return localStorage.getItem("ntx-disp") || ""; }catch(e){ return ""; } })(), k:S.adm || "", x:{ id, i:0 }, tipo:a.tipo, b64:a.b64 }) });
+      const r = JSON.parse(await res.text());
+      if(r && r.estado === "ok"){ admToast("Captura guardada"); await admCobCarga(true); admRender(); }
+      else admToast((r && r.msg) || "No se pudo guardar la captura"); }
+    catch(e){ admToast("Sin conexión: no se pudo subir la captura"); } });
+  inp.click();
+}
+/* (25 nov 2026) corregir un cobro por registrar desde ADMIN: se anula y se abre «Registrar un cobro» de esa nota con sus montos y su captura */
+async function admCorrige(c){
+  AD.cb.busy = c.id; admRender();
+  let r = null; try{ r = await admSrv("adrev", { id:c.id, e:"anular" }); }catch(e){}
+  AD.cb.busy = ""; AD.cb.corr = "";
+  if(!(r && r.estado === "ok")){ AD.cb.msg.push((r && r.msg) || "Sin conexión: no se pudo corregir. Intenta de nuevo."); admRender(); return; }
+  await admCobCarga(true);
+  if(!((AD.cb.d && AD.cb.d.np) || []).some(n => n.id === c.n)){ AD.cb.msg.push("Anulé " + (c.rec || "el cobro") + ", pero la nota " + (c.nn || "") + " no salió como pendiente. Regístralo con «+ Registrar un cobro»."); admRender(); return; }
+  admNotaAbre(c.n); cbFDe(c); admRender(); admToast((c.rec || "Cobro") + " anulado: corrige y guarda");
+  if(Number(c.cap) > 0) cbCapTrae(i => admSrv("adcap", { id:c.id, i }), c.n);
+}
+async function admVerCap(id){ capVisor(i => admSrv("adcap", { id, i })); }
+$("vCob").addEventListener("click", e => {
+  const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id, d = AD.cb.d;
+  if(k === "cbsub"){ AD.cb.sub = a.dataset.k; AD.cb.conf = ""; admRender(); }
+  else if(k === "cbreg"){ AD.cb.conf = id; AD.cb.anular = ""; admRender(); }
+  else if(k === "cbno"){ AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = ""; admRender(); }
+  else if(k === "cbcorr"){ AD.cb.corr = id; AD.cb.conf = ""; AD.cb.anular = ""; admRender(); }
+  else if(k === "cbcorrsi"){ const c = d && d.cob.find(x => x.id === id); if(c) admCorrige(c); }
+  else if(k === "cbsi"){ const c = d && d.cob.find(x => x.id === id);
+    if(c && c.gr && admAgrupa(admCobRegs(d)).some(g => g.length > 1 && g.some(x => x.id === id))){ admRegGrupoAcc(c); return; }
+    admCobAccion("adreg", Object.assign({ id }, admAjEx(c), c ? admFpEx(c) : {}), r => { const g = r.reg || {}; if(AD.cb.fp && (g.ok || g.ya)) delete AD.cb.fp[id];
+      if(g.ok){ admToast((c ? c.rec + " " : "") + "registrado en Holded"); if(g.aviso) AD.cb.msg.push(g.aviso); }
+      else if(g.ya) admToast(g.msg || "Ya estaba en Holded");
+      else if(g.alto) AD.cb.msg.push(g.msg); }); }
+  else if(k === "cbcap") admVerCap(id);
+  else if(k === "cbcapadd") admAdjuntaCap(id);
+  else if(k === "ajt"){ (AD.cb.aj = AD.cb.aj || {})[id] = a.checked; admRender(); }
+  else if(k === "ajnota"){ AD.cb.busy = id; admCobAccion("adaj", { n:id }, r => admToast("Nota cuadrada · " + (r.msg || ""))); }
+  else if(k === "dcap"){ const p = (AD.cb.dcp || {})[id]; admCobAccion("adrev", Object.assign({ id, e:"dcaprobar" }, p ? { p } : {}), () => admToast("Descuento aprobado")); }
+  else if(k === "dcno") admCobAccion("adrev", { id, e:"dcrechazar" }, () => admToast("Descuento quitado: la nota seguirá debiendo la diferencia"));
+  else if(k === "dcpon") admCobAccion("adrev", { id, e:"dcpon", p:a.dataset.p }, () => admToast("Descuento puesto: ya puedes registrar"));
+  else if(k === "dcotro"){ const p = (AD.cb.dcp || {})[id]; if(p) admCobAccion("adrev", { id, e:"dcpon", p }, () => admToast("Descuento puesto: ya puedes registrar")); else { AD.cb.msg.push("Escribe el porcentaje en «Otro %»."); admRender(); } }
+  else if(k === "dcholded") admCobAccion("adrev", { id, e:"dcholded" }, r => admToast(r.msg || "Descuento puesto en Holded"));
+  else if(k === "cbrev") admCobAccion("adrev", { id, e:"revisar" }, r => { if(r.sigue) AD.cb.sigue[id] = 1; else { delete AD.cb.sigue[id]; admToast("Corregido: ya coincide"); } });
+  else if(k === "cbacep") admCobAccion("adrev", { id, e:"aceptar" }, () => { delete AD.cb.sigue[id]; admToast("Se queda así"); });
+  else if(k === "cbconf") admCobAccion("adrev", { id, e:"confirmar" }, () => admToast("Confirmado"));
+  else if(k === "cbanu"){ AD.cb.anular = id; AD.cb.conf = ""; admRender(); }
+  else if(k === "cbanusi") admCobAccion("adrev", { id, e:"anular" }, () => admToast("Recibo anulado"));
+  else if(k === "cbmsg"){ AD.cb.msg.splice(Number(a.dataset.i), 1); admRender(); }
+  else if(k === "cbnew"){ AD.cb.pick = true; AD.cb.q = ""; admRender(); window.scrollTo(0, 0); }
+  else if(k === "cbpickx"){ AD.cb.pick = false; admRender(); }
+  else if(k === "cbnota") admNotaAbre(id);
+  else if(k === "cbtar"){ if(CB.adX){ CB.adNota = admFilaNota(CB.adX, a.dataset.k); admRender(); } }
+  else if(k === "carn"){ const ps = ((d && d.car) || []).filter(p => p.n === id && !AD.cb.hechos[p.p]); if(ps.length) admCarHecho(ps, ps[0].nn + " anotada"); }
+  else if(k === "carv"){ const ps = ((d && d.car) || []).filter(p => p.ven === a.dataset.k && !AD.cb.hechos[p.p]); if(ps.length) admCarHecho(ps, "Carpeta " + admVenTxt(a.dataset.k) + " al día"); }
+});
+$("vCob").addEventListener("input", e => { const nv = e.target.dataset && e.target.dataset.nv;
+  if(nv){ const id = e.target.dataset.id; ADNV[id] = Object.assign(ADNV[id] || {}, { [nv]: e.target.value, t: Date.now() }); admNvGuarda(); return; } });
+/* limpia datos de clientes nuevos de más de 30 días */
+(() => { const lim = Date.now() - 30 * 86400000; let c = false; Object.keys(ADNV).forEach(k => { if((ADNV[k].t || 0) < lim){ delete ADNV[k]; c = true; } }); if(c) admNvGuarda(); })();
+$("vCob").addEventListener("input", e => { if(e.target.id === "admQ"){ AD.cb.q = e.target.value; const L = $("admPk"); if(L) L.innerHTML = admPicker(); }
+  if(e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; }
+  if(e.target.dataset && e.target.dataset.adDcp){ (AD.cb.dcp = AD.cb.dcp || {})[e.target.dataset.adDcp] = e.target.value; } });   // «Otro %» del descuento: se guarda sin redibujar para no perder el foco
+
+/* ---------- eventos ---------- */
+$("vCob").addEventListener("click", async e => {
+  const a = e.target.closest("[data-cb]"); if(!a) return; const k = a.dataset.cb, top = () => window.scrollTo(0, 0);
+  if(k === "tab"){ CB.tab = a.dataset.k; CB.del = null; CB.msgOk = ""; CB.rc.ficha = null; cobRender(); if(CB.tab === "rc") rcCarga(); }
+  else if(k === "rcf"){ CB.rc.f = a.dataset.k; cobRender(); }
+  else if(k === "rcopen"){ CB.rc.open = CB.rc.open === a.dataset.id ? null : a.dataset.id; cobRender(); }
+  else if(k === "rcficha"){ CB.rc.ficha = a.dataset.id; cobRender(); top(); }
+  else if(k === "rcfx"){ CB.rc.ficha = null; cobRender(); }
+  else if(k === "rccap") rcVerCap(a.dataset.id);
+  else if(k === "rcav") rcAvisar(a.dataset.id);
+  else if(k === "solo"){ CB.solo = a.dataset.k === "true"; cobRender(); }
+  else if(k === "open"){ CB.multi = null; CB.msgOk = ""; CB.nota = a.dataset.id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; cobRender(); top(); }
+  else if(k === "volver"){ CB.multi = null; if(CB.adNota && VISTA === "admin") admNotaCierra(); CB.nota = null; CB.edit = null; CB.del = null; cbCapLimpia(); cobRender(); }
+  else if(k === "listo"){ const ad = CB.ok && CB.ok.cobro && CB.ok.cobro.ad; CB.ok = null; if(ad){ admNotaCierra(); AD.cb.pick = false; AD.cb.sub = "reg"; admCobCarga(true); } cobRender(); top(); }
+  else if(k === "guardar") cbGuardar();
+  else if(k === "multi"){ const n = a.dataset.id ? cbNotas().find(x => x.id === a.dataset.id) : null; cbMultiAbre(n ? n.cid : a.dataset.cid, n ? n.id : "", !!n); }
+  else if(k === "multix"){ cbMultiCierra(); cobRender(); top(); }
+  else if(k === "multiseg") cbMultiSigue();
+  else if(k === "multiback"){ if(CB.multi){ CB.multi.paso = "notas"; CB.nota = null; CB.err = ""; cobRender(); top(); } }
+  else if(k === "multigo") cbMultiVa();
+  else if(k === "multipago"){ if(CB.multi){ CB.multi.paso = "pago"; CB.err = ""; cobRender(); top(); } }
+  else if(k === "multiman"){ const m = cbMultiCalc(); if(m){ CB.multi.man = true; CB.multi.ap = m.R.filas.map(f => f.bv > 0 ? cbCom(f.bv) : ""); cobRender(); } }
+  else if(k === "multiauto"){ if(CB.multi){ CB.multi.man = false; CB.multi.ap = []; cobRender(); } }
+  else if(k === "multiguarda") cbMultiGuarda();
+  else if(k === "capsel"){ const f = $("cbCapF"); if(f) f.click(); }
+  else if(k === "ajon"){ CB.f.aj = a.checked ? "1" : "0"; cbSum(); }
+  else if(k === "dcon"){ CB.f.dc = a.checked ? String(DCP).replace(".", ",") : ""; cobRender(); const i = $("cb_dc"); if(i) i.focus(); }
+  else if(k === "mpon"){ CB.mpOn = true; cobRender(); }
+  else if(k === "mon"){ const f = a.dataset.k; CB.on[f] = true; cobRender(); const i = $("cb_" + f); if(i) i.focus(); }
+  else if(k === "moff"){ const f = a.dataset.k; CB.on[f] = false; CB.f[f] = ""; if(f === "mp") CB.mpOn = false; if(f === "bs"){ CB.f.bsb = ""; CB.bsOn = false; } cobRender(); }
+  else if(k === "bson"){ CB.bsOn = true; cobRender(); const i = $("cb_bsb"); if(i) i.focus(); }
+  else if(k === "bsoff"){ const n = cbNotas().find(x => x.id === CB.nota); CB.bsOn = false; CB.f.bsb = ""; if(!(n && esB(n))){ CB.f.bs = ""; CB.f.ta = ""; } cobRender(); }
+  else if(k === "capdel") cbCapQuita(Number(a.dataset.i));
+  else if(k === "capok"){ CB.capOk = true; cbSum(); }
+  else if(k === "bsfull"){
+    const x = cbSaldoNota(); if(!x || esB(x.n)) return; const v = cbResto(x, "bs");
+    CB.f.bs = v > 0 ? cbCom(v) : ""; CB.bsFix = "usd"; (CB.man = CB.man || {}).bs = true; cbBsCalc(x.n);
+    ["bs", "ta"].forEach(q => { const i = $("cb_" + q); if(i) i.value = CB.f[q] || ""; }); cbSum();
+    if(!(cbNumBs(CB.f.bsb) > 0)){ const i = $("cb_bsb"); if(i){ i.classList.add("falta"); i.focus(); } }
+  }
+  else if(k === "fill"){
+    const x = cbSaldoNota(); if(!x) return; const key = a.dataset.k, f = Object.assign({}, CB.f, { [key]:"" }), otros = cbCalc(x.n, f), rest = Math.max(0, x.saldo - otros.bv);
+    let v = rest;
+    if(esB(x.n) && key !== "bs"){ const dt = String(CB.f.dd || "").trim(); v = rest * (1 - (dt === "" ? DBCV : Math.max(0, Math.min(50, Number(dt.replace(",", ".")) || 0))) / 100); }
+    CB.f[key] = v > 0 ? String(r2(v)).replace(".", ",") : ""; $("cb_" + key).value = CB.f[key]; cbSum();
+  }
+  else if(k === "rec"){ CB.rec = a.dataset.id; CB.del = null; cobRender(); top(); }
+  else if(k === "recx"){ CB.rec = null; cobRender(); }
+  else if(k === "facnew"){ const n = cbNotas().find(x => x.id === a.dataset.id); if(!n) return; const q = cbSolDe(n); CB.fac = n.id; CB.facTxt = q ? q.cm || "" : ""; CB.facErr = ""; CB.msgOk = ""; cobRender(); top(); }
+  else if(k === "facx"){ CB.fac = null; cobRender(); }
+  else if(k === "facsend") cbFacEnviar();
+  else if(k === "faccancel") cbFacCancelar(a.dataset.id);
+  else if(k === "ret") cbRetSet(a.dataset.id, Number(a.dataset.k), null);
+  else if(k === "cp") cbRetSet(a.dataset.id, null, a.dataset.k);
+  else if(k === "subir"){ const f = $("cbFile"); if(f) f.click(); }
+  else if(k === "share") cbShare(a.dataset.id);
+  else if(k === "edit"){
+    const c = cbCobros().find(x => x.id === a.dataset.id); if(!c) return;
+    CB.nota = c.n; CB.edit = c.id; CB.del = null; CB.err = ""; cbCapLimpia(); cbFDe(c); cobRender(); top();
+    if(Number(c.cap) > 0 && c.rec) cbCapTrae(i => cbSrv("captura", { r:c.rec, i }), c.n);
+  }
+  else if(k === "editx"){ CB.edit = null; CB.f = cbF0(); CB.err = ""; cobRender(); }
+  else if(k === "avok"){ CB.avisos.splice(Number(a.dataset.i), 1); cobRender(); }
+  else if(k === "delask"){ CB.del = a.dataset.id; cobRender(); }
+  else if(k === "delno"){ CB.del = null; cobRender(); }
+  else if(k === "delok"){
+    const c = cbCobros().find(x => x.id === a.dataset.id); CB.del = null; if(!c){ cobRender(); return; }
+    if(c.est === "cola" || c.est === "rechazo"){ CB.cola = CB.cola.filter(x => x.id !== c.id && !(c.gr && x.gr === c.gr)); cbSave(); cobRender(); cobBadge(); return; }
+    try{ const r = await cbSrv("anular", { r:c.rec }); if(r && r.estado === "ok" && Array.isArray(r.cobros)){ CB.cobros = r.cobros; cbSave(); } else CB.avisos.push((r && r.msg) || "No se pudo anular el cobro."); }
+    catch(err){ CB.avisos.push("Sin conexión: no se pudo anular el cobro. Intenta de nuevo."); }
+    cobRender(); cobBadge();
+  }
+});
+$("vCob").addEventListener("change", e => { const mi = e.target.dataset && e.target.dataset.cbM;
+  if(mi && CB.multi){ const i = CB.multi.ids.indexOf(mi); if(i >= 0) CB.multi.ids.splice(i, 1); else CB.multi.ids.push(mi); cobRender(); return; }
+  if(e.target.id === "cbFile" && e.target.files && e.target.files[0]){ const f = e.target.files[0]; e.target.value = ""; cbSubir(f); }
+  if(e.target.id === "cbCapF" && e.target.files && e.target.files.length){ const fs = Array.from(e.target.files); e.target.value = ""; cbCapElegida(fs); } });
+$("vCob").addEventListener("input", e => { if(e.target.id === "rcQ"){ CB.rc.q = e.target.value; const L = $("rcL"); if(L) L.innerHTML = rcListaHtml(); return; }
+  if(e.target.id === "cb_fcm"){ CB.facTxt = e.target.value; CB.facErr = ""; const c = $("cbFcn"), x = $("cbFerr"); if(c) c.textContent = CB.facTxt.length + " / 600"; if(x) x.textContent = ""; return; } if(e.target.dataset && e.target.dataset.ap != null && CB.multi){ CB.multi.ap[Number(e.target.dataset.ap)] = e.target.value; CB.err = ""; cbMrRefresca(); return; }
+  const k = e.target.dataset && e.target.dataset.cbIn; if(!k) return; e.target.classList.remove("falta"); CB.f[k] = e.target.value; CB.err = ""; if(k in MT_NOM) CB.on[k] = true; (CB.man = CB.man || {})[k] = true;
+  /* bolívares: Bs ÷ tasa = dólares de la nota. La tasa BCV sigue a la fecha del pago mientras el vendedor no la cambie a mano */
+  const n = cbNotas().find(x => x.id === CB.nota);
+  if(n && ["bsb", "tb", "ta", "fp"].indexOf(k) >= 0){
+    if(k === "tb") CB.tbMan = true;
+    if(k === "ta"){ CB.bsFix = "ta"; CB.taImp = false; }
+    if(k === "fp" && esB(n) && !CB.tbMan){ const t = cbTasaDe(CB.f.fp); if(t){ CB.f.tb = cbCom(t, 4); const i = $("cb_tb"); if(i) i.value = CB.f.tb; } }
+    const antes = CB.f.bs, ta0 = CB.f.ta; cbBsCalc(n); if(CB.f.bs !== antes){ const i = $("cb_bs"); if(i) i.value = CB.f.bs; } if(k !== "ta" && CB.f.ta !== ta0){ const i = $("cb_ta"); if(i) i.value = CB.f.ta; }
+  }
+  if(n && k === "bs" && !esB(n)){ CB.bsFix = "usd"; const ta0 = CB.f.ta; cbBsCalc(n); if(CB.f.ta !== ta0){ const i = $("cb_ta"); if(i) i.value = CB.f.ta; } }   // nota USD: dólares a mano → tasa implícita
+  else if(k === "bs" && cbNumBs(CB.f.bsb) > 0){ CB.f.bsb = ""; const i = $("cb_bsb"); if(i) i.value = ""; }   // si escribe los dólares a mano, el monto en Bs ya no aplica
+  cbSum(); });
+/* barra inferior: cambia de ambiente. PEDIDOS vuelve a donde estabas (catálogo, pedido o mis pedidos); COBRANZAS abre siempre en la lista. */
+$("nav").addEventListener("click", e => {
+  const b = e.target.closest("[data-nav]"); if(!b) return;
+  if(b.dataset.nav === "adm"){ if(VISTA === "admin"){ admAbre(); window.scrollTo(0, 0); } else { CB.last = VISTA === "pedido" || VISTA === "enviados" ? VISTA : CB.last; go("admin"); } return; }
+  if(b.dataset.nav === "cob"){ if(VISTA === "cobros"){ cobAbre(); window.scrollTo(0, 0); } else { CB.last = VISTA === "pedido" || VISTA === "enviados" ? VISTA : ""; go("cobros"); } }
+  else go((VISTA === "cobros" || VISTA === "admin") && CB.last ? CB.last : "catalogo");
+});
+window.addEventListener("online", () => { cbLoad(); cbFlush().then(() => { cbCapFlush(); if(VISTA === "cobros") cobRender(); cobBadge(); }); });
+/* cobros guardados sin conexión: se intentan enviar al abrir el portal, sin esperar a que entren a Cobros */
+setTimeout(() => { cbLoad(); if(CB.cola.length) cbFlush().then(() => { cbCapFlush(); cobBadge(); }); else cbCapFlush(); }, 5000);
+/* iPhone: al cerrarse el teclado, la pantalla puede quedar "corrida" y las barras fijas flotan a media pantalla.
+   Mientras se escribe se oculta la barra inferior; al terminar se le da un empujón mínimo al scroll para que el teléfono recoloque todo. */
+{ const esCampo = el => !!(el && el.matches && el.matches("input,textarea,select"));
+  const recoloca = () => { if(esCampo(document.activeElement)) return; const y = window.scrollY; window.scrollTo(window.scrollX, y + 1); window.scrollTo(window.scrollX, y); };
+  document.addEventListener("focusin", e => { if(esCampo(e.target) && e.target.type !== "checkbox") document.body.classList.add("tecl"); });
+  document.addEventListener("focusout", () => { setTimeout(() => { if(!esCampo(document.activeElement)){ document.body.classList.remove("tecl"); recoloca(); setTimeout(recoloca, 300); } }, 80); });
+  /* el iPhone a veces cierra el teclado sin quitar el foco del campo: entonces el modo "escribiendo" quedaba pegado y las barras fuera de sitio.
+     Si el teclado ya no ocupa la pantalla (o se hace scroll sin teclado), se sale de ese modo, se suelta el campo y se recoloca todo. */
+  const vv = window.visualViewport, tactil = window.matchMedia && matchMedia("(pointer:coarse)").matches; let altoMax = vv ? vv.height : 0;
+  let tFoco = 0; document.addEventListener("focusin", () => { tFoco = Date.now(); });   // el teclado tarda en abrir: no se juzga en ese lapso
+  window.addEventListener("orientationchange", () => { altoMax = 0; });
+  const tecladoAbierto = () => { if(!vv) return true; altoMax = Math.max(altoMax, vv.height); return vv.height < altoMax - 150; };
+  const sueltaSiCerrado = () => { if(!tactil || !document.body.classList.contains("tecl") || Date.now() - tFoco < 900 || tecladoAbierto()) return;
+    const a = document.activeElement; if(esCampo(a)) a.blur();
+    document.body.classList.remove("tecl"); recoloca(); setTimeout(recoloca, 300); };
+  if(vv) vv.addEventListener("resize", () => setTimeout(() => { if(document.body.classList.contains("tecl")){ recoloca(); sueltaSiCerrado(); } }, 120));
+  window.addEventListener("scroll", () => { if(document.body.classList.contains("tecl")) sueltaSiCerrado(); }, { passive:true }); }
+/* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
+   (acompañan al dedo, no saltan); al deslizar hacia arriba regresan igual de suave, un poco más rápido. La barra roja del pedido baja al borde y sigue visible. */
+const SOL = { f:0, v:0, y:0, t:false, a:false };
+/* f = destino que marca el scroll; v = lo que se ve. v persigue a f un poco en cada cuadro de pantalla (unos 60 por segundo),
+   así el movimiento es una pendiente continua aunque el teléfono avise del scroll a saltos. Se mueve cada barra directamente (sin recalcular toda la página). */
+function solPinta(){
+  const h = document.querySelector("header.top"), n = $("nav"), b = $("bar"), v = SOL.v, nh = n.offsetHeight || 0;
+  h.style.transform = v ? "translate3d(0," + (-v * h.offsetHeight).toFixed(2) + "px,0)" : ""; h.style.opacity = v ? (1 - v * .35).toFixed(3) : "";
+  n.style.transform = v ? "translate3d(0," + (v * nh).toFixed(2) + "px,0)" : ""; b.style.transform = v && !n.hidden ? "translate3d(0," + (v * nh).toFixed(2) + "px,0)" : "";
+}
+function solAnda(){
+  if(SOL.a) return; SOL.a = true; let t0 = 0;
+  /* suavizado por tiempo (no por cuadro): igual de fluido en pantallas de 60 y de 120 cuadros por segundo */
+  const paso = t => { const dt = t0 ? Math.min(50, t - t0) : 16; t0 = t; const d = SOL.f - SOL.v;
+    if(Math.abs(d) < 0.0015){ SOL.v = SOL.f; solPinta(); SOL.a = false; return; }
+    SOL.v += d * (1 - Math.exp(-dt / 230)); solPinta(); requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+}
+function solCero(){ SOL.f = 0; SOL.y = Math.max(0, window.scrollY); solAnda(); }
+window.addEventListener("scroll", () => {
+  const y = Math.max(0, window.scrollY), max = document.documentElement.scrollHeight - window.innerHeight; let d = y - SOL.y; SOL.y = y;
+  if((VISTA || "catalogo") !== "catalogo" || document.body.classList.contains("tecl") || y < 12){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
+  if(y > max - 2 || !d) return;                       // rebote del final de la página en iPhone
+  d = Math.max(-90, Math.min(90, d));                 // un salto programado no las esconde de golpe
+  const f = Math.max(0, Math.min(1, SOL.f + (d > 0 ? d / 420 : d / 200)));
+  if(f !== SOL.f){ SOL.f = f; solAnda(); } }, { passive:true });
+document.addEventListener("focusin", solCero);
+/*FIN-COBRANZAS*/
+
+/*JALAR*/
+/* Jalar hacia abajo para actualizar (portal de ventas NTX). Solo con la página en el tope y sin nada a medio escribir:
+   catálogo, cobranzas y pedidos enviados. No recarga la página (eso pediría el código otra vez): vuelve a leer datos.json,
+   re-abre los datos del vendedor y sincroniza cobros; lo que el vendedor tiene en pantalla o sin enviar queda como está. */
+const PTR = { x0:0, y0:0, dy:0, on:false, busy:false, el:null, tm:0 };
+function ptrEl(){
+  if(!PTR.el){ const e = document.createElement("div"); e.id = "ptr"; e.setAttribute("aria-hidden", "true"); e.innerHTML = '<span class="ptrI"></span><span class="ptrT"></span>'; document.body.appendChild(e); PTR.el = e; }
+  return PTR.el;
+}
+function ptrPinta(dy, txt, gira, suave){
+  const e = ptrEl(); { const t = document.querySelector("header.top"); e.style.top = Math.max(6, t ? t.getBoundingClientRect().bottom + 8 : 6) + "px"; } e.style.transition = suave ? "transform .22s ease, opacity .22s ease" : "none";
+  e.style.transform = "translate(-50%," + (dy - 70) + "px)"; e.style.opacity = dy > 6 ? Math.min(1, dy / 40) : 0;
+  e.classList.toggle("gira", !!gira); e.querySelector(".ptrT").textContent = txt || "";
+  e.querySelector(".ptrI").style.transform = gira ? "" : "rotate(" + Math.round(dy * 5) + "deg)";
+}
+function ptrPuede(t){
+  if(PTR.busy || window.scrollY > 0 || document.body.classList.contains("tecl")) return false;
+  if(!$("zoom").hidden || (VISTA !== "catalogo" && VISTA !== "cobros" && VISTA !== "enviados" && VISTA !== "admin")) return false;
+  if(VISTA === "cobros" && (CB.nota || CB.ok || CB.fac || CB.edit)) return false;
+  if(t && t.closest && t.closest("input,textarea,select")) return false;
+  if(document.activeElement && document.activeElement.matches && document.activeElement.matches("input,textarea,select")) return false;
+  return true;
+}
+async function ptrRefresca(){
+  PTR.busy = true; ptrPinta(56, "Actualizando…", true, true);
+  const t0 = Date.now(); let ok = true;
+  try{ save(); }catch(e){}
+  try{
+    const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(!r.ok) throw new Error("datos");
+    const j = await r.json();
+    if(j && Array.isArray(j.v) && j.v.length){ VENDS = j.v; if(window.NTX_PASE) await unlock(window.NTX_PASE); }
+  }catch(e){ ok = false; }
+  try{ CB.t0 = Date.now(); if(typeof cbRefresca === "function") await cbRefresca(); }catch(e){}
+  try{ if(typeof admCarga === "function" && S.adm){ await admCarga(true); if(VISTA === "admin" && (AD.err || AD.errB)) ok = false; } }catch(e){}   // administración: bandeja y facturas al día
+  if(ok && typeof CB !== "undefined" && /sin conexión/.test(CB.sync || "")) ok = false;
+  const resto = 700 - (Date.now() - t0); if(resto > 0) await new Promise(r => setTimeout(r, resto));
+  ptrPinta(56, ok ? "Actualizado" : "Sin conexión", false, true);
+  await new Promise(r => setTimeout(r, 650));
+  ptrPinta(0, "", false, true); PTR.busy = false;
+}
+document.addEventListener("touchstart", e => {
+  PTR.on = false; PTR.dy = 0;
+  if(e.touches.length !== 1 || !ptrPuede(e.target)) return;
+  PTR.x0 = e.touches[0].clientX; PTR.y0 = e.touches[0].clientY; PTR.on = "espera";
+}, { passive:true });
+document.addEventListener("touchmove", e => {
+  if(!PTR.on) return;
+  const t = e.touches[0], dx = t.clientX - PTR.x0, dy = t.clientY - PTR.y0;
+  if(PTR.on === "espera"){
+    if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if(dy <= 0 || Math.abs(dx) > Math.abs(dy) || window.scrollY > 0){ PTR.on = false; return; }   // hacia arriba, de lado o ya con scroll: es otra cosa
+    PTR.on = "jala";
+  }
+  if(dy <= 0){ PTR.on = false; ptrPinta(0, "", false, true); return; }
+  if(e.cancelable) e.preventDefault();
+  PTR.dy = Math.min(90, dy * 0.5);
+  ptrPinta(PTR.dy, PTR.dy >= 56 ? "Suelta para actualizar" : "Jala para actualizar", false, false);
+}, { passive:false });
+const ptrFin = () => {
+  const jalando = PTR.on === "jala"; PTR.on = false;
+  if(!jalando) return;
+  if(PTR.dy >= 56) ptrRefresca(); else ptrPinta(0, "", false, true);
+};
+document.addEventListener("touchend", ptrFin, { passive:true });
+document.addEventListener("touchcancel", () => { if(PTR.on === "jala") ptrPinta(0, "", false, true); PTR.on = false; }, { passive:true });
+/*FIN-JALAR*/
+/*RIF*/
+/* Cliente nuevo: teléfono y foto del RIF obligatorios, salvo la casilla «El cliente ya existe» (posible error de cartera en Holded) (25 nov 2026). La foto se reduce en el teléfono y sube por POST al receptor ({a:"rif"}),
+   que la guarda en Drive y la adjunta al pedido en Holded. Si no hay señal, queda en cola en el teléfono y se intenta luego. */
+const LSRIF = "ntx-rif", LSRQ = "ntx-rif-cola";
+let RIF = null; try{ RIF = JSON.parse(localStorage.getItem(LSRIF) || "null"); }catch(e){}
+const rifGuarda = () => { try{ RIF ? localStorage.setItem(LSRIF, JSON.stringify(RIF)) : localStorage.removeItem(LSRIF); }catch(e){} };
+const telOk = t => String(t || "").replace(/\D/g, "").length >= 10;
+const nuevoOk = () => !S.cliente || !S.cliente.nuevo || !!S.cliente.existe || (telOk(S.cliente.tel) && !!RIF);
+const rifFalta = () => (!telOk(S.cliente && S.cliente.tel) ? "Escribe el teléfono del cliente nuevo (con código de área)" : "Toma la foto del RIF del cliente nuevo") + " para poder enviar, o marca «El cliente ya existe».";
+function rifHtml(){
+  const c = S.cliente || {};
+  const caja = `<label class="rifex"><input type="checkbox" id="cex"${c.existe ? " checked" : ""}><span>El cliente ya existe en el sistema<small>Márcalo si crees que es un error: por ejemplo, el cliente está en Holded pero sin vendedor asignado.</small></span></label>`;
+  if(c.existe) return caja + `<p class="hint">Administración revisará la ficha del cliente y a qué vendedor está asignado. No hace falta teléfono ni RIF.</p>`;
+  const vista = !RIF ? "" : RIF.tipo === "application/pdf" ? `<span class="rifpdf">PDF</span>` : `<img src="data:${esc(RIF.tipo)};base64,${RIF.b64}" alt="Foto del RIF">`;
+  return `<input class="fld riftel" id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="Teléfono del cliente (ej. 0414-1234567)" value="${esc(c.tel || "")}" aria-label="Teléfono del cliente nuevo">
+    <input type="file" id="rifF" accept="image/*,application/pdf" hidden>
+    ${RIF ? `<div class="rifv">${vista}<div><b>RIF listo</b><small>Llega adjunto al pedido en Holded.</small><button type="button" class="txt" data-act="rifsel">Cambiar foto</button></div></div>`
+          : `<button type="button" class="ghost rifb" data-act="rifsel"${S.rifLee ? " disabled" : ""}>${S.rifLee ? "PREPARANDO LA FOTO…" : "FOTO DEL RIF"}</button>`}
+    ${S.rifErr ? `<div class="msg">${esc(S.rifErr)}</div>` : ""}
+    <p class="hint">El teléfono y la foto del RIF llegan con el pedido para que administración registre al cliente.</p>${caja}`;
+}
+document.addEventListener("change", e => { if(e.target.id !== "cex" || !S.cliente) return; S.cliente.existe = e.target.checked; save(); renderPed(); });
+document.addEventListener("change", e => {
+  if(e.target.id !== "rifF" || !e.target.files || !e.target.files[0]) return;
+  const f = e.target.files[0]; e.target.value = ""; S.rifErr = ""; S.rifLee = true; renderPed();
+  cbArchivo(f, 1400, .75).then(a => { RIF = { tipo:a.tipo, b64:a.b64 }; rifGuarda(); })
+    .catch(err => { S.rifErr = (err && err.message) || "No se pudo leer la foto. Intenta de nuevo."; })
+    .finally(() => { S.rifLee = false; renderPed(); });
+});
+/* al enviar: la foto pasa a la cola de subida con el id del pedido, y el pedido siguiente empieza sin foto */
+function rifEncola(o){
+  if(!o.cliente || !o.cliente.nuevo || o.cliente.existe || !RIF) return;
+  let q = []; try{ q = JSON.parse(localStorage.getItem(LSRQ) || "[]") || []; }catch(e){}
+  q = q.filter(x => x.id !== o.id).concat([{ id:o.id, cn:(o.cliente.nombreNuevo || "").trim(), tipo:RIF.tipo, b64:RIF.b64, n:0 }]);
+  try{ localStorage.setItem(LSRQ, JSON.stringify(q)); }catch(e){}
+  RIF = null; rifGuarda(); setTimeout(rifFlush, 1500);
+}
+let rifSub = false;
+async function rifFlush(){
+  if(rifSub || !SCRIPT_URL) return; let q = []; try{ q = JSON.parse(localStorage.getItem(LSRQ) || "[]") || []; }catch(e){}
+  if(!q.length) return; rifSub = true;
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  for(const it of q.slice()){
+    let r = null;
+    try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"rif", cod, d, x:{ id:it.id, cn:it.cn }, tipo:it.tipo, b64:it.b64 }) }); r = JSON.parse(await res.text()); }
+    catch(e){ break; }                                                                // sin conexión: se intenta luego
+    if((r && (r.estado === "ok" || r.estado === "no")) || ++it.n >= 8) q = q.filter(x => x.id !== it.id);
+  }
+  try{ localStorage.setItem(LSRQ, JSON.stringify(q)); }catch(e){}
+  rifSub = false;
+}
+window.addEventListener("online", rifFlush);
+setTimeout(rifFlush, 6000);
+/*FIN-RIF*/
+
+/*FF*/
+/* Factura fiscal pedida junto con el pedido (2 dic 2026). Solo en tarifa BCV (como «Pedir factura legal» en Cobranzas).
+   El pedido lleva ff:1 y fc (instrucciones). El receptor lo anota en Holded y, cuando sale la nota, crea sola la solicitud de factura. */
+if(S.ff == null) S.ff = false; if(S.ffc == null) S.ffc = "";
+const ffOn = () => S.tarifa === "bcv" && !!S.ff;
+function ffHtml(){
+  if(S.tarifa !== "bcv") return "";
+  return `<div class="box ffb${S.ff ? " on" : ""}"><label class="rifex"><input type="checkbox" id="ffk"${S.ff ? " checked" : ""}><span>Pedir factura fiscal (AdriMan)<small>Administración emite la nota y de una vez la factura con IVA. No hace falta pedirla después en Cobranzas.</small></span></label>
+    ${S.ff ? `<label class="lbl" for="ffc" style="margin-top:10px">Instrucciones para la factura (opcional)</label><textarea class="fld" id="ffc" rows="2" maxlength="300" placeholder="Ej.: a nombre de la empresa del cliente; retiene IVA 75 %">${esc(S.ffc || "")}</textarea>` : ""}</div>`;
+}
+document.addEventListener("change", e => { if(e.target.id !== "ffk") return; S.ff = e.target.checked; save(); renderPed(); });
+document.addEventListener("input", e => { if(e.target.id !== "ffc") return; S.ffc = e.target.value; save(); });
+/*FIN-FF*/
+
+/*AVISOS*/
+/* Avisos de administración (2 dic 2026): solo con la llave ADMIN (S.adm). Ver herramientas/AVISOS.md.
+   - Con la app abierta: cada minuto pregunta ?a=avlist; si hay algo nuevo suena un tono suave, sale un aviso arriba y se refresca ADMIN.
+   - Con la app cerrada: notificación push del teléfono (sw.js). Se activa una vez por teléfono con el botón de la cabecera de ADMIN. */
+const AVS = { ult:0, t:0, busy:false, msg:"", on:false, perm:"", ctx:null, tt:0 };
+const LSAV = "ntx-av";   // { ult: número del último aviso visto, e: huella de la suscripción, alta }
+function avLee(){ try{ return JSON.parse(localStorage.getItem(LSAV) || "{}"); }catch(e){ return {}; } }
+function avGuarda(o){ try{ localStorage.setItem(LSAV, JSON.stringify(Object.assign(avLee(), o))); }catch(e){} }
+const avPuedePush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const avIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const avInstalada = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+
+/* tono suave: dos notas tipo marimba, bajito (se puede sonar solo después de tocar la pantalla una vez) */
+function avAudio(){ try{ if(!AVS.ctx) AVS.ctx = new (window.AudioContext || window.webkitAudioContext)(); if(AVS.ctx.state === "suspended") AVS.ctx.resume(); }catch(e){} return AVS.ctx; }
+document.addEventListener("pointerdown", () => { if(S.adm) avAudio(); }, { once:true, capture:true });
+function avTono(){
+  const c = avAudio(); if(!c) return; const t0 = c.currentTime + 0.02;
+  [[659.25, 0, 0.11], [987.77, 0.16, 0.08]].forEach(([f, d, v]) => {
+    const o = c.createOscillator(), g = c.createGain(), o2 = c.createOscillator(), g2 = c.createGain();
+    o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 2; g2.gain.value = 0.18;
+    g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(v, t0 + d + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 1.1);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(c.destination);
+    o.start(t0 + d); o2.start(t0 + d); o.stop(t0 + d + 1.15); o2.stop(t0 + d + 1.15);
+  });
+  try{ if(navigator.vibrate && document.hidden) navigator.vibrate(60); }catch(e){}
+}
+
+/* aviso arriba de la pantalla (en cualquier pestaña del portal); al tocarlo va a ADMIN */
+function avBanner(L){
+  let b = $("avBan");
+  if(!b){ b = document.createElement("button"); b.id = "avBan"; b.type = "button"; b.setAttribute("role", "status");
+    b.addEventListener("click", () => { b.className = ""; if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); });
+    document.body.appendChild(b); }
+  const u = L[L.length - 1];
+  b.innerHTML = `<span class="avi" aria-hidden="true">${NI.campana}</span><span><b>${esc(L.length > 1 ? L.length + " novedades · " + u.ti : u.ti)}</b><small>${esc(L.length > 1 ? L.slice(0, -1).reverse().slice(0, 2).map(a => a.ti).join(" · ") : u.tx || "")}</small></span>`;
+  b.className = "on"; clearTimeout(AVS.tt); AVS.tt = setTimeout(() => { b.className = ""; }, 9000);
+}
+
+/* ¿qué hay de nuevo? (con la app abierta) */
+async function avPoll(){
+  if(!S.adm || AVS.busy) return; AVS.busy = true; AVS.t = Date.now();
+  try{
+    const g = avLee().ult, ult = AVS.ini ? AVS.ult : g == null ? null : Number(g) || 0;
+    const r = await admSrv("avlist", { d:ult || 0 });
+    if(r && r.estado === "ok"){
+      const L = (r.av || []).filter(a => a.n > ult); AVS.ini = true;
+      if(ult == null || ult > (r.sec || 0)) AVS.ult = r.sec || 0;         // primera vez en este teléfono: no suena lo viejo
+      else if(L.length){ AVS.ult = Math.max(...L.map(a => a.n)); if(L.some(a => r.ahora - a.t < 600)) avTono(); avBanner(L); admCarga(true); }   // lo de hace rato (app cerrada) solo se muestra
+      else AVS.ult = ult;
+      avGuarda({ ult:AVS.ult });
+    }
+  }catch(e){}
+  AVS.busy = false;
+}
+setInterval(() => { if(S.adm && !document.hidden) avPoll(); }, 60000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm && Date.now() - AVS.t > 20000) avPoll(); });
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+  const d = e.data || {};
+  if(d.ntxAviso) avPoll();
+  if(d.ntxIr === "admin"){ if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); }
+});
+
+/* notificaciones push en este teléfono */
+const avB64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while(s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const avAB64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const avReg = () => navigator.serviceWorker.register("sw.js?u=" + encodeURIComponent(SCRIPT_URL));
+async function avEstado(){
+  if(!avPuedePush()){ AVS.on = false; AVS.perm = "no"; return; }
+  AVS.perm = Notification.permission;
+  try{ const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); AVS.on = !!sub && AVS.perm === "granted"; }
+  catch(e){ AVS.on = false; }
+}
+async function avActiva(){
+  if(!avPuedePush()){ AVS.msg = avIos() && !avInstalada() ? "En iPhone primero agrega el portal a la pantalla de inicio (Compartir › Agregar a inicio) y ábrelo desde ese ícono." : "Este navegador no acepta notificaciones. Abre el portal en Chrome."; admRender(); return; }
+  AVS.busy = true; AVS.msg = "Activando…"; admRender(); avAudio();
+  try{
+    const p = await Notification.requestPermission();
+    if(p !== "granted"){ AVS.msg = p === "denied" ? "El teléfono tiene bloqueadas las notificaciones del portal: actívalas en los ajustes de la app (Notificaciones) y vuelve a tocar el botón." : "No se activó: hay que tocar «Permitir»."; return; }
+    await avReg(); const reg = await navigator.serviceWorker.ready;
+    let k = null; try{ k = await admSrv("avclave"); }catch(_){ throw new SyntaxError("sin receptor"); }   // sin la versión nueva del receptor, Google responde una página y Safari dice «Load failed» if(!k || k.estado !== "ok") throw new Error((k && k.msg) || "El receptor todavía no tiene los avisos instalados.");
+    let sub = await reg.pushManager.getSubscription();
+    const clave = avB64u(k.clave), igual = sub && sub.options && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === clave.join();
+    if(sub && !igual){ try{ await sub.unsubscribe(); }catch(_){ } sub = null; }
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:clave });
+    const r = await admSrv("avsub", { s:avAB64u(JSON.stringify({ endpoint:sub.endpoint, ua:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "" })) });
+    if(!r || r.estado !== "ok") throw new Error((r && r.msg) || "El receptor no guardó este teléfono.");
+    avGuarda({ e:r.e, alta:Date.now() }); AVS.msg = "Listo: este teléfono recibe los avisos. Toca «Probar» para oír cómo suenan.";
+  }catch(e){ AVS.msg = e instanceof SyntaxError ? "Falta instalar los avisos en Apps Script (archivo «avisos» y versión nueva)." : "No se pudo activar: " + (e && e.message || e); }
+  finally{ AVS.busy = false; await avEstado(); admRender(); }
+}
+async function avApaga(){
+  AVS.busy = true; admRender();
+  try{ const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+    if(sub){ await sub.unsubscribe(); } const e = avLee().e; if(e) await admSrv("avbaja", { e }); AVS.msg = "Avisos apagados en este teléfono."; }
+  catch(e){ AVS.msg = "No se pudo apagar: " + (e && e.message || e); }
+  AVS.busy = false; await avEstado(); admRender();
+}
+async function avPrueba(){
+  avTono(); AVS.msg = "Mandando la prueba…"; admRender();
+  try{ const r = await admSrv("avprueba"); AVS.msg = r && r.estado === "ok" ? (r.n ? "Prueba enviada a " + r.n + (r.n === 1 ? " teléfono" : " teléfonos") + ". Si la app está abierta solo suena aquí; ciérrala para ver la notificación." : "Prueba enviada, pero ningún teléfono tiene los avisos activados.") : "No se pudo: " + ((r && r.msg) || "sin respuesta"); }
+  catch(e){ AVS.msg = "Sin conexión."; }
+  admRender();
+}
+/* al abrir la sesión de administración: mantener vivo el registro (el teléfono puede cambiar su dirección de push) */
+async function avArranca(){
+  if(!S.adm || AVS.arr) return; AVS.arr = true; await avEstado(); avPoll();
+  if(AVS.on){ try{ await avReg(); const a = avLee(); if(!a.alta || Date.now() - a.alta > 3 * 864e5){ const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if(sub){ const r = await admSrv("avsub", { s:avAB64u(JSON.stringify({ endpoint:sub.endpoint, ua:navigator.platform || "" })) }); if(r && r.estado === "ok") avGuarda({ e:r.e, alta:Date.now() }); } } }catch(e){} }
+  if(VISTA === "admin") admRender();
+}
+setInterval(() => { if(S.adm && !AVS.arr) avArranca(); }, 3000);
+
+/* cabecera de ADMIN: estado de los avisos en este teléfono */
+function avBarra(){
+  const est = AVS.on ? `<span class="avd on"></span><span><b>Avisos activados</b></span>`
+    : AVS.perm === "denied" ? `<span class="avd off"></span><span><b>Avisos bloqueados</b><small>Actívalos en los ajustes del teléfono › Notificaciones del portal.</small></span>`
+    : `<span class="avd"></span><span><b>Avisos apagados</b><small>Activa los avisos para enterarte sin abrir ADMIN.</small></span>`;
+  const bt = AVS.on ? `<button class="mini" data-av="prueba"${AVS.busy ? " disabled" : ""}>Probar</button><button class="mini" data-av="apaga"${AVS.busy ? " disabled" : ""}>Apagar</button>`
+    : `<button class="mini avon" data-av="activa"${AVS.busy ? " disabled" : ""}>Activar avisos en este teléfono</button>`;
+  return `<div class="avb${AVS.on && !AVS.msg ? " fina" : ""}"><div class="avt">${est}</div><div class="avx">${bt}</div>${AVS.msg ? `<p class="avm">${esc(AVS.msg)}</p>` : ""}</div>`;
+}
+const _avAdmRender = admRender;
+admRender = function(){
+  _avAdmRender();
+  const el = $("vCob"); if(!el || !S.adm || VISTA !== "admin" || !el.querySelector('[data-ad="tab"]') || el.querySelector(".avb")) return;
+  el.insertAdjacentHTML("afterbegin", avBarra());
+};
+$("vCob").addEventListener("click", e => {
+  const a = e.target.closest("[data-av]"); if(!a || VISTA !== "admin") return;
+  const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba();
+});
+/*FIN-AVISOS*/
+/*FASE1*/
+/* Fase 1 del dictamen de diseño (3 dic 2026). Se aplica al final con aplicar_fase1.py.
+   1) Una sola navegación: pestañas abajo (Catálogo · Pedidos · Cobros · Admin), regreso siempre arriba a la izquierda,
+      perfil (con «Cerrar sesión») arriba a la derecha y el botón atrás del teléfono también en las subpantallas de Cobros y Admin.
+   2) Búsqueda en todo el catálogo, con los resultados agrupados por línea.
+   3) El pedido se envía dentro de la app (sin abrir pestaña), con su número al instante; sin señal queda guardado y se envía solo.
+   4) «Pedidos» muestra el recorrido real de cada pedido: recibido → pedido SO → nota NE → cobrada (receptor: ?a=misped).
+   Si el receptor todavía no tiene la versión nueva (pedidos_apps_script.gs del 3 dic), el envío sigue como antes (pestaña). */
+const F1 = { d:0, v:null, ign:false, pop:false, desdeCat:false, last:null, catUlt:"catalogo" };
+const F1_TIT = { catalogo:"", pedido:"Pedido", enviados:"Pedidos", cobros:"Cobros", admin:"Admin" };
+const f1Tab = v => v === "enviados" ? "mis" : v === "cobros" ? "cob" : v === "admin" ? "adm" : "cat";
+const LSV2 = "ntx-rcv2";
+S.rcv2 = (() => { try{ return localStorage.getItem(LSV2) === "1"; }catch(e){ return false; } })();
+
+/* ---------- cabecera e historial ---------- */
+function f1BackEl(){
+  if(VISTA !== "cobros" && VISTA !== "admin") return null;
+  const v = $("vCob"); if(!v) return null;
+  return [...v.querySelectorAll("button.txt")].find(b => /^‹/.test(b.textContent.trim())) || v.querySelector('[data-cb="listo"]');
+}
+function f1Lbl(b){
+  if(b.dataset.cb === "listo") return F1_TIT[VISTA] || "Atrás";
+  let t = b.textContent.replace(/^‹\s*/, "").trim().replace(/^Volver a /i, "");
+  if(/^Volver$/i.test(t) || t.length > 22) t = F1_TIT[VISTA] || "Atrás";
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+const f1Sucio = () => !!((typeof CB !== "undefined") && ((CB.nota && !CB.ok && ["ef", "us", "ze", "mp", "bs", "bsb", "rf", "nv"].some(k => String((CB.f || {})[k] || "").trim())) || (CB.fac && String(CB.facTxt || "").trim())));
+function f1Sync(){
+  const v = VISTA || "catalogo", hb = $("hBack"), t = $("ttl"); if(!hb || !t) return;
+  if(v === "pedido" && F1.last === "catalogo") F1.desdeCat = true; else if(v !== "pedido") F1.desdeCat = false;
+  if(v === "catalogo" || v === "pedido") F1.catUlt = v;
+  F1.last = v;
+  const b = f1BackEl(), sub = !!b;
+  if(b && b.dataset.cb !== "listo") b.classList.add("oc");
+  t.hidden = v === "catalogo" || (sub && v !== "pedido"); if(v !== "catalogo") t.textContent = F1_TIT[v] || "";
+  if(v === "pedido"){ hb.hidden = false; $("hBackT").textContent = "Catálogo"; }
+  else if(sub){ hb.hidden = false; $("hBackT").textContent = f1Lbl(b); }
+  else hb.hidden = true;
+  /* subpantalla nueva: una entrada en el historial para que el botón atrás del teléfono la cierre */
+  if(sub && F1.d === 0){ try{ history.pushState({ ntxSub:1 }, ""); }catch(e){} F1.d = 1; F1.v = v; }
+  else if(!sub && F1.d === 1){ if(F1.v === v && !F1.pop){ F1.ign = true; try{ history.back(); }catch(e){ F1.ign = false; } } F1.d = 0; }
+  const pb = $("btnPerfil"); if(pb){ pb.hidden = S.rol !== "vendedor"; const n = (S.yo && S.yo.nombre || "").trim(); $("pfI").textContent = n ? n.charAt(0).toUpperCase() : "·"; }
+}
+window.addEventListener("popstate", e => {
+  if(F1.ign){ F1.ign = false; return; }
+  if(F1.d !== 1 || (e.state && e.state.ntxSub)) return;
+  const b = f1BackEl();
+  if(!b || VISTA !== F1.v){ F1.d = 0; return; }
+  if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")){ try{ history.pushState({ ntxSub:1 }, ""); }catch(_){} return; }
+  F1.d = 0; F1.pop = true; try{ b.click(); }finally{ F1.pop = false; }
+  setTimeout(f1Sync, 0);
+});
+window.addEventListener("hashchange", () => f1Sync());
+$("hBack").addEventListener("click", () => {
+  if(VISTA === "pedido"){ if(F1.desdeCat) history.back(); else go("catalogo"); return; }
+  if(F1.d === 1){ history.back(); return; }
+  const b = f1BackEl(); if(b) b.click();
+});
+new MutationObserver(() => f1Sync()).observe($("vCob"), { childList:true });
+const _f1Route = route;
+route = function(){ _f1Route(); f1Sync(); };
+
+/* ---------- barra inferior: Catálogo · Pedidos · Cobros · (Admin) ---------- */
+const _f1CobNav = cobNav;
+cobNav = function(v){
+  _f1CobNav(v);
+  const ad = S.rol === "vendedor" && !!S.adm, t = f1Tab(v); $("nav").classList.remove("n3"); $("nav").classList.toggle("n4", ad);
+  [["navPed", "cat"], ["navMis", "mis"], ["navCob", "cob"], ["navAdm", "adm"]].forEach(([id, k]) => { const b = $(id); if(b) b.setAttribute("aria-current", t === k ? "page" : "false"); });
+};
+$("nav").addEventListener("click", e => {
+  const b = e.target.closest("[data-nav]"); if(!b) return; const k = b.dataset.nav;
+  if(k === "ped"){ e.stopImmediatePropagation();
+    if(VISTA === "catalogo") window.scrollTo(0, 0); else if(VISTA === "pedido") go("catalogo"); else go(F1.catUlt === "pedido" && cartLines().length ? "pedido" : "catalogo"); }
+  else if(k === "mis"){ e.stopImmediatePropagation(); S.hdel = null;
+    if(VISTA === "enviados") window.scrollTo(0, 0); else { if(!S.envTab) S.envTab = "enviados"; go("enviados"); } pedEstados(); }
+}, true);
+const _f1Marca = marcaEspera;
+marcaEspera = function(){ _f1Marca(); const b = $("misN"); if(!b) return;
+  const n = (S.espera || []).length + (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).length; b.hidden = !n; b.textContent = n; };
+
+/* ---------- perfil: sesión, datos y «Cerrar sesión» (lejos de lo que más se toca) ---------- */
+function f1Perfil(abre){
+  const h = $("pfH"); if(!abre){ h.hidden = true; const s = $("pfSalir"); s.classList.remove("sure"); s.textContent = "Cerrar sesión"; return; }
+  $("pfT").textContent = (S.yo && S.yo.nombre) || "Sesión";
+  const f = [], d = S.fecha ? new Date(S.fecha) : null;
+  if(d && !isNaN(d)) f.push(["Precios y stock al", d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })]);
+  const pc = (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).length; if(pc) f.push(["Pedidos sin enviar", pc + " (se envían solos)"]);
+  try{ const cc = (CB.cola || []).filter(o => o.est === "cola").length; if(cc) f.push(["Cobros sin enviar", cc + " (se envían solos)"]); }catch(e){}
+  if(window.NTX_PEXP) f.push(["Sin señal, abre hasta", new Date(window.NTX_PEXP).toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })]);
+  $("pfF").innerHTML = f.map(([a, b]) => `<div class="fil"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
+  h.hidden = false; $("pfX").focus();
+}
+$("btnPerfil").addEventListener("click", () => f1Perfil(true));
+$("pfX").addEventListener("click", () => f1Perfil(false));
+$("pfH").addEventListener("click", e => { if(e.target === $("pfH")) f1Perfil(false); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("pfH").hidden) f1Perfil(false); });
+{ let t = null; $("pfSalir").addEventListener("click", () => {
+  const s = $("pfSalir");
+  if(!s.classList.contains("sure")){ s.classList.add("sure"); s.textContent = "Toca otra vez para cerrar sesión"; clearTimeout(t); t = setTimeout(() => { s.classList.remove("sure"); s.textContent = "Cerrar sesión"; }, 4000); return; }
+  try{ localStorage.removeItem(LSC); }catch(_){}
+  Promise.resolve(window.NTX_PASE_BORRA ? window.NTX_PASE_BORRA() : null).catch(() => {}).finally(() => location.replace(location.pathname)); }); }
+
+/* ---------- abierta sin señal (la portada abrió con la llave guardada): se avisa junto a la hora de los datos ---------- */
+const _f1DataMsg = dataMsg;
+dataMsg = function(){ _f1DataMsg(); const f = $("dfe"); if(f && window.NTX_SIN_SENAL && !f.hidden && navigator.onLine === false){ f.textContent = "Sin señal · " + f.textContent.replace(/^Sin señal · /, ""); f.classList.add("vieja"); } };
+window.addEventListener("online", () => { try{ dataMsg(); }catch(e){} });
+/* (arreglo de la Fase 0) la hora de los datos no salía con el portal de vendedores: dataMsg solo se llamaba en el modo viejo */
+const _f1Unlock = unlock;
+unlock = async function(code){ const r = await _f1Unlock(code); if(r) try{ dataMsg(); }catch(e){} return r; };
+
+/* ---------- búsqueda en todo el catálogo ---------- */
+const f1Busca = () => norm(S.q).split(/\s+/).filter(Boolean);
+filtered = function(){
+  const w = f1Busca();
+  if(!w.length) return ITEMS.filter(i => i.l === S.linea && (!S.brand || i.b.includes(S.brand)) && (!S.onlyStock || i.n || (stock(i.c) || 0) > 0));
+  const ord = Object.fromEntries(LINEAS.map((l, k) => [l.id, k]));
+  return ITEMS.map((i, k) => [i, k]).filter(([i]) => w.every(x => i.k.includes(x)) && (!S.onlyStock || i.n || (stock(i.c) || 0) > 0))
+    .sort((a, b) => (ord[a[0].l] - ord[b[0].l]) || a[1] - b[1]).map(x => x[0]);
+};
+enOtras = function(){ return ""; };
+renderGrid = function(){
+  const qx = $("qx"); if(qx) qx.hidden = !S.q;
+  const L = filtered(), busca = f1Busca().length > 0; let h = "", fam = null, ln = null;
+  const grouped = !busca && !S.brand;
+  for(const i of L){
+    if(busca && i.l !== ln){ ln = i.l; const n = L.filter(x => x.l === i.l).length; h += `<h2 class="fam bs">${esc(LIN[i.l].n)} <small class="num">· ${n}</small></h2>`; }
+    else if(grouped && i.f && i.f !== fam){ fam = i.f; h += `<h2 class="fam bs">${esc(fam)}</h2>`; }
+    h += cardHtml(i);
+  }
+  const lv = LIN[S.linea], tot = ITEMS.filter(i => i.l === S.linea).length;
+  $("grid").innerHTML = h || (busca ? `<div class="empty">Nada en el catálogo coincide con «${esc(S.q.trim())}».<br>Prueba con otro código, marca o modelo.</div>` : `<div class="empty">Nada en ${lv.n} coincide con el filtro.</div>`);
+  $("cnt").textContent = busca ? `${L.length} ${L.length === 1 ? "resultado" : "resultados"} en todo el catálogo` : L.length === tot ? `${tot} ${lv.u2}` : `${L.length} de ${tot} ${lv.u2}`;
+};
+const _f1SetLinea = setLinea;
+setLinea = function(id, q){ if(q == null && S.q){ S.q = ""; $("q").value = ""; POSQ = null; } _f1SetLinea(id, q); };
+
+/* ---------- envío dentro de la app y cola sin señal ---------- */
+const pedGuarda = () => { try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos || [])); }catch(e){} marcaEspera(); };
+const _f1SendCtl = sendCtl;
+sendCtl = function(can){ if(!S.rcv2) return _f1SendCtl(can);
+  return `<button class="send" id="sendA" data-act="enviar2"${can ? "" : " disabled"}>Enviar ${S.tipo === "presupuesto" ? "presupuesto" : "pedido"}</button>`; };
+const _f1SendHint = sendHint;
+sendHint = function(){ const h = _f1SendHint(); return S.rcv2 && /^Al enviar se abre/.test(h) ? "Al enviar, el pedido llega a administración y aquí mismo ves su número. Sin señal, queda guardado y se envía solo." : h; };
+document.addEventListener("input", () => { if(!S.rcv2) return; const x = $("sendA"); if(x && x.tagName === "BUTTON") x.disabled = !canSend(); });
+async function f1Manda(o){
+  let j = null;
+  try{ const r = await fetch(SCRIPT_URL + "?p=" + o.ref + "&fmt=json", { cache:"no-store", redirect:"follow" }); j = JSON.parse(await r.text()); }
+  catch(e){ return { e:"local" }; }                                              // sin señal (o el servidor no respondió): queda en cola
+  if(j && (j.estado === "holded" || j.estado === "cola" || j.estado === "revisar")){
+    o.estado = "srv"; o.sv = { est:j.estado, doc:j.doc || "", total:Number(j.total) || o.total, obs:j.estado === "revisar" ? String(j.obs || "") : "" }; delete o.ref; pedGuarda();
+    return { e:j.estado, doc:j.doc || "", total:Number(j.total) || o.total, obs:String(j.obs || "") };
+  }
+  o.estado = "error"; o.err = (j && j.msg) || "El servidor no aceptó el pedido."; pedGuarda();
+  return { e:"error", msg:o.err };
+}
+async function f1Envia(){
+  if(!canSend() || S.sending) return;
+  const o = buildOrder(); o.ref = ref(o); o.rif = !!(o.cliente && o.cliente.nuevo && !o.cliente.existe && RIF); rifEncola(o);
+  o.estado = "cola"; o.v2 = 1;
+  S.pedidos = [o, ...(S.pedidos || []).filter(x => x.id !== o.id)].slice(0, 80); pedGuarda();
+  S.enviado = o; S.envRes = { e:"enviando" }; S.cart = {}; S.nota = ""; S.ff = false; S.ffc = ""; S.cliente = null; S.cq = ""; S.desc = { modo:"no", pct:10 }; S.quit = []; S.ajus = []; S.err = "";
+  save(); renderGrid(); renderBar(); renderPed(); window.scrollTo(0, 0);
+  const r = await f1Manda(o); S.envRes = r;
+  if(S.enviado && S.enviado.id === o.id && VISTA === "pedido") renderPed();
+  if(VISTA === "enviados") renderEnv();
+  if(r.e !== "local") setTimeout(pedEstados, 4000);
+}
+let f1Flushing = false;
+async function f1Flush(){
+  if(f1Flushing || !S.rcv2 || !SCRIPT_URL) return;
+  const q = (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).reverse(); if(!q.length) return; f1Flushing = true;
+  try{ for(const o of q){ const r = await f1Manda(o); if(r.e === "local") break;
+    if(S.enviado && S.enviado.id === o.id){ S.envRes = r; if(VISTA === "pedido") renderPed(); } } }
+  finally{ f1Flushing = false; }
+  marcaEspera(); if(VISTA === "enviados") renderEnv();
+}
+window.addEventListener("online", () => setTimeout(f1Flush, 1500));
+setInterval(f1Flush, 60000);
+const _f1RenderPed = renderPed;
+renderPed = function(){
+  if(!(S.enviado && S.enviado.v2)){ _f1RenderPed(); return; }
+  const o = S.enviado, r = S.envRes || {}, tp = o.tipo === "presupuesto" ? "Presupuesto" : "Pedido", tl = tp.toLowerCase();
+  const res = `${esc(cname(o.cliente))} · ${o.unidades} ${o.unidades === 1 ? "pieza" : "piezas"} · ${money(r.total || o.total)}`;
+  let box = "";
+  if(r.e === "enviando") box = `<div class="okb"><b>Enviando ${tl}…</b>${res}</div>`;
+  else if(r.e === "holded") box = `<div class="okb"><b>${tp} recibido · ${esc(r.doc)}</b>${res}\nYa está en el sistema. Su avance lo ves en la pestaña Pedidos.</div>`;
+  else if(r.e === "cola") box = `<div class="okb"><b>${tp} recibido</b>${res}\nEntra al sistema en unos minutos. Su número aparece en la pestaña Pedidos.</div>`;
+  else if(r.e === "revisar") box = `<div class="okb"><b>${tp} recibido</b>${res}</div><div class="msg"><b>Tiene un detalle:</b> ${esc(r.obs || "")}\nAdministración ya lo ve. Si hace falta, corrígelo en el catálogo y envíalo de nuevo.</div>`;
+  else if(r.e === "local") box = `<div class="msg"><b>Sin señal.</b> El ${tl} de ${res} quedó guardado en este teléfono y se envía solo al volver la conexión. Puedes seguir trabajando.</div>`;
+  else box = `<div class="msg"><b>No se pudo enviar.</b> ${esc(r.msg || "")}\nEnvíalo por WhatsApp con el botón de abajo.</div><a class="ghost" href="${esc(waHref(o))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
+  $("vPed").innerHTML = `<div class="envres">${box}<button class="send" data-act="nuevo">Hacer otro pedido</button><button class="ghost" data-act="verped">Ver mis pedidos</button></div>`;
+};
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"); if(!a) return;
+  if(a.dataset.act === "enviar2"){ e.preventDefault(); f1Envia(); }
+  else if(a.dataset.act === "verped"){ S.enviado = null; S.envRes = null; S.envTab = "enviados"; go("enviados"); pedEstados(); }
+});
+
+/* ---------- estado de los pedidos (pestaña Pedidos) ---------- */
+async function pedEstados(){
+  if(!SCRIPT_URL || S.rol !== "vendedor" || S.misBusy) return; S.misBusy = true;
+  let r = null; try{ r = await cbSrv("misped"); }catch(e){ S.misErr = true; }
+  S.misBusy = false;
+  if(r && r.estado === "ok" && Array.isArray(r.ped)){
+    if(!S.rcv2){ S.rcv2 = true; try{ localStorage.setItem(LSV2, "1"); }catch(e){} if(VISTA === "pedido" && !S.enviado) renderPed(); }
+    S.misSrv = r.ped; S.misT = Date.now(); S.misErr = false; f1Flush();
+  } else if(r) S.misErr = true;
+  if(VISTA === "enviados" && !(document.activeElement && document.activeElement.matches("input,textarea"))) renderEnv();
+}
+const f1Lin = t => String(t || "").split(/,\s*/).filter(Boolean).map(x => x.replace(/^(\d+)\s+/, "$1 × ")).join(" · ");
+function pedLista(){
+  const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
+  (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
+    L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
+      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota }); });
+  mios.forEach(o => { if(vistos.has(o.id)) return;
+    L.push({ id:o.id, t:Date.parse(o.creado), cli:cname(o.cliente), tipo:o.tipo, tarifa:o.tarifa, lin:(o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · "), nota:o.nota || "", total:o.total || 0,
+      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"" }); });
+  return L.filter(x => !(Date.now() - x.t > 30 * 864e5)).sort((a, b) => b.t - a.t);
+}
+function pedEst(x){
+  const tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
+  const n = x.ne && Array.isArray(S.nt) ? S.nt.find(r => r[1] === x.ne) : null, cobrada = !!(n && n[7] < 0.01);
+  if(x.est === "local") return { chip:`<span class="st no">Sin enviar</span>`, p:0, det:"Sin señal: se envía solo al volver la conexión." };
+  if(x.est === "error") return { chip:`<span class="st dif">No enviado</span>`, p:0, det:x.obs || "Envíalo de nuevo o por WhatsApp." };
+  if(x.est === "enviado") return { chip:`<span class="st env">Enviado</span>`, p:1, det:"" };
+  if(x.est === "cola") return { chip:`<span class="st no">Recibido</span>`, p:1, det:"Entra al sistema en unos minutos." };
+  if(x.est === "revisar") return { chip:`<span class="st low">Por revisar</span>`, p:1, det:"Administración lo revisa" + (x.obs ? ": " + x.obs : ".") };
+  if(x.ne && cobrada) return { chip:`<span class="st ok">Cobrada · ${esc(x.ne)}</span>`, p:4, det:"" };
+  if(x.ne) return { chip:`<span class="st ok">Nota ${esc(x.ne)}</span>`, p:3, det:n ? "Por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) : "" };
+  return { chip:`<span class="st az">${tp} ${esc(x.doc)}</span>`, p:2, det:"" };
+}
+const _f1RenderEnv = renderEnv;
+renderEnv = function(){
+  const el = $("vEnv"); if(!S.espera) cargaEspera(); if(!S.envTab) S.envTab = "enviados";
+  const ne = (S.espera || []).length;
+  let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["enviados", "Enviados"], ["espera", "En espera" + (ne ? " (" + ne + ")" : "")]].map(([k, l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
+  if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
+  const L = pedLista();
+  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota y cobrada." : "Consultando tus pedidos…"}</p></div>`;
+  else h += L.map(x => { const s = pedEst(x), d = new Date(x.t), tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
+    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota", "Cobrada"].map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
+    return `<article class="od"><div class="h"><b>${esc(x.cli)}</b>${s.chip}</div>
+      <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })} · ${tp}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</div>
+      ${x.lin ? `<div class="i num">${esc(x.lin)}</div>` : ""}${x.nota ? `<div class="i">Nota: ${esc(x.nota)}</div>` : ""}
+      ${s.p > 0 ? `<div class="pst" aria-label="Avance">${pasos}</div>` : ""}${s.det ? `<div class="pdet">${esc(s.det)}</div>` : ""}
+      <div class="f"><span class="pr bs num">${money(x.total || 0)}</span></div></article>`; }).join("");
+  h += `<p class="hint">${S.misT ? "Estados al " + esc(new Date(S.misT).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · Jala hacia abajo para actualizar." : S.misErr ? "Sin conexión: se muestra lo guardado en este teléfono." : ""}</p>`;
+  el.innerHTML = h;
+};
+const _f1Ptr = ptrRefresca;
+ptrRefresca = async function(){ const p = VISTA === "enviados" ? pedEstados() : null; await _f1Ptr(); if(p) await p; };
+setTimeout(() => { pedEstados(); }, 3500);
+setInterval(() => { if(VISTA === "enviados" && !document.hidden) pedEstados(); }, 120000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && VISTA === "enviados") pedEstados(); });
+/*FIN-FASE1*/
+renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

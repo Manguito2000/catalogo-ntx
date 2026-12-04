@@ -1,5 +1,7 @@
 # Cobranzas del portal de ventas NTX — estado y contrato (nov 2026)
 
+> **Nota (4 dic 2026):** el código de la página ya no se arma con `portal.py` ni `aplicar_*.py`: vive en claro en `fuente/app.js` y `fuente/app.html` (el de cada `*_pagina.js` está en el bloque marcado del mismo nombre) y se publica con `herramientas/armar.py`. Las cuentas de la empresa (`CB_CTAS`) llegan cifradas en `datos.json` (campo `ctas`). Ver el README.
+
 Hecho y probado: datos, conciliación, receptor y la pestaña «Cobros» del portal (lista de pendientes, registrar cobro, por entregar, recibo en imagen, cola sin conexión).
 La pestaña vive en `cobranzas_pagina.js/.css`; `aplicar_cobranzas.py plano.json` la inyecta en el catálogo (flujo: `portal.py abrir` → `aplicar_cobranzas.py` → `portal.py armar`). Es repetible.
 El receptor devuelve en cada cobro `pg` (ids de los pagos de Holded con que se confirmó): la página lo usa para que el saldo no rebote entre la confirmación y el siguiente refresco de datos.json.

@@ -1,8 +1,7 @@
-// Pruebas del reparto de un pago entre varias notas (bloque /*REPARTO*/ de cobranzas_pagina.js).
+// Pruebas del reparto de un pago entre varias notas (bloque /*REPARTO*/ de fuente/app.js).
 // Uso: node herramientas/reparto_pruebas.js
 const fs = require("fs"), path = require("path"), assert = require("assert");
-const js = fs.readFileSync(path.join(__dirname, "cobranzas_pagina.js"), "utf8");
-const bloque = js.slice(js.indexOf("/*REPARTO*/"), js.indexOf("/*FIN REPARTO*/"));
+const bloque = "/*REPARTO*/" + require("./fuente_bloque.js")("/*REPARTO*/", "/*FIN REPARTO*/");
 const cbReparto = new Function(bloque + "; return cbReparto;")();
 const K = ["ef", "us", "ze", "mp", "bs"], C = x => Math.round(x * 100);
 // cada forma de pago se reparte completa, al centavo

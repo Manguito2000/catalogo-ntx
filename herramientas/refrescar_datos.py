@@ -2,13 +2,47 @@
 """Refresca datos.json del Catálogo NTX de vendedores: precios, stock y clientes de Holded, cifrados con el código de cada vendedor
 más su llave del servidor (la que el Apps Script solo entrega a dispositivos aprobados).
 Uso:  python3 herramientas/refrescar_datos.py --vendedores vendedores.json --salida datos.json [--clave-archivo "clave V1.txt"]
-  vendedores.json = {"v": [{"tag", "nombre", "codigo", "k", "s"}], "admin": "<llave del panel; opcional>"}  (está en la base del artefacto "Pedidos NTX": datos/vendedores_ext; NO se guarda en este repositorio)
-  Sin --clave-archivo se llama a Holded sin cabecera de clave (sirve cuando el entorno la inyecta)."""
+      python3 herramientas/refrescar_datos.py --vendedores vendedores.json --salida datos.json --solo-cuentas   (sin Holded: solo pone las cuentas)
+  vendedores.json = {"v": [{"tag", "nombre", "codigo", "k", "s"}], "admin": "<llave del panel; opcional>", "cuentas": [...opcional]}
+    (está en la base del artefacto "Pedidos NTX": datos/vendedores_ext; NO se guarda en este repositorio)
+  Sin --clave-archivo se llama a Holded sin cabecera de clave (sirve cuando el entorno la inyecta).
+Cuentas de la empresa (ctas: las que reconoce el lector de capturas de pago): van en los datos de cada vendedor, cifradas, nunca en el código.
+  Salen de "cuentas" de vendedores.json; si no viene (la tarea automática solo copia "v" y "admin"), se conservan las del datos.json anterior.
+  Si cambia una cuenta: actualizar vendedores_ext y correr con --solo-cuentas (no toca precios ni la fecha)."""
 import argparse, base64, datetime, hashlib, json, os, re, urllib.request
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 BCV, LIS, NUEVO = '6a230ac4aac0c5474e02901d', '6a23420aba4c079b090b2167', dict(id='6af59ce1fe2e564cd90b25b4', nombre='CLIENTE NUEVO')
 LINEAS = {'MOTORES', 'ASPAS', 'BOBINAS', 'CARBONERAS', 'CONECTORES', 'RELAYS', 'VÁLVULAS/SENSORES', 'ELECTROS', 'SOPLADORES', 'SOLPADORES', 'MAGNETOS', 'CAPTADORAS'}
-a = argparse.ArgumentParser(); a.add_argument('--vendedores', required=True); a.add_argument('--salida', required=True); a.add_argument('--clave-archivo'); a = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('--vendedores', required=True); a.add_argument('--salida', required=True); a.add_argument('--clave-archivo'); a.add_argument('--solo-cuentas', action='store_true'); a = a.parse_args()
+b64, ub = (lambda b: base64.b64encode(b).decode()), base64.b64decode
+pase = lambda v: re.sub(r'[^A-Z0-9]', '', (v['codigo'] + v['s']).upper())
+def cierra(data, v):
+    salt, iv = os.urandom(16), os.urandom(12); key = hashlib.pbkdf2_hmac('sha256', pase(v).encode(), salt, 150000, 32)
+    return dict(s=b64(salt), i=b64(iv), d=b64(AESGCM(key).encrypt(iv, json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode(), None)))
+def abre(w, v):
+    key = hashlib.pbkdf2_hmac('sha256', pase(v).encode(), ub(w['s']), 150000, 32)
+    return json.loads(AESGCM(key).decrypt(ub(w['i']), ub(w['d']), None))
+def previos(V):
+    """paquetes del datos.json actual, abiertos: {tag: datos} (cada vendedor se busca primero en su misma posición)"""
+    try: L = json.load(open(a.salida, encoding='utf-8'))['v']
+    except Exception: return {}
+    out = {}
+    for n, v in enumerate(V):
+        for w in ([L[n]] if n < len(L) else []) + L:
+            try: out[v['tag']] = abre(w, v); break
+            except Exception: continue
+    return out
+VJ = json.load(open(a.vendedores, encoding='utf-8'))
+CTAS = VJ.get('cuentas') or None
+if not CTAS: CTAS = next((d['ctas'] for d in previos(VJ['v']).values() if d.get('ctas')), None)
+if a.solo_cuentas:
+    assert CTAS, 'vendedores.json no trae "cuentas"'
+    P, D = previos(VJ['v']), json.load(open(a.salida, encoding='utf-8'))
+    assert len(P) == len(VJ['v']), 'no pude abrir el paquete de: ' + ', '.join(v['tag'] for v in VJ['v'] if v['tag'] not in P)
+    blobs = []
+    for v in VJ['v']: d = P[v['tag']]; d['ctas'] = CTAS; blobs.append(cierra(d, v))
+    json.dump(dict(fecha=D.get('fecha'), v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
+    print('cuentas puestas:', len(CTAS), '· vendedores', len(blobs)); raise SystemExit
 h = {'Accept': 'application/json'}
 if a.clave_archivo: h['key'] = max(re.findall(r'[A-Za-z0-9]{20,}', open(a.clave_archivo, encoding='utf-8-sig').read()), key=len)
 def todo(ruta):
@@ -84,15 +118,13 @@ for n in notas:
 corte150 = datetime.datetime.now().timestamp() - 150 * 86400
 ntar = {n['id']: tarifa(n) for n in notas if not n.get('draft') and n.get('docNumber') and (float(n.get('paymentsPending') or 0) >= 0.01 or any((y.get('date') or 0) >= corte150 for y in (n.get('paymentsDetail') or [])))}
 assert len(notas) > 100, 'Holded devolvió muy pocas notas; no se toca datos.json'
-ahora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'); b64 = lambda b: base64.b64encode(b).decode(); blobs = []
-VJ = json.load(open(a.vendedores, encoding='utf-8'))
+ahora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'); blobs = []
 ADM = VJ.get('admin') or os.environ.get('NTX_ADMIN') or ''   # llave de administración (receptor): solo entra, cifrada, en los datos del vendedor 'rm' (Mango)
 for v in VJ['v']:
-    cod = re.sub(r'[^A-Z0-9]', '', (v['codigo'] + v['s']).upper()); salt, iv = os.urandom(16), os.urandom(12)
-    key = hashlib.pbkdf2_hmac('sha256', cod.encode(), salt, 150000, 32)
     data = dict(v=dict(k=v['k'], nombre=v['nombre'], tag=v['tag']), fecha=ahora, p=precios, nuevo=NUEVO, cl=[r for r in cl if r[2] == v['tag']], nt=sorted(nt.get(v['tag'].strip().lower(), []), key=lambda r: r[3] or 0))
     if v['tag'] == 'rm' and ADM: data['adm'] = ADM; data['ntar'] = ntar   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
-    blobs.append(dict(s=b64(salt), i=b64(iv), d=b64(AESGCM(key).encrypt(iv, json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode(), None))))
+    if CTAS: data['ctas'] = CTAS
+    blobs.append(cierra(data, v))
     print(v['tag'], len(data['cl']), 'clientes ·', sum(1 for r in data['nt'] if r[7] >= 0.01), 'notas pendientes')
 json.dump(dict(fecha=ahora, v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
-print(len(precios), 'códigos con precio ·', ahora)
+print(len(precios), 'códigos con precio ·', ahora, '' if CTAS else '· AVISO: sin cuentas de la empresa (el lector de capturas no las reconocerá)')

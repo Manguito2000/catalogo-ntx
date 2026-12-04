@@ -1,5 +1,7 @@
 # Avisos de administración — notificaciones al teléfono de Mango (2 dic 2026)
 
+> **Nota (4 dic 2026):** el código de la página ya no se arma con `portal.py` ni `aplicar_*.py`: vive en claro en `fuente/app.js` y `fuente/app.html` (el de cada `*_pagina.js` está en el bloque marcado del mismo nombre) y se publica con `herramientas/armar.py`. Las cuentas de la empresa (`CB_CTAS`) llegan cifradas en `datos.json` (campo `ctas`). Ver el README.
+
 Pedido de Mango: que el portal le avise, con un tono suave, cada vez que pase algo que pide su atención y que antes solo veía abriendo ADMIN.
 
 ## Qué avisa

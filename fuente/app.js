@@ -1,3 +1,564 @@
+
+const ITEMS = [{"c":"MT1","l":"motores","b":["CHEVROLET","DODGE"],"f":"CHEVROLET","m":"Century · Ram reforzado · Caliber · Cavalier · Sunfire","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT3","l":"motores","b":["CHEVROLET","HONDA","TOYOTA"],"f":"CHEVROLET","m":"Grand Vitara XL5 · Civic · CR-V · Accord 02/07 · Hiace","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT7","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Silverado 2008 · Avalanche · Tahoe","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT8","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Spark 04/08 · Meriva","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT10","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Aveo 05/10","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT12","l":"motores","b":["KIA","HYUNDAI"],"f":"CHEVROLET","m":"Picanto 08 · Elantra (todos)","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT14","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Optra","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT622","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Optra 2 cuadrantes","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT16","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Corsa principal con clip","t":["PRINCIPAL"],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT22","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Aveo radiador","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT25","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Corsa 97/99 tipo Bosch","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"MT28","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Aveo 2016 radiador (único)","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT305","l":"motores","b":["CHEVROLET"],"f":"CHEVROLET","m":"Montana","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT100","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee 88/94","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT103","l":"motores","b":["DODGE"],"f":"JEEP · CHRYSLER · DODGE","m":"Spirit","t":[],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT104","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Grand Cherokee 00/05 · Liberty 3.7 99/07","t":["2 PINES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT108","l":"motores","b":["CHRYSLER"],"f":"JEEP · CHRYSLER · DODGE","m":"Neon 01/05 dual","t":["CON RESISTENCIA"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT109","l":"motores","b":["CHRYSLER"],"f":"JEEP · CHRYSLER · DODGE","m":"Neon 02/04","t":["CON RESISTENCIA"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT110","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee Limited 4.7 00/05 · Base genérica","t":["3 CABLES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT111","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee Limited 4.7 (estrella)","t":["3 CABLES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT112","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Grand Cherokee 4.0L 04 · Liberty 3.7L 05/06","t":["3 PINES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT115","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Cherokee KK","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT120","l":"motores","b":["JEEP"],"f":"JEEP · CHRYSLER · DODGE","m":"Grand Cherokee 4G","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT300","l":"motores","b":["FORD","FIAT"],"f":"FORD","m":"Focus (el 440) · Palio 1.3","t":[],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT403TV","l":"motores","b":["FORD"],"f":"FORD","m":"Fiesta · EcoSport (todas) tipo Valeo","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":true,"x":["A400"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT405","l":"motores","b":["FORD"],"f":"FORD","m":"Fiesta Titanium","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A407"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT407","l":"motores","b":["FORD"],"f":"FORD","m":"Fiesta · EcoSport Titanium (conector marrón)","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A407"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT417","l":"motores","b":["FORD","CHEVROLET","CADILLAC"],"f":"FORD","m":"F-150 · Tahoe · Silverado · Avalanche · Escalade 10/14","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT500","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic 97/98 · CR-V 00/05","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.84},{"c":"MT501","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic 98/05","t":[],"s":"","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT503","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic · Fit · CR-V","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["A503"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT507","l":"motores","b":["MITSUBISHI","TOYOTA"],"f":"HONDA","m":"Montero plano grande · Starlet · Paseo · RAV4","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT510","l":"motores","b":["HONDA"],"f":"HONDA","m":"CR-V 08 · Civic 1.8 · Fit Emotion","t":["A/A","CON RESISTENCIA"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT513","l":"motores","b":["HONDA"],"f":"HONDA","m":"Civic 2015","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT600","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Accent","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT601","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Accent rosca","t":[],"s":"","fj":"Rosca","fo":"","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT602","l":"motores","b":["HYUNDAI","KIA"],"f":"HYUNDAI","m":"Accent · Kia 2002/06","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT604","l":"motores","b":["HYUNDAI","KIA"],"f":"HYUNDAI","m":"Tucson 07/09 · Sorento 2005","t":["4 CABLES"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT605","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Getz 1.6","t":["CON RESISTENCIA"],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT607","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Santa Fe 01/05","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT608","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Tucson ix manual 07/11","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT609","l":"motores","b":["HYUNDAI"],"f":"HYUNDAI","m":"Elantra","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT200-24V","l":"motores","b":["HYUNDAI","DAEWOO"],"f":"HYUNDAI","m":"H65 · 3 Tornillos","t":["24V"],"s":"UNIVERSAL","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT700","l":"motores","b":["KIA"],"f":"KIA","m":"Rio","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT701","l":"motores","b":["KIA"],"f":"KIA","m":"Picanto 2010/2014","t":["160 W"],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT705","l":"motores","b":["KIA"],"f":"KIA","m":"Pregio · Rio CVVT pata cerrada","t":[],"s":"","fj":"Rosca","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT706","l":"motores","b":["KIA","HYUNDAI"],"f":"KIA","m":"Picanto automático 05/07 · Getz 1.6 giro izquierdo","t":["3 CABLES","CON RESISTENCIA"],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":["A701"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT714","l":"motores","b":["KIA"],"f":"KIA","m":"Rio · Soluto 19/25 acople estrella C18A macho","t":["280 W"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT800","l":"motores","b":["MAZDA"],"f":"MAZDA","m":"323 95/97","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT801","l":"motores","b":["MAZDA"],"f":"MAZDA","m":"Mazda 3","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT900","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 93/96","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT901","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 93/96 con válvula","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT902","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 95/00 con válvula mediano","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT903","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 93/06 2 conectores motor pequeño","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT905","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 97/99 · Signo","t":["A/A"],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT908","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 96/02","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT909","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Plano 3 puntas (adaptar) · Signo 05/08 · Lancer","t":[],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT909G","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 03/06 eje largo plano","t":[],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque mediano","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT909G24V","l":"motores","b":["THERMO KING"],"f":"MITSUBISHI","m":"Adaptable reforzado plano 3 puntas","t":["24V"],"s":"UNIVERSAL","fj":"Rosca","fo":"Doble saque mediano","lg":true,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT910","l":"motores","b":["MITSUBISHI","TOYOTA"],"f":"MITSUBISHI","m":"Lancer grande principal (igual a MT1200)","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.873},{"c":"MT911","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer mediano","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT913","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Plano","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT914","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer Touring 06/14","t":["2 PINES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT916","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer 2000 · ASX 2012","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT917","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Mirage · Attrage (nuevos)","t":["4 PINES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A917"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT920","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer Touring CS6 · CS3 · Signo cable largo (aplica)","t":["A/A","2 PINES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT926","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"L200 · Montero Sport","t":[],"s":"","fj":"Rosca","fo":"Doble saque mediano","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT928","l":"motores","b":["MITSUBISHI"],"f":"MITSUBISHI","m":"Lancer Touring CS6 · CS3 · Signo cable largo (original)","t":["A/A","2 PINES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1000","l":"motores","b":["NISSAN","MITSUBISHI","MAZDA"],"f":"NISSAN","m":"B13 · B14 90/99 · Lancer 08 · Mazda 626 00/02","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1001","l":"motores","b":["NISSAN","MITSUBISHI"],"f":"NISSAN","m":"B15 · Murano · X-Trail · Tiida · Lancer 2005/09","t":["4 PINES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A1001"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1002","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"B14 · B15 · X-Trail · Murano · Tiida","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1003","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"B13 90/99 · B14 · B15","t":["4 CABLES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1004","l":"motores","b":["NISSAN","MITSUBISHI"],"f":"NISSAN","m":"B14 · X-Trail principal · Lancer 2005/09 · Touring 02/14","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["A1002"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1005","l":"motores","b":["NISSAN","FORD"],"f":"NISSAN","m":"B12 · B13 · Ford Laser","t":["A/A","2 CABLES"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1006","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"Sentra 1.1/1.4/1.6 95/98 · B13 95/99","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1009","l":"motores","b":["NISSAN"],"f":"NISSAN","m":"B14 · X-Trail · Tiida · Murano 99/10 (conector Invertido)","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1102","l":"motores","b":["RENAULT"],"f":"RENAULT","m":"Twingo","t":[],"s":"","fj":"Rosca","fo":"Doble saque fino","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1200","l":"motores","b":["TOYOTA","MITSUBISHI"],"f":"TOYOTA","m":"Corolla Araya · Baby Camry 1.6 sincrónico · Lancer grande principal","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1201","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Terios 02/07 · Camry 02/06","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1202","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla automático 97/99 1.6/1.8 · Baby Camry grande","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A511"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1203","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Yaris (todos)","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A1234"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1204","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Yaris con cable","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT101","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla New Sensation 08/11 automático","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1205","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Ávila","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.938},{"c":"MT1206","l":"motores","b":["TOYOTA","MITSUBISHI"],"f":"TOYOTA","m":"Starlet 97/00 · Lancer 00/04","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":0.817},{"c":"MT1208","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla 96/02 plano","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["A503"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1215","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla New Sensation sincrónico","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1216","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Hiace 05/14","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1220","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Terios 08/10","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A1234"],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1227","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Coaster condensador","t":["24V","160 W"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["A1227"],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT1228","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Yaris 14/16 tipo original","t":["180 W"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1243","l":"motores","b":["TOYOTA"],"f":"TOYOTA","m":"Corolla Cross · Yaris Cross · RAV4 (Nuevas)","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["A1243"],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT1700","l":"motores","b":["VENIRAUTO"],"f":"VENIRAUTO · CHERY","m":"Centauro 1.6 principal","t":["PRINCIPAL"],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1701","l":"motores","b":["VENIRAUTO"],"f":"VENIRAUTO · CHERY","m":"Samán · Pasador en el eje","t":[],"s":"","fj":"Clip","fo":"Eje redondo con pasador","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1702","l":"motores","b":["CHERY","CARRO CHINO"],"f":"VENIRAUTO · CHERY","m":"Orinoco","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"MT1900","l":"motores","b":["CHEVROLET","SUZUKI"],"f":"SUZUKI","m":"Grand Vitara XL7 · Swift","t":["4 CABLES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1902","l":"motores","b":["CHEVROLET","HONDA"],"f":"SUZUKI","m":"Grand Vitara XL5 · Honda Civic","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1907","l":"motores","b":["SUZUKI"],"f":"SUZUKI","m":"Swift 13/15 · Vitara 2014/2022 · Baleno 17/19","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1915-OM","l":"motores","b":["SUZUKI","MITSUBISHI"],"f":"SUZUKI","m":"Jimny · L200 original","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1920","l":"motores","b":["SUZUKI"],"f":"SUZUKI","m":"Ciaz · Celerio 17/19","t":["280 W"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"MT1922","l":"motores","b":["SUZUKI","TOYOTA","MITSUBISHI"],"f":"SUZUKI","m":"Ertiga · Vitara XL7 · Yaris 22/24 · Camry 22 · Outlander · Xpander 22","t":["4 CABLES"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"A11","l":"aspas","b":["CHEVROLET"],"f":"","m":"Aveo","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":23.5,"i1":true,"i2":false,"sc":null},{"c":"A22","l":"aspas","b":["CHEVROLET"],"f":"","m":"Aveo","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":29,"i1":true,"i2":false,"sc":null},{"c":"A305TV","l":"aspas","b":["FIAT"],"f":"","m":"Fire","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":38.5,"i1":true,"i2":false,"sc":null},{"c":"A400","l":"aspas","b":["FORD"],"f":"","m":"Fiesta","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT403TV"],"d":34.6,"i1":true,"i2":false,"sc":null},{"c":"A407","l":"aspas","b":["FORD"],"f":"","m":"Fiesta Titanium","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["MT405","MT407"],"d":34.4,"i1":true,"i2":false,"sc":null},{"c":"A501","l":"aspas","b":["HONDA"],"f":"","m":"Civic · Accord · Fit","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna pequeña","lg":false,"x":[],"d":29.2,"i1":true,"i2":false,"sc":null},{"c":"A503","l":"aspas","b":["HONDA"],"f":"","m":"Civic 06/08 · Pilot 03","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["MT503","MT1208"],"d":27.7,"i1":true,"i2":false,"sc":null},{"c":"A506","l":"aspas","b":["HONDA"],"f":"","m":"CR-V 2.0 / 2.4","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":31.4,"i1":true,"i2":false,"sc":null},{"c":"A507","l":"aspas","b":["HONDA","TOYOTA"],"f":"","m":"CR-V · Terios Bego · Yaris 04 · RAV4","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":30,"i1":true,"i2":false,"sc":null},{"c":"A508","l":"aspas","b":["HONDA","MITSUBISHI","TOYOTA"],"f":"","m":"Varios modelos","t":["A/A"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":27.5,"i1":true,"i2":false,"sc":null},{"c":"A511","l":"aspas","b":["TOYOTA","HONDA"],"f":"","m":"Corolla 1.6 (motor grande) · Honda","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT1202"],"d":29.7,"i1":true,"i2":false,"sc":null},{"c":"A512","l":"aspas","b":["HONDA"],"f":"","m":"Varios modelos","t":["PRINCIPAL","GIRO CONTRARIO"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":33.6,"i1":true,"i2":false,"sc":null},{"c":"A513","l":"aspas","b":["HONDA"],"f":"","m":"Fit 05/08","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":29.8,"i1":true,"i2":false,"sc":null},{"c":"A514","l":"aspas","b":["HONDA"],"f":"","m":"CR-V 07/08","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":30.1,"i1":true,"i2":false,"sc":null},{"c":"A515","l":"aspas","b":["HONDA"],"f":"","m":"Civic 1.2","t":["A/A"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":28,"i1":true,"i2":false,"sc":null},{"c":"A516","l":"aspas","b":["HONDA"],"f":"","m":"Civic 06/08 · Fit · CR-V 07/08 · Pilot 03 · Odyssey 2.4 09/11","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":30,"i1":true,"i2":false,"sc":null},{"c":"A517","l":"aspas","b":["HONDA"],"f":"","m":"Odyssey 2.4 09/11","t":["A/A","CW"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":[],"d":31.9,"i1":true,"i2":false,"sc":null},{"c":"A612","l":"aspas","b":["HYUNDAI"],"f":"","m":"i10 2019","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":[],"d":33.1,"i1":true,"i2":false,"sc":null},{"c":"A701","l":"aspas","b":["KIA"],"f":"","m":"Picanto","t":[],"s":"","fj":"Clip","fo":"Doble saque","lg":false,"x":["MT706"],"d":34.1,"i1":true,"i2":false,"sc":null},{"c":"A917","l":"aspas","b":["MITSUBISHI"],"f":"","m":"Mirage 2014-2019","t":["GIRO CONTRARIO"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT917"],"d":35.4,"i1":true,"i2":false,"sc":null},{"c":"A1001","l":"aspas","b":["NISSAN","MITSUBISHI"],"f":"","m":"X-Trail · Murano · Lancer GLX","t":[],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["MT1001"],"d":33.2,"i1":true,"i2":false,"sc":null},{"c":"A1002","l":"aspas","b":["MITSUBISHI"],"f":"","m":"Lancer 2005/2009","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Media luna grande","lg":false,"x":["MT1004"],"d":31.7,"i1":true,"i2":false,"sc":null},{"c":"A1100","l":"aspas","b":["RENAULT"],"f":"","m":"Megane · Logan","t":[],"s":"","fj":"Rosca","fo":"Doble saque fino","lg":false,"x":[],"d":38.3,"i1":true,"i2":false,"sc":null},{"c":"A1200","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla · Hiace","t":["ORIGINAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":35.8,"i1":true,"i2":false,"sc":null},{"c":"A1202","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla GLi 2009-2014","t":["ORIGINAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":37.5,"i1":true,"i2":false,"sc":null},{"c":"A1204","l":"aspas","b":["TOYOTA","MITSUBISHI","HONDA"],"f":"","m":"Varios modelos","t":[],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":29.9,"i1":true,"i2":false,"sc":null},{"c":"A1205","l":"aspas","b":["TOYOTA","MITSUBISHI"],"f":"","m":"Varios modelos","t":["A/A"],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":[],"d":24.2,"i1":true,"i2":false,"sc":null},{"c":"A1227","l":"aspas","b":["TOYOTA"],"f":"","m":"Coaster","t":["4 PALETAS"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT1227"],"d":26.9,"i1":true,"i2":false,"sc":null},{"c":"A1233","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla · Tercel (motor mediano)","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":[],"d":28,"i1":true,"i2":false,"sc":null},{"c":"A1234","l":"aspas","b":["TOYOTA"],"f":"","m":"Yaris 06/08 · Terios Bego","t":["PRINCIPAL"],"s":"","fj":"Rosca","fo":"Doble saque","lg":false,"x":["MT1203","MT1220"],"d":34,"i1":true,"i2":false,"sc":null},{"c":"A1243","l":"aspas","b":["TOYOTA"],"f":"","m":"Corolla Cross","t":[],"s":"","fj":"Acople estrella","fo":"No aplica","lg":false,"x":["MT1243"],"d":46.3,"i1":true,"i2":false,"sc":null},{"c":"BOB3","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Van de Carga 2008 · Silverado 8 Cil 05/08 · Impala 06 y 07/09","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB9","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Corsa 2011 · Montana · Aveo · Spark · Optra","t":["TIPO PAQUETE","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB19","l":"bobinas","b":["CHEVROLET","HUMMER"],"f":"","m":"Silverado 07 · Tahoe 02/06 · Hummer H2 02/06 · Avalanche 02/06 · Cheyenne 07","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"BOB21","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Cruze 12/14","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB24","l":"bobinas","b":["FORD"],"f":"","m":"Explorer 06/08 · F-250 Super Duty 05/08 5.4L · FX4","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB32","l":"bobinas","b":["CHEVROLET"],"f":"","m":"Orlando","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB104","l":"bobinas","b":["CHRYSLER"],"f":"","m":"Neon 00/05","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB409","l":"bobinas","b":["FORD","MAZDA"],"f":"","m":"Laser 1.6/1.8 96/98 · Allegro 95/99","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB500","l":"bobinas","b":["HONDA"],"f":"","m":"Civic 92/97 · 2002","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB502","l":"bobinas","b":["HONDA"],"f":"","m":"Civic 03/09 · Fit","t":["TIPO LÁPIZ","TRASERA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB503","l":"bobinas","b":["HONDA"],"f":"","m":"Civic Modelo Viejo","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB505","l":"bobinas","b":["HONDA"],"f":"","m":"Civic 98/02","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB519","l":"bobinas","b":["HONDA"],"f":"","m":"Accord 90/97","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB603","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"Tucson 07/09 · Tiburon 03/08 · Sportage 05/07","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB606","l":"bobinas","b":["HYUNDAI"],"f":"","m":"Getz 1.6 · Accent 10/11 sincrónico","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB607","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"H1 · Sonata 99/05 · Optima 06/10","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB608","l":"bobinas","b":["HYUNDAI"],"f":"","m":"Tucson Individual","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB609","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"Accent 09/11 · Rio · Rio 5 08/11 · Santa Fe","t":["TIPO LÁPIZ","2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB611","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"3000GT · Diamante · Sigma 3.0","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB616","l":"bobinas","b":["HYUNDAI","KIA"],"f":"","m":"Santa Fe 07/09 automático · Optima 08/10","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB623","l":"bobinas","b":["HYUNDAI","MITSUBISHI"],"f":"","m":"Excel","t":["TIPO CONVENCIONAL","2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB700","l":"bobinas","b":["KIA"],"f":"","m":"Carens 98/02 · Sportage 2.0","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB701","l":"bobinas","b":["KIA"],"f":"","m":"Sorento · Sedona 3.5 03/07","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB702","l":"bobinas","b":["KIA"],"f":"","m":"Sorento 03/06","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB703","l":"bobinas","b":["KIA"],"f":"","m":"Sportage 06/09","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB800","l":"bobinas","b":["MAZDA"],"f":"","m":"Mazda 6 2002","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB802","l":"bobinas","b":["MAZDA"],"f":"","m":"BT-50","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB804","l":"bobinas","b":["MAZDA"],"f":"","m":"Mazda 6 · Mazda 3 06/09 · CX-7 07/09","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB809","l":"bobinas","b":["MAZDA"],"f":"","m":"Mazda 3 03/09","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB813","l":"bobinas","b":["MAZDA"],"f":"","m":"CX-5 · CX-9 · Mazda 3 12/15","t":["TIPO LÁPIZ","4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB900","l":"bobinas","b":["MITSUBISHI","DAEWOO","KIA"],"f":"","m":"Panel · Tico · Kia 90/95","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB905","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"F-693 93/94","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB906","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"Lancer Touring · Mirage · Galant Mx","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB909","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"Lancer 03/06 (Corta)","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB919","l":"bobinas","b":["MITSUBISHI"],"f":"","m":"Lancer 2.0 · Space Wagon 99/01 · Galant","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1001","l":"bobinas","b":["NISSAN"],"f":"","m":"Sentra B13 · B14 (Inyección)","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1002","l":"bobinas","b":["NISSAN"],"f":"","m":"X-Trail 2008 · Murano","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1003","l":"bobinas","b":["NISSAN"],"f":"","m":"Sentra B15 2006/2008","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1004","l":"bobinas","b":["NISSAN"],"f":"","m":"Tiida","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1006","l":"bobinas","b":["NISSAN"],"f":"","m":"Murano 03/07 · Pathfinder 03/07 · Armada · Frontier","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1008","l":"bobinas","b":["NISSAN"],"f":"","m":"Versa 11/14 · X-Trail 02/13 · Sentra B15 07/18 (13 Cm)","t":["TIPO LÁPIZ","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1100","l":"bobinas","b":["RENAULT"],"f":"","m":"Twingo 8V · Logan 04/09 · Clio 8V","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1103","l":"bobinas","b":["RENAULT"],"f":"","m":"Logan 2006/2008","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1105","l":"bobinas","b":["RENAULT","JEEP"],"f":"","m":"R11 · R18 · R21 · Clio · Cherokee 91","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1201","l":"bobinas","b":["TOYOTA"],"f":"","m":"Machito · Autana · Burbuja 4.5 (con Guía y Gancho)","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1203","l":"bobinas","b":["TOYOTA"],"f":"","m":"Machito · Autana · Burbuja 4.5 (Sin Guía)","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1205","l":"bobinas","b":["TOYOTA"],"f":"","m":"Hilux 97/05 · Machito 4.5","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1206","l":"bobinas","b":["TOYOTA"],"f":"","m":"Terios 2000/07 (Modelo Viejo)","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1208","l":"bobinas","b":["TOYOTA"],"f":"","m":"Yaris 00/06","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1210","l":"bobinas","b":["TOYOTA"],"f":"","m":"4RUNNER · Celica · Dyna · Camry 83/93","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1211","l":"bobinas","b":["TOYOTA"],"f":"","m":"Tercel · Corolla 87/93 · Araya Bb · Camry (Pequeña)","t":["TIPO DE DISTRIBUIDOR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1216","l":"bobinas","b":["TOYOTA"],"f":"","m":"RAV4 · 4RUNNER 2012","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1220","l":"bobinas","b":["TOYOTA","LEXUS"],"f":"","m":"Corolla 95 · Lexus","t":["TIPO LÁPIZ","2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1400","l":"bobinas","b":["UNIVERSAL"],"f":"","m":"Con Resistencia Seca","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1500","l":"bobinas","b":["CHERY","DAEWOO"],"f":"","m":"Qq · Arauca · Tico","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1501","l":"bobinas","b":["VOLKSWAGEN","CHERY"],"f":"","m":"Gol · Qq","t":["TIPO CONVENCIONAL"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1505","l":"bobinas","b":["CHEVROLET","CHANGAN","GEELY"],"f":"","m":"Aveo Ls 1.3L · 1.5L","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1601","l":"bobinas","b":["PEUGEOT"],"f":"","m":"1.6 · 4 Cilindros","t":["TIPO PAQUETE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"BOB1902","l":"bobinas","b":["CHEVROLET","SUZUKI"],"f":"","m":"Vitara 6 Cil (Corea)","t":["TIPO LÁPIZ"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"BOB1907","l":"bobinas","b":["SUZUKI","CHEVROLET"],"f":"","m":"Verona 06 · Epica","t":["TIPO LÁPIZ","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null},{"c":"CAR1","l":"carboneras","b":["HYUNDAI","KIA"],"f":"","m":"HYUNDAI · KIA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8315"],["ORIG","36170-21740"],["ORIG","MD607555"]]},{"c":"CAR2","l":"carboneras","b":["MITSUBISHI","HYUNDAI"],"f":"","m":"LANCER","t":["ARRANQUE","4 CARBONES","CARBÓN PEQUEÑO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8321"]]},{"c":"CAR3","l":"carboneras","b":["JEEP"],"f":"","m":"CHEROKEE · GRAND CHEROKEE 98/99","t":["ARRANQUE","4 CARBONES","CARBÓN GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8309"],["ORIG","M649T01771"]]},{"c":"CAR4","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"CIELO · LANOS · NUBIRA · BLAZER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36159-25010"]]},{"c":"CAR5","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"ESPERO · BLAZER · GRAND BLAZER 98","t":["ARRANQUE","4 CARBONES","TIPO PG200"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-122"]]},{"c":"CAR6","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"MATIZ · CIELO · SPARK","t":["ARRANQUE","4 CARBONES","GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-126"]]},{"c":"CAR7","l":"carboneras","b":["DAEWOO","CHEVROLET"],"f":"","m":"SPARK","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8317"]]},{"c":"CAR8","l":"carboneras","b":["HYUNDAI","KIA","MITSUBISHI"],"f":"","m":"ATOS · ACCENT 08 · ELANTRA","t":["ARRANQUE","4 CARBONES","BASE BAQUELITA","TIPO VALEO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[]},{"c":"CAR9","l":"carboneras","b":["HYUNDAI","KIA"],"f":"","m":"ACCENT 15/18 · i30 · PICANTO · SOUL","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9410"],["ORIG","36170-22805"],["ORIG","36165-48100"]]},{"c":"CAR10","l":"carboneras","b":["KIA"],"f":"","m":"K2700","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36100-4A200"]]},{"c":"CAR11","l":"carboneras","b":["KIA","HYUNDAI"],"f":"","m":"SORENTO · SPORTAGE · SANTA FE · TUCSON IX","t":["ARRANQUE","4 CARBONES","TIPO PG260"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-114"],["ORIG","36159-2F000"]]},{"c":"CAR12","l":"carboneras","b":["CHEVROLET","DAEWOO"],"f":"","m":"OPTRA · AVEO","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-119"],["ORIG","36100-2G000"]]},{"c":"CAR13","l":"carboneras","b":["KIA","HYUNDAI"],"f":"","m":"PICANTO 08/10 · GETZ · ATOS","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36170-02550"],["ORIG","36165-48100"]]},{"c":"CAR14","l":"carboneras","b":["HYUNDAI"],"f":"","m":"i30 · ACCENT 12/13","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36165-48100"]]},{"c":"CAR15","l":"carboneras","b":["HYUNDAI","KIA"],"f":"","m":"ELANTRA · TUCSON IX · SPORTAGE","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-136"]]},{"c":"CAR17","l":"carboneras","b":["TOYOTA","HYUNDAI"],"f":"","m":"YARIS · SANTA FE","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8213"],["ORIG","27370-23120"]]},{"c":"CAR18","l":"carboneras","b":["KIA"],"f":"","m":"PICANTO 2016","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36100-03402"]]},{"c":"CAR19","l":"carboneras","b":["KIA","RENAULT"],"f":"","m":"SPORTAGE · SORENTO · LOGAN · MEGANE","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8303"]]},{"c":"CAR21","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"SPORTERO 4M40","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8339"],["ORIG","MD618967"]]},{"c":"CAR25","l":"carboneras","b":["TOYOTA"],"f":"","m":"YARIS 13/18","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8223"]]},{"c":"CAR26","l":"carboneras","b":["KIA"],"f":"","m":"SPORTAGE 2012","t":["ARRANQUE","4 CARBONES","TIPO BOSCH"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9123"]]},{"c":"CAR27","l":"carboneras","b":["MITSUBISHI","HYUNDAI"],"f":"","m":"CANTER · COUNTY MOTOR 4D33 · HD65","t":["ARRANQUE","4 CARBONES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","36100-41100"]]},{"c":"CAR28","l":"carboneras","b":["NISSAN"],"f":"","m":"SENTRA B15","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8115"],["REF","69-8114"],["ORIG","23378-53J02"]]},{"c":"CAR29","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"LANCER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8311"]]},{"c":"CAR30","l":"carboneras","b":["MITSUBISHI","HYUNDAI","MAZDA"],"f":"","m":"MITSUBISHI · HYUNDAI · MAZDA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8313"]]},{"c":"CAR31","l":"carboneras","b":["KIA","MITSUBISHI","DAEWOO"],"f":"","m":"KIA · MITSUBISHI · DAEWOO","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9111"]]},{"c":"CAR32","l":"carboneras","b":["TOYOTA"],"f":"","m":"HILUX · FORTUNER 05/16","t":["ARRANQUE","4 CARBONES","GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9115"]]},{"c":"CAR33","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"CANTER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8113"]]},{"c":"CAR36","l":"carboneras","b":["HYUNDAI"],"f":"","m":"TUCSON 08/10","t":["ARRANQUE","4 CARBONES","BASE BAQUELITA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8327"]]},{"c":"CAR38","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA 2000","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8201"]]},{"c":"CAR39","l":"carboneras","b":["NISSAN"],"f":"","m":"SENTRA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8117"],["ORIG","2114-63104"]]},{"c":"CAR40","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA 16V","t":["ARRANQUE","4 CARBONES","REDUCCIÓN"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8207"]]},{"c":"CAR41","l":"carboneras","b":["MITSUBISHI"],"f":"","m":"MITSUBISHI","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8118"]]},{"c":"CAR42","l":"carboneras","b":["CHEVROLET"],"f":"","m":"ARRANQUE PMGR (CON REDUCCIÓN)","t":["ARRANQUE","4 CARBONES","REDUCCIÓN"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8319"]]},{"c":"CAR43","l":"carboneras","b":["MAZDA","FORD"],"f":"","m":"MAZDA · BRONCO · EXPLORER · F-150 · F-350 TRITON","t":["ARRANQUE","4 CARBONES","BASE BAQUELITA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-201"],["ORIG","E9OZ-11061-A"]]},{"c":"CAR44","l":"carboneras","b":["FORD"],"f":"","m":"F-150 · EXPLORER · EXPEDITION","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-202"],["ORIG","F81U-11434-AA"]]},{"c":"CAR45","l":"carboneras","b":["CHEVROLET","DODGE","TOYOTA","FIAT"],"f":"","m":"AVEO · NEON · COROLLA · PALIO · SIENA","t":["ARRANQUE","4 CARBONES","TIPO BOSCH"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9116"]]},{"c":"CAR46","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA 02/06","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8202"]]},{"c":"CAR47","l":"carboneras","b":["TOYOTA","HONDA"],"f":"","m":"HILUX · CR-V · CIVIC · PILOT · ODYSSEY · ACCORD","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8206"],["ORIG","27370-0F060"],["ORIG","31105-RAA-A01"]]},{"c":"CAR48","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA ARAYA · BB · CAMRY PANTALLITA","t":["ALTERNADOR","2 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","39-8203"]]},{"c":"CAR49","l":"carboneras","b":["TOYOTA"],"f":"","m":"RAV-4 · HIGHLANDER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8213"]]},{"c":"CAR50","l":"carboneras","b":["TOYOTA"],"f":"","m":"COROLLA · KAVAK · FORTUNER · 4RUNNER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-8212"]]},{"c":"CAR51","l":"carboneras","b":["CHEVROLET","FORD","CHRYSLER","TOYOTA","FIAT"],"f":"","m":"CORSA · FIESTA · NEON · COROLLA · PALIO","t":["ARRANQUE","4 CARBONES","BOSCH GRANDE"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-9121"]]},{"c":"CAR52","l":"carboneras","b":["HYUNDAI","CHEVROLET"],"f":"","m":"ELANTRA · AVEO 12/15","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-137"]]},{"c":"CAR53","l":"carboneras","b":["HONDA"],"f":"","m":"HR-V · CR-V · CIVIC 06/15 · ACCORD · ELEMENT","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-85200"],["ORIG","31210-PSA-J51"]]},{"c":"CAR54","l":"carboneras","b":["HONDA"],"f":"","m":"HR-V · CR-V · CIVIC 06/15 · ACCORD · ELEMENT","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-85200"],["ORIG","31210-PSA-J51"]]},{"c":"CAR55","l":"carboneras","b":["HONDA"],"f":"","m":"HONDA","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[]},{"c":"CAR59","l":"carboneras","b":["TOYOTA","FORD","MAZDA","SUZUKI"],"f":"","m":"YARIS · TERIOS · FIESTA · MAZDA · SUPER CARRY","t":["ARRANQUE","4 CARBONES","TIPO VALEO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["REF","69-81180"],["ORIG","128000-2520"]]},{"c":"69-8330","l":"carboneras","b":["MITSUBISHI","JEEP","CHEVROLET"],"f":"","m":"LANCER 08 · GRAND CHEROKEE · KK · COMMANDER · CAVALIER","t":["ARRANQUE","4 CARBONES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"r":[["ORIG","MD619996"],["ORIG","M321X14071"]]},{"c":"C6A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Optra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C8","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta 02/03","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C9A","l":"conectores","b":["CHEVROLET","FIAT","FORD"],"f":"","m":"Chevrolet Corsa · Ford EcoSport, Fiesta 04/12, Focus · Fiat","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C10","l":"conectores","b":["MITSUBISHI","NISSAN"],"f":"","m":"Nissan X-Trail · Mitsubishi Lancer","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C16","l":"conectores","b":["HONDA","SUZUKI","TOYOTA"],"f":"","m":"Honda · Toyota · Suzuki","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C17","l":"conectores","b":["HYUNDAI","MITSUBISHI"],"f":"","m":"Mitsubishi · Hyundai","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C18","l":"conectores","b":["CHEVROLET","TOYOTA"],"f":"","m":"Toyota Yaris, Corolla · Chevrolet Aveo, Optra","t":["EL PAR","MT10/12/14/22/1203"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C19","l":"conectores","b":["HONDA","NISSAN","SUZUKI"],"f":"","m":"Nissan · Honda · Suzuki","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C20A","l":"conectores","b":["MITSUBISHI","NISSAN"],"f":"","m":"Nissan X-Trail · Mitsubishi Lancer","t":["MT1004"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C21A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C23A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris (tipo Valeo)","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C24A","l":"conectores","b":["MITSUBISHI"],"f":"","m":"Mitsubishi","t":["IM345","4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C25","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal tipo T","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C26A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris, Corolla","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C27A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Accent · Kia Rio, Picanto","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C28A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan Pathfinder","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO"},{"c":"C29A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Vitara, Grand Vitara","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C30A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan Murano, Sentra B15, Pathfinder","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C31A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Yaris","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C32A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["1 Y 4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"COMPRESOR A/A"},{"c":"C36A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C37A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MÓDULO TBI"},{"c":"C38A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["4 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MÓDULO TBI"},{"c":"C39A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C40A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C42A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Conector universal","t":["EL PAR","3 VÍAS"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C43A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Conector universal","t":["EL PAR","4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C45A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Spark, Aveo","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C47A","l":"conectores","b":["HONDA"],"f":"","m":"Honda Civic, CR-V 02/05","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C48A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai Accent 00/02 (cil. 1 y 2)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C49A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai Accent 00/02 (cil. 3 y 4)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C50A","l":"conectores","b":["KIA"],"f":"","m":"Kia Picanto","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C51A","l":"conectores","b":["MAZDA"],"f":"","m":"Honda Civic, Fit","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C53A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Elantra, Sonata · Kia Optima, Carens","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C54A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Vitara 2.5 / 2.7 06/07","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C55A","l":"conectores","b":["CHRYSLER","FORD","JEEP"],"f":"","m":"Jeep · Chrysler · Ford Super Duty 5.4L","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C56A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C58A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA TIPO PISTOLA"},{"c":"C59A","l":"conectores","b":["RENAULT"],"f":"","m":"Renault Logan, Mégane, Clio","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C60A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Accent · Kia Rio, Picanto 11/14","t":["3 PINES","39220-38030"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C61A","l":"conectores","b":["KIA"],"f":"","m":"Kia Rio","t":["39220-18010"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C62A","l":"conectores","b":["JEEP","MITSUBISHI"],"f":"","m":"Regulador Mitsubishi · IAC Jeep Cherokee y otros","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"REGULADOR / SENSOR IAC"},{"c":"C63A","l":"conectores","b":["MITSUBISHI"],"f":"","m":"Mitsubishi Lancer","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"DISTRIBUIDOR"},{"c":"C65A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Sensores varios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSORES"},{"c":"C66A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C67A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Varios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULAS Y SENSORES"},{"c":"C74A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal tipo T","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR / SOPLADOR"},{"c":"C75A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR CIGÜEÑAL / ÁRBOL DE LEVAS"},{"c":"C85A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["6 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECCIÓN ELECTRÓNICA"},{"c":"C86A","l":"conectores","b":["CHEVROLET","JEEP"],"f":"","m":"Chevrolet · Jeep (CS130)","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"REGULADOR"},{"c":"C87A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Silverado, Tahoe, Trailblazer, Blazer, Corsa, Optra, Aveo","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR / VÁLVULA DE ACEITE"},{"c":"C88A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Optra 2.0L","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C89A","l":"conectores","b":["FORD","TOYOTA"],"f":"","m":"Toyota · Ford Explorer, Ranger 4.0","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C90A","l":"conectores","b":["HYUNDAI","JEEP","MITSUBISHI","TOYOTA"],"f":"","m":"Inyector Toyota, Hyundai, Mitsubishi · Sensor temp. Jeep","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR / SENSOR DE TEMPERATURA"},{"c":"C91A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C92A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Elantra, Accent · Kia Sportage","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C94A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Corolla","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR / DISTRIBUIDOR"},{"c":"C112A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal (con gancho)","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR"},{"c":"C113A","l":"conectores","b":["CHEVROLET","KIA"],"f":"","m":"Chevrolet Aveo, Optra · Kia","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL / LEVAS"},{"c":"C114A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C115A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat Palio, Siena 1.8","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE POSICIÓN DEL CIGÜEÑAL"},{"c":"C116A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C117A","l":"conectores","b":["DAEWOO","FORD","SUZUKI"],"f":"","m":"Ford Festiva · Suzuki Swift · Daewoo Matiz","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"MÓDULO DISTRIBUIDOR"},{"c":"C118A","l":"conectores","b":["CHERY","VOLKSWAGEN"],"f":"","m":"Volkswagen · Chery QQ","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO CAPTADORA"},{"c":"C119A","l":"conectores","b":["DAEWOO","FORD","SUZUKI"],"f":"","m":"Ford Festiva · Daewoo Matiz · Suzuki Swift","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO"},{"c":"C122A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Varios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA / SENSORES"},{"c":"C123A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"LUZ DE CRUCE"},{"c":"C124A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Optra","t":["MACHO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C124B","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Optra","t":["HEMBRA"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C125A","l":"conectores","b":["CHEVROLET","DAEWOO","FORD","SUZUKI"],"f":"","m":"Chevrolet Corsa · Ford Festiva · Suzuki Swift · Daewoo Matiz","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C126A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Blazer, Cheyenne","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA IAC"},{"c":"C128A","l":"conectores","b":["JEEP"],"f":"","m":"Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA / TPS"},{"c":"C130A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet LUV D-Max","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C131A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR TPS"},{"c":"C132A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C133A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat Orinoco","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"SENSOR MAF / MAP"},{"c":"C134A","l":"conectores","b":["FORD"],"f":"","m":"Ford Focus, Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C135A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet NPR","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE ACEITE / VÁLVULA DE TEMPERATURA"},{"c":"C137A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat (motor Fire)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C138A","l":"conectores","b":["PEUGEOT"],"f":"","m":"Delphi · Peugeot","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE PRESIÓN"},{"c":"C139A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR TPS"},{"c":"C140A","l":"conectores","b":["DODGE","JEEP"],"f":"","m":"Dodge Neón · Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA IAC"},{"c":"C142A","l":"conectores","b":["CHEVROLET","DODGE"],"f":"","m":"Dodge Neón · Chevrolet Corsa","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C143A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bombillo 880 · 881 · 889","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBILLO"},{"c":"C148A","l":"conectores","b":["FORD","MAZDA"],"f":"","m":"Ford Explorer, Focus, Tritón, Fusion · Mazda","t":["BOB400"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C150A","l":"conectores","b":["PEUGEOT"],"f":"","m":"Peugeot","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAP"},{"c":"C151A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO DE ENCENDIDO"},{"c":"C152A","l":"conectores","b":["CHRYSLER","DODGE"],"f":"","m":"Bobina Dodge Neón · Sensor Chrysler","t":["BOB410"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA / SENSOR"},{"c":"C153A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Esteem, Vitara","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR"},{"c":"C154A","l":"conectores","b":["FIAT","FORD"],"f":"","m":"Fiat Palio · Ford Sierra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C156A","l":"conectores","b":["FORD"],"f":"","m":"Ford Explorer","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C158A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"PARE / NEUTRO"},{"c":"C159A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Optra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C160A","l":"conectores","b":["DAEWOO","HYUNDAI"],"f":"","m":"Bobina Hyundai Accent · Sensor vel. Daewoo Lanos","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA / SENSOR DE VELOCIDAD"},{"c":"C161A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bombillo H13","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBILLO"},{"c":"C162A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Aveo, Spark","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"FARO"},{"c":"C164A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bombillo 9006 (cerámica)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBILLO"},{"c":"C165A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["2 CONTACTOS"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SÓCATE"},{"c":"C165B","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Universal","t":["1 CONTACTO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SÓCATE"},{"c":"C166A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Cerámica","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SÓCATE BOMBILLO H4"},{"c":"C167A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bosch (R1213)","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RELAY"},{"c":"C168A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bosch verde cerámica (AR161)","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RELAY"},{"c":"C171A","l":"conectores","b":["RENAULT"],"f":"","m":"Renault","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C172A","l":"conectores","b":["FIAT"],"f":"","m":"Fiat Palio 1.3 16V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C173A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Bosch","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C174A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C175A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Spark","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C176A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Vitara, Esteem","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C177A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"","m":"Conector universal","t":["EL PAR","6 VÍAS"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C178A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE GOLPETEO"},{"c":"C179A","l":"conectores","b":["FORD","JEEP"],"f":"","m":"Regulador alt. Ford Fiesta · Bobina Jeep Cherokee","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"REGULADOR / BOBINA"},{"c":"C180A","l":"conectores","b":["CHEVROLET","FORD"],"f":"","m":"Chevrolet LUV D-Max · Ford (nuevos)","t":["6 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C182A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PRESOSTATO"},{"c":"C183A","n":"Mismo C112A","eq":"C112A","l":"conectores","b":["CHEVROLET","FORD"],"f":"","m":"Chevrolet Corsa, Aveo · Ford Bronco","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INYECTOR"},{"c":"C184A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C186A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Spark","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RAMAL DE INYECCIÓN"},{"c":"C188A","l":"conectores","b":["FORD"],"f":"","m":"Ford EcoSport Titanium","t":["MT407"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C194A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Silverado, Tahoe, Avalanche","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C195A","l":"conectores","b":["KIA"],"f":"","m":"Kia","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE PRESIÓN DE ACEITE"},{"c":"C196A","l":"conectores","b":["FORD"],"f":"","m":"Ford","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PRESIÓN DE ACEITE"},{"c":"C199A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE TEMPERATURA"},{"c":"C200A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAP"},{"c":"C204A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fiesta Move (moderna)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C209A","l":"conectores","b":["CHEVROLET","FIAT","RENAULT"],"f":"","m":"Conector universal","t":["3 CABLES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"UNIVERSAL"},{"c":"C212A","l":"conectores","b":["FIAT","JEEP"],"f":"","m":"Jeep Cherokee · Fiat Orinoco","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C214A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota (izquierdo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C215A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota (derecho)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C216A","l":"conectores","b":["FORD"],"f":"","m":"Ford Grand Tiger","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C218A","l":"conectores","b":["NISSAN"],"f":"","m":"Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C219A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota (nuevos)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR ÁRBOL DE LEVAS"},{"c":"C223A","l":"conectores","b":["KIA"],"f":"","m":"Kia","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C224A","l":"conectores","b":["HYUNDAI"],"f":"","m":"Hyundai","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C225A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C229A","l":"conectores","b":["MAZDA","NISSAN"],"f":"","m":"Chevrolet LUV D-Max","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR TPS"},{"c":"C237A","l":"conectores","b":["FORD"],"f":"","m":"Ford Explorer","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C238A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PRESIÓN DE ACEITE"},{"c":"C239A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAP"},{"c":"C240A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["1 PIN"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TEMPERATURA"},{"c":"C242A","l":"conectores","b":["JEEP"],"f":"","m":"Jeep Grand Cherokee 99+","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR MAF"},{"c":"C243A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana, Burbuja, Machito 4.5","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE OXÍGENO"},{"c":"C244A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Kia Optima, Sportage · Hyundai","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C247A","l":"conectores","b":["VOLKSWAGEN"],"f":"","m":"Volkswagen","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C248A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Cruze 12/14","t":["BOB21"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA"},{"c":"C249A","l":"conectores","b":["MITSUBISHI"],"f":"","m":"Mitsubishi","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR IAC"},{"c":"C253A","l":"conectores","b":["CHEVROLET","TOYOTA"],"f":"","m":"Toyota Corolla, Yaris, 4Runner · Chevrolet Aveo","t":["9 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C254A","l":"conectores","b":["FORD","MAZDA"],"f":"","m":"Mazda Allegro · Ford Laser","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C257A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet Cruze","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C259A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana, Corolla, Celica","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"DISTRIBUIDOR"},{"c":"C260A","l":"conectores","b":["FORD"],"f":"","m":"Ford Explorer, Sport Trac, Tritón FX4","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CUERPO DE ACELERACIÓN"},{"c":"C261A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota 4Runner, Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR DE CIGÜEÑAL"},{"c":"C262A","l":"conectores","b":["JEEP"],"f":"","m":"Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ALTERNADOR"},{"c":"C265A","l":"conectores","b":["DODGE"],"f":"","m":"Dodge Caliber","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA Y SENSORES"},{"c":"C267A","l":"conectores","b":["HYUNDAI","KIA"],"f":"","m":"Hyundai Tucson · Kia Sportage","t":["EL PAR","3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C268A","l":"conectores","b":["FORD","MAZDA"],"f":"","m":"Mazda · Ford Escape, Focus, Fusion","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA VVT"},{"c":"C269A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C270A","l":"conectores","b":["CHEVROLET"],"f":"","m":"Chevrolet","t":["EL PAR"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"VÁLVULA DE TEMPERATURA"},{"c":"C274A","l":"conectores","b":["DODGE","JEEP"],"f":"","m":"Dodge Caliber · Jeep Compass","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOBINA / SENSOR DE LEVAS"},{"c":"C275A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR VVT"},{"c":"C276A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"SENSOR VÁLVULA DE RETROCESO"},{"c":"C278A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota Autana, Prado, Yaris, Burbuja","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C279A","l":"conectores","b":["HONDA"],"f":"","m":"Honda Civic Emotion, CR- V, Accord 2.4","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C281A","l":"conectores","b":["TOYOTA"],"f":"","m":"Toyota 4Runner, Corolla, Fortuner","t":["9 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C290A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Grand Vitara XL7","t":["10 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PARE / NEUTRO"},{"c":"C291A","l":"conectores","b":["DAIHATSU","TOYOTA"],"f":"","m":"Toyota · Daihatsu Terios","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RAMAL DE CAJA"},{"c":"C292A","l":"conectores","b":["FORD"],"f":"","m":"Ford Fusion","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RESISTENCIA MOTOR SOPLADOR A/A"},{"c":"C293A","l":"conectores","b":["CHERY"],"f":"","m":"Chery Orinoco","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"RESISTENCIA ELECTROVENTILADOR"},{"c":"C1901A","l":"conectores","b":["SUZUKI"],"f":"","m":"Suzuki Vitara","t":["MT1900/1901"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"ELECTROVENTILADOR"},{"c":"C68A","l":"conectores","b":["PEUGEOT"],"f":"BOMBAS DE GASOLINA","m":"Peugeot","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C84A","l":"conectores","b":["FORD"],"f":"BOMBAS DE GASOLINA","m":"Ford EcoSport","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C93A","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Yaris, 4Runner, Hilux, Kavak","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C136A","l":"conectores","b":["RENAULT"],"f":"BOMBAS DE GASOLINA","m":"Renault","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C141A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Corsa","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C144A","l":"conectores","b":["FORD","HONDA","MAZDA","NISSAN"],"f":"BOMBAS DE GASOLINA","m":"Bomba Mazda 3, Ford Focus · MAF Ford Explorer · Módulo Honda, Nissan","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA / MULTIUSO"},{"c":"C146A","l":"conectores","b":["DODGE","JEEP"],"f":"BOMBAS DE GASOLINA","m":"Dodge Neón · regleta Jeep Cherokee","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C147A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Optra, Aveo","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C149A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Blazer, Cavalier, Malibu","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C155A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Blazer, Silverado, Cheyenne","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C181A","l":"conectores","b":["FORD","SUZUKI","TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Terios · Suzuki Vitara · Ford Laser","t":["45 CM"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C181B","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Terios","t":["35 CM"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C187A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Aveo","t":["SET"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"TAPA BOMBA DE GASOLINA"},{"c":"C211A","l":"conectores","b":["DODGE","MITSUBISHI"],"f":"BOMBAS DE GASOLINA","m":"Mitsubishi Lancer Touring · Dodge Caliber","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C213A","l":"conectores","b":["HYUNDAI"],"f":"BOMBAS DE GASOLINA","m":"Hyundai Elantra","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C217A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Camión Rey","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C226A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal (pequeño)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C227A","l":"conectores","b":["MAZDA"],"f":"BOMBAS DE GASOLINA","m":"Mazda Allegro","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C232A","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet LUV D-Max","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C233A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal","t":["MACHO"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"CONECTOR UNIVERSAL 6 VÍAS"},{"c":"C241A","l":"conectores","b":["VOLKSWAGEN"],"f":"BOMBAS DE GASOLINA","m":"Volkswagen Fox","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C245A","l":"conectores","b":["FORD"],"f":"BOMBAS DE GASOLINA","m":"Ford Fiesta","t":["3 CONECTORES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C250A","l":"conectores","b":["FORD"],"f":"BOMBAS DE GASOLINA","m":"Ford Tritón","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"MÓDULO DE GASOLINA"},{"c":"C258A","l":"conectores","b":["MITSUBISHI"],"f":"BOMBAS DE GASOLINA","m":"Mitsubishi Signo, Lancer, Montero, L300","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"PILA DE GASOLINA"},{"c":"C263A","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal (pequeño)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"INTERNO BOMBA DE GASOLINA"},{"c":"C264A","l":"conectores","b":["CHINOS / IRANÍES","JAC"],"f":"BOMBAS DE GASOLINA","m":"Carros chinos · JAC · carros iraníes","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C266A","l":"conectores","b":["MITSUBISHI"],"f":"BOMBAS DE GASOLINA","m":"Mitsubishi","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"FLOTANTE DE GASOLINA"},{"c":"C272A","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Corolla 2015 en adelante","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"PILA BOMBA DE GASOLINA"},{"c":"C1206","l":"conectores","b":["CHEVROLET","TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota Yaris, Corolla · Chevrolet Meriva","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"C1207","l":"conectores","b":["UNIVERSALES Y VARIOS"],"f":"BOMBAS DE GASOLINA","m":"Universal","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null,"h":"BOMBA DE GASOLINA"},{"c":"CMG1","l":"conectores","b":["TOYOTA"],"f":"BOMBAS DE GASOLINA","m":"Toyota (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG2","l":"conectores","b":["HYUNDAI","KIA"],"f":"BOMBAS DE GASOLINA","m":"Hyundai · Kia Sportage (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG2-PL","l":"conectores","b":["HYUNDAI","KIA"],"f":"BOMBAS DE GASOLINA","m":"Hyundai · Kia Sportage","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"CMG3","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Trailblazer (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG3-PL","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet Trailblazer","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"CMG4","l":"conectores","b":["MAZDA"],"f":"BOMBAS DE GASOLINA","m":"Mazda BT-50 (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG4-PL","l":"conectores","b":["MAZDA"],"f":"BOMBAS DE GASOLINA","m":"Mazda BT-50","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"CMG6","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet D-Max, Silverado (codo)","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"TAPA MÓDULO DE GASOLINA"},{"c":"CMG6-PL","l":"conectores","b":["CHEVROLET"],"f":"BOMBAS DE GASOLINA","m":"Chevrolet D-Max, Silverado","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":true,"sc":null,"h":"EXTENSIÓN MÓDULO DE GASOLINA"},{"c":"MB141967","l":"relays","b":["TOYOTA","HONDA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI 4P CON BASE MULTIUSO 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R20","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM DMAX AVALANCHE 4P FINOS","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R21","l":"relays","b":["FORD"],"f":"RELAYS","m":"FORD 4P EDGE EXPLORER ECO SPORT (CHICO) 8T2Z-14N089-C","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R22","l":"relays","b":["CHEVROLET","UNIVERSAL"],"f":"RELAYS","m":"GM UNIVERSAL 4P (FINOS) PILA BOMBA GASOLINA 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R23","l":"relays","b":["CHEVROLET","UNIVERSAL"],"f":"RELAYS","m":"GM UNIVERSAL 5P (FINOS) BOMBA GASOLINA, A/A 12V","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R24","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM BLAZER 4P FINOS","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R25","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM BLAZER 5P OVALADO A/A","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R26","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM 4P FINITOS COBERTOR ANCHO A/C 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R27","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM 5P FINITOS COBERTOR ANCHO A/C 12V","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R28","l":"relays","b":["CHEVROLET"],"f":"RELAYS","m":"GM CORSA","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"R30","l":"relays","b":["FORD"],"f":"RELAYS","m":"FORD 4P (2 FINAS 2 GRUESAS) MULTIUSOS 40AMP","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R72","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"UNIVERSAL 4P E/V TRACTORES AGRICOLAS 12V 120A (PIAGGIO)","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300","l":"relays","b":["FIAT"],"f":"RELAYS","m":"FIAT 4P 2/ANCH2/FIN 80AMP 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300-24V","l":"relays","b":["FIAT"],"f":"RELAYS","m":"FIAT 4P (2ANCH/2FIN) 80AMP 12V 24V","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300-4P GRIS","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 2 ANCHOS 2 FINOS (COMPRESOR A/C, BOMBA DE GASOLINA, INYECCIÓN) GRIS RT28 SOCKET C191A","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R300-5P AZUL","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 3 ANCHOS 2 FINOS (COMPRESOR A/C, BOMBA DE GASOLINA, INYECCIÓN) AZUL RT28 SOCKET C191A","t":[],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R404","l":"relays","b":["FORD"],"f":"RELAYS","m":"FORD FIESTA 5P","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R902","l":"relays","b":["HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"HYUNDAI HONDA MITSUBISHI 4P CHICO GANCHO 95220-M2000","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R903","l":"relays","b":["HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"HYUNDAI HONDA MITSUBISHI 4P DE POTENCIA SIN GANCHO 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V ANGOSTO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (MOLDE PEQUEÑO) NEGRO 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V AZUL","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (AZUL) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V BLANCO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (BLANCO) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V GRIS","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (GRIS) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V MARRON","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (MARRON) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R904-12V NEGRO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","KIA","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/HONDA/MITSUBISHI/KIA/HYUNDAI 4P (NEGRO) 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1002","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN SENTRA 4P (E/V,A/A, LUZ, INYECCION) AMARILLO 2523079978","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1007","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 5P (LUCES, BOCINA, E/V, ARRANQUE) AZUL 40A 12V","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1201","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA COROLLA 3P METÁLICO","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1206","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P COROLLA/HILUX/HIACE LUCES, A/C, 90987-02004 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1207","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA COROLLA 4P IMPARES METALICO","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) NEGRO SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213-12V BLANCO","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) BLANCO SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213-12V MARRON","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) MARRON SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1213-12V VERDE","l":"relays","b":["TOYOTA","HONDA","HYUNDAI","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA/MITS/HYUNDAI/HONDA 5P (AIRE ACONDICIONADO/BLOWER/MULTI USO) VERDE SOKET C167","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1214","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4 PATAS AZUL","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1400","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"UNIVERSAL 5P 80/100 AMP TRANSPARENTE TIPO BOSCH","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R1400-24V","l":"relays","b":[],"f":"RELAYS","m":"TIPO BOSCH 5P LED. CONECTOR C168A 24V","t":["5 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"R90424V","l":"relays","b":["TOYOTA","HINO","MITSUBISHI"],"f":"RELAYS","m":"TOYOTA 4P INY, BOMBA GASOLINA, COMPUTADORA / MITSUBISHI / HINO 300/500 24V","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RH01","l":"relays","b":["HONDA"],"f":"RELAYS","m":"HONDA 5P A/C VERDE 0567008160 160 39762-SM4","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RH02","l":"relays","b":["TOYOTA","HONDA"],"f":"RELAYS","m":"HONDA/TOYOTA 4P (INY, E/V, MODULO CONT) CELESTE 12V 056700-9340","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RHY03","l":"relays","b":["HYUNDAI"],"f":"RELAYS","m":"HYUNDAI 4P 95220-21000 ANCHO","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG50","l":"relays","b":[],"f":"RELAYS","m":"5P LADRILLO","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG58","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"4P UNIVERSAL 80A 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG67","l":"relays","b":[],"f":"RELAYS","m":"3P AZUL 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RLG300","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P BOMBA GASOLINA COROLLA/HILUX/RAV4 VERDE 30A 12V 01-RT20/21","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN01","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 3 PIN AZUL 25230-C9961","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN03","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 3P 3BT-M1","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN04","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN 4P NEGRO ISUZU 3BT-1M","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN06","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 4P E/V, SWICHE, INYECCION SENTRA/D21/PATHFINDER AZUL 25230-C9970","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN07","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 4P PATHFINDER/FRONTIER LUCES/MOTOR 25230-01700","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN08","l":"relays","b":["NISSAN"],"f":"RELAYS","m":"NISSAN 4P 25230-79971","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN11","l":"relays","b":["NISSAN","INFINITI"],"f":"RELAYS","m":"NISSAN 5P ARRANQUE SENTRA/PATHFINDER/INFINITY Q45 NEGRO 25230-C9962","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN12","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 4P VERDE 8-94248-989-0","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN13","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 5P AZUL 25230-C9905","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN14","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN ISUZU 5P NEGRO 25230-R8201","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RN15","l":"relays","b":["NISSAN","ISUZU"],"f":"RELAYS","m":"NISSAN 6P SENTRA/PICKUP/ISUZU A/C MARRÓN 25230-C9925","t":["6 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT07","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P PPAL MULTIUSO COROLLA VERDE 90987-02002","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT08","l":"relays","b":["TOYOTA","HINO"],"f":"RELAYS","m":"TOYOTA HINO 24V 4 PATAS 30 AMP 85920-1620","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT09","l":"relays","b":["TOYOTA","HINO"],"f":"RELAYS","m":"TOYOTA HINO 24V 4 PATAS DISPAREJAS 85920-1810","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT10","l":"relays","b":["TOYOTA","HINO"],"f":"RELAYS","m":"TOYOTA HINO 24V 4P AZUL 85920-1820","t":["4 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT11","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P E/V LUCES MARRÓN 12V 90987-02006","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT19","l":"relays","b":["TOYOTA","LEXUS"],"f":"RELAYS","m":"TOYOTA VERDE E/V CAMRY LEXUS 4P 90987-03003 156700-0130 12V","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT21","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 5P MULTIUSO E/V, SOPLADOR MARRON 12V 90987-04003","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT22","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA 4P ARRANQUE VIOLETA 12V 156700-0010","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"RT23","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA LUCES 4P NEGRO 90987-02010","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"ZY242-12V","l":"relays","b":["UNIVERSAL"],"f":"RELAYS","m":"4P UNIVERSAL (E/V, LUCES, COMPRESOR, A/C, BOMBA, BOMBA GASOLINA, ARRANQUE, CORNETA) 40A","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"25230-7996A","l":"relays","b":["NISSAN","INFINITI"],"f":"RELAYS","m":"NISSAN B13/FRONTIER/PATHFINDER/INFINITY/M37/M35/QX56/QX4 A/C 8P","t":["8 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"85926-30020","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA LUCES HILUX/COROLLA/HIACE/RAV4/LAND CRUISER/TACOMA /4RUNNER/CAMRY 4P 85926-30","t":["4 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"90987-04002","l":"relays","b":["TOYOTA","LEXUS","HONDA"],"f":"RELAYS","m":"TOYOTA/HONDA/LEXUS 5P ARR/INY/SOPLADOR 2018 (3FIN/2GRUE) NEGRO 40A","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"90987-04010","l":"relays","b":["TOYOTA"],"f":"RELAYS","m":"TOYOTA HIACE 5 PATAS","t":["5 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F1400","l":"relays","b":["UNIVERSAL"],"f":"FLASHERS","m":"UNIV CORTO 3P MODERNO","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F1500-24V","l":"relays","b":["UNIVERSAL"],"f":"FLASHERS","m":"UNIVERSAL CORTO 3P 24V","t":["3 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F4300","l":"relays","b":["UNIVERSAL"],"f":"FLASHERS","m":"UNIVERSAL 3P 12V CORTO 25730-F4300","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"F4300 GRIS","l":"relays","b":["NISSAN"],"f":"FLASHERS","m":"NISSAN B14 3P (LUZ INTERMITENTE/LUZ DIRECCIONAL) 1V GRIS","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":false,"i2":false,"sc":null},{"c":"FLG205","l":"relays","b":[],"f":"FLASHERS","m":"DE LUZ 3P ELECTRONICO REDONDO 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"FLN190","l":"relays","b":[],"f":"FLASHERS","m":"3P NEGRO B*L*E 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"FLN200","l":"relays","b":[],"f":"FLASHERS","m":"DE LUZ 2P ELECTRONICO REDONDO 12V","t":["2 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"81980-60010-24V GRIS","l":"relays","b":[],"f":"FLASHERS","m":"3P 24V GRIS","t":["3 PINES","24 V"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"96312545","l":"relays","b":[],"f":"FLASHERS","m":"3P 12V VERDE 31*49A*49","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"8198016010","l":"relays","b":["TOYOTA"],"f":"FLASHERS","m":"TOYOTA 3P COROLLA RAV4 YARIS LUZ INTERMITENTE 12V NEGRO","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"8198022060","l":"relays","b":[],"f":"FLASHERS","m":"3P NEGRO B*L*E 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"8198022070","l":"relays","b":["TOYOTA"],"f":"FLASHERS","m":"TOYOTA 3P LUZ DE CRUCE VERDE B*L*E 12V","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c":"9555034000","l":"relays","b":[],"f":"FLASHERS","m":"3P 12 VERDE CON GANCHO L*B*E","t":["3 PINES"],"s":"","fj":"","fo":"","lg":false,"x":[],"d":null,"i1":true,"i2":false,"sc":null},{"c": "V001", "l": "sensores", "b": ["CHEVROLET", "DAEWOO"], "f": "VÁLVULAS DE TEMPERATURA", "m": "AVEO CORSA OPTRA CIELO LANOS 96182634", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V002", "l": "sensores", "b": ["CHEVROLET"], "f": "VÁLVULAS DE TEMPERATURA", "m": "SILVERADO TAHOE 5.3 16G 12608814", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V003", "l": "sensores", "b": ["CHEVROLET"], "f": "VÁLVULAS DE TEMPERATURA", "m": "GM VARIOS", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V004", "l": "sensores", "b": ["CHEVROLET", "SUZUKI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "GM ESTEEM 95/02 VITARA GRAND VITARA 99/04", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V1500", "l": "sensores", "b": ["CHEVROLET", "DAEWOO"], "f": "VÁLVULAS DE TEMPERATURA", "m": "ORIGINAL SPARK EPICA MATIZ TICO 96325864", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V400", "l": "sensores", "b": ["FORD"], "f": "VÁLVULAS DE TEMPERATURA", "m": "FORD FIESTA KA ECOSPORT 1.6/ ORIG XS6E12A648BA", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V402", "l": "sensores", "b": ["FORD"], "f": "VÁLVULAS DE TEMPERATURA", "m": "FORD FUSION 3.0 2005-2009 ESCAPE 2004-2008 3L8Z-12A648-AA", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V403", "l": "sensores", "b": ["FORD", "MAZDA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "FORD EXPLORER 97/01 RANGER 01/03 SPORT TRAC MAZDA 626 94/02 MX-6 2 PIN", "t": ["2 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V600", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "KIA PICANTO/ HYUNDAI ATOS 1.1 39220-38010", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V601", "l": "sensores", "b": ["HYUNDAI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HYUNDAI SONATA 99-02 39220-35710", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V602", "l": "sensores", "b": ["HYUNDAI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HYUNDAI SONATA 99-02 / ACCENT /ELANTRA /EXCELL / BRISAS", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V604", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HYUNDAI ACCENT TUCSON IX / ELANTRA / GETZ /SANTA FE / H1 / KIA RIO / SORENTO / OPTIMA 3 PIN", "t": ["3 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1000", "l": "sensores", "b": ["NISSAN"], "f": "VÁLVULAS DE TEMPERATURA", "m": "NISSAN X-TRAIL 01/13 / VERSA / TIIDA 07/12 / SENTRA / PATHFINDER 96/12 FRONTIER", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1100", "l": "sensores", "b": ["RENAULT"], "f": "VÁLVULAS DE TEMPERATURA", "m": "RENAULT LOGAN TWINGO MEGANE KANGOO 7700101968", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1900", "l": "sensores", "b": ["SUZUKI"], "f": "VÁLVULAS DE TEMPERATURA", "m": "SUZUKI VITARA / GRAND VITARA/ SWIFT 2 PIN", "t": ["2 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1201", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "HILUX YARIS PRADO COROLLA FORTUNER 89422-33030", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1202", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA MERU COROLLA 89422-20010", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1203", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "COROLLA TERIOS YARIS 3 PINES 89422-16010", "t": ["3 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1204", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA COROLLA HILUX MERU 4RUNNER 89422-35010", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V1205", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA COROLLA BABY CAMRY ARAYA SKY 96177604", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1209", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA PRADO 4.2L 98/08 HILUX 2.2/2.4L HIACE 2.4/2.5L 99/08 LAND CRUISER / COASTER 2.4/3.0L /TACOMA 1 PIN", "t": ["1 PIN"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1210", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE TEMPERATURA", "m": "TOYOTA COROLLA 1.8L 03/14 / HIGHLANDER / TUNDRA 04/12 / LEXUS LX300 2 PIN", "t": ["2 PINES"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V603", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "HYUNDAI TUCSON IX 2.0L / ACCENT 1.6L / ELANTRA 1.8L / KIA PICANTO / RIO / SPORTAGE", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "VU1", "l": "sensores", "b": ["TOYOTA", "HYUNDAI", "KIA", "MITSUBISHI", "SUBARU"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "TOYOTA COASTER / TERIOS / STARLET / COROLLA / MITSUBISHI / HYUNDAI / KIA / SUBARU 1 PIN (LUZ TABLERO)", "t": ["1 PIN"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V1200", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "TOYOTA HILUX/MERU/COROLLA/YARIS 83530-28020", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "p": 5}, {"c": "V1208", "l": "sensores", "b": ["TOYOTA"], "f": "VÁLVULAS DE PRESIÓN DE ACEITE", "m": "TOYOTA HILUX 4RUNNER FORTUNER PRADO HIACE 1 PIN DE LUZ 190A", "t": ["1 PIN"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null, "p": 5}, {"c": "V406", "l": "sensores", "b": ["FORD", "KIA"], "f": "SENSORES DE CIGÜEÑAL", "m": "FORD FIESTA BALITA 1.25L 1.4L 1.6L 1.8L / KIA 1.3L FOCUS 2.0L 01/04", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V407", "l": "sensores", "b": ["FORD"], "f": "SENSORES DE CIGÜEÑAL", "m": "FORD EXPLORER 02/10 F-150 TRITON F-250 F-350 SUPER DUTY EXPEDITION FX4", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V605", "l": "sensores", "b": ["HYUNDAI", "KIA"], "f": "SENSORES DE CIGÜEÑAL", "m": "HYUNDAI ACCENT 1.3/1.5 97/99 ELANTRA / GETZ 1.6 KIA RIO 1.5 97/02 CABLE CORTO 39108-22060", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V100", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP CHEROKEE 87/90 WRANGLER AVIONCITO", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V102", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP GRAND CHEROKEE 5.1 L RAM 1500", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V103", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP GRAND CHEROKEE 4.0L 93/00 WRANGLER", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V104", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP CHEROKEE / GRAND CHEROKEE 4.0L 93/96 WRANGLER (AVIONCITO)", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V105", "l": "sensores", "b": ["JEEP"], "f": "SENSORES DE CIGÜEÑAL", "m": "JEEP CHEROKEE V8 / WRANGLER / COMANCHE 91/92", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V901", "l": "sensores", "b": ["MITSUBISHI"], "f": "SENSORES DE CIGÜEÑAL", "m": "MITSUBISHI MONTERO LS/SPORT 98/04 (MD184055)", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V902", "l": "sensores", "b": ["MITSUBISHI", "CHERY"], "f": "SENSORES DE CIGÜEÑAL", "m": "MITSUBISHI L200 / L300 / GALANT / SPACE WAGON / CHERY TIGGO / GRAND TIGER", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V405", "l": "sensores", "b": ["FORD", "MAZDA"], "f": "SENSORES DE ÁRBOL DE LEVAS", "m": "FORD EXPLORER ESCAPE 3,5 L MAZDA 3/6", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V408", "l": "sensores", "b": ["FORD"], "f": "SENSORES DE ÁRBOL DE LEVAS", "m": "FORD FIESTA POWER ECOSPORT / MAX KA 01/06 EXPLORER 4.0L 97/10 SPORT TRAC RANGER 04/11", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "V900", "l": "sensores", "b": ["MITSUBISHI"], "f": "SENSORES DE ÁRBOL DE LEVAS", "m": "MITSUBISHI ECLIPSE 94/99 GALANT 94/95", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "EV1", "l": "electros", "b": ["CHEVROLET"], "f": "ELECTROVENTILADORES", "m": "GM CORSA 97/99 A/A", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "EV6", "l": "electros", "b": ["CHEVROLET"], "f": "ELECTROVENTILADORES", "m": "GM OPTRA / TACOMA", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "EV10", "l": "electros", "b": ["CHEVROLET", "SUZUKI"], "f": "ELECTROVENTILADORES", "m": "SOPLA UNIVERSAL 12V / GRAND VITARA XL-5 99-05 VITARA 99-04 A/C", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "TEV900", "l": "electros", "b": ["MITSUBISHI"], "f": "ELECTROVENTILADORES", "m": "MITS LANCER (TOURING) 02-07 GALANT 03-06", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}, {"c": "SACA24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Condensador del A/A de techo · Yutong y unidades de 24V · 12\" 7 aspas", "t": ["24V", "SACA CALOR"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "SOPLA24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Condensador del A/A de techo · Yutong y unidades de 24V · 12\" 7 aspas", "t": ["24V", "EMPUJA AIRE"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "SACA25-12V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Extractor de calor con rejilla · condensador del A/A de techo · unidades de 12V", "t": ["12V"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "SACA25-24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Extractor de calor con rejilla · condensador del A/A de techo · Yutong y unidades de 24V", "t": ["24V"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO", "w": "220 W"}, {"c": "EV1500-24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Extractor de calor para empotrar · autobuses de 24V y neveras", "t": ["24V"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO"}, {"c": "S1517-24V", "l": "electros", "b": ["UNIVERSAL"], "f": "ELECTROVENTILADORES", "m": "Soplador caracol doble · evaporador del A/A de techo · Mack y Peterbilt 99/08 · Thermo King", "t": ["24V", "EVAPORADOR"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null, "h": "TRANSPORTE · A/A DE TECHO"}, {"c": "ES51", "l": "magnetos", "b": ["CHEVROLET"], "f": "MAGNETOS", "m": "GM 8 CIL", "t": ["8 CILINDROS"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "ES55", "l": "magnetos", "b": ["CHEVROLET"], "f": "MAGNETOS", "m": "GM 6 CIL", "t": ["6 CILINDROS"], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "LX342", "l": "magnetos", "b": ["CHEVROLET"], "f": "MAGNETOS", "m": "GM BLAZER TBI", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "C251A", "l": "captadoras", "b": ["MITSUBISHI", "SUZUKI"], "f": "CAPTADORAS", "m": "Lancer · Swift carburado", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": false, "sc": null}, {"c": "C252A", "l": "captadoras", "b": ["TOYOTA"], "f": "CAPTADORAS", "m": "Corolla Araya · Sky · Baby Camry", "t": [], "s": "", "fj": "", "fo": "", "lg": false, "x": [], "d": null, "i1": true, "i2": true, "sc": null}];
+const LINEAS = [{"id":"motores","n":"MOTORES","u1":"motor","u2":"motores"},{"id":"aspas","n":"ASPAS","u1":"aspa","u2":"aspas"},{"id":"bobinas","n":"BOBINAS","u1":"bobina","u2":"bobinas"},{"id":"carboneras","n":"CARBONERAS","u1":"carbonera","u2":"carboneras"},{"id":"conectores","n":"CONECTORES","u1":"conector","u2":"conectores","paso":4,"smin":8},{"id":"relays","n":"RELAYS","u1":"relay o flasher","u2":"relays y flashers"},{"id":"sensores","n":"SENSORES Y VÁLVULAS","u1":"sensor o válvula","u2":"sensores y válvulas","nota":"Las válvulas se piden de 5 en 5; los sensores, de 1 en 1."},{"id":"electros","n":"ELECTROVENTILADORES","u1":"electroventilador","u2":"electroventiladores"},{"id":"magnetos","n":"MAGNETOS","u1":"magneto","u2":"magnetos"},{"id":"captadoras","n":"CAPTADORAS","u1":"bobina captadora","u2":"bobinas captadoras"}];
+const LIN = Object.fromEntries(LINEAS.map(l => [l.id, l]));
+const TARIFAS = [["usd","USD"],["bcv","BCV"]], TIDX = {usd:0,lista:1,bcv:2}, TNAME = {usd:"USD",lista:"Lista",bcv:"BCV"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+/*FASE0*/
+/* formato venezolano: 1.234,56 (punto de miles, coma decimal) */
+const nVE = (n, d) => { d = d == null ? 2 : d; const x = Math.round(Math.abs(Number(n) || 0) * Math.pow(10, d)) / Math.pow(10, d); const [e, f] = x.toFixed(d).split("."); return (Number(n) < 0 && x > 0 ? "−" : "") + e.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (f ? "," + f : ""); };
+const NI = (() => { const s = p => `<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; return {
+  nota: s('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'), pin: s('<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>'),
+  ok: s('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), recibo: s('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  chat: s('<path d="M4 5h16v11H9l-5 4z"/>'), campana: s('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>') }; })();
+const ntxBadge = n => { try{ if(navigator.setAppBadge){ if(n > 0) navigator.setAppBadge(n); else navigator.clearAppBadge(); } }catch(_){} };
+/*FIN-FASE0*/
+const money = n => "$" + nVE(n);
+const BY = Object.fromEntries(ITEMS.map(i => [i.c, i]));
+ITEMS.forEach(i => i.k = norm([i.c, i.c.replace(/^[A-Z]+/,""), i.b.join(" "), i.h || "", (i.r || []).map(r => r[1] + " " + r[1].replace(/[^A-Za-z0-9]/g,"")).join(" "), i.m, i.t.join(" "), i.w || "", i.s, i.x.join(" "), i.fj, i.fo, i.n || "", i.d ? i.d + " " + String(i.d).replace(".",",") : ""].join(" ")));
+const cm = v => String(v).replace(".",",");
+const cname = c => !c ? "Sin cliente" : c.nuevo ? (c.nombreNuevo || "").trim() + " (cliente nuevo)" : c.nombre;
+
+/* estado */
+const S = { linea:LINEAS[0].id, pp:{}, nuevo:null, q:"", brand:"", onlyStock:false, tarifa:"usd", tipo:"pedido", cart:{}, cliente:null, nota:"", cq:"", desc:{modo:"no",pct:10}, rol:"cargando", yo:null, vend:{}, accesos:[], esDueno:false,
+            precios:null, fecha:null, clientes:[], pedidos:null, dbOk:null, enviado:null, sending:false, err:"" };
+let db = null;
+const MODO = "vendedor", VEND = [], SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
+const EXT = MODO === "vendedor", LSE = "ntx-enviados", LSC = "ntx-codigo";
+const listo = () => EXT ? S.rol === "vendedor" : !!db && (S.rol === "total" || S.rol === "vendedor");
+const LS = "ntx-pedido-motores";
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({linea:S.linea, cart:S.cart, cliente:S.cliente, nota:S.nota, ff:S.ff, ffc:S.ffc, tarifa:S.tarifa, tipo:S.tipo, onlyStock:S.onlyStock, desc:S.desc})); }catch(e){} }
+try{ const d = JSON.parse(localStorage.getItem(LS) || "null"); if(d){ for(const k of ["cliente","nota","ff","ffc","tarifa","tipo","onlyStock"]) if(d[k] != null) S[k] = d[k]; if(LIN[d.linea]) S.linea = d.linea; if(d.desc && ["no","contado","otro"].includes(d.desc.modo)) S.desc = { modo:d.desc.modo, pct:Number(d.desc.pct) || 10 }; if(!TARIFAS.some(x => x[0] === S.tarifa)) S.tarifa = "usd"; for(const [c,q] of Object.entries(d.cart||{})) if(BY[c] && q > 0) S.cart[c] = q; } }catch(e){}
+
+const price = (c, t) => { const p = S.precios && S.precios[c]; const v = p ? p[TIDX[t || S.tarifa]] : null; return typeof v === "number" && v > 0 ? v : null; };
+const lin = c => (BY[c] && LIN[BY[c].l]) || {};
+const paso = c => (BY[c] && BY[c].p) || lin(c).paso || 1;
+/* stock disponible para pedir: en las líneas con "smin" (conectores), tener smin o menos cuenta como sin stock */
+const stock = c => { const p = S.precios && S.precios[c]; if(!(p && typeof p[3] === "number")) return null; return p[3] <= (lin(c).smin || 0) ? Math.min(p[3], 0) : p[3]; };
+/* cantidad válida: en líneas con paso (de 4 en 4) se ajusta al múltiplo; uno por encima baja, dos o más sube; mínimo un paso */
+/* sin stock (stock conocido y en 0 o menos): no se puede pedir */
+const sinStock = c => { const s = stock(c); return s != null && s <= 0; };
+/* tope de pedido: lo disponible en stock (en líneas con paso, el múltiplo que cabe); sin stock conocido no hay tope */
+const tope = c => { const s = stock(c); if(s == null) return 999; const k = paso(c); return Math.max(0, Math.floor(s / k) * k); };
+/* saca del pedido lo que se quedó sin stock (pedido guardado de antes o stock refrescado) */
+function purgaSinStock(){ const q = [], aj = [];
+  Object.keys(S.cart).forEach(c => { const t = tope(c); if(sinStock(c) || (t <= 0 && stock(c) != null)){ delete S.cart[c]; q.push(c); } else if(S.cart[c] > t){ S.cart[c] = t; aj.push(c); } });
+  if(!q.length && !aj.length) return; S.quit = [...new Set([...(S.quit || []), ...q])]; S.ajus = [...new Set([...(S.ajus || []), ...aj])].filter(c => S.cart[c]); save(); renderBar(); }
+const ajusta = (c, q) => { const s = paso(c); if(s <= 1 || q <= 0) return q; const r = q % s; return Math.max(s, r === 0 ? q : r * 4 <= s ? q - r : q - r + s); };
+const head = i => i.h || i.b[0] || "";
+const img = (c, sfx) => "img/" + encodeURIComponent(c) + (sfx || "") + ".jpg";
+const cartLines = () => ITEMS.filter(i => S.cart[i.c] > 0).map(i => ({ i, q:S.cart[i.c], p:price(i.c) }));
+const cartTotal = () => cartLines().reduce((a, l) => a + (l.p || 0) * l.q, 0);
+const descPct = () => S.desc.modo === "contado" ? 15 : S.desc.modo === "otro" ? Math.max(0, Math.min(15, Number(S.desc.pct) || 0)) : 0;
+const neto = () => { const d = descPct(); return Math.round(cartLines().reduce((a, l) => a + Math.round((l.p || 0) * l.q * (100 - d)) / 100, 0) * 100) / 100; };
+const misClientes = () => S.rol === "total" ? S.clientes : S.rol === "vendedor" && S.yo ? S.clientes.filter(c => c.t === S.yo.tag) : [];
+const cartUnits = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
+
+/* iconos de eje y fijación (los del catálogo) */
+function ico(k){
+  const st = 'fill="none" stroke="currentColor" stroke-width="2.6"', f = 'var(--icofill)';
+  const b = {
+    doble:`<path d="M11 8.2 A15 15 0 0 1 29 8.2 V31.8 A15 15 0 0 1 11 31.8 Z" fill="${f}" ${st}/>`,
+    media:`<path d="M26 6.1 A15 15 0 1 0 26 33.9 Z" fill="${f}" ${st}/>`,
+    rosca:`<rect x="3" y="15" width="8" height="10" fill="${f}" ${st}/><rect x="9" y="13" width="26" height="14" rx="1" fill="${f}" ${st}/><path d="M14 13l2 14M20 13l2 14M26 13l2 14" stroke="currentColor" stroke-width="1.8"/>`,
+    pasador:`<circle cx="20" cy="20" r="13" fill="${f}" ${st}/><rect x="1.5" y="17" width="37" height="6" rx="2" fill="var(--red)"/>`,
+    clip:`<rect x="3" y="14" width="30" height="12" rx="2" fill="${f}" ${st}/><path d="M27 8 C34 8 34 32 27 32" fill="none" stroke="var(--red)" stroke-width="3"/>`,
+    acople:`<path d="M20 4 L24 16 L36 20 L24 24 L20 36 L16 24 L4 20 L16 16 Z" fill="${f}" ${st}/>`
+  }[k];
+  return b ? `<svg viewBox="0 0 40 40" aria-hidden="true">${b}</svg>` : "";
+}
+function ejeChips(i){
+  let o = "";
+  const kf = {Rosca:"rosca",Pasador:"pasador",Clip:"clip","Acople estrella":"acople"}[i.fj] || "";
+  if(i.fj) o += `<span class="ej">${ico(kf)}Fijación ${esc(i.fj)}</span>`;
+  if(i.fj !== "Acople estrella"){
+    if(i.fo && i.fo !== "No aplica"){ const ks = i.fo.startsWith("Doble") ? "doble" : i.fo.startsWith("Media") ? "media" : /pasador/i.test(i.fo) ? "pasador" : ""; o += `<span class="ej">${ico(ks)}${i.fo.startsWith("Eje ") ? "" : "Eje "}${esc(i.fo)}</span>`; }
+    if(i.lg) o += `<span class="ej">Eje largo</span>`;
+  }
+  return o;
+}
+
+/* catálogo */
+function stockPill(c){
+  const s = stock(c); if(s == null) return "";
+  if(s <= 0) return `<span class="st no">Sin stock</span>`;
+  return `<span class="st ${s <= 2 ? "low" : "ok"} num">${s} disp.</span>`;
+}
+function buyHtml(c){
+  const q = S.cart[c] || 0, p = price(c);
+  const pr = p != null ? `<span class="pr bs num">${money(p)}</span>` : (S.precios ? `<span class="st no">Sin precio</span>` : "");
+  const ctl = q > 0
+    ? `<span class="stp"><button data-act="dec" data-c="${esc(c)}" aria-label="Quitar uno de ${esc(c)}">−</button><input class="num" id="q-${esc(c)}" type="number" inputmode="numeric" min="0" max="999" value="${q}" data-c="${esc(c)}" aria-label="Cantidad de ${esc(c)}"><button data-act="inc" data-c="${esc(c)}" aria-label="Agregar uno de ${esc(c)}"${q + paso(c) > tope(c) ? " disabled title=\"Es todo lo disponible\"" : ""}>+</button></span>`
+    : sinStock(c) ? `<button class="add" disabled aria-label="${esc(c)} sin stock: no se puede pedir">AGREGAR</button>`
+    : `<button class="add" data-act="inc" data-c="${esc(c)}">AGREGAR${paso(c) > 1 ? " " + paso(c) : ""}</button>`;
+  return pr + stockPill(c) + ctl;
+}
+function cardHtml(i){
+  const ph = i.i1 ? `<img class="v1" loading="lazy" src="${esc(img(i.c))}" alt="${esc(i.c)}"${i.sc ? ` style="transform:scale(${i.sc})"` : ""}>` + (i.i2 ? `<span class="mas" aria-hidden="true">+1</span>` : "") : `<span class="nof">FOTO<br>PRÓXIMAMENTE</span>`;
+  const tags = (i.w ? `<span class="tg pw"><svg viewBox="0 0 14 20" width="9" height="13" aria-hidden="true"><path d="M9 0 0 11h5l-2 9 11-12H8z" fill="currentColor"/></svg>${esc(i.w)}</span>` : "") + i.t.map(t => `<span class="tg">${esc(t)}</span>`).join("") + (i.s ? `<span class="tg">${esc(i.s)}</span>` : "") + i.x.map(a => BY[a] ? `<button class="tg asp" data-act="goto" data-c="${esc(a)}">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)} ›</button>` : `<span class="tg asp">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)}</span>`).join("");
+  return `<article class="cd${S.cart[i.c] ? " in" : ""}" id="cd-${esc(i.c)}">
+    <button class="ph" data-act="zoom" data-c="${esc(i.c)}" aria-label="Ampliar fotos de ${esc(i.c)}">${ph}</button>
+    <div><div class="cr"><div class="cod bs">${esc(i.c)}</div>${i.d ? `<span class="dia bs num">Ø ${cm(i.d)} cm</span>` : ""}</div>${head(i) ? `<div class="b1 bs">${esc(head(i))}</div>` : ""}${!i.h && i.b.length > 1 ? `<div class="b2">+ ${esc(i.b.slice(1).join(" · "))}</div>` : ""}
+    <div class="chp">${ejeChips(i)}${tags}</div>${i.n ? (i.eq && BY[i.eq] ? `<button class="nta" data-act="goto" data-c="${esc(i.eq)}">${NI.pin} ${esc(i.n)} ›</button>` : `<div class="nta">${NI.pin} ${esc(i.n)}</div>`) : ""}<div class="app">${esc(i.m)}</div>${(i.r || []).length ? `<div class="rfs">${i.r.map(r => `<span class="rf num"><em>${esc(r[0])}</em>${esc(r[1])}</span>`).join("")}</div>` : ""}</div>
+    <div class="buy" id="buy-${esc(i.c)}">${buyHtml(i.c)}</div></article>`;
+}
+function filtered(){
+  const words = norm(S.q).split(/\s+/).filter(Boolean);
+  return ITEMS.filter(i => i.l === S.linea && (!S.brand || i.b.includes(S.brand)) && words.every(w => i.k.includes(w)) && (!S.onlyStock || i.n || (stock(i.c) || 0) > 0));
+}
+function enOtras(){
+  const words = norm(S.q).split(/\s+/).filter(Boolean); if(!words.length) return "";
+  return LINEAS.filter(l => l.id !== S.linea).map(l => { const n = ITEMS.filter(i => i.l === l.id && words.every(w => i.k.includes(w))).length;
+    return n ? `<button class="oth" data-lin="${l.id}">${n} ${n === 1 ? "resultado" : "resultados"} en ${l.n} ›</button>` : ""; }).join("");
+}
+function renderGrid(){
+  const qx = $("qx"); if(qx) qx.hidden = !S.q;
+  const L = filtered(); let h = "", fam = null;
+  const grouped = !S.q && !S.brand;
+  for(const i of L){ if(grouped && i.f && i.f !== fam){ fam = i.f; h += `<h2 class="fam bs">${esc(fam)}</h2>`; } h += cardHtml(i); }
+  const ln = LIN[S.linea], tot = ITEMS.filter(i => i.l === S.linea).length;
+  $("grid").innerHTML = enOtras() + (h || `<div class="empty">Nada en ${ln.n} coincide con la búsqueda.<br>Prueba con otro código, marca o modelo.</div>`);
+  $("cnt").textContent = L.length === tot ? `${tot} ${ln.u2}` : `${L.length} de ${tot} ${ln.u2}`;
+}
+function renderBrands(){
+  const bs = [...new Set(ITEMS.filter(i => i.l === S.linea).flatMap(i => i.b))].filter(b => b !== "CARRO CHINO").sort();
+  $("brands").innerHTML = [["","TODAS"], ...bs.map(b => [b,b])].map(([v,l]) => `<button data-b="${esc(v)}" aria-pressed="${S.brand === v}">${esc(l)}</button>`).join("");
+}
+function renderLin(){
+  $("lin").innerHTML = LINEAS.map(l => `<button data-lin="${l.id}" aria-pressed="${S.linea === l.id}">${l.n}</button>`).join("");
+  const on = $("lin").querySelector('[aria-pressed="true"]'), row = $("linRow");
+  if(on && row) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  const pm = $("pasoMsg"); if(pm){ const L = LIN[S.linea]; const pt = L.nota || (L.paso > 1 ? `Los ${L.u2} se piden de ${L.paso} en ${L.paso}.` : ""); pm.hidden = !pt; pm.textContent = pt; }
+}
+function setLinea(id, q){
+  if(!LIN[id]) return; S.linea = id; S.brand = ""; if(q != null){ S.q = q; $("q").value = q; }
+  save(); renderLin(); renderBrands(); renderGrid(); window.scrollTo(0,0);
+}
+function renderSeg(){
+  $("segT").innerHTML = TARIFAS.map(([k,l]) => `<button data-t="${k}" aria-pressed="${S.tarifa === k}">${l}</button>`).join("");
+}
+function renderBar(){
+  const u = cartUnits(), n = cartLines().length, v = location.hash.replace("#","") || "catalogo";
+  $("bar").hidden = !(u > 0 && v === "catalogo");
+  $("barTxt").textContent = `${u} ${u === 1 ? "pieza" : "piezas"} · ${n} ${n === 1 ? "código" : "códigos"}`;
+  $("barTot").textContent = S.precios ? money(cartTotal()) : "";
+}
+function setQty(c, q, keepInput){
+  q = Math.max(0, Math.min(999, Math.floor(Number(q) || 0)));
+  if(q > 0 && sinStock(c)){ q = 0; keepInput = false; }
+  const q0 = q; q = ajusta(c, q); if(q !== q0) keepInput = false; if(q > 999) q -= paso(c);
+  const t = tope(c); if(q > t){ q = t; keepInput = false; }
+  const had = !!S.cart[c]; if(q > 0) S.cart[c] = q; else delete S.cart[c];
+  S.enviado = null; save();
+  const buy = $("buy-" + c), cd = $("cd-" + c);
+  if(buy && !(keepInput && had && q > 0)) buy.innerHTML = buyHtml(c);
+  if(cd) cd.classList.toggle("in", q > 0);
+  renderBar();
+}
+
+/* pedido */
+function orderText(o){
+  const L = o.lineas.map(l => `${l.q} x ${l.c}${l.p != null ? "  " + money(l.p) : ""}`).join("\n");
+  return `PEDIDO NTX (${o.tipo === "presupuesto" ? "presupuesto" : "pedido"})\nCliente: ${o.cliente ? (o.cliente.nuevo ? "CLIENTE NUEVO: " + (o.cliente.nombreNuevo || "").trim() : o.cliente.nombre) : "(sin cliente)"}${o.cliente && o.cliente.nuevo && o.cliente.tel ? "\nTeléfono: " + o.cliente.tel : ""}\nTarifa: ${TNAME[o.tarifa] || o.tarifa}${o.desc ? "\nDescuento: " + o.desc + "%" + (o.contado ? " (contado)" : "") : ""}\n${L}${o.total ? "\nTotal: " + money(o.total) : ""}${o.ff ? "\nFactura fiscal: sí" + (o.ffc ? " (" + o.ffc + ")" : "") : ""}${o.por && o.por.nombre ? "\nVendedor: " + o.por.nombre : ""}${o.nota ? "\nNota: " + o.nota : ""}${EXT ? "\n#NTX1." + ref(o) : ""}`;
+}
+function ref(o){
+  const d = { v:1, id:o.id, k:o.por ? o.por.id : "", t:o.creado, ci:o.cliente ? o.cliente.id : "", cn:o.cliente && o.cliente.nuevo ? (o.cliente.nombreNuevo || "").trim() : "", tl:o.cliente && o.cliente.nuevo ? String(o.cliente.tel || "").trim() : "", rf:o.cliente && o.cliente.nuevo && !o.cliente.existe && (RIF || o.rif) ? 1 : 0, ye:o.cliente && o.cliente.nuevo && o.cliente.existe ? 1 : 0, tp:o.tipo === "presupuesto" ? "q" : "p",
+    tf:o.tarifa, d:o.desc || 0, c:o.contado ? 1 : 0, n:o.nota || "", ff:o.ff ? 1 : 0, fc:o.ff ? (o.ffc || "") : "", l:o.lineas.map(x => x.c + "*" + x.q).join(","),
+    nm:o.cliente && !o.cliente.nuevo ? (o.cliente.nombre || "") : "", vn:o.por ? (o.por.nombre || "") : "", pr:o.lineas.map(x => x.p != null ? x.p : "").join(","), tt:o.total || 0 };
+  const b = new TextEncoder().encode(JSON.stringify(d)); let s = ""; b.forEach(x => s += String.fromCharCode(x));
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+const waHref = o => "https://wa.me/?text=" + encodeURIComponent(orderText(o));
+const sendHref = o => SCRIPT_URL ? SCRIPT_URL + "?p=" + ref(o) : waHref(o);
+function buildOrder(){
+  const lines = cartLines();
+  const now = new Date().toISOString();
+  return { id:now.replace(/[-:T]/g,"").slice(0,14) + "-" + Math.random().toString(36).slice(2,6), creado:now, estado:EXT ? "enviado" : "nuevo", tipo:S.tipo, tarifa:S.tarifa, cliente:S.cliente, nota:S.nota.trim(), ff:ffOn() ? 1 : 0, ffc:ffOn() ? String(S.ffc || "").trim() : "",
+           lineas:lines.map(l => ({ c:l.i.c, q:l.q, p:l.p })), subtotal:Math.round(cartTotal()*100)/100, desc:descPct(), contado:S.desc.modo === "contado", total:neto(), unidades:cartUnits(),
+           por:S.yo ? { id:S.yo.id || "", nombre:S.yo.nombre || "", tag:S.yo.tag || "" } : null, holded:"", obs:"" };
+}
+/* botón de enviar. En el portal de vendedores es un enlace cuando se puede enviar y un botón gris cuando no;
+   el campo del cliente nuevo lo vuelve a pintar al escribir (antes solo cambiaba el aviso y el botón seguía gris). */
+function sendCtl(can){
+  const t = SCRIPT_URL ? "ENVIAR PEDIDO" : "ENVIAR POR WHATSAPP";
+  return EXT ? (can ? `<a class="send" id="sendA" href="${esc(sendHref(buildOrder()))}" target="_blank" rel="noopener" data-act="vsend">${t}</a>` : `<button class="send" id="sendA" disabled>${t}</button>`)
+    : `<button class="send" data-act="send" ${can ? "" : "disabled"}>${S.sending ? "GUARDANDO…" : "ENVIAR PEDIDO A CLAUDE"}</button>`;
+}
+function renderPed(){
+  const el = $("vPed");
+  if(S.enviado && EXT){
+    el.innerHTML = `<h2 class="bs">Pedido enviado</h2>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>${SCRIPT_URL ? "Se abrió una pestaña que debe decir «Pedido recibido». Si no la viste, reenvíalo por WhatsApp con el botón de abajo." : "Se abrió WhatsApp con el pedido listo: envíaselo a Mango. Si no se abrió, toca el botón de abajo o copia el resumen."}</div>
+      <a class="ghost" href="${esc(waHref(S.enviado))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+      <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
+      <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
+    return;
+  }
+  if(S.enviado){
+    el.innerHTML = `<h2 class="bs">Pedido guardado</h2>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>Claude lo pasa a Holded en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
+      <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
+      <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
+    return;
+  }
+  const lines = cartLines();
+  if(!lines.length){ el.innerHTML = `${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}<div class="box"><p class="hint">Todavía no has agregado piezas. Vuelve al catálogo y toca AGREGAR en las que necesites.</p></div><button class="send" data-act="cat">IR AL CATÁLOGO</button>`; return; }
+  const cl = S.cliente && S.cliente.nuevo
+    ? `<div class="sel"><span>Cliente nuevo<small>Llega a Holded a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
+       <input class="fld" id="cn" type="text" autocomplete="off" placeholder="Nombre del cliente nuevo" value="${esc(S.cliente.nombreNuevo || "")}" aria-label="Nombre del cliente nuevo">
+       ${rifHtml()}`
+    : S.cliente
+    ? `<div class="sel"><span>${esc(S.cliente.nombre)}${S.cliente.tag ? `<small>#${esc(S.cliente.tag)}</small>` : ""}</span><button class="txt" data-act="clx">Cambiar</button></div>`
+    : `<input class="fld" id="cq" type="search" autocomplete="off" placeholder="${S.rol === "cargando" || (S.rol === "total" && !S.clientes.length) ? "Cargando clientes…" : "Escribe el nombre del cliente"}" value="${esc(S.cq)}" aria-label="Buscar cliente"><div id="sug"></div>${S.nuevo ? `<button class="ghost" data-act="clnew">Cliente nuevo, aún no registrado</button>` : ""}`;
+  const ls = lines.map(({i,q,p}) => { const s = stock(i.c); const w = s != null && q > s ? `<div class="w">Pides ${q} y hay ${Math.max(0,s)} en stock</div>` : "";
+    return `<div class="ln"><div><div class="c bs">${esc(i.c)}</div><div class="d">${esc([head(i), i.m].filter(Boolean).join(" · "))}</div>${w}</div>
+      <span class="stp"><button data-act="dec" data-c="${esc(i.c)}" aria-label="Quitar uno de ${esc(i.c)}">−</button><input class="num" id="pq-${esc(i.c)}" type="number" inputmode="numeric" min="0" max="999" value="${q}" data-c="${esc(i.c)}" aria-label="Cantidad de ${esc(i.c)}"><button data-act="inc" data-c="${esc(i.c)}" aria-label="Agregar uno de ${esc(i.c)}"${q + paso(i.c) > tope(i.c) ? " disabled title=\"Es todo lo disponible\"" : ""}>+</button></span>
+      <div class="m num"><span>${p != null ? money(p) + " c/u" : "Sin precio en esta tarifa"}</span><button class="txt" data-act="del" data-c="${esc(i.c)}">Quitar</button><b>${p != null ? money(p*q) : "—"}</b></div></div>`; }).join("");
+  const can = canSend();
+  el.innerHTML = `${S.retMsg ? `<div class="okb" style="margin-bottom:10px">${esc(S.retMsg)}</div>` : ""}
+    <div class="box"><span class="lbl">Cliente</span>${cl}</div>
+    <div class="box"><div class="two">
+      <div><span class="lbl">Documento</span><div class="seg" role="group" aria-label="Documento">${[["pedido","Pedido"],["presupuesto","Presupuesto"]].map(([k,l]) => `<button data-tipo="${k}" aria-pressed="${S.tipo === k}">${l}</button>`).join("")}</div></div>
+      <div><span class="lbl">Tarifa</span><div class="seg" role="group" aria-label="Tarifa">${TARIFAS.map(([k,l]) => `<button data-t="${k}" aria-pressed="${S.tarifa === k}">${l}</button>`).join("")}</div></div>
+      <div><span class="lbl">Descuento</span><div class="dsc"><div class="seg" role="group" aria-label="Descuento">${[["no","Sin descuento"],["contado","Contado 15%"],["otro","Otro"]].map(([k,l]) => `<button data-desc="${k}" aria-pressed="${S.desc.modo === k}">${l}</button>`).join("")}</div>
+        ${S.desc.modo === "otro" ? `<label class="pct"><input class="fld num" id="dp" type="number" inputmode="numeric" min="1" max="15" step="1" value="${descPct()}" aria-label="Porcentaje de descuento"> %<small>máximo 15</small></label>` : ""}</div></div>
+    </div></div>
+    ${ffHtml()}<div class="box"><span class="lbl">Piezas</span><div>${ls}</div>
+      <div class="sum"><span class="lbl">${cartUnits()} ${cartUnits() === 1 ? "pieza" : "piezas"} · total</span><b class="bs num">${S.precios ? money(neto()) : "—"}</b></div>
+      ${S.precios && descPct() ? `<p class="hint num" style="text-align:right">Subtotal ${money(cartTotal())} · ${S.desc.modo === "contado" ? "contado" : "descuento"} ${descPct()}%: −${money(cartTotal() - neto())}</p>` : ""}</div>
+    <div class="box"><label class="lbl" for="nota">${EXT ? "Nota (opcional)" : "Nota para Claude (opcional)"}</label><textarea class="fld" id="nota" placeholder="Ej.: despachar el viernes, entregar en la sucursal">${esc(S.nota)}</textarea></div>
+    ${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}
+    ${(S.ajus || []).length ? `<div class="msg">Se bajaron a lo disponible en stock: ${S.ajus.map(esc).join(", ")}.</div>` : ""}
+    ${S.err ? `<div class="msg">${esc(S.err)}</div>` : ""}
+    ${sendCtl(can)}
+    <p class="hint" id="sendHint">${sendHint()}</p>
+    <button class="ghost hold" data-act="hold">Guardar en espera (sin enviar)</button>
+    ${db || EXT ? "" : `<div class="box"><pre class="copy" id="cp">${esc(orderText(buildOrder()))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>`}
+    <button class="ghost" data-act="vaciar">Vaciar pedido</button>`;
+  if(!S.cliente) renderSug();
+}
+/* pedidos en espera: se guardan en este teléfono sin enviarse, hasta que el cliente decida la tarifa */
+const LSH = "ntx-espera";
+function cargaEspera(){ try{ S.espera = (JSON.parse(localStorage.getItem(LSH) || "[]") || []).filter(o => o && o.cart); }catch(e){ S.espera = []; } marcaEspera(); }
+function guardaEspera(){ try{ localStorage.setItem(LSH, JSON.stringify(S.espera || [])); }catch(e){} marcaEspera(); }
+function marcaEspera(){ const b = $("espN"); if(!b) return; const n = (S.espera || []).length; b.hidden = !n; b.textContent = n; }
+function holdTotal(o, t){ const pct = o.desc && o.desc.modo === "contado" ? 15 : o.desc && o.desc.modo === "otro" ? Math.max(0, Math.min(15, Number(o.desc.pct) || 0)) : 0;
+  let s = 0, falta = false; for(const [c,q] of Object.entries(o.cart)){ const p = price(c, t); if(p == null) falta = true; else s += p * q; }
+  return { v:Math.round(s * (100 - pct)) / 100, falta, pct }; }
+function aEspera(){ if(!cartLines().length) return;
+  S.espera = [{ id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...(S.espera || [])];
+  guardaEspera(); RIF = null; rifGuarda(); S.cart = {}; S.cliente = null; S.cq = ""; S.nota = ""; S.ff = false; S.ffc = ""; S.desc = {modo:"no",pct:10}; S.tipo = "pedido"; S.quit = []; S.ajus = []; S.err = null; S.enviado = null; S.retMsg = "";
+  save(); renderGrid(); renderBar(); S.envTab = "espera"; S.espMsg = "Pedido guardado en espera. No se envió: cuando el cliente decida la tarifa, tócalo aquí y envíalo."; go("enviados"); }
+function retomar(id){ const o = (S.espera || []).find(x => x.id === id); if(!o) return;
+  S.espera = S.espera.filter(x => x.id !== id);
+  if(cartLines().length) S.espera = [{ id:Date.now().toString(36) + "c", creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...S.espera]; /* el pedido que estaba en curso no se pierde: pasa a espera */
+  S.cart = {}; for(const [c,q] of Object.entries(o.cart || {})) if(BY[c] && q > 0) S.cart[c] = q;
+  S.cliente = o.cliente || null; RIF = o.rif || null; rifGuarda(); S.tipo = o.tipo || "pedido"; S.nota = o.nota || ""; S.ff = !!o.ff; S.ffc = o.ffc || ""; S.desc = o.desc && o.desc.modo ? {...o.desc} : {modo:"no",pct:10}; S.cq = ""; S.err = null; S.enviado = null; S.quit = []; S.ajus = [];
+  if(S.cliente && !S.cliente.nuevo && S.rol === "vendedor" && S.clientes.length && !misClientes().some(c => c.id === S.cliente.id)) S.cliente = null;
+  guardaEspera(); purgaSinStock(); save(); renderGrid(); renderBar();
+  S.retMsg = "Pedido retomado: " + cname(S.cliente) + "\nElige la tarifa que decidió el cliente y envíalo. Los precios y el stock son los de hoy.";
+  go("pedido"); }
+function renderEspera(){ const L = S.espera || []; let h = "";
+  if(S.espMsg){ h += `<div class="okb">${esc(S.espMsg)}</div>`; S.espMsg = ""; }
+  if(!L.length) return h + `<div class="box"><p class="hint">No tienes pedidos en espera. Desde la pantalla del pedido, toca «Guardar en espera» para apartar uno sin enviarlo mientras el cliente decide la tarifa.</p></div>`;
+  h += `<div class="box"><p class="hint">Estos pedidos no se han enviado y solo están en este teléfono. No apartan mercancía: al retomarlos se revisan los precios y el stock del momento.</p></div>`;
+  return h + L.map(o => { const d = new Date(o.creado), u = holdTotal(o, "usd"), b = holdTotal(o, "bcv");
+    const sin = Object.keys(o.cart).filter(c => !BY[c] || sinStock(c));
+    return `<article class="od esp"><div class="h"><b>${esc(cname(o.cliente))}</b><span class="st no">En espera</span></div>
+      <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"}${u.pct ? " · " + (o.desc.modo === "contado" ? "contado " : "descuento ") + u.pct + "%" : ""}</div>
+      <div class="i num">${Object.entries(o.cart).map(([c,q]) => `${q} × ${esc(c)}`).join(" · ")}</div>
+      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}
+      ${sin.length ? `<div class="ss">Sin stock hoy: ${sin.map(esc).join(", ")}</div>` : ""}
+      <div class="tt num"><div><span>USD</span>${S.precios ? money(u.v) + (u.falta ? "*" : "") : "—"}</div><div><span>BCV</span>${S.precios ? money(b.v) + (b.falta ? "*" : "") : "—"}</div></div>
+      ${u.falta || b.falta ? `<div class="i" style="font-size:12px">* Hay piezas sin precio en esa tarifa.</div>` : ""}
+      <div class="f"><button class="send" style="flex:1;margin:0" data-act="hret" data-id="${esc(o.id)}">RETOMAR Y ENVIAR</button>${S.hdel === o.id ? `<button class="txt" data-act="hdok" data-id="${esc(o.id)}">Sí, borrar</button><button class="txt" data-act="hdno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="hdel" data-id="${esc(o.id)}">Borrar</button>`}</div></article>`; }).join(""); }
+cargaEspera();
+const nombreOk = () => !S.cliente || !S.cliente.nuevo || !!(S.cliente.nombreNuevo || "").trim();
+const canSend = () => !!(listo() && S.cliente && nombreOk() && nuevoOk() && !S.sending && !cartLines().some(l => sinStock(l.i.c)));
+function sendHint(){
+  if(EXT) return !listo() ? "Ingresa tu código de vendedor en el catálogo para poder enviar." : !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
+    : SCRIPT_URL ? "Al enviar se abre una pestaña que confirma «Pedido recibido»." : "Al enviar se abre WhatsApp con el pedido listo para mandárselo a Mango.";
+  if(db && S.rol === "pendiente") return "Tu acceso como vendedor aún no está activado. Avísale a Mango.";
+  return !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
+    : db ? "El pedido queda guardado aquí y Claude lo pasa a Holded en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
+}
+function renderSug(){
+  const box = $("sug"); if(!box) return;
+  const w = norm(S.cq).split(/\s+/).filter(Boolean);
+  if(!w.length){ box.innerHTML = ""; return; }
+  const L = misClientes().filter(c => w.every(x => c.k.includes(x))).slice(0, 8);
+  box.innerHTML = L.length ? `<div class="sug">${L.map(c => `<button data-cl="${esc(c.id)}"><span>${esc(c.n)}</span>${c.t ? `<em>#${esc(c.t)}</em>` : ""}</button>`).join("")}</div>` : `<p class="hint">${S.rol === "vendedor" ? "Ningún cliente tuyo con ese nombre. Si no es de tu cartera, envíalo como cliente nuevo." : "Ningún cliente con ese nombre en Holded."}</p>`;
+}
+async function send(){
+  if(!canSend()) return;
+  const o = buildOrder(); S.sending = true; S.err = ""; renderPed();
+  try{
+    const id = o.creado.replace(/[-:T]/g,"").slice(0,14) + "-" + Math.random().toString(36).slice(2,6);
+    await db.doc("pedidos/" + id).set(o);
+    S.enviado = o; S.cart = {}; S.nota = ""; S.ff = false; S.ffc = ""; S.cliente = null; S.cq = ""; S.desc = {modo:"no",pct:10}; save(); renderGrid();
+  }catch(e){ S.err = "No se pudo guardar el pedido (" + ((e && e.code) || "error") + "). Revisa la conexión y vuelve a tocar Enviar."; }
+  S.sending = false; renderPed(); renderBar(); window.scrollTo(0,0);
+}
+
+/* enviados */
+function renderEnv(){
+  const el = $("vEnv"); if(!S.espera) cargaEspera(); if(!S.envTab) S.envTab = (S.espera || []).length ? "espera" : "enviados";
+  const ne = (S.espera || []).length;
+  let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["espera","En espera" + (ne ? " (" + ne + ")" : "")],["enviados","Enviados"]].map(([k,l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
+  if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
+  h += `<h2 class="bs">Pedidos enviados</h2>`;
+  if(EXT && S.rol === "vendedor" && verPed().length) h += `<div class="box"><p class="hint">Cada pedido se borra solo de esta lista a los 7 días de enviado. Quitarlo de aquí no lo anula: ya llegó a administración.</p><div class="two">${S.del === "*" ? `<button class="txt" data-act="qall">Sí, limpiar toda la lista</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="qall">Limpiar lista</button>`}</div></div>`;
+  if(EXT && !(S.pedidos || []).length) h += `<div class="box"><p class="hint">Aún no has enviado pedidos desde este teléfono. Los que envíes quedan anotados aquí durante 7 días.</p></div>`;
+  else if(!db && S.dbOk === false && !EXT) h += `<div class="box"><p class="hint">Aquí no se pueden ver los pedidos guardados.</p></div>`;
+  else if(S.pedidos == null) h += `<div class="box"><p class="hint">Cargando pedidos…</p></div>`;
+  else if(!S.pedidos.length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
+  else if(!verPed().length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
+  else h += verPed().map(o => { const d = new Date(o.creado);
+    const st = o.estado === "holded" ? `<span class="st ok">En Holded${o.holded ? " · " + esc(o.holded) : ""}</span>` : o.estado === "revisar" ? `<span class="st low">Por revisar</span>` : o.estado === "procesando" ? `<span class="st no">Procesando…</span>` : o.estado === "enviado" ? `<span class="st env">Enviado</span>` : `<span class="st no">Por procesar</span>`;
+    return `<article class="od"><div class="h"><b>${esc(cname(o.cliente))}</b>${st}</div>
+      <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"} · tarifa ${esc(TNAME[o.tarifa] || o.tarifa)}${o.desc ? " · " + (o.contado ? "contado " : "descuento ") + Number(o.desc) + "%" : ""}${S.rol === "total" && o.por && o.por.nombre ? " · " + esc(o.por.nombre) : ""}</div>
+      <div class="i num">${(o.lineas || []).map(l => `${l.q} × ${esc(l.c)}`).join(" · ")}</div>
+      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}${o.obs ? `<div class="i" style="color:var(--warn)">Claude: ${esc(o.obs)}</div>` : ""}
+      <div class="f"><span class="pr bs num">${money(o.total || 0)}</span>${o.estado === "nuevo" ? (S.del === o.id ? `<button class="txt" data-act="delok" data-id="${esc(o.id)}">Sí, anular</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Anular</button>`) : ""}${EXT && o.estado === "enviado" ? (S.del === o.id ? `<button class="txt" data-act="qok" data-id="${esc(o.id)}">Sí, quitar</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Quitar de la lista</button>`) : ""}</div></article>`; }).join("");
+  if(S.esDueno && db){
+    const ids = [...new Set([...S.accesos.map(a => a.id), ...Object.keys(S.vend)])], tags = [...new Set(S.clientes.map(c => c.t).filter(x => x && !x.includes(",")))].sort();
+    h += `<h2 class="bs" style="margin-top:14px">Vendedores</h2><div class="box">` + (ids.length ? ids.map(id => { const a = S.accesos.find(x => x.id === id) || {}, v = S.vend[id] || {}, n = a.nombre || v.nombre || "Sin nombre";
+        return `<div class="vd"><span><b>${esc(n)}</b><small>${v.tag ? "Ve los clientes #" + esc(v.tag) : "Pendiente: aún no puede enviar pedidos"}</small></span>
+          <select class="fld" data-acc="${esc(id)}" data-n="${esc(n)}" aria-label="Cartera de ${esc(n)}"><option value="">Sin acceso</option>${tags.map(x => `<option value="${esc(x)}"${v.tag === x ? " selected" : ""}>#${esc(x)}</option>`).join("")}</select></div>`; }).join("")
+      : `<p class="hint">Cuando un vendedor abra esta página con su cuenta, aparece aquí para que le asignes su cartera de clientes.</p>`) + `</div>`;
+  }
+  if(EXT && S.rol === "vendedor") h += `<p class="hint">Sesión de ${esc(S.yo.nombre)}. Esta lista vive solo en este teléfono; el número de Holded lo confirma administración.</p><button class="ghost" data-act="salir">Cerrar sesión de vendedor</button>`;
+  el.innerHTML = h;
+}
+const verPed = () => (S.pedidos || []).filter(o => S.rol !== "vendedor" || (o.por && S.yo && o.por.id === S.yo.id));
+
+/* vistas por hash */
+/* al salir del catálogo se guarda la pieza que estaba arriba en pantalla; al volver, la página queda otra vez en esa pieza */
+try{ history.scrollRestoration = "manual"; }catch(_){}
+let VISTA = null, POS = null;
+function guardaPos(){
+  const hb = document.querySelector("header.top").getBoundingClientRect().bottom;
+  const cd = [...$("grid").querySelectorAll(".cd")].find(x => x.getBoundingClientRect().bottom > hb + 8);
+  POS = { y:window.scrollY, c:cd ? cd.id : "", off:cd ? cd.getBoundingClientRect().top : 0 };
+}
+function vuelvePos(){
+  if(!POS) return; const p = POS;
+  const f = () => { const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
+  f(); requestAnimationFrame(f); setTimeout(f, 120);
+}
+function route(){
+  const v = ({pedido:"pedido", enviados:"enviados", cobros:"cobros", admin:"admin"})[location.hash.replace("#","")] || "catalogo";
+  const prev = VISTA; VISTA = v;
+  $("vCat").hidden = v !== "catalogo"; $("vPed").hidden = v !== "pedido"; $("vEnv").hidden = v !== "enviados"; $("vCob").hidden = v !== "cobros" && v !== "admin";
+  $("tools").hidden = v !== "catalogo"; $("btnBack").hidden = v === "catalogo" || v === "cobros" || v === "admin"; $("btnEnv").hidden = v !== "catalogo"; $("btnSalir").hidden = !(EXT && S.rol === "vendedor" && v === "catalogo");
+  $("lin").hidden = v !== "catalogo"; $("ttl").hidden = v === "catalogo"; $("ttl").textContent = v === "pedido" ? "PEDIDO" : v === "cobros" ? "COBRANZAS" : v === "admin" ? "ADMINISTRACIÓN" : "MIS PEDIDOS"; if(v !== "pedido") S.retMsg = "";
+  if(v === "pedido") renderPed(); if(v === "enviados") renderEnv();
+  if(v === "cobros"){ if(prev !== "cobros") cobAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) cobRender(); }
+  if(v === "admin"){ if(prev !== "admin") admAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) admRender(); }
+  cobNav(v);
+  renderBar();
+  if(v === "catalogo" && prev && prev !== "catalogo") vuelvePos();
+}
+const go = h => {
+  const cur = VISTA || "catalogo";
+  if(cur === "catalogo" && h !== "catalogo") guardaPos();
+  if(h !== "catalogo" || cur === "catalogo") window.scrollTo(0,0);
+  if(location.hash.replace("#","") === h) route(); else location.hash = h;
+};
+
+/* eventos */
+/* buscador: la X borra todo de un toque; al terminar de buscar, el catálogo vuelve a donde estaba */
+let POSQ = null;
+function posCat(){ const hb = document.querySelector("header.top").getBoundingClientRect().bottom;
+  const cd = [...$("grid").querySelectorAll(".cd")].find(x => x.getBoundingClientRect().bottom > hb + 8);
+  return { y:window.scrollY, c:cd ? cd.id : "", off:cd ? cd.getBoundingClientRect().top : 0, lin:S.linea, br:S.brand }; }
+function irPos(p){ const f = () => { const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
+  f(); requestAnimationFrame(f); setTimeout(f, 120); }
+function setQ(v){ const antes = S.q || "";
+  if(!antes && v) POSQ = posCat();
+  S.q = v; renderGrid();
+  if(v && !antes) window.scrollTo(0,0);
+  if(!v){ const p = POSQ; POSQ = null; if(p && p.lin === S.linea && p.br === S.brand) irPos(p); } }
+$("q").addEventListener("input", e => setQ(e.target.value));
+$("qx").addEventListener("click", () => { $("q").value = ""; setQ(""); $("q").blur(); });
+$("brands").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.brand = b.dataset.b; renderBrands(); renderGrid(); window.scrollTo(0,0); });
+$("onlyStock").addEventListener("change", e => { S.onlyStock = e.target.checked; save(); renderGrid(); });
+$("btnCart").addEventListener("click", () => go("pedido"));
+$("btnBack").addEventListener("click", () => go("catalogo"));
+$("btnEnv").addEventListener("click", () => { S.envTab = (S.espera || []).length ? "espera" : "enviados"; S.hdel = null; go("enviados"); });
+/* cerrar sesión desde la cabecera: el primer toque pide confirmar, el segundo (en 4 s) sale */
+{ let t = null; const bs = $("btnSalir"), lb = bs.querySelector("span");
+  bs.addEventListener("click", () => {
+    if(!bs.classList.contains("sure")){ bs.classList.add("sure"); lb.textContent = "¿Salir? Toca otra vez"; clearTimeout(t); t = setTimeout(() => { bs.classList.remove("sure"); lb.textContent = "Salir"; }, 4000); return; }
+    clearTimeout(t); try{ localStorage.removeItem(LSC); }catch(_){}
+    if(window.NTX_CERRADO) location.replace(location.pathname); else location.reload();
+  });
+}
+$("zClose").addEventListener("click", () => $("zoom").hidden = true);
+$("zoom").addEventListener("click", e => { if(e.target === $("zoom")) $("zoom").hidden = true; });
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("zoom").hidden = true; });
+function setTarifa(t){ S.tarifa = t; save(); renderSeg(); renderGrid(); renderBar(); if(!$("vPed").hidden) renderPed(); }
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-t]"); if(t){ setTarifa(t.dataset.t); return; }
+  const li = e.target.closest("[data-lin]"); if(li){ setLinea(li.dataset.lin); return; }
+  const ds = e.target.closest("[data-desc]"); if(ds){ S.desc.modo = ds.dataset.desc; save(); renderPed(); return; }
+  const tp = e.target.closest("[data-tipo]"); if(tp){ S.tipo = tp.dataset.tipo; save(); renderPed(); return; }
+  const cl = e.target.closest("[data-cl]"); if(cl){ const c = S.clientes.find(x => x.id === cl.dataset.cl); if(c){ S.cliente = {id:c.id, nombre:c.n, tag:c.t || ""}; S.cq = ""; save(); renderPed(); } return; }
+  const et = e.target.closest("[data-envtab]"); if(et){ S.envTab = et.dataset.envtab; S.hdel = null; renderEnv(); return; }
+  const a = e.target.closest("[data-act]"); if(!a) return;
+  const c = a.dataset.c, act = a.dataset.act, inPed = !$("vPed").hidden;
+  if(act === "inc"){ setQty(c, (S.cart[c] || 0) + paso(c)); if(inPed) renderPed(); }
+  else if(act === "dec"){ const q = (S.cart[c] || 0) - paso(c); setQty(c, q < paso(c) ? 0 : q); if(inPed) renderPed(); }
+  else if(act === "del"){ setQty(c, 0); renderPed(); }
+  else if(act === "zoom"){ const i = BY[c]; if(!i || !i.i1) return; $("z1").src = img(c); $("z2").hidden = !i.i2; if(i.i2) $("z2").src = img(c, "_2"); $("zoom").hidden = false; }
+  else if(act === "goto"){ const d = BY[c]; if(d) setLinea(d.l, c); }
+  else if(act === "rifsel"){ const f = $("rifF"); if(f) f.click(); }
+  else if(act === "clnew"){ RIF = null; rifGuarda(); S.rifErr = ""; S.cliente = { id:S.nuevo.id, nombre:S.nuevo.nombre, nuevo:true, nombreNuevo:S.cq.trim() }; S.cq = ""; save(); renderPed(); const f = $("cn"); if(f) f.focus(); }
+  else if(act === "clx"){ if(S.cliente && S.cliente.nuevo){ RIF = null; rifGuarda(); S.rifErr = ""; } S.cliente = null; save(); renderPed(); const f = $("cq"); if(f) f.focus(); }
+  else if(act === "send") send();
+  else if(act === "vsend"){ if(!canSend()){ e.preventDefault(); return; } const o = buildOrder(); a.href = sendHref(o); o.rif = !!(o.cliente && o.cliente.nuevo && !o.cliente.existe && RIF); rifEncola(o);
+    setTimeout(() => { S.pedidos = [o, ...(S.pedidos || [])].slice(0, 40); try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){}
+      S.enviado = o; S.cart = {}; S.nota = ""; S.ff = false; S.ffc = ""; S.cliente = null; S.cq = ""; S.desc = {modo:"no",pct:10}; save(); renderGrid(); renderPed(); renderBar(); window.scrollTo(0,0); }, 500); }
+  else if(act === "salir" && EXT && window.NTX_CERRADO){ try{ localStorage.removeItem(LSC); }catch(_){} location.replace(location.pathname); }
+  else if(act === "salir"){ try{ localStorage.removeItem(LSC); }catch(_){} S.rol = "sincodigo"; S.yo = null; S.precios = null; S.clientes = []; S.nuevo = null; S.cliente = null; save(); codeUI(); renderGrid(); go("catalogo"); }
+  else if(act === "cat") go("catalogo");
+  else if(act === "hold") aEspera();
+  else if(act === "hret") retomar(a.dataset.id);
+  else if(act === "hdel"){ S.hdel = a.dataset.id; renderEnv(); }
+  else if(act === "hdno"){ S.hdel = null; renderEnv(); }
+  else if(act === "hdok"){ const id = a.dataset.id; S.hdel = null; S.espera = (S.espera || []).filter(o => o.id !== id); guardaEspera(); renderEnv(); }
+  else if(act === "nuevo"){ S.enviado = null; S.quit = []; S.ajus = []; go("catalogo"); }
+  else if(act === "vaciar"){ if(a.dataset.sure){ S.cart = {}; S.quit = []; S.ajus = []; save(); renderGrid(); go("catalogo"); } else { a.dataset.sure = "1"; a.textContent = "Toca otra vez para vaciar el pedido"; } }
+  else if(act === "copy"){ const txt = $("cp").textContent; const done = () => { a.textContent = "Copiado"; }; const sel = () => { const r = document.createRange(); r.selectNodeContents($("cp")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); a.textContent = "Texto seleccionado: cópialo"; };
+    try{ navigator.clipboard.writeText(txt).then(done, sel); }catch(_){ sel(); } }
+  else if(act === "delask"){ S.del = a.dataset.id; renderEnv(); }
+  else if(act === "delno"){ S.del = null; renderEnv(); }
+  else if(act === "delok"){ const id = a.dataset.id; S.del = null; if(db) db.doc("pedidos/" + id).delete().catch(() => {}); }
+  else if(act === "qok"){ const id = a.dataset.id; S.del = null; S.pedidos = (S.pedidos || []).filter(o => o.id !== id); try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} renderEnv(); }
+  else if(act === "qall"){ if(S.del !== "*"){ S.del = "*"; renderEnv(); } else { S.del = null; const mios = new Set(verPed().map(o => o.id)); S.pedidos = (S.pedidos || []).filter(o => !mios.has(o.id)); try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} renderEnv(); } }
+});
+document.addEventListener("change", e => {
+  if(e.target.id === "dp"){ S.desc.pct = Math.max(1, Math.min(15, Math.round(Number(e.target.value) || 0))); save(); renderPed(); return; }
+  if(e.target.dataset && e.target.dataset.acc && S.esDueno && db){ const m = Object.assign({}, S.vend), id = e.target.dataset.acc;
+    if(e.target.value) m[id] = { tag:e.target.value, nombre:e.target.dataset.n || "" }; else delete m[id];
+    db.doc("datos/vendedores").set({ m }).catch(() => { renderEnv(); }); return; }
+  const c = e.target.dataset && e.target.dataset.c; if(e.target.matches(".stp input") && c){ setQty(c, e.target.value); if(!$("vPed").hidden) renderPed(); } });
+document.addEventListener("input", e => {
+  if(e.target.id === "cq"){ S.cq = e.target.value; renderSug(); }
+  else if((e.target.id === "cn" || e.target.id === "ctel") && S.cliente){ if(e.target.id === "ctel") S.cliente.tel = e.target.value; else S.cliente.nombreNuevo = e.target.value; save(); const ok = canSend();
+    const b = document.querySelector('[data-act="send"]'); if(b) b.disabled = !ok;
+    const x = EXT ? $("sendA") : null; if(x && (x.tagName === "A") !== ok) x.outerHTML = sendCtl(ok);
+    const h = $("sendHint"); if(h) h.textContent = sendHint(); }
+  else if(e.target.id === "nota"){ S.nota = e.target.value; save(); }
+});
+window.addEventListener("hashchange", route);
+/* en PC, las barras de líneas y de marcas se mueven con la rueda del mouse o arrastrando, como con el dedo en el teléfono */
+document.querySelectorAll(".scroller").forEach(sc => {
+  sc.addEventListener("wheel", e => {
+    const max = sc.scrollWidth - sc.clientWidth; if(max <= 0 || e.ctrlKey) return;
+    let d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if(!d) return;
+    if(e.deltaMode === 1) d *= 32; else if(e.deltaMode === 2) d *= sc.clientWidth;
+    if((d < 0 && sc.scrollLeft <= 0) || (d > 0 && sc.scrollLeft >= max - 1)) return;
+    e.preventDefault(); sc.scrollLeft += d;
+  }, { passive:false });
+  let x0 = null, s0 = 0, moved = false;
+  sc.addEventListener("pointerdown", e => { if(e.pointerType !== "mouse" || e.button !== 0) return; x0 = e.clientX; s0 = sc.scrollLeft; moved = false; });
+  window.addEventListener("pointermove", e => { if(x0 == null) return; const dx = e.clientX - x0;
+    if(!moved && Math.abs(dx) > 6){ moved = true; sc.classList.add("drag"); } if(moved){ sc.scrollLeft = s0 - dx; e.preventDefault(); } });
+  window.addEventListener("pointerup", () => { if(x0 == null) return; x0 = null; sc.classList.remove("drag"); });
+  sc.addEventListener("click", e => { if(moved){ e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  sc.addEventListener("dragstart", e => e.preventDefault());
+});
+
+/* datos vivos: precios, stock, clientes y pedidos */
+function dataMsg(){
+  const m = $("dataMsg");
+  if(S.dbOk === false){ m.hidden = false; m.textContent = "Aquí no se pudieron cargar precios ni stock. Puedes armar el pedido y copiar el resumen para Claude."; }
+  else if(S.precios && S.fecha){ const d = new Date(S.fecha); m.hidden = true; $("cnt").title = "Precios y stock de Holded al " + d.toLocaleString("es-VE"); const f = $("dfe"); if(f){ f.hidden = false; f.className = "dfe" + (Date.now() - d > 20 * 3600e3 ? " vieja" : ""); f.textContent = "Precios y stock al " + d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } }
+  else { m.hidden = true; const f = $("dfe"); if(f) f.hidden = true; }
+}
+async function boot(){
+  let timer = setTimeout(() => { if(S.dbOk == null){ S.dbOk = false; dataMsg(); if(!$("vEnv").hidden) renderEnv(); } }, 10000);
+  try{ db = window.claude && window.claude.use ? await window.claude.use("db") : null; }catch(e){ db = null; }
+  if(!db){ clearTimeout(timer); S.dbOk = false; dataMsg(); route(); return; }
+  let user = null, uid = null, uname = "";
+  try{ user = window.claude.use ? await window.claude.use("user") : null; }catch(e){}
+  try{ if(user){ S.esDueno = !!(await user.isOwner()); uid = await user.id(); uname = (await user.name().catch(() => "")) || ""; } }catch(e){}
+  const setRol = () => {
+    if(!user || S.esDueno){ S.rol = "total"; S.yo = { id:uid || "", nombre:uname || "Mango", tag:"" }; }
+    else if(uid && S.vend[uid] && S.vend[uid].tag){ S.rol = "vendedor"; S.yo = { id:uid, nombre:uname || S.vend[uid].nombre || S.vend[uid].tag, tag:S.vend[uid].tag }; }
+    else { S.rol = "pendiente"; S.yo = { id:uid || "", nombre:uname, tag:"" }; }
+    $("accMsg").hidden = S.rol !== "pendiente";
+    if(S.cliente && !S.cliente.nuevo && S.rol === "vendedor" && S.clientes.length && !misClientes().some(c => c.id === S.cliente.id)){ S.cliente = null; save(); }
+    if(!$("vPed").hidden && !document.activeElement.matches("input,textarea")) renderPed(); if(!$("vEnv").hidden) renderEnv();
+  };
+  let registrado = false;
+  db.doc("datos/vendedores").onSnapshot(s => { const d = s.exists ? s.data() : null; S.vend = (d && d.m) || {}; setRol();
+      if(S.rol === "pendiente" && uid && !registrado){ registrado = true; db.doc("accesos/" + uid).set({ nombre:uname, visto:new Date().toISOString() }).catch(() => {}); } },
+    () => { setRol(); });
+  if(S.esDueno) db.collection("accesos").limit(50).onSnapshot(q => { S.accesos = q.docs.map(x => Object.assign({ id:x.id }, x.data())); if(!$("vEnv").hidden) renderEnv(); }, () => {});
+  if(!$("vPed").hidden) renderPed();
+  LINEAS.forEach(l => db.doc("datos/" + l.id).onSnapshot(s => { clearTimeout(timer); S.dbOk = true; const d = s.exists ? s.data() : null;
+      if(d && d.p){ S.pp[l.id] = d.p; S.fecha = d.fecha; } else delete S.pp[l.id];
+      const all = Object.assign({}, ...Object.values(S.pp)); S.precios = Object.keys(all).length ? all : null; purgaSinStock(); dataMsg(); renderGrid(); route(); },
+    () => { clearTimeout(timer); if(S.dbOk == null){ S.dbOk = false; dataMsg(); } }));
+  db.doc("datos/clientes").onSnapshot(s => { const d = s.exists ? s.data() : null; S.nuevo = d && d.nuevo && d.nuevo.id ? d.nuevo : null; S.clientes = ((d && d.l) || []).map(c => ({ id:c[0], n:c[1], t:c[2] || "", k:norm(c[1] + " " + (c[2] || "") + " " + (c[3] || "")) })); if(!$("vPed").hidden && !S.cliente && !S.cq) renderPed(); }, () => {});
+  db.collection("pedidos").orderBy("creado","desc").limit(40).onSnapshot(q => { S.pedidos = q.docs.map(x => Object.assign({ id:x.id }, x.data())); if(!$("vEnv").hidden) renderEnv(); }, () => { S.pedidos = []; if(!$("vEnv").hidden) renderEnv(); });
+}
+$("onlyStock").checked = S.onlyStock;
+/* página de vendedores: sin base de datos; precios, stock y clientes vienen cifrados y se abren con el código */
+function codeUI(msg){
+  $("codeBox").hidden = S.rol === "vendedor" || S.rol === "cargando";
+  if(msg) $("codeTxt").textContent = msg;
+}
+let VENDS = VEND, VULT = -1;
+async function unlock(code){
+  const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(!c && !(window.NTX_KM && code === window.NTX_PASE)) return false;
+  if(!(window.crypto && crypto.subtle)){ codeUI("Este navegador no puede abrir el catálogo con código. Prueba con Chrome o Safari actualizados."); return false; }
+  const b = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
+  /* la portada ya abrió los datos al entrar (window.NTX_D0): no se vuelven a descifrar. En los refrescos se prueba primero el paquete
+     de este vendedor (VULT: misma posición en datos.json) para no calcular la llave de todos. */
+  const pre = window.NTX_D0 && code === window.NTX_PASE ? window.NTX_D0 : null; window.NTX_D0 = null;
+  if(pre && typeof pre.i === "number") VULT = pre.i;
+  const orden = VENDS.map((v, i) => i); if(VULT > 0 && VULT < orden.length){ orden.splice(VULT, 1); orden.unshift(VULT); }
+  for(const ix of (pre ? [-1] : orden)){
+    try{
+      let d;
+      if(ix < 0) d = pre.d;
+      else {
+        const v = VENDS[ix];
+        const km = window.NTX_KM && code === window.NTX_PASE ? window.NTX_KM : await crypto.subtle.importKey("raw", new TextEncoder().encode(c), "PBKDF2", false, ["deriveKey"]);
+        const key = await crypto.subtle.deriveKey({ name:"PBKDF2", salt:b(v.s), iterations:150000, hash:"SHA-256" }, km, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
+        d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:b(v.i) }, key, b(v.d))));
+        VULT = ix;
+      }
+      S.precios = d.p; S.fecha = d.fecha; S.nuevo = d.nuevo || null; S.rol = "vendedor"; S.yo = { id:d.v.k, nombre:d.v.nombre, tag:d.v.tag };
+      S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
+      if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
+      
+      S.nt = d.nt || []; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+    }catch(e){}
+  }
+  return false;
+}
+async function bootVend(){
+  let saved = window.NTX_PASE || "";
+  /* con código guardado (la portada de acceso ya lo validó) no se muestra la casilla del código mientras se abren los datos */
+  S.rol = saved ? "cargando" : "sincodigo"; try{ S.pedidos = JSON.parse(localStorage.getItem(LSE) || "[]") || []; }catch(e){ S.pedidos = []; }
+  cargaEspera();
+  /* los pedidos enviados se borran solos de esta lista a los 7 días */
+  { const lim = Date.now() - 7 * 864e5, n0 = S.pedidos.length; S.pedidos = S.pedidos.filter(o => !(Date.parse(o.creado) < lim)); if(S.pedidos.length !== n0){ try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} } }
+  codeUI(); route();
+  /* precios, stock, clientes y cuentas: datos.json (cifrado por vendedor). La portada ya lo bajó y abrió al entrar (window.NTX_D0). */
+  if(window.NTX_D0 && Array.isArray(window.NTX_D0.lista)) VENDS = window.NTX_D0.lista;
+  else try{ const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(r.ok){ const j = await r.json(); if(j && Array.isArray(j.v) && j.v.length) VENDS = j.v; } }catch(e){}
+  const go1 = async () => { const b = $("codeGo"); b.disabled = true; b.textContent = "…"; const ok = await unlock($("code").value); b.disabled = false; b.textContent = "ENTRAR"; if(!ok && S.rol !== "vendedor") codeUI("Ese código no abre el catálogo. Revísalo y vuelve a intentar."); };
+  $("codeGo").addEventListener("click", go1); $("code").addEventListener("keydown", e => { if(e.key === "Enter") go1(); });
+  if(saved && !(await unlock(saved))){ S.rol = "sincodigo"; codeUI(); }
+}
 /*COBRANZAS*/
 /* Pestaña Cobranzas del portal de ventas NTX (herramientas/COBRANZAS.md). Se inyecta en el catálogo con herramientas/aplicar_cobranzas.py.
    Datos: S.nt (notas del vendedor, vienen de datos.json) + cobros que anota el vendedor (los guarda y concilia el receptor de Apps Script). */
@@ -139,9 +700,9 @@ const cbCom = (v, dec) => { if(!(v > 0)) return ""; let s = Number(v).toFixed(de
 /*LECTOR*/
 /* ---------- lector de capturas de pago ----------
    El teléfono lee la captura con el OCR de ocr/ (Tesseract.js) y lxLee() interpreta el texto: método, monto, fecha, hora, referencia
-   y a cuál cuenta de la empresa se pagó. Las cuentas (CB_CTAS: id, nombre, met, claves) no están en el repositorio: las inyecta
-   aplicar_cobranzas.py desde los datos privados al armar el portal, que va cifrado. met: ze Zelle · us USDT/USDC · bs bolívares · mp Mercantil Panamá */
-const CB_CTAS = /*CTAS*/[]/*FIN-CTAS*/;
+   y a cuál cuenta de la empresa se pagó. Las cuentas (CB_CTAS: id, nombre, met, claves) no están en el código: llegan cifradas
+   en los datos de cada vendedor (datos.json, campo ctas; ver herramientas/refrescar_datos.py). met: ze Zelle · us USDT/USDC · bs bolívares · mp Mercantil Panamá */
+let CB_CTAS = [];   // se llenan al abrir los datos del vendedor (d.ctas, cifradas en datos.json)
 const LX_MES = { ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, sep:9, set:9, oct:10, nov:11, dic:12, jan:1, apr:4, aug:8, dec:12 };
 const lxSin = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
 /* "64.413,10" · "1,095.59" · "445.84" · "7373,00": los dos últimos dígitos tras el último punto o coma son los céntimos */
@@ -442,7 +1003,7 @@ function cbCapHtml(){
     if(c.est === "leyendo") st = `<p class="hint"><b class="cbocr">${esc(ocrEspera())}</b></p><p class="hint cbocrh"${OCR.fase === "baja" || OCR.fase === "prep" ? "" : " hidden"}>Si tienes apuro, llena los montos a mano: lo que escribas no se cambia.</p>`;
     else if(c.est === "error") st = `<div class="msg">${c.err === "lector" ? "No pude bajar el lector de capturas (señal débil). Llena el monto a mano; la captura igual se guarda con el cobro. La próxima vez lo intento de nuevo." : "No pude leer esta captura. Llena su monto a mano; la captura igual se guarda con el cobro."}</div>`;
     else if(c.lec){ const r = c.lec;
-      st = `<div class="cblx"><b>${mtChip(r.met)}${esc(M[r.met] || "No reconocí la forma de pago")}${r.monto > 0 ? " · " + (r.mon === "Bs" ? "Bs " + r.monto.toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 }) : money(r.monto)) : ""}</b>
+      st = `<div class="cblx"><b>${mtChip(r.met)}${esc(M[r.met] || "No reconocí la forma de pago")}${r.monto > 0 ? " · " + (r.mon === "Bs" ? "Bs " + nVE(r.monto) : money(r.monto)) : ""}</b>
         <small>${[r.fecha ? cbFecha2(r.fecha) : "", r.ref ? "ref. " + esc(r.ref) : "", r.dest ? "a " + esc(r.dest) : ""].filter(Boolean).join(" · ")}</small></div>` + c.av.map(a => `<div class="msg">${esc(a)}</div>`).join(""); }
     return `<div class="cbcap"><img class="cbth" src="${esc(c.url)}" alt="Captura del pago ${i + 1}"><div class="cbcapt">${st}<button type="button" class="txt" data-cb="capdel" data-i="${i}" style="justify-self:start">Quitar esta captura</button></div></div>`; };
   return `<div class="cbcaps">${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
@@ -508,7 +1069,7 @@ const cbRows = () => cbNotas().map(n => { const x = Object.assign({ n, d:cbVence
 function cobBadge(){
   const b = $("cobN"); if(!b) return; cbLoad();
   const v = cbRows().filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01).length;
-  b.hidden = !v; b.textContent = v; cobNav(VISTA || "catalogo");
+  b.hidden = !v; b.textContent = v; cobNav(VISTA || "catalogo"); if(!S.adm) ntxBadge(v);
   try{ if(S.adm && Date.now() - AD.t > 90000) admCarga(); }catch(e){}   // administración: la bandeja se carga apenas abre sesión
 }
 /* barra inferior del portal: PEDIDOS | COBRANZAS. Es el único sitio desde donde se cambia de ambiente. */
@@ -563,7 +1124,7 @@ function cobRender(){
   if(CB.nota){ const h = cbFormHtml(); if(h){ el.innerHTML = av + h; if($("cbSum")) cbSum(); return; } }
   if(CB.tab === "rc" && CB.rc.ficha){ const f = rcFichas().find(x => x.id === CB.rc.ficha); if(f){ el.innerHTML = av + rcDetalleHtml(f); return; } CB.rc.ficha = null; }
   const ne = cbColapsa(cbCobros().filter(c => pendiente(c) && !c.ad)).length;
-  const tabs = tabsHtml("cb", "Cobranzas", [["pend", "Pendientes", "lista", 0], ["ent", "Por entregar", "mano", ne], ["rc", "Recibos", "recibo", 0]], CB.tab);
+  const tabs = tabsHtml("cb", "Cobranzas", [["pend", "Pendientes", "lista", 0], ["ent", "Por entregar", "mano", ne], ["rc", "Mis recibos", "recibo", 0]], CB.tab);
   el.innerHTML = tabs + av + (CB.msgOk ? `<div class="okb"><b>${esc(CB.msgOk)}</b></div>` : "") + (CB.tab === "rc" ? rcHtml() : CB.tab === "ent" ? cbEntHtml() : cbPendHtml());
 }
 /* pestañas con símbolo arriba y el número en una burbuja roja (las tres o cuatro caben en un teléfono) */
@@ -612,7 +1173,7 @@ const mtCta = c => MT_CTA[c] || (/zelle/i.test(c) ? "ze" : /usdt/i.test(c) ? "us
 function cbMetHtml(c, conTasa){
   const L = [["bs", c.bs], ["ef", c.ef], ["us", c.us], ["ze", c.ze], ["mp", c.mp]].filter(x => Number(x[1]) > 0).map(([k, v]) => {
     let t = MT_NOM[k] + " " + money(v);
-    if(conTasa && k === "bs" && Number(c.bsb) > 0) t = "Bs " + Number(c.bsb).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 }) + (Number(c.tbc || c.ta) > 0 ? " a " + cbCom(Number(c.tbc || c.ta), 2) : "");
+    if(conTasa && k === "bs" && Number(c.bsb) > 0) t = "Bs " + nVE(c.bsb) + (Number(c.tbc || c.ta) > 0 ? " a " + cbCom(Number(c.tbc || c.ta), 2) : "");
     return `<span class="mtl">${mtChip(k)}${esc(t)}</span>`; });
   const x = [Number(c.iv) > 0 ? "incluye IVA " + money(c.iv) : "", Number(c.dd) > 0 ? "desc. divisas " + c.dd + " %" : "", Number(c.cap) > 1 ? c.cap + " capturas" : Number(c.cap) > 0 ? "captura" : ""].filter(Boolean);
   return `<span class="mts">${L.join("")}</span>${x.length ? `<span class="mtx">${esc(x.join(" · "))}</span>` : ""}`;
@@ -1242,7 +1803,7 @@ function admBadge(){
   const b = $("admN"); if(!b) return;
   const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
   const n = AD.ped.length + AD.rev.length + AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length + stock + (AD.cb ? admCobN() : 0);
-  b.hidden = !n; b.textContent = n;
+  b.hidden = !n; b.textContent = n; ntxBadge(n);
 }
 function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
 function admAplicaB(r){
@@ -1325,7 +1886,7 @@ const admNvTel = v => { const x = ADNV[v.id] || {}; return String(x.tel != null 
 const admNvRif = v => !!(v.rif || (ADNV[v.id] || {}).up === "ok");
 function admCnHtml(v){
   const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok";
-  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : admNvRif(v) ? `<span class="anvs ok">✓ RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : admNvRif(v) ? `<span class="anvs ok">${NI.ok} RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
   return `<div class="anv"><b>Cliente nuevo${admNvNom(v) ? ": " + esc(admNvNom(v)) : ""}</b>
     ${est}${x.up === "err" ? `<div class="msg">${esc(x.msg || "No se pudo subir la foto.")}</div>` : ""}
     <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${admNvRif(v) ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
@@ -1364,7 +1925,7 @@ function admCard(v, conAnt){
       <span class="ah1"><b class="aoc">${esc(admCli(v))}</b><b class="bs num aot">${money(v.total)}</b></span>
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
       <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
-      ${v.nota ? `<span class="aon">📝 ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">🧾 ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
+      ${v.nota ? `<span class="aon">${NI.nota} ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">${NI.recibo} ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
     <div class="f"><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
@@ -1372,8 +1933,8 @@ function admFranjas(tipo){
   const es = x => (x.tipo === "presupuesto") === (tipo === "presupuesto") && admVenOk(x.vend);
   const cola = AD.cola.filter(es), rev = AD.rev.filter(es); let h = "";
   const bas = x => `<b>${esc(x.cliente || "Sin cliente")}</b> · ${esc(admVenTxt(x.vend))} · ${esc(x.tipo === "presupuesto" ? "Presupuesto" : "Pedido")}`;
-  if(cola.length) h += `<section class="astr az"><h3>En camino a Holded (${cola.length})</h3>` + cola.map(x => `<div class="ar"><div>${bas(x)}</div><small>Recibido ${esc(admHace(x.recibido))}${x.lineas ? " · " + esc(x.lineas) : ""}</small>${x.nota ? `<small>📝 ${esc(x.nota)}</small>` : ""}</div>`).join("") + `</section>`;
-  if(rev.length) h += `<section class="astr am"><h3>Revisar (${rev.length})</h3>` + rev.map(x => `<div class="ar"><div>${bas(x)}</div><div class="mot">${esc(x.obs || "No se pudo crear en Holded")}</div><small>Recibido ${esc(admHace(x.recibido))}${x.lineas ? " · " + esc(x.lineas) : ""}</small>${x.nota ? `<small>📝 ${esc(x.nota)}</small>` : ""}
+  if(cola.length) h += `<section class="astr az"><h3>En camino a Holded (${cola.length})</h3>` + cola.map(x => `<div class="ar"><div>${bas(x)}</div><small>Recibido ${esc(admHace(x.recibido))}${x.lineas ? " · " + esc(x.lineas) : ""}</small>${x.nota ? `<small>${NI.nota} ${esc(x.nota)}</small>` : ""}</div>`).join("") + `</section>`;
+  if(rev.length) h += `<section class="astr am"><h3>Revisar (${rev.length})</h3>` + rev.map(x => `<div class="ar"><div>${bas(x)}</div><div class="mot">${esc(x.obs || "No se pudo crear en Holded")}</div><small>Recibido ${esc(admHace(x.recibido))}${x.lineas ? " · " + esc(x.lineas) : ""}</small>${x.nota ? `<small>${NI.nota} ${esc(x.nota)}</small>` : ""}
       <div class="f"><button class="txt" data-ad="ocu" data-id="${esc(x.id)}">Descartar</button></div></div>`).join("") + `</section>`;
   return h;
 }
@@ -1491,7 +2052,7 @@ const rcTodos = () => { const m = new Map(); (CB.rc.hist || []).forEach(c => m.s
   return Array.from(m.values()).filter(c => c.est !== "anulado" && !(S.adm && c.ad && !(S.nt || []).some(r => r[0] === c.n))); };   // en el teléfono de Mango, los cobros A- de clientes de otros vendedores no son «suyos»
 const rcDia = ts => ts ? new Date(ts * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", "") : "";
 const rcDiaH = ts => ts ? cbDia(ts).toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", "") : "";
-const rcBs = v => "Bs " + Number(v).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
+const rcBs = v => "Bs " + nVE(v);
 const rcPendCap = id => (CB.capCola || []).find(x => x.id === id);
 const rcPendCaps = id => (CB.capCola || []).filter(x => x.id === id).sort((a, b) => (a.i || 0) - (b.i || 0));
 /* visor de capturas: pide la primera (dice cuántas hay) y luego las demás */
@@ -1714,7 +2275,7 @@ function admParteTxt(c, p){
   const bcv = r2((Number(c.bs) || 0) - (Number(c.iv) || 0)); return bcv > 0 && Math.abs(bcv * FBCV() - p.m) < 0.05 ? " (" + money(bcv) + " BCV × " + cbCom(FBCV(), 2) + ")" : "";
 }
 /* ---- ADMIN: nota del vendedor y descuento de contado (23 nov 2026) ---- */
-const admNvHtml = c => c.nv ? `<div class="nvbox" role="note"><span class="nvi" aria-hidden="true">💬</span><div><b>Nota de ${esc(admVenTxt(c.ven))}</b><p>${esc(c.nv)}</p></div></div>` : "";
+const admNvHtml = c => c.nv ? `<div class="nvbox" role="note"><span class="nvi" aria-hidden="true">${NI.chat}</span><div><b>Nota de ${esc(admVenTxt(c.ven))}</b><p>${esc(c.nv)}</p></div></div>` : "";
 /* el % que hace que la nota quede saldada con lo que entra (lo de este cobro + los otros cobros por registrar de la misma nota) */
 function admDcCuadre(c, d){
   const suma = r2((c.partes || []).filter(p => (c.reg || []).indexOf(p.k) < 0).reduce((s, p) => s + p.m, 0)), otros = r2(((d && d.cob) || []).filter(o => o.n === c.n && o.id !== c.id && (o.est === "cobrado" || o.est === "revisar")).reduce((s, o) => s + (Number(o.ab) || 0), 0));
@@ -1787,7 +2348,7 @@ function admRegCard(c){
   if(c.tb === "b" && !(c.nd > 0) && c.npen != null) av.push("La nota aún no tiene el " + DBCV + " % en Holded: quedará un saldo hasta que se lo pongas.");
   const aj = admAjInfo(c);
   if(c.npen != null && suma > c.npen + 0.5 && !(aj && aj.on)) av.push("En Holded la nota solo tiene " + money(c.npen) + " pendientes.");
-  let h = `<div class="adw"><span class="rct pc">${esc(admMetTab(c))}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
+  let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(c))}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
     <span class="adm">${cbMetHtml(c, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <div class="adbx">${partes.map(p => `<span class="mtl">${mtChip(p.k)}${hechas.indexOf(p.k) >= 0 ? "Ya está en Holded" : "Va a la nota"}</span><b class="num">${money(p.m)}</b><small>en ${esc(p.cta)}${esc(admParteTxt(c, p))}</small>`).join("")}
       ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : ""}
@@ -1814,7 +2375,7 @@ function admRegGrupo(L){
   const sfK = Object.keys((u.sfT > 0 && (L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf) || {});
   const sfTxt = sfK.map(k => MT_NOM[k] + " " + money(((L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf || {})[k])).join(" + ");
   const total = L.length + (L.length === 1 ? " nota" : " notas");
-  let h = `<div class="adw"><span class="rct pc">${esc(admMetTab(u))} · PAGO DE ${esc(total.toUpperCase())}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(c.rec || "Sin número")} · ${esc(admVenTxt(c.ven))} · ${esc(rcDia(c.t))}</span><b class="adcn">${esc(c.cn || "Cliente")}</b>
+  let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(u))} · PAGO DE ${esc(total.toUpperCase())}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(c.rec || "Sin número")} · ${esc(admVenTxt(c.ven))} · ${esc(rcDia(c.t))}</span><b class="adcn">${esc(c.cn || "Cliente")}</b>
     <span class="adcs">${esc(u.nn)} · ${bcv ? "BCV" : "nota USD"}</span></span><span class="adcr"><b class="bs num">${money(u.nom)}</b>${bcv ? `<small>TASA BCV</small>` : ""}</span></div>
     <span class="adm">${cbMetHtml(u, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <p class="hint">El cliente hizo un solo pago: compara con tu cuenta el total de arriba (${money(u.nom)}), no cada nota por separado.</p>
@@ -2136,8 +2697,6 @@ setTimeout(() => { cbLoad(); if(CB.cola.length) cbFlush().then(() => { cbCapFlus
   const sueltaSiCerrado = () => { if(!tactil || !document.body.classList.contains("tecl") || Date.now() - tFoco < 900 || tecladoAbierto()) return;
     const a = document.activeElement; if(esCampo(a)) a.blur();
     document.body.classList.remove("tecl"); recoloca(); setTimeout(recoloca, 300); };
-  /* Solo se recoloca si de verdad se estaba escribiendo (modo teclado). En Safari, al deslizar, la barra de direcciones se encoge y cambia el alto
-     de la pantalla: recolocar en ese momento frenaba el desplazamiento y se sentía "escalonado". */
   if(vv) vv.addEventListener("resize", () => setTimeout(() => { if(document.body.classList.contains("tecl")){ recoloca(); sueltaSiCerrado(); } }, 120));
   window.addEventListener("scroll", () => { if(document.body.classList.contains("tecl")) sueltaSiCerrado(); }, { passive:true }); }
 /* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
@@ -2168,3 +2727,528 @@ window.addEventListener("scroll", () => {
   if(f !== SOL.f){ SOL.f = f; solAnda(); } }, { passive:true });
 document.addEventListener("focusin", solCero);
 /*FIN-COBRANZAS*/
+
+/*JALAR*/
+/* Jalar hacia abajo para actualizar (portal de ventas NTX). Solo con la página en el tope y sin nada a medio escribir:
+   catálogo, cobranzas y pedidos enviados. No recarga la página (eso pediría el código otra vez): vuelve a leer datos.json,
+   re-abre los datos del vendedor y sincroniza cobros; lo que el vendedor tiene en pantalla o sin enviar queda como está. */
+const PTR = { x0:0, y0:0, dy:0, on:false, busy:false, el:null, tm:0 };
+function ptrEl(){
+  if(!PTR.el){ const e = document.createElement("div"); e.id = "ptr"; e.setAttribute("aria-hidden", "true"); e.innerHTML = '<span class="ptrI"></span><span class="ptrT"></span>'; document.body.appendChild(e); PTR.el = e; }
+  return PTR.el;
+}
+function ptrPinta(dy, txt, gira, suave){
+  const e = ptrEl(); { const t = document.querySelector("header.top"); e.style.top = Math.max(6, t ? t.getBoundingClientRect().bottom + 8 : 6) + "px"; } e.style.transition = suave ? "transform .22s ease, opacity .22s ease" : "none";
+  e.style.transform = "translate(-50%," + (dy - 70) + "px)"; e.style.opacity = dy > 6 ? Math.min(1, dy / 40) : 0;
+  e.classList.toggle("gira", !!gira); e.querySelector(".ptrT").textContent = txt || "";
+  e.querySelector(".ptrI").style.transform = gira ? "" : "rotate(" + Math.round(dy * 5) + "deg)";
+}
+function ptrPuede(t){
+  if(PTR.busy || window.scrollY > 0 || document.body.classList.contains("tecl")) return false;
+  if(!$("zoom").hidden || (VISTA !== "catalogo" && VISTA !== "cobros" && VISTA !== "enviados" && VISTA !== "admin")) return false;
+  if(VISTA === "cobros" && (CB.nota || CB.ok || CB.fac || CB.edit)) return false;
+  if(t && t.closest && t.closest("input,textarea,select")) return false;
+  if(document.activeElement && document.activeElement.matches && document.activeElement.matches("input,textarea,select")) return false;
+  return true;
+}
+async function ptrRefresca(){
+  PTR.busy = true; ptrPinta(56, "Actualizando…", true, true);
+  const t0 = Date.now(); let ok = true;
+  try{ save(); }catch(e){}
+  try{
+    const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(!r.ok) throw new Error("datos");
+    const j = await r.json();
+    if(j && Array.isArray(j.v) && j.v.length){ VENDS = j.v; if(window.NTX_PASE) await unlock(window.NTX_PASE); }
+  }catch(e){ ok = false; }
+  try{ CB.t0 = Date.now(); if(typeof cbRefresca === "function") await cbRefresca(); }catch(e){}
+  try{ if(typeof admCarga === "function" && S.adm){ await admCarga(true); if(VISTA === "admin" && (AD.err || AD.errB)) ok = false; } }catch(e){}   // administración: bandeja y facturas al día
+  if(ok && typeof CB !== "undefined" && /sin conexión/.test(CB.sync || "")) ok = false;
+  const resto = 700 - (Date.now() - t0); if(resto > 0) await new Promise(r => setTimeout(r, resto));
+  ptrPinta(56, ok ? "Actualizado" : "Sin conexión", false, true);
+  await new Promise(r => setTimeout(r, 650));
+  ptrPinta(0, "", false, true); PTR.busy = false;
+}
+document.addEventListener("touchstart", e => {
+  PTR.on = false; PTR.dy = 0;
+  if(e.touches.length !== 1 || !ptrPuede(e.target)) return;
+  PTR.x0 = e.touches[0].clientX; PTR.y0 = e.touches[0].clientY; PTR.on = "espera";
+}, { passive:true });
+document.addEventListener("touchmove", e => {
+  if(!PTR.on) return;
+  const t = e.touches[0], dx = t.clientX - PTR.x0, dy = t.clientY - PTR.y0;
+  if(PTR.on === "espera"){
+    if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if(dy <= 0 || Math.abs(dx) > Math.abs(dy) || window.scrollY > 0){ PTR.on = false; return; }   // hacia arriba, de lado o ya con scroll: es otra cosa
+    PTR.on = "jala";
+  }
+  if(dy <= 0){ PTR.on = false; ptrPinta(0, "", false, true); return; }
+  if(e.cancelable) e.preventDefault();
+  PTR.dy = Math.min(90, dy * 0.5);
+  ptrPinta(PTR.dy, PTR.dy >= 56 ? "Suelta para actualizar" : "Jala para actualizar", false, false);
+}, { passive:false });
+const ptrFin = () => {
+  const jalando = PTR.on === "jala"; PTR.on = false;
+  if(!jalando) return;
+  if(PTR.dy >= 56) ptrRefresca(); else ptrPinta(0, "", false, true);
+};
+document.addEventListener("touchend", ptrFin, { passive:true });
+document.addEventListener("touchcancel", () => { if(PTR.on === "jala") ptrPinta(0, "", false, true); PTR.on = false; }, { passive:true });
+/*FIN-JALAR*/
+/*RIF*/
+/* Cliente nuevo: teléfono y foto del RIF obligatorios, salvo la casilla «El cliente ya existe» (posible error de cartera en Holded) (25 nov 2026). La foto se reduce en el teléfono y sube por POST al receptor ({a:"rif"}),
+   que la guarda en Drive y la adjunta al pedido en Holded. Si no hay señal, queda en cola en el teléfono y se intenta luego. */
+const LSRIF = "ntx-rif", LSRQ = "ntx-rif-cola";
+let RIF = null; try{ RIF = JSON.parse(localStorage.getItem(LSRIF) || "null"); }catch(e){}
+const rifGuarda = () => { try{ RIF ? localStorage.setItem(LSRIF, JSON.stringify(RIF)) : localStorage.removeItem(LSRIF); }catch(e){} };
+const telOk = t => String(t || "").replace(/\D/g, "").length >= 10;
+const nuevoOk = () => !S.cliente || !S.cliente.nuevo || !!S.cliente.existe || (telOk(S.cliente.tel) && !!RIF);
+const rifFalta = () => (!telOk(S.cliente && S.cliente.tel) ? "Escribe el teléfono del cliente nuevo (con código de área)" : "Toma la foto del RIF del cliente nuevo") + " para poder enviar, o marca «El cliente ya existe».";
+function rifHtml(){
+  const c = S.cliente || {};
+  const caja = `<label class="rifex"><input type="checkbox" id="cex"${c.existe ? " checked" : ""}><span>El cliente ya existe en el sistema<small>Márcalo si crees que es un error: por ejemplo, el cliente está en Holded pero sin vendedor asignado.</small></span></label>`;
+  if(c.existe) return caja + `<p class="hint">Administración revisará la ficha del cliente y a qué vendedor está asignado. No hace falta teléfono ni RIF.</p>`;
+  const vista = !RIF ? "" : RIF.tipo === "application/pdf" ? `<span class="rifpdf">PDF</span>` : `<img src="data:${esc(RIF.tipo)};base64,${RIF.b64}" alt="Foto del RIF">`;
+  return `<input class="fld riftel" id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="Teléfono del cliente (ej. 0414-1234567)" value="${esc(c.tel || "")}" aria-label="Teléfono del cliente nuevo">
+    <input type="file" id="rifF" accept="image/*,application/pdf" hidden>
+    ${RIF ? `<div class="rifv">${vista}<div><b>RIF listo</b><small>Llega adjunto al pedido en Holded.</small><button type="button" class="txt" data-act="rifsel">Cambiar foto</button></div></div>`
+          : `<button type="button" class="ghost rifb" data-act="rifsel"${S.rifLee ? " disabled" : ""}>${S.rifLee ? "PREPARANDO LA FOTO…" : "FOTO DEL RIF"}</button>`}
+    ${S.rifErr ? `<div class="msg">${esc(S.rifErr)}</div>` : ""}
+    <p class="hint">El teléfono y la foto del RIF llegan con el pedido para que administración registre al cliente.</p>${caja}`;
+}
+document.addEventListener("change", e => { if(e.target.id !== "cex" || !S.cliente) return; S.cliente.existe = e.target.checked; save(); renderPed(); });
+document.addEventListener("change", e => {
+  if(e.target.id !== "rifF" || !e.target.files || !e.target.files[0]) return;
+  const f = e.target.files[0]; e.target.value = ""; S.rifErr = ""; S.rifLee = true; renderPed();
+  cbArchivo(f, 1400, .75).then(a => { RIF = { tipo:a.tipo, b64:a.b64 }; rifGuarda(); })
+    .catch(err => { S.rifErr = (err && err.message) || "No se pudo leer la foto. Intenta de nuevo."; })
+    .finally(() => { S.rifLee = false; renderPed(); });
+});
+/* al enviar: la foto pasa a la cola de subida con el id del pedido, y el pedido siguiente empieza sin foto */
+function rifEncola(o){
+  if(!o.cliente || !o.cliente.nuevo || o.cliente.existe || !RIF) return;
+  let q = []; try{ q = JSON.parse(localStorage.getItem(LSRQ) || "[]") || []; }catch(e){}
+  q = q.filter(x => x.id !== o.id).concat([{ id:o.id, cn:(o.cliente.nombreNuevo || "").trim(), tipo:RIF.tipo, b64:RIF.b64, n:0 }]);
+  try{ localStorage.setItem(LSRQ, JSON.stringify(q)); }catch(e){}
+  RIF = null; rifGuarda(); setTimeout(rifFlush, 1500);
+}
+let rifSub = false;
+async function rifFlush(){
+  if(rifSub || !SCRIPT_URL) return; let q = []; try{ q = JSON.parse(localStorage.getItem(LSRQ) || "[]") || []; }catch(e){}
+  if(!q.length) return; rifSub = true;
+  let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  for(const it of q.slice()){
+    let r = null;
+    try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"rif", cod, d, x:{ id:it.id, cn:it.cn }, tipo:it.tipo, b64:it.b64 }) }); r = JSON.parse(await res.text()); }
+    catch(e){ break; }                                                                // sin conexión: se intenta luego
+    if((r && (r.estado === "ok" || r.estado === "no")) || ++it.n >= 8) q = q.filter(x => x.id !== it.id);
+  }
+  try{ localStorage.setItem(LSRQ, JSON.stringify(q)); }catch(e){}
+  rifSub = false;
+}
+window.addEventListener("online", rifFlush);
+setTimeout(rifFlush, 6000);
+/*FIN-RIF*/
+
+/*FF*/
+/* Factura fiscal pedida junto con el pedido (2 dic 2026). Solo en tarifa BCV (como «Pedir factura legal» en Cobranzas).
+   El pedido lleva ff:1 y fc (instrucciones). El receptor lo anota en Holded y, cuando sale la nota, crea sola la solicitud de factura. */
+if(S.ff == null) S.ff = false; if(S.ffc == null) S.ffc = "";
+const ffOn = () => S.tarifa === "bcv" && !!S.ff;
+function ffHtml(){
+  if(S.tarifa !== "bcv") return "";
+  return `<div class="box ffb${S.ff ? " on" : ""}"><label class="rifex"><input type="checkbox" id="ffk"${S.ff ? " checked" : ""}><span>Pedir factura fiscal (AdriMan)<small>Administración emite la nota y de una vez la factura con IVA. No hace falta pedirla después en Cobranzas.</small></span></label>
+    ${S.ff ? `<label class="lbl" for="ffc" style="margin-top:10px">Instrucciones para la factura (opcional)</label><textarea class="fld" id="ffc" rows="2" maxlength="300" placeholder="Ej.: a nombre de la empresa del cliente; retiene IVA 75 %">${esc(S.ffc || "")}</textarea>` : ""}</div>`;
+}
+document.addEventListener("change", e => { if(e.target.id !== "ffk") return; S.ff = e.target.checked; save(); renderPed(); });
+document.addEventListener("input", e => { if(e.target.id !== "ffc") return; S.ffc = e.target.value; save(); });
+/*FIN-FF*/
+
+/*AVISOS*/
+/* Avisos de administración (2 dic 2026): solo con la llave ADMIN (S.adm). Ver herramientas/AVISOS.md.
+   - Con la app abierta: cada minuto pregunta ?a=avlist; si hay algo nuevo suena un tono suave, sale un aviso arriba y se refresca ADMIN.
+   - Con la app cerrada: notificación push del teléfono (sw.js). Se activa una vez por teléfono con el botón de la cabecera de ADMIN. */
+const AVS = { ult:0, t:0, busy:false, msg:"", on:false, perm:"", ctx:null, tt:0 };
+const LSAV = "ntx-av";   // { ult: número del último aviso visto, e: huella de la suscripción, alta }
+function avLee(){ try{ return JSON.parse(localStorage.getItem(LSAV) || "{}"); }catch(e){ return {}; } }
+function avGuarda(o){ try{ localStorage.setItem(LSAV, JSON.stringify(Object.assign(avLee(), o))); }catch(e){} }
+const avPuedePush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const avIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const avInstalada = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+
+/* tono suave: dos notas tipo marimba, bajito (se puede sonar solo después de tocar la pantalla una vez) */
+function avAudio(){ try{ if(!AVS.ctx) AVS.ctx = new (window.AudioContext || window.webkitAudioContext)(); if(AVS.ctx.state === "suspended") AVS.ctx.resume(); }catch(e){} return AVS.ctx; }
+document.addEventListener("pointerdown", () => { if(S.adm) avAudio(); }, { once:true, capture:true });
+function avTono(){
+  const c = avAudio(); if(!c) return; const t0 = c.currentTime + 0.02;
+  [[659.25, 0, 0.11], [987.77, 0.16, 0.08]].forEach(([f, d, v]) => {
+    const o = c.createOscillator(), g = c.createGain(), o2 = c.createOscillator(), g2 = c.createGain();
+    o.type = "sine"; o.frequency.value = f; o2.type = "sine"; o2.frequency.value = f * 2; g2.gain.value = 0.18;
+    g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(v, t0 + d + 0.025); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 1.1);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(c.destination);
+    o.start(t0 + d); o2.start(t0 + d); o.stop(t0 + d + 1.15); o2.stop(t0 + d + 1.15);
+  });
+  try{ if(navigator.vibrate && document.hidden) navigator.vibrate(60); }catch(e){}
+}
+
+/* aviso arriba de la pantalla (en cualquier pestaña del portal); al tocarlo va a ADMIN */
+function avBanner(L){
+  let b = $("avBan");
+  if(!b){ b = document.createElement("button"); b.id = "avBan"; b.type = "button"; b.setAttribute("role", "status");
+    b.addEventListener("click", () => { b.className = ""; if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); });
+    document.body.appendChild(b); }
+  const u = L[L.length - 1];
+  b.innerHTML = `<span class="avi" aria-hidden="true">${NI.campana}</span><span><b>${esc(L.length > 1 ? L.length + " novedades · " + u.ti : u.ti)}</b><small>${esc(L.length > 1 ? L.slice(0, -1).reverse().slice(0, 2).map(a => a.ti).join(" · ") : u.tx || "")}</small></span>`;
+  b.className = "on"; clearTimeout(AVS.tt); AVS.tt = setTimeout(() => { b.className = ""; }, 9000);
+}
+
+/* ¿qué hay de nuevo? (con la app abierta) */
+async function avPoll(){
+  if(!S.adm || AVS.busy) return; AVS.busy = true; AVS.t = Date.now();
+  try{
+    const g = avLee().ult, ult = AVS.ini ? AVS.ult : g == null ? null : Number(g) || 0;
+    const r = await admSrv("avlist", { d:ult || 0 });
+    if(r && r.estado === "ok"){
+      const L = (r.av || []).filter(a => a.n > ult); AVS.ini = true;
+      if(ult == null || ult > (r.sec || 0)) AVS.ult = r.sec || 0;         // primera vez en este teléfono: no suena lo viejo
+      else if(L.length){ AVS.ult = Math.max(...L.map(a => a.n)); if(L.some(a => r.ahora - a.t < 600)) avTono(); avBanner(L); admCarga(true); }   // lo de hace rato (app cerrada) solo se muestra
+      else AVS.ult = ult;
+      avGuarda({ ult:AVS.ult });
+    }
+  }catch(e){}
+  AVS.busy = false;
+}
+setInterval(() => { if(S.adm && !document.hidden) avPoll(); }, 60000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm && Date.now() - AVS.t > 20000) avPoll(); });
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+  const d = e.data || {};
+  if(d.ntxAviso) avPoll();
+  if(d.ntxIr === "admin"){ if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); }
+});
+
+/* notificaciones push en este teléfono */
+const avB64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while(s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const avAB64u = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const avReg = () => navigator.serviceWorker.register("sw.js?u=" + encodeURIComponent(SCRIPT_URL));
+async function avEstado(){
+  if(!avPuedePush()){ AVS.on = false; AVS.perm = "no"; return; }
+  AVS.perm = Notification.permission;
+  try{ const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); AVS.on = !!sub && AVS.perm === "granted"; }
+  catch(e){ AVS.on = false; }
+}
+async function avActiva(){
+  if(!avPuedePush()){ AVS.msg = avIos() && !avInstalada() ? "En iPhone primero agrega el portal a la pantalla de inicio (Compartir › Agregar a inicio) y ábrelo desde ese ícono." : "Este navegador no acepta notificaciones. Abre el portal en Chrome."; admRender(); return; }
+  AVS.busy = true; AVS.msg = "Activando…"; admRender(); avAudio();
+  try{
+    const p = await Notification.requestPermission();
+    if(p !== "granted"){ AVS.msg = p === "denied" ? "El teléfono tiene bloqueadas las notificaciones del portal: actívalas en los ajustes de la app (Notificaciones) y vuelve a tocar el botón." : "No se activó: hay que tocar «Permitir»."; return; }
+    await avReg(); const reg = await navigator.serviceWorker.ready;
+    let k = null; try{ k = await admSrv("avclave"); }catch(_){ throw new SyntaxError("sin receptor"); }   // sin la versión nueva del receptor, Google responde una página y Safari dice «Load failed» if(!k || k.estado !== "ok") throw new Error((k && k.msg) || "El receptor todavía no tiene los avisos instalados.");
+    let sub = await reg.pushManager.getSubscription();
+    const clave = avB64u(k.clave), igual = sub && sub.options && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() === clave.join();
+    if(sub && !igual){ try{ await sub.unsubscribe(); }catch(_){ } sub = null; }
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:clave });
+    const r = await admSrv("avsub", { s:avAB64u(JSON.stringify({ endpoint:sub.endpoint, ua:(navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "" })) });
+    if(!r || r.estado !== "ok") throw new Error((r && r.msg) || "El receptor no guardó este teléfono.");
+    avGuarda({ e:r.e, alta:Date.now() }); AVS.msg = "Listo: este teléfono recibe los avisos. Toca «Probar» para oír cómo suenan.";
+  }catch(e){ AVS.msg = e instanceof SyntaxError ? "Falta instalar los avisos en Apps Script (archivo «avisos» y versión nueva)." : "No se pudo activar: " + (e && e.message || e); }
+  finally{ AVS.busy = false; await avEstado(); admRender(); }
+}
+async function avApaga(){
+  AVS.busy = true; admRender();
+  try{ const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+    if(sub){ await sub.unsubscribe(); } const e = avLee().e; if(e) await admSrv("avbaja", { e }); AVS.msg = "Avisos apagados en este teléfono."; }
+  catch(e){ AVS.msg = "No se pudo apagar: " + (e && e.message || e); }
+  AVS.busy = false; await avEstado(); admRender();
+}
+async function avPrueba(){
+  avTono(); AVS.msg = "Mandando la prueba…"; admRender();
+  try{ const r = await admSrv("avprueba"); AVS.msg = r && r.estado === "ok" ? (r.n ? "Prueba enviada a " + r.n + (r.n === 1 ? " teléfono" : " teléfonos") + ". Si la app está abierta solo suena aquí; ciérrala para ver la notificación." : "Prueba enviada, pero ningún teléfono tiene los avisos activados.") : "No se pudo: " + ((r && r.msg) || "sin respuesta"); }
+  catch(e){ AVS.msg = "Sin conexión."; }
+  admRender();
+}
+/* al abrir la sesión de administración: mantener vivo el registro (el teléfono puede cambiar su dirección de push) */
+async function avArranca(){
+  if(!S.adm || AVS.arr) return; AVS.arr = true; await avEstado(); avPoll();
+  if(AVS.on){ try{ await avReg(); const a = avLee(); if(!a.alta || Date.now() - a.alta > 3 * 864e5){ const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if(sub){ const r = await admSrv("avsub", { s:avAB64u(JSON.stringify({ endpoint:sub.endpoint, ua:navigator.platform || "" })) }); if(r && r.estado === "ok") avGuarda({ e:r.e, alta:Date.now() }); } } }catch(e){} }
+  if(VISTA === "admin") admRender();
+}
+setInterval(() => { if(S.adm && !AVS.arr) avArranca(); }, 3000);
+
+/* cabecera de ADMIN: estado de los avisos en este teléfono */
+function avBarra(){
+  const est = AVS.on ? `<span class="avd on"></span><span><b>Avisos activados</b></span>`
+    : AVS.perm === "denied" ? `<span class="avd off"></span><span><b>Avisos bloqueados</b><small>Actívalos en los ajustes del teléfono › Notificaciones del portal.</small></span>`
+    : `<span class="avd"></span><span><b>Avisos apagados</b><small>Activa los avisos para enterarte sin abrir ADMIN.</small></span>`;
+  const bt = AVS.on ? `<button class="mini" data-av="prueba"${AVS.busy ? " disabled" : ""}>Probar</button><button class="mini" data-av="apaga"${AVS.busy ? " disabled" : ""}>Apagar</button>`
+    : `<button class="mini avon" data-av="activa"${AVS.busy ? " disabled" : ""}>Activar avisos en este teléfono</button>`;
+  return `<div class="avb${AVS.on && !AVS.msg ? " fina" : ""}"><div class="avt">${est}</div><div class="avx">${bt}</div>${AVS.msg ? `<p class="avm">${esc(AVS.msg)}</p>` : ""}</div>`;
+}
+const _avAdmRender = admRender;
+admRender = function(){
+  _avAdmRender();
+  const el = $("vCob"); if(!el || !S.adm || VISTA !== "admin" || !el.querySelector('[data-ad="tab"]') || el.querySelector(".avb")) return;
+  el.insertAdjacentHTML("afterbegin", avBarra());
+};
+$("vCob").addEventListener("click", e => {
+  const a = e.target.closest("[data-av]"); if(!a || VISTA !== "admin") return;
+  const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba();
+});
+/*FIN-AVISOS*/
+/*FASE1*/
+/* Fase 1 del dictamen de diseño (3 dic 2026). Se aplica al final con aplicar_fase1.py.
+   1) Una sola navegación: pestañas abajo (Catálogo · Pedidos · Cobros · Admin), regreso siempre arriba a la izquierda,
+      perfil (con «Cerrar sesión») arriba a la derecha y el botón atrás del teléfono también en las subpantallas de Cobros y Admin.
+   2) Búsqueda en todo el catálogo, con los resultados agrupados por línea.
+   3) El pedido se envía dentro de la app (sin abrir pestaña), con su número al instante; sin señal queda guardado y se envía solo.
+   4) «Pedidos» muestra el recorrido real de cada pedido: recibido → pedido SO → nota NE → cobrada (receptor: ?a=misped).
+   Si el receptor todavía no tiene la versión nueva (pedidos_apps_script.gs del 3 dic), el envío sigue como antes (pestaña). */
+const F1 = { d:0, v:null, ign:false, pop:false, desdeCat:false, last:null, catUlt:"catalogo" };
+const F1_TIT = { catalogo:"", pedido:"Pedido", enviados:"Pedidos", cobros:"Cobros", admin:"Admin" };
+const f1Tab = v => v === "enviados" ? "mis" : v === "cobros" ? "cob" : v === "admin" ? "adm" : "cat";
+const LSV2 = "ntx-rcv2";
+S.rcv2 = (() => { try{ return localStorage.getItem(LSV2) === "1"; }catch(e){ return false; } })();
+
+/* ---------- cabecera e historial ---------- */
+function f1BackEl(){
+  if(VISTA !== "cobros" && VISTA !== "admin") return null;
+  const v = $("vCob"); if(!v) return null;
+  return [...v.querySelectorAll("button.txt")].find(b => /^‹/.test(b.textContent.trim())) || v.querySelector('[data-cb="listo"]');
+}
+function f1Lbl(b){
+  if(b.dataset.cb === "listo") return F1_TIT[VISTA] || "Atrás";
+  let t = b.textContent.replace(/^‹\s*/, "").trim().replace(/^Volver a /i, "");
+  if(/^Volver$/i.test(t) || t.length > 22) t = F1_TIT[VISTA] || "Atrás";
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+const f1Sucio = () => !!((typeof CB !== "undefined") && ((CB.nota && !CB.ok && ["ef", "us", "ze", "mp", "bs", "bsb", "rf", "nv"].some(k => String((CB.f || {})[k] || "").trim())) || (CB.fac && String(CB.facTxt || "").trim())));
+function f1Sync(){
+  const v = VISTA || "catalogo", hb = $("hBack"), t = $("ttl"); if(!hb || !t) return;
+  if(v === "pedido" && F1.last === "catalogo") F1.desdeCat = true; else if(v !== "pedido") F1.desdeCat = false;
+  if(v === "catalogo" || v === "pedido") F1.catUlt = v;
+  F1.last = v;
+  const b = f1BackEl(), sub = !!b;
+  if(b && b.dataset.cb !== "listo") b.classList.add("oc");
+  t.hidden = v === "catalogo" || (sub && v !== "pedido"); if(v !== "catalogo") t.textContent = F1_TIT[v] || "";
+  if(v === "pedido"){ hb.hidden = false; $("hBackT").textContent = "Catálogo"; }
+  else if(sub){ hb.hidden = false; $("hBackT").textContent = f1Lbl(b); }
+  else hb.hidden = true;
+  /* subpantalla nueva: una entrada en el historial para que el botón atrás del teléfono la cierre */
+  if(sub && F1.d === 0){ try{ history.pushState({ ntxSub:1 }, ""); }catch(e){} F1.d = 1; F1.v = v; }
+  else if(!sub && F1.d === 1){ if(F1.v === v && !F1.pop){ F1.ign = true; try{ history.back(); }catch(e){ F1.ign = false; } } F1.d = 0; }
+  const pb = $("btnPerfil"); if(pb){ pb.hidden = S.rol !== "vendedor"; const n = (S.yo && S.yo.nombre || "").trim(); $("pfI").textContent = n ? n.charAt(0).toUpperCase() : "·"; }
+}
+window.addEventListener("popstate", e => {
+  if(F1.ign){ F1.ign = false; return; }
+  if(F1.d !== 1 || (e.state && e.state.ntxSub)) return;
+  const b = f1BackEl();
+  if(!b || VISTA !== F1.v){ F1.d = 0; return; }
+  if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")){ try{ history.pushState({ ntxSub:1 }, ""); }catch(_){} return; }
+  F1.d = 0; F1.pop = true; try{ b.click(); }finally{ F1.pop = false; }
+  setTimeout(f1Sync, 0);
+});
+window.addEventListener("hashchange", () => f1Sync());
+$("hBack").addEventListener("click", () => {
+  if(VISTA === "pedido"){ if(F1.desdeCat) history.back(); else go("catalogo"); return; }
+  if(F1.d === 1){ history.back(); return; }
+  const b = f1BackEl(); if(b) b.click();
+});
+new MutationObserver(() => f1Sync()).observe($("vCob"), { childList:true });
+const _f1Route = route;
+route = function(){ _f1Route(); f1Sync(); };
+
+/* ---------- barra inferior: Catálogo · Pedidos · Cobros · (Admin) ---------- */
+const _f1CobNav = cobNav;
+cobNav = function(v){
+  _f1CobNav(v);
+  const ad = S.rol === "vendedor" && !!S.adm, t = f1Tab(v); $("nav").classList.remove("n3"); $("nav").classList.toggle("n4", ad);
+  [["navPed", "cat"], ["navMis", "mis"], ["navCob", "cob"], ["navAdm", "adm"]].forEach(([id, k]) => { const b = $(id); if(b) b.setAttribute("aria-current", t === k ? "page" : "false"); });
+};
+$("nav").addEventListener("click", e => {
+  const b = e.target.closest("[data-nav]"); if(!b) return; const k = b.dataset.nav;
+  if(k === "ped"){ e.stopImmediatePropagation();
+    if(VISTA === "catalogo") window.scrollTo(0, 0); else if(VISTA === "pedido") go("catalogo"); else go(F1.catUlt === "pedido" && cartLines().length ? "pedido" : "catalogo"); }
+  else if(k === "mis"){ e.stopImmediatePropagation(); S.hdel = null;
+    if(VISTA === "enviados") window.scrollTo(0, 0); else { if(!S.envTab) S.envTab = "enviados"; go("enviados"); } pedEstados(); }
+}, true);
+const _f1Marca = marcaEspera;
+marcaEspera = function(){ _f1Marca(); const b = $("misN"); if(!b) return;
+  const n = (S.espera || []).length + (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).length; b.hidden = !n; b.textContent = n; };
+
+/* ---------- perfil: sesión, datos y «Cerrar sesión» (lejos de lo que más se toca) ---------- */
+function f1Perfil(abre){
+  const h = $("pfH"); if(!abre){ h.hidden = true; const s = $("pfSalir"); s.classList.remove("sure"); s.textContent = "Cerrar sesión"; return; }
+  $("pfT").textContent = (S.yo && S.yo.nombre) || "Sesión";
+  const f = [], d = S.fecha ? new Date(S.fecha) : null;
+  if(d && !isNaN(d)) f.push(["Precios y stock al", d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })]);
+  const pc = (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).length; if(pc) f.push(["Pedidos sin enviar", pc + " (se envían solos)"]);
+  try{ const cc = (CB.cola || []).filter(o => o.est === "cola").length; if(cc) f.push(["Cobros sin enviar", cc + " (se envían solos)"]); }catch(e){}
+  if(window.NTX_PEXP) f.push(["Sin señal, abre hasta", new Date(window.NTX_PEXP).toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })]);
+  $("pfF").innerHTML = f.map(([a, b]) => `<div class="fil"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
+  h.hidden = false; $("pfX").focus();
+}
+$("btnPerfil").addEventListener("click", () => f1Perfil(true));
+$("pfX").addEventListener("click", () => f1Perfil(false));
+$("pfH").addEventListener("click", e => { if(e.target === $("pfH")) f1Perfil(false); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("pfH").hidden) f1Perfil(false); });
+{ let t = null; $("pfSalir").addEventListener("click", () => {
+  const s = $("pfSalir");
+  if(!s.classList.contains("sure")){ s.classList.add("sure"); s.textContent = "Toca otra vez para cerrar sesión"; clearTimeout(t); t = setTimeout(() => { s.classList.remove("sure"); s.textContent = "Cerrar sesión"; }, 4000); return; }
+  try{ localStorage.removeItem(LSC); }catch(_){}
+  Promise.resolve(window.NTX_PASE_BORRA ? window.NTX_PASE_BORRA() : null).catch(() => {}).finally(() => location.replace(location.pathname)); }); }
+
+/* ---------- abierta sin señal (la portada abrió con la llave guardada): se avisa junto a la hora de los datos ---------- */
+const _f1DataMsg = dataMsg;
+dataMsg = function(){ _f1DataMsg(); const f = $("dfe"); if(f && window.NTX_SIN_SENAL && !f.hidden && navigator.onLine === false){ f.textContent = "Sin señal · " + f.textContent.replace(/^Sin señal · /, ""); f.classList.add("vieja"); } };
+window.addEventListener("online", () => { try{ dataMsg(); }catch(e){} });
+/* (arreglo de la Fase 0) la hora de los datos no salía con el portal de vendedores: dataMsg solo se llamaba en el modo viejo */
+const _f1Unlock = unlock;
+unlock = async function(code){ const r = await _f1Unlock(code); if(r) try{ dataMsg(); }catch(e){} return r; };
+
+/* ---------- búsqueda en todo el catálogo ---------- */
+const f1Busca = () => norm(S.q).split(/\s+/).filter(Boolean);
+filtered = function(){
+  const w = f1Busca();
+  if(!w.length) return ITEMS.filter(i => i.l === S.linea && (!S.brand || i.b.includes(S.brand)) && (!S.onlyStock || i.n || (stock(i.c) || 0) > 0));
+  const ord = Object.fromEntries(LINEAS.map((l, k) => [l.id, k]));
+  return ITEMS.map((i, k) => [i, k]).filter(([i]) => w.every(x => i.k.includes(x)) && (!S.onlyStock || i.n || (stock(i.c) || 0) > 0))
+    .sort((a, b) => (ord[a[0].l] - ord[b[0].l]) || a[1] - b[1]).map(x => x[0]);
+};
+enOtras = function(){ return ""; };
+renderGrid = function(){
+  const qx = $("qx"); if(qx) qx.hidden = !S.q;
+  const L = filtered(), busca = f1Busca().length > 0; let h = "", fam = null, ln = null;
+  const grouped = !busca && !S.brand;
+  for(const i of L){
+    if(busca && i.l !== ln){ ln = i.l; const n = L.filter(x => x.l === i.l).length; h += `<h2 class="fam bs">${esc(LIN[i.l].n)} <small class="num">· ${n}</small></h2>`; }
+    else if(grouped && i.f && i.f !== fam){ fam = i.f; h += `<h2 class="fam bs">${esc(fam)}</h2>`; }
+    h += cardHtml(i);
+  }
+  const lv = LIN[S.linea], tot = ITEMS.filter(i => i.l === S.linea).length;
+  $("grid").innerHTML = h || (busca ? `<div class="empty">Nada en el catálogo coincide con «${esc(S.q.trim())}».<br>Prueba con otro código, marca o modelo.</div>` : `<div class="empty">Nada en ${lv.n} coincide con el filtro.</div>`);
+  $("cnt").textContent = busca ? `${L.length} ${L.length === 1 ? "resultado" : "resultados"} en todo el catálogo` : L.length === tot ? `${tot} ${lv.u2}` : `${L.length} de ${tot} ${lv.u2}`;
+};
+const _f1SetLinea = setLinea;
+setLinea = function(id, q){ if(q == null && S.q){ S.q = ""; $("q").value = ""; POSQ = null; } _f1SetLinea(id, q); };
+
+/* ---------- envío dentro de la app y cola sin señal ---------- */
+const pedGuarda = () => { try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos || [])); }catch(e){} marcaEspera(); };
+const _f1SendCtl = sendCtl;
+sendCtl = function(can){ if(!S.rcv2) return _f1SendCtl(can);
+  return `<button class="send" id="sendA" data-act="enviar2"${can ? "" : " disabled"}>Enviar ${S.tipo === "presupuesto" ? "presupuesto" : "pedido"}</button>`; };
+const _f1SendHint = sendHint;
+sendHint = function(){ const h = _f1SendHint(); return S.rcv2 && /^Al enviar se abre/.test(h) ? "Al enviar, el pedido llega a administración y aquí mismo ves su número. Sin señal, queda guardado y se envía solo." : h; };
+document.addEventListener("input", () => { if(!S.rcv2) return; const x = $("sendA"); if(x && x.tagName === "BUTTON") x.disabled = !canSend(); });
+async function f1Manda(o){
+  let j = null;
+  try{ const r = await fetch(SCRIPT_URL + "?p=" + o.ref + "&fmt=json", { cache:"no-store", redirect:"follow" }); j = JSON.parse(await r.text()); }
+  catch(e){ return { e:"local" }; }                                              // sin señal (o el servidor no respondió): queda en cola
+  if(j && (j.estado === "holded" || j.estado === "cola" || j.estado === "revisar")){
+    o.estado = "srv"; o.sv = { est:j.estado, doc:j.doc || "", total:Number(j.total) || o.total, obs:j.estado === "revisar" ? String(j.obs || "") : "" }; delete o.ref; pedGuarda();
+    return { e:j.estado, doc:j.doc || "", total:Number(j.total) || o.total, obs:String(j.obs || "") };
+  }
+  o.estado = "error"; o.err = (j && j.msg) || "El servidor no aceptó el pedido."; pedGuarda();
+  return { e:"error", msg:o.err };
+}
+async function f1Envia(){
+  if(!canSend() || S.sending) return;
+  const o = buildOrder(); o.ref = ref(o); o.rif = !!(o.cliente && o.cliente.nuevo && !o.cliente.existe && RIF); rifEncola(o);
+  o.estado = "cola"; o.v2 = 1;
+  S.pedidos = [o, ...(S.pedidos || []).filter(x => x.id !== o.id)].slice(0, 80); pedGuarda();
+  S.enviado = o; S.envRes = { e:"enviando" }; S.cart = {}; S.nota = ""; S.ff = false; S.ffc = ""; S.cliente = null; S.cq = ""; S.desc = { modo:"no", pct:10 }; S.quit = []; S.ajus = []; S.err = "";
+  save(); renderGrid(); renderBar(); renderPed(); window.scrollTo(0, 0);
+  const r = await f1Manda(o); S.envRes = r;
+  if(S.enviado && S.enviado.id === o.id && VISTA === "pedido") renderPed();
+  if(VISTA === "enviados") renderEnv();
+  if(r.e !== "local") setTimeout(pedEstados, 4000);
+}
+let f1Flushing = false;
+async function f1Flush(){
+  if(f1Flushing || !S.rcv2 || !SCRIPT_URL) return;
+  const q = (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).reverse(); if(!q.length) return; f1Flushing = true;
+  try{ for(const o of q){ const r = await f1Manda(o); if(r.e === "local") break;
+    if(S.enviado && S.enviado.id === o.id){ S.envRes = r; if(VISTA === "pedido") renderPed(); } } }
+  finally{ f1Flushing = false; }
+  marcaEspera(); if(VISTA === "enviados") renderEnv();
+}
+window.addEventListener("online", () => setTimeout(f1Flush, 1500));
+setInterval(f1Flush, 60000);
+const _f1RenderPed = renderPed;
+renderPed = function(){
+  if(!(S.enviado && S.enviado.v2)){ _f1RenderPed(); return; }
+  const o = S.enviado, r = S.envRes || {}, tp = o.tipo === "presupuesto" ? "Presupuesto" : "Pedido", tl = tp.toLowerCase();
+  const res = `${esc(cname(o.cliente))} · ${o.unidades} ${o.unidades === 1 ? "pieza" : "piezas"} · ${money(r.total || o.total)}`;
+  let box = "";
+  if(r.e === "enviando") box = `<div class="okb"><b>Enviando ${tl}…</b>${res}</div>`;
+  else if(r.e === "holded") box = `<div class="okb"><b>${tp} recibido · ${esc(r.doc)}</b>${res}\nYa está en el sistema. Su avance lo ves en la pestaña Pedidos.</div>`;
+  else if(r.e === "cola") box = `<div class="okb"><b>${tp} recibido</b>${res}\nEntra al sistema en unos minutos. Su número aparece en la pestaña Pedidos.</div>`;
+  else if(r.e === "revisar") box = `<div class="okb"><b>${tp} recibido</b>${res}</div><div class="msg"><b>Tiene un detalle:</b> ${esc(r.obs || "")}\nAdministración ya lo ve. Si hace falta, corrígelo en el catálogo y envíalo de nuevo.</div>`;
+  else if(r.e === "local") box = `<div class="msg"><b>Sin señal.</b> El ${tl} de ${res} quedó guardado en este teléfono y se envía solo al volver la conexión. Puedes seguir trabajando.</div>`;
+  else box = `<div class="msg"><b>No se pudo enviar.</b> ${esc(r.msg || "")}\nEnvíalo por WhatsApp con el botón de abajo.</div><a class="ghost" href="${esc(waHref(o))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
+  $("vPed").innerHTML = `<div class="envres">${box}<button class="send" data-act="nuevo">Hacer otro pedido</button><button class="ghost" data-act="verped">Ver mis pedidos</button></div>`;
+};
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"); if(!a) return;
+  if(a.dataset.act === "enviar2"){ e.preventDefault(); f1Envia(); }
+  else if(a.dataset.act === "verped"){ S.enviado = null; S.envRes = null; S.envTab = "enviados"; go("enviados"); pedEstados(); }
+});
+
+/* ---------- estado de los pedidos (pestaña Pedidos) ---------- */
+async function pedEstados(){
+  if(!SCRIPT_URL || S.rol !== "vendedor" || S.misBusy) return; S.misBusy = true;
+  let r = null; try{ r = await cbSrv("misped"); }catch(e){ S.misErr = true; }
+  S.misBusy = false;
+  if(r && r.estado === "ok" && Array.isArray(r.ped)){
+    if(!S.rcv2){ S.rcv2 = true; try{ localStorage.setItem(LSV2, "1"); }catch(e){} if(VISTA === "pedido" && !S.enviado) renderPed(); }
+    S.misSrv = r.ped; S.misT = Date.now(); S.misErr = false; f1Flush();
+  } else if(r) S.misErr = true;
+  if(VISTA === "enviados" && !(document.activeElement && document.activeElement.matches("input,textarea"))) renderEnv();
+}
+const f1Lin = t => String(t || "").split(/,\s*/).filter(Boolean).map(x => x.replace(/^(\d+)\s+/, "$1 × ")).join(" · ");
+function pedLista(){
+  const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
+  (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
+    L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
+      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota }); });
+  mios.forEach(o => { if(vistos.has(o.id)) return;
+    L.push({ id:o.id, t:Date.parse(o.creado), cli:cname(o.cliente), tipo:o.tipo, tarifa:o.tarifa, lin:(o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · "), nota:o.nota || "", total:o.total || 0,
+      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"" }); });
+  return L.filter(x => !(Date.now() - x.t > 30 * 864e5)).sort((a, b) => b.t - a.t);
+}
+function pedEst(x){
+  const tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
+  const n = x.ne && Array.isArray(S.nt) ? S.nt.find(r => r[1] === x.ne) : null, cobrada = !!(n && n[7] < 0.01);
+  if(x.est === "local") return { chip:`<span class="st no">Sin enviar</span>`, p:0, det:"Sin señal: se envía solo al volver la conexión." };
+  if(x.est === "error") return { chip:`<span class="st dif">No enviado</span>`, p:0, det:x.obs || "Envíalo de nuevo o por WhatsApp." };
+  if(x.est === "enviado") return { chip:`<span class="st env">Enviado</span>`, p:1, det:"" };
+  if(x.est === "cola") return { chip:`<span class="st no">Recibido</span>`, p:1, det:"Entra al sistema en unos minutos." };
+  if(x.est === "revisar") return { chip:`<span class="st low">Por revisar</span>`, p:1, det:"Administración lo revisa" + (x.obs ? ": " + x.obs : ".") };
+  if(x.ne && cobrada) return { chip:`<span class="st ok">Cobrada · ${esc(x.ne)}</span>`, p:4, det:"" };
+  if(x.ne) return { chip:`<span class="st ok">Nota ${esc(x.ne)}</span>`, p:3, det:n ? "Por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) : "" };
+  return { chip:`<span class="st az">${tp} ${esc(x.doc)}</span>`, p:2, det:"" };
+}
+const _f1RenderEnv = renderEnv;
+renderEnv = function(){
+  const el = $("vEnv"); if(!S.espera) cargaEspera(); if(!S.envTab) S.envTab = "enviados";
+  const ne = (S.espera || []).length;
+  let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["enviados", "Enviados"], ["espera", "En espera" + (ne ? " (" + ne + ")" : "")]].map(([k, l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
+  if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
+  const L = pedLista();
+  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota y cobrada." : "Consultando tus pedidos…"}</p></div>`;
+  else h += L.map(x => { const s = pedEst(x), d = new Date(x.t), tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
+    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota", "Cobrada"].map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
+    return `<article class="od"><div class="h"><b>${esc(x.cli)}</b>${s.chip}</div>
+      <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })} · ${tp}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</div>
+      ${x.lin ? `<div class="i num">${esc(x.lin)}</div>` : ""}${x.nota ? `<div class="i">Nota: ${esc(x.nota)}</div>` : ""}
+      ${s.p > 0 ? `<div class="pst" aria-label="Avance">${pasos}</div>` : ""}${s.det ? `<div class="pdet">${esc(s.det)}</div>` : ""}
+      <div class="f"><span class="pr bs num">${money(x.total || 0)}</span></div></article>`; }).join("");
+  h += `<p class="hint">${S.misT ? "Estados al " + esc(new Date(S.misT).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · Jala hacia abajo para actualizar." : S.misErr ? "Sin conexión: se muestra lo guardado en este teléfono." : ""}</p>`;
+  el.innerHTML = h;
+};
+const _f1Ptr = ptrRefresca;
+ptrRefresca = async function(){ const p = VISTA === "enviados" ? pedEstados() : null; await _f1Ptr(); if(p) await p; };
+setTimeout(() => { pedEstados(); }, 3500);
+setInterval(() => { if(VISTA === "enviados" && !document.hidden) pedEstados(); }, 120000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && VISTA === "enviados") pedEstados(); });
+/*FIN-FASE1*/
+renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

@@ -34,15 +34,22 @@ self.addEventListener("notificationclick", e => { e.notification.close(); e.wait
   if(c){ c.postMessage({ ntxIr:"admin" }); return c.focus(); }
   return self.clients.openWindow(self.registration.scope + "#admin");
 })()); });
-/* Sin señal (Fase 1, 3 dic 2026): la app y los últimos datos quedan guardados en el teléfono para abrir sin conexión.
-   Se agrega al final de sw.js (ver herramientas/aplicar_fase1.py). Solo guarda archivos del propio sitio; lo del servidor de Google pasa directo.
+/* Sin señal (Fase 1, 3 dic 2026; código separado de los datos, 4 dic 2026): la app y los últimos datos quedan guardados en el teléfono
+   para abrir sin conexión. Solo guarda archivos del propio sitio; lo del servidor de Google pasa directo. La portada también los guarda
+   al entrar con señal (mismo NTX_CACHE), así abre sin señal desde la primera vez.
+   - Código de la app con versión (app/app.js?v=…, app/app.html?v=…): primero lo guardado; la versión cambia con cada publicación.
    - Página, datos.json y config.json: primero la red (siempre lo último); sin red, lo guardado.
    - Fotos, letras, íconos y el lector de capturas: primero lo guardado (no cambian), y se guardan al usarse. */
-const NTX_CACHE = "ntx-app-v1";
+const NTX_CACHE = "ntx-app-v2";
+const ntxViejas = (c, ruta, actual) => c.keys().then(k => Promise.all(k.filter(q => new URL(q.url).pathname === ruta && q.url !== actual).map(q => c.delete(q)))).catch(() => {});
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.indexOf("ntx-app-") === 0 && n !== NTX_CACHE).map(n => caches.delete(n))))));
 self.addEventListener("fetch", e => {
   const r = e.request; if(r.method !== "GET") return;
   const u = new URL(r.url); if(u.origin !== self.location.origin) return;
+  if(/\/app\/[^/]+$/.test(u.pathname) && u.searchParams.get("v")){
+    e.respondWith(caches.open(NTX_CACHE).then(c => c.match(r.url).then(m => m || fetch(r).then(res => { if(res.ok){ c.put(r.url, res.clone()); ntxViejas(c, u.pathname, r.url); } return res; }))));
+    return;
+  }
   const fijo = /\/(img|fonts|ocr)\/|\.(png|jpg|jpeg|webp|woff2?|ttf|wasm|traineddata(\.gz)?)$/i.test(u.pathname);
   const llave = u.origin + u.pathname;                                             // sin ?…: datos.json?123 y datos.json son lo mismo
   if(fijo){

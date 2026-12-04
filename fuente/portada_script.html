@@ -1,13 +1,18 @@
 <script>
-/* Portada de acceso: el catálogo va cifrado. Para abrirlo hacen falta el código del vendedor Y una llave que solo entrega
-   el servidor (Apps Script) cuando el dispositivo está aprobado. El primer dispositivo de cada vendedor queda registrado solo;
-   cualquier otro espera la aprobación de administración. Generado por herramientas/portal.py: no editar a mano. */
+/* Portada de acceso del portal de ventas NTX (código separado de los datos: 4 dic 2026).
+   - El código de la app va en claro: app/app.html y app/app.js (fuente/ en el repositorio). Se empieza a bajar apenas abre la portada.
+   - Lo privado va en datos.json, cifrado para cada vendedor con su código Y una llave que solo entrega el servidor (Apps Script) a un
+     dispositivo aprobado: precios, stock, clientes, notas, cuentas de la empresa y, solo para Mango, la llave de administración.
+   - El primer dispositivo de cada vendedor queda registrado solo; cualquier otro espera la aprobación de administración.
+   Generado por herramientas/armar.py desde fuente/portada_script.html: no editar index.html a mano. */
 (function(){
   /* si este script no llega completo (conexión que se corta), el formulario no recarga la página: avisa (ver onsubmit en portada_cabeza.html) */
   window.NTX_PORTADA = true;
-  const LLAVES = __LLAVES__, CAT = __CAT__, LSC = "ntx-codigo", LSD = "ntx-disp", SRV = "__SRV__";
+  const APP = __APP__, LSC = "ntx-codigo", LSD = "ntx-disp", LSV = "ntx-vi", NTX_CACHE = "ntx-app-v2";
+  const SRV = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
   const $ = id => document.getElementById(id), b = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
   const norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const abs = u => new URL(u, document.baseURI).href;
   function dispId(){
     let d = ""; try{ d = localStorage.getItem(LSD) || ""; }catch(e){}
     if(!/^[A-Za-z0-9]{24}$/.test(d)){
@@ -35,8 +40,8 @@
     new MutationObserver(() => { if(!document.getElementById("ntxMarca")) document.body.appendChild(m); }).observe(document.body, { childList:true });
   }
   /* Sin señal (decisión 1 del dictamen, 3 dic 2026): al entrar con conexión se guarda en el teléfono una llave que NO se puede
-     copiar (CryptoKey no exportable, en IndexedDB) y vence en PASE_H horas. Sin conexión, la portada abre con ella el catálogo y los
-     últimos datos guardados. Si el servidor dice que el dispositivo ya no está autorizado, la llave se borra. */
+     copiar (CryptoKey no exportable, en IndexedDB) y vence en PASE_H horas. Sin conexión, la portada abre con ella los últimos datos
+     guardados. Si el servidor dice que el dispositivo ya no está autorizado, la llave se borra. */
   const PASE_H = 24, IDB = "ntx-pase";
   const idb = () => new Promise((ok, no) => { const q = indexedDB.open(IDB, 1); q.onupgradeneeded = () => q.result.createObjectStore("p"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
   async function paseGuarda(km, r){ try{ const d = await idb(); await new Promise((ok, no) => { const t = d.transaction("p", "readwrite"); t.objectStore("p").put({ km, exp:Date.now() + PASE_H * 3600e3, nombre:r.nombre || "", disp:r.disp || "" }, "pase"); t.oncomplete = ok; t.onerror = () => no(t.error); }); window.NTX_PEXP = Date.now() + PASE_H * 3600e3; }catch(e){} }
@@ -44,24 +49,57 @@
   async function paseBorra(){ try{ const d = await idb(); await new Promise(ok => { const t = d.transaction("p", "readwrite"); t.objectStore("p").delete("pase"); t.oncomplete = ok; t.onerror = ok; }); }catch(e){} }
   window.NTX_PASE_BORRA = paseBorra;
   function swRegistra(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register(window.NTX_SWU || ("sw.js?u=" + encodeURIComponent(SRV))).catch(() => {}); }catch(e){} }
-  async function descifrar(pase, r, kmGuardada){
-    const km = kmGuardada || await crypto.subtle.importKey("raw", new TextEncoder().encode(pase), "PBKDF2", false, ["deriveKey"]);
-    for(const w of LLAVES){
-      let raw;
+
+  /* el código de la app se empieza a bajar de una vez, mientras se escribe el código o responde el servidor (lleva ?v=…: cambia con cada publicación) */
+  const bajaApp = () => Promise.all([APP.h, APP.j].map(u => fetch(u).then(r => { if(!r.ok) throw new Error(u); return r; })));
+  let appP = bajaApp(); appP.catch(() => {});
+  /* datos.json: un paquete cifrado por vendedor. Se prueba primero la posición del paquete que abrió la última vez. */
+  async function datosAbre(km){
+    const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(!r.ok) throw new Error("datos");
+    const rc = r.clone(), j = await r.json(), L = j && Array.isArray(j.v) ? j.v : [];
+    let u = 0; try{ u = Number(localStorage.getItem(LSV)) || 0; }catch(e){}
+    const orden = L.map((x, i) => i); if(u > 0 && u < L.length){ orden.splice(u, 1); orden.unshift(u); }
+    for(const i of orden){
+      const w = L[i];
       try{
         const k = await crypto.subtle.deriveKey({ name:"PBKDF2", salt:b(w.s), iterations:150000, hash:"SHA-256" }, km, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
-        raw = await crypto.subtle.decrypt({ name:"AES-GCM", iv:b(w.i) }, k, b(w.d));
-      }catch(e){ continue; }
-      const kc = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-      const p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:b(CAT.i) }, kc, b(CAT.d))));
-      window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true;
-      if(!kmGuardada) paseGuarda(km, r); swRegistra();
-      $("acceso").remove(); document.body.insertAdjacentHTML("beforeend", p.h);
-      marca(r.nombre, r.disp);
-      const s = document.createElement("script"); s.textContent = p.j; document.body.appendChild(s);
-      return true;
+        const d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:b(w.i) }, k, b(w.d))));
+        try{ localStorage.setItem(LSV, String(i)); }catch(e){}
+        return { lista:L, d, i, res:rc };
+      }catch(e){}
     }
-    return false;
+    return { lista:L, d:null };
+  }
+  /* para abrir sin señal: la página, el código de la app, los últimos datos y las letras quedan en el teléfono (sw.js los sirve sin conexión) */
+  async function guardaSinSenal(rh, rj, rd){
+    if(!window.caches) return;
+    try{
+      const c = await caches.open(NTX_CACHE);
+      const pon = async (u, res) => { const k = abs(u), p = new URL(k).pathname;
+        for(const q of await c.keys()){ if(new URL(q.url).pathname === p && q.url !== k) await c.delete(q); }   // versión anterior del mismo archivo
+        await c.put(k, res); };
+      await pon(APP.h, rh); await pon(APP.j, rj);
+      if(rd) await c.put(abs("datos.json"), rd);
+      const pag = location.origin + location.pathname, rp = await fetch(pag, { cache:"no-store" }); if(rp.ok) await c.put(pag, rp);
+      for(const u of ["config.json", "fonts/Inter.woff2", "fonts/BSD.ttf", "img/logo.png", "icono-192.png", "icono-180.png", "manifest.webmanifest"]){
+        try{ if(!(await c.match(abs(u)))) await c.add(abs(u)); }catch(e){}
+      }
+    }catch(e){}
+  }
+  /* abre los datos del vendedor y, si están, pone la app. Devuelve "ok" | "datos" (no hay paquete para este vendedor) | "red" */
+  async function entrar(pase, r, kmGuardada){
+    const km = kmGuardada || await crypto.subtle.importKey("raw", new TextEncoder().encode(pase), "PBKDF2", false, ["deriveKey"]);
+    let D, A;
+    try{ [D, A] = await Promise.all([datosAbre(km), appP.catch(() => (appP = bajaApp()))]); }catch(e){ return "red"; }
+    if(!D.d) return "datos";
+    const [rh, rj] = A, [th, tj] = await Promise.all([rh.clone().text(), rj.clone().text()]);
+    window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true; window.NTX_D0 = { lista:D.lista, d:D.d, i:D.i };
+    if(!kmGuardada){ paseGuarda(km, r); guardaSinSenal(rh, rj, D.res); }
+    swRegistra();
+    $("acceso").remove(); document.body.insertAdjacentHTML("beforeend", th);
+    marca(r.nombre, r.disp);
+    const s = document.createElement("script"); s.textContent = tj + "\n//# sourceURL=" + abs(APP.j); document.body.appendChild(s);
+    return "ok";
   }
   /* devuelve: "ok" | mensaje de error | {t, m} para el aviso de espera */
   async function abrir(code){
@@ -75,13 +113,15 @@
     }catch(e){
       let sv = ""; try{ sv = localStorage.getItem(LSC) || ""; }catch(_){}
       const g = sv === c ? await paseLee() : null;
-      if(g && g.km && g.exp > Date.now()){ window.NTX_PEXP = g.exp; window.NTX_SIN_SENAL = true; if(await descifrar("", { nombre:g.nombre, disp:g.disp }, g.km)) return "ok"; }
+      if(g && g.km && g.exp > Date.now()){ window.NTX_PEXP = g.exp; window.NTX_SIN_SENAL = true; if(await entrar("", { nombre:g.nombre, disp:g.disp }, g.km) === "ok") return "ok"; }
       return g && g.exp <= Date.now() ? "No hay señal, y el permiso para abrir sin señal venció (dura " + PASE_H + " horas desde la última vez que entraste con conexión). Conéctate un momento y vuelve a intentar." : "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.";
     }
     try{ localStorage.setItem(LSC, c); }catch(e){}
     if(r.estado === "ok"){
-      if(await descifrar(c + norm(r.s), r)) return "ok";
-      return "El catálogo se está actualizando. Intenta de nuevo en unos minutos.";
+      const x = await entrar(c + norm(r.s), r);
+      if(x === "ok") return "ok";
+      if(x === "red") return "No se pudo bajar el catálogo. Revisa tu internet (o cambia de wifi a datos móviles) e intenta de nuevo.";
+      return "Tus datos se están preparando. Intenta de nuevo en unos minutos.";
     }
     if(/^(rechazado|bloqueado|codigo)$/.test(r.estado)) paseBorra();
     if(r.estado === "pendiente") return { t:"Este dispositivo espera aprobación", m:"Tu código ya se usa en otro dispositivo. Administración recibió el aviso; cuando lo apruebe, toca Reintentar." };

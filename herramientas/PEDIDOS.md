@@ -1,5 +1,7 @@
 # Pedidos directo a Holded y bandeja de Mango — estado y contrato (nov 2026)
 
+> **Nota (4 dic 2026):** el código de la página ya no se arma con `portal.py` ni `aplicar_*.py`: vive en claro en `fuente/app.js` y `fuente/app.html` (el de cada `*_pagina.js` está en el bloque marcado del mismo nombre) y se publica con `herramientas/armar.py`. Las cuentas de la empresa (`CB_CTAS`) llegan cifradas en `datos.json` (campo `ctas`). Ver el README.
+
 Hecho y probado en seco contra Holded real (Opus): `pedidos_apps_script.gs` (archivo aparte del proyecto de Apps Script del receptor).
 Hecho (21 nov 2026): las pantallas de la bandeja en la pestaña ADMIN del portal (`cobranzas_pagina.js/.css`, sección «administración»; abajo, «Pantallas»). La tarea horaria «Procesar pedidos NTX» ya está apagada.
 
