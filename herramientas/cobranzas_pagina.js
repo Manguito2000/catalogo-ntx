@@ -2136,7 +2136,9 @@ setTimeout(() => { cbLoad(); if(CB.cola.length) cbFlush().then(() => { cbCapFlus
   const sueltaSiCerrado = () => { if(!tactil || !document.body.classList.contains("tecl") || Date.now() - tFoco < 900 || tecladoAbierto()) return;
     const a = document.activeElement; if(esCampo(a)) a.blur();
     document.body.classList.remove("tecl"); recoloca(); setTimeout(recoloca, 300); };
-  if(vv) vv.addEventListener("resize", () => setTimeout(() => { recoloca(); sueltaSiCerrado(); }, 120));
+  /* Solo se recoloca si de verdad se estaba escribiendo (modo teclado). En Safari, al deslizar, la barra de direcciones se encoge y cambia el alto
+     de la pantalla: recolocar en ese momento frenaba el desplazamiento y se sentía "escalonado". */
+  if(vv) vv.addEventListener("resize", () => setTimeout(() => { if(document.body.classList.contains("tecl")){ recoloca(); sueltaSiCerrado(); } }, 120));
   window.addEventListener("scroll", () => { if(document.body.classList.contains("tecl")) sueltaSiCerrado(); }, { passive:true }); }
 /* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
    (acompañan al dedo, no saltan); al deslizar hacia arriba regresan igual de suave, un poco más rápido. La barra roja del pedido baja al borde y sigue visible. */
