@@ -2067,6 +2067,27 @@ function admFacturas(){
   }
   return h;
 }
+/* ---------- ADMIN › Hoy (Fase 3): vendido, cobrado, por cobrar y vencido por tramos, por vendedor, y comisiones a la vista.
+   Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py a las 12:40 y 18:40 desde Holded). Ver panel_hoy() allí. ---------- */
+function admHoy(){
+  const H = S.hoy;
+  if(!H || !Array.isArray(H.v)) return `<div class="box"><p class="hint">El panel aparece después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
+  const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
+  const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
+  const tile = (l, v, sub, cls) => `<span><small>${l}</small><b class="bs num${cls ? " " + cls : ""}">${v}</b>${sub ? `<em>${sub}</em>` : ""}</span>`;
+  const tiles = `<div class="box"><div class="hoyk">${tile("Vendido", m(vd), nn + (nn === 1 ? " nota" : " notas"))}${tile("Cobrado", m(cb), "")}${tile("Por cobrar", m(pc), np + (np === 1 ? " nota" : " notas"))}${tile("Vencido", m(ve), pc >= 1 ? Math.round(ve * 100 / pc) + " % de lo por cobrar" : "", ve >= 1 ? "rojo" : "")}</div></div>`;
+  const mx = Math.max(1, ...vt), T = ["1 a 30 días", "31 a 60", "61 a 90", "Más de 90"];
+  const tramos = `<div class="box"><span class="lbl">Vencido por antigüedad</span>${vt.map((x, i) => `<div class="hoyb"><span>${T[i]}</span><i><s style="width:${Math.round(x * 100 / mx)}%" class="t${i}"></s></i><b class="num">${m(x)}</b></div>`).join("")}</div>`;
+  const filas = V.filter(r => r[2][p] || r[4][p] || r[5] >= 1).map(r => { const v = r[6].reduce((a, b) => a + b, 0);
+    return `<tr><th>${esc(r[1])}</th><td class="num">${m(r[2][p])}</td><td class="num">${m(r[4][p])}</td><td class="num">${m(r[5])}</td><td class="num${v >= 1 ? " rojo" : ""}">${m(v)}</td></tr>`; }).join("");
+  const tabla = `<div class="box"><span class="lbl">Por vendedor · ${P[p].toLowerCase()}</span><div class="hoyt"><table><thead><tr><th></th><th>Vendido</th><th>Cobrado</th><th>Por cobrar</th><th>Vencido</th></tr></thead><tbody>${filas || `<tr><td colspan="5" class="hint">Sin movimiento en este periodo.</td></tr>`}</tbody></table></div></div>`;
+  const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && (r[8][0] || r[8][2]));
+  const com = `<div class="box"><span class="lbl">Comisiones (5 % de las notas pagadas por completo)</span>${C.length ? `<div class="hoyt"><table><thead><tr><th></th><th>Este mes</th><th>Mes anterior</th></tr></thead><tbody>${C.map(r => `<tr><th>${esc(r[1])}</th><td class="num">${money(r[8][0])}${r[8][1] >= 0.01 ? `<small>${money(r[8][1])} de notas de meses anteriores</small>` : ""}</td><td class="num">${money(r[8][2])}${r[8][3] >= 0.01 ? `<small>${money(r[8][3])} de meses anteriores</small>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Sin notas pagadas por completo en estos dos meses.</p>`}
+    <p class="hint" style="margin:6px 0 0">Cuenta en el mes del pago que completa la nota. No entran los clientes con etiqueta «sincomision». Es una vista previa: el reporte oficial es el Excel del día 1.</p></div>`;
+  const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
+  return chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
+}
 function admRender(){
   const el = $("vCob"); if(!el) return;
   if(!S.adm){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es solo de administración.</p></div>`; return; }
@@ -3518,26 +3539,5 @@ function f2Repetir(num){
 }
 /*FIN-FASE2*/
 /*FASE3*/
-/* ---------- ADMIN › Hoy (Fase 3): vendido, cobrado, por cobrar y vencido por tramos, por vendedor, y comisiones a la vista.
-   Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py a las 12:40 y 18:40 desde Holded). Ver panel_hoy() allí. ---------- */
-function admHoy(){
-  const H = S.hoy;
-  if(!H || !Array.isArray(H.v)) return `<div class="box"><p class="hint">El panel aparece después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
-  const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
-  const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
-  const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
-  const tile = (l, v, sub, cls) => `<span><small>${l}</small><b class="bs num${cls ? " " + cls : ""}">${v}</b>${sub ? `<em>${sub}</em>` : ""}</span>`;
-  const tiles = `<div class="box"><div class="hoyk">${tile("Vendido", m(vd), nn + (nn === 1 ? " nota" : " notas"))}${tile("Cobrado", m(cb), "")}${tile("Por cobrar", m(pc), np + (np === 1 ? " nota" : " notas"))}${tile("Vencido", m(ve), pc >= 1 ? Math.round(ve * 100 / pc) + " % de lo por cobrar" : "", ve >= 1 ? "rojo" : "")}</div></div>`;
-  const mx = Math.max(1, ...vt), T = ["1 a 30 días", "31 a 60", "61 a 90", "Más de 90"];
-  const tramos = `<div class="box"><span class="lbl">Vencido por antigüedad</span>${vt.map((x, i) => `<div class="hoyb"><span>${T[i]}</span><i><s style="width:${Math.round(x * 100 / mx)}%" class="t${i}"></s></i><b class="num">${m(x)}</b></div>`).join("")}</div>`;
-  const filas = V.filter(r => r[2][p] || r[4][p] || r[5] >= 1).map(r => { const v = r[6].reduce((a, b) => a + b, 0);
-    return `<tr><th>${esc(r[1])}</th><td class="num">${m(r[2][p])}</td><td class="num">${m(r[4][p])}</td><td class="num">${m(r[5])}</td><td class="num${v >= 1 ? " rojo" : ""}">${m(v)}</td></tr>`; }).join("");
-  const tabla = `<div class="box"><span class="lbl">Por vendedor · ${P[p].toLowerCase()}</span><div class="hoyt"><table><thead><tr><th></th><th>Vendido</th><th>Cobrado</th><th>Por cobrar</th><th>Vencido</th></tr></thead><tbody>${filas || `<tr><td colspan="5" class="hint">Sin movimiento en este periodo.</td></tr>`}</tbody></table></div></div>`;
-  const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && (r[8][0] || r[8][2]));
-  const com = `<div class="box"><span class="lbl">Comisiones (5 % de las notas pagadas por completo)</span>${C.length ? `<div class="hoyt"><table><thead><tr><th></th><th>Este mes</th><th>Mes anterior</th></tr></thead><tbody>${C.map(r => `<tr><th>${esc(r[1])}</th><td class="num">${money(r[8][0])}${r[8][1] >= 0.01 ? `<small>${money(r[8][1])} de notas de meses anteriores</small>` : ""}</td><td class="num">${money(r[8][2])}${r[8][3] >= 0.01 ? `<small>${money(r[8][3])} de meses anteriores</small>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">Sin notas pagadas por completo en estos dos meses.</p>`}
-    <p class="hint" style="margin:6px 0 0">Cuenta en el mes del pago que completa la nota. No entran los clientes con etiqueta «sincomision». Es una vista previa: el reporte oficial es el Excel del día 1.</p></div>`;
-  const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
-}
 /*FIN-FASE3*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
