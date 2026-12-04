@@ -1,0 +1,47 @@
+/*FASE1*/
+/* cabecera: regreso arriba a la izquierda, título, perfil a la derecha (el botón rojo «‹ CATÁLOGO», «Mis pedidos» y «Salir» ya no van aquí) */
+#btnBack,#btnEnv,#btnSalir{display:none!important}
+.t1{flex-wrap:nowrap;min-height:40px}
+.hback{display:inline-flex;align-items:center;gap:2px;margin-left:-8px;padding:8px 10px 8px 4px;min-height:44px;color:var(--band-ink);font-weight:700;font-size:16px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.hback svg{width:22px;height:22px;flex:none}
+.hback[hidden]{display:none}
+.hback:not([hidden])~img{display:none}
+.t1 h1{font-size:26px}
+.perfil{margin-left:auto;flex:none;width:44px;height:44px;display:grid;place-items:center}
+.perfil span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--band-field);border:1.5px solid #6B6E76;color:var(--band-ink);font:700 14px var(--text)}
+.perfil[hidden]{display:none}
+/* el regreso que antes iba dentro del contenido: ahora lo hace la cabecera */
+.oc{display:none!important}
+/* hoja del perfil */
+.hoja{position:fixed;inset:0;z-index:2147482500;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45)}
+.hoja[hidden]{display:none}
+.hoja>div{width:100%;max-width:520px;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;max-height:85vh;overflow:auto}
+.hoja h3{margin:0;font-size:20px}
+.hoja p{margin:0;font-size:14px;color:var(--mut);line-height:1.45}
+.hoja .fil{display:flex;justify-content:space-between;gap:12px;font-size:14px;border-top:1px solid var(--line);padding-top:10px}
+.hoja .fil b{text-align:right}
+.hoja .salirB{border:1.5px solid var(--red-tx);color:var(--red-tx);border-radius:12px;min-height:48px;font-weight:700;font-size:16px;background:transparent}
+.hoja .salirB.sure{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.hoja .cerrarB{border:1.5px solid var(--fldb,var(--line));border-radius:12px;min-height:48px;font-weight:700;font-size:16px;background:transparent}
+/* barra inferior: 3 pestañas (vendedor) o 4 (administración) */
+.nav{grid-template-columns:1fr 1fr 1fr}
+.nav.n4{grid-template-columns:1fr 1fr 1fr 1fr}
+.nav button{letter-spacing:.02em;font-size:12px}
+/* rojo solo para la acción principal, lo elegido en la navegación y la marca */
+.fam{color:var(--ink)}
+.b1{color:var(--ink)}
+.b2{color:var(--mut)}
+.chips button[aria-pressed="true"]{background:var(--band-ink);border-color:var(--band-ink);color:var(--band)}
+.txt{color:var(--ink)}
+/* estados del pedido: color + símbolo + texto */
+.st.az{background:var(--az-bg);color:var(--az)}
+.pst{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:8px;font-size:12px;color:var(--mut);font-weight:600}
+.pst span{display:inline-flex;align-items:center;gap:3px}
+.pst span.si{color:var(--ink)}
+.pst span.si::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.pst span.no::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mut)}
+.pst i{font-style:normal;opacity:.6}
+.pdet{margin-top:6px;font-size:13px;color:var(--warn);font-weight:600}
+.envres{display:grid;gap:10px}
+.envres .okb b{font-size:17px}
+/*FIN-FASE1*/

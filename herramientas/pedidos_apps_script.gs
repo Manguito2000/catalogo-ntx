@@ -16,6 +16,8 @@
 //  - pdCiclo (cada 10 min): reintenta la cola y revisa las notas que salieron de pedidos o presupuestos:
 //      envío (si el pedido no se "envió", lo envía para que baje el stock), vencimiento (30 días; 3 si es de contado),
 //      descuento (que la nota no tenga menos descuento que el pedido) y la nota del vendedor (que los códigos que pidió estén).
+//  - ?p=<pedido>&fmt=json (3 dic 2026): lo mismo, pero responde JSON: el portal envía sin abrir pestaña y muestra el número en la app.
+//  - ?a=misped&cod&d (3 dic 2026): pedidos de los últimos 30 días del vendedor, con su estado y la nota que salió de cada uno.
 //  - ?a=bandeja&k=ADMIN: datos de la bandeja de Mango (pedidos y presupuestos abiertos, en cola, por revisar, hechos 7 días).
 //  - ?a=bacc&k=ADMIN&...: acciones de la bandeja (ocultar / mostrar, marcar revisado).
 //  - POST {a:"rif"} (25 nov 2026): foto del RIF de un cliente nuevo (o, en su lugar, la marca ye=1 «el cliente ya existe»). doPost (cobranzas) la pasa a pdRif: se guarda en Drive y se adjunta
@@ -49,6 +51,11 @@ function pdRuta(q) {
   if (typeof avPronto === "function" && ((!q.a && q.p) || q.a === "cobro" || q.a === "solfac" || q.a === "avisar")) avPronto();   // un vendedor acaba de hacer algo: revisar ya
   if (q.a === "bandeja") return json(pdSeguro(function () { return pdBandeja(q); }));
   if (q.a === "bacc") return json(pdSeguro(function () { return pdAccion(q); }));
+  if (q.a === "misped") return json(pdSeguro(function () {                                  // estado de los pedidos del vendedor (portal, Fase 1: 3 dic 2026)
+    var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+    return pdMisPedidos(tag);
+  }));
+  if (!q.a && q.p && q.fmt === "json") return json(pdSeguro(function () { return pdRecibirJson(String(q.p)); }));   // envío desde la app, sin abrir pestaña
   if (!q.a && q.p) return pdRecibir(String(q.p));
   return null;
 }
@@ -56,26 +63,57 @@ function pdSeguro(f) { try { return f(); } catch (e) { return { estado: "error",
 
 /* ---------- 1) pedido que llega del portal ---------- */
 function pdRecibir(p) {
-  if (!/^[A-Za-z0-9_-]{20,6000}$/.test(p)) return pagina("No llegó ningún pedido", "Vuelve al catálogo y envíalo de nuevo.");
+  var x = pdNucleo(p);
+  if (x.err) return pagina(x.err[0], x.err[1]);
+  return pdPagina(x.d, x.r);
+}
+// Envío desde la app (fetch con &fmt=json): mismo trabajo que pdRecibir; responde {estado, doc, total, obs, cliente}. Repetir el envío no duplica (mismo id).
+function pdRecibirJson(p) {
+  var x = pdNucleo(p);
+  if (x.err) return { estado: "error", msg: x.err[0] + ". " + x.err[1] };
+  return { estado: x.r.estado, doc: x.r.doc || "", total: x.r.total || 0, obs: x.r.obs || "", cliente: x.r.cliente || "" };
+}
+function pdNucleo(p) {
+  if (!/^[A-Za-z0-9_-]{20,6000}$/.test(p)) return { err: ["No llegó ningún pedido", "Vuelve al catálogo y envíalo de nuevo."] };
   var d = pdDecodificar(p);
-  if (!d || !d.id) return pagina("No se pudo leer el pedido", "Envíalo por WhatsApp desde el catálogo.");
+  if (!d || !d.id) return { err: ["No se pudo leer el pedido", "Envíalo por WhatsApp desde el catálogo."] };
   var lock = LockService.getScriptLock(), r, nuevo = false;
   if (!lock.tryLock(30000)) {                                                          // muy ocupado: queda en cola y lo pasa pdCiclo
-    r = { estado: "cola", obs: "Recibido con el sistema ocupado; se pasa solo en unos minutos." };
+    r = { estado: "cola", obs: "Recibido con el sistema ocupado; se pasa solo en unos minutos.", tag: pdTag(d.k) };
     pdHoja("Pedidos", PD_COLS).appendRow(pdFila(PD_COLS, pdFilaPedido(d, r, p)));
-    return pdPagina(d, r);
+    pdMisBorra(r.tag);
+    return { d: d, r: r };
   }
   try {
     var h = pdHoja("Pedidos", PD_COLS), prev = pdFilas(h, PD_COLS).filter(function (x) { return String(x.pid) === String(d.id); })[0];
-    if (prev) r = { estado: String(prev.Estado), doc: String(prev.Documento), total: Number(prev.Total) || 0, obs: String(prev["Observación"]) };
+    if (prev) r = { estado: String(prev.Estado), doc: String(prev.Documento), total: Number(prev.Total) || 0, obs: String(prev["Observación"]), cliente: String(prev.Cliente || "") };
     else {
       r = pdProcesar(d); nuevo = true;
       h.appendRow(pdFila(PD_COLS, pdFilaPedido(d, r, p)));
     }
   } finally { lock.releaseLock(); }
-  if (nuevo) { try { pdCorreo(d, p, r); } catch (e) {} }
-  return pdPagina(d, r);
+  if (nuevo) { pdMisBorra(r.tag); try { pdCorreo(d, p, r); } catch (e) {} }
+  return { d: d, r: r };
 }
+
+/* ---------- 1b) estado de los pedidos para el vendedor (?a=misped, con su código y dispositivo) ---------- */
+// Pedidos de los últimos 30 días de ese vendedor (hoja Pedidos) y, si ya salió, la nota que los factura (hoja Revisión notas, la llena pdCiclo).
+// El portal cruza la nota con sus datos de cobranza para decir si está cobrada.
+function pdMisPedidos(tag) {
+  var cache = CacheService.getScriptCache(), k = "PD_MIS_" + tag, c = cache.get(k);
+  if (c) { try { return JSON.parse(c); } catch (e0) {} }
+  var ahora = Math.floor(Date.now() / 1000), notas = {};
+  pdFilas(pdHoja("Revisión notas", PD_REV), PD_REV).forEach(function (f) { if (f.origenId) notas[String(f.origenId)] = String(f.Nota || ""); });
+  var ped = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (x) { return String(x.tag) === tag && ahora - Number(x.ts) < 30 * 86400; }).map(function (x) {
+    return { id: String(x.pid), ts: Number(x.ts) || 0, est: String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, cliente: String(x.Cliente || ""),
+      tipo: String(x.Tipo || ""), tarifa: String(x.Tarifa || ""), lin: String(x["Líneas"] || ""), obs: String(x.Estado) === "revisar" ? String(x["Observación"] || "") : "",
+      nota: x.docId ? (notas[String(x.docId)] || "") : "" };
+  }).sort(function (a, b) { return b.ts - a.ts; });
+  var r = { estado: "ok", ahora: ahora, ped: ped };
+  try { cache.put(k, JSON.stringify(r), 60); } catch (e) {}
+  return r;
+}
+function pdMisBorra(tag) { if (tag) try { CacheService.getScriptCache().remove("PD_MIS_" + tag); } catch (e) {} }
 function pdDecodificar(p) {
   var b = p; while (b.length % 4) b += "=";
   try { return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(b)).getDataAsString("UTF-8")); } catch (e) { return null; }
@@ -246,7 +284,7 @@ function pdReintentar() {
       : pdProcesar(d), fi = pdFilaPedido(d, r, String(x.ref));
     pdPon(h, PD_COLS, x.fila, { "Estado": r.estado, "Documento": fi["Documento"], "Total": fi["Total"], "Observación": fi["Observación"], "docId": fi["docId"],
       "Cliente": fi["Cliente"], "Vendedor": fi["Vendedor"], "tag": fi["tag"], "intentos": (Number(x.intentos) || 1) + 1 });
-    if (r.estado !== "cola") { n++; try { pdCorreo(d, String(x.ref), r); } catch (e) {} }
+    if (r.estado !== "cola") { n++; pdMisBorra(r.tag); try { pdCorreo(d, String(x.ref), r); } catch (e) {} }
   });
   return n + " de la cola";
 }

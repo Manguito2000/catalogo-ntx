@@ -34,8 +34,18 @@
     document.body.appendChild(m);
     new MutationObserver(() => { if(!document.getElementById("ntxMarca")) document.body.appendChild(m); }).observe(document.body, { childList:true });
   }
-  async function descifrar(pase, r){
-    const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pase), "PBKDF2", false, ["deriveKey"]);
+  /* Sin señal (decisión 1 del dictamen, 3 dic 2026): al entrar con conexión se guarda en el teléfono una llave que NO se puede
+     copiar (CryptoKey no exportable, en IndexedDB) y vence en PASE_H horas. Sin conexión, la portada abre con ella el catálogo y los
+     últimos datos guardados. Si el servidor dice que el dispositivo ya no está autorizado, la llave se borra. */
+  const PASE_H = 24, IDB = "ntx-pase";
+  const idb = () => new Promise((ok, no) => { const q = indexedDB.open(IDB, 1); q.onupgradeneeded = () => q.result.createObjectStore("p"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  async function paseGuarda(km, r){ try{ const d = await idb(); await new Promise((ok, no) => { const t = d.transaction("p", "readwrite"); t.objectStore("p").put({ km, exp:Date.now() + PASE_H * 3600e3, nombre:r.nombre || "", disp:r.disp || "" }, "pase"); t.oncomplete = ok; t.onerror = () => no(t.error); }); window.NTX_PEXP = Date.now() + PASE_H * 3600e3; }catch(e){} }
+  async function paseLee(){ try{ const d = await idb(); return await new Promise(ok => { const q = d.transaction("p").objectStore("p").get("pase"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } }
+  async function paseBorra(){ try{ const d = await idb(); await new Promise(ok => { const t = d.transaction("p", "readwrite"); t.objectStore("p").delete("pase"); t.oncomplete = ok; t.onerror = ok; }); }catch(e){} }
+  window.NTX_PASE_BORRA = paseBorra;
+  function swRegistra(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register(window.NTX_SWU || ("sw.js?u=" + encodeURIComponent(SRV))).catch(() => {}); }catch(e){} }
+  async function descifrar(pase, r, kmGuardada){
+    const km = kmGuardada || await crypto.subtle.importKey("raw", new TextEncoder().encode(pase), "PBKDF2", false, ["deriveKey"]);
     for(const w of LLAVES){
       let raw;
       try{
@@ -44,7 +54,8 @@
       }catch(e){ continue; }
       const kc = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
       const p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:b(CAT.i) }, kc, b(CAT.d))));
-      window.NTX_PASE = pase; window.NTX_CERRADO = true;
+      window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true;
+      if(!kmGuardada) paseGuarda(km, r); swRegistra();
       $("acceso").remove(); document.body.insertAdjacentHTML("beforeend", p.h);
       marca(r.nombre, r.disp);
       const s = document.createElement("script"); s.textContent = p.j; document.body.appendChild(s);
@@ -61,12 +72,18 @@
       const q = new URLSearchParams({ a:"entrar", cod:c, d:dispId(), e:await etiqueta() });
       const res = await fetch(SRV + "?" + q.toString(), { cache:"no-store", redirect:"follow" });
       r = await res.json();
-    }catch(e){ return "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo."; }
+    }catch(e){
+      let sv = ""; try{ sv = localStorage.getItem(LSC) || ""; }catch(_){}
+      const g = sv === c ? await paseLee() : null;
+      if(g && g.km && g.exp > Date.now()){ window.NTX_PEXP = g.exp; window.NTX_SIN_SENAL = true; if(await descifrar("", { nombre:g.nombre, disp:g.disp }, g.km)) return "ok"; }
+      return g && g.exp <= Date.now() ? "No hay señal, y el permiso para abrir sin señal venció (dura " + PASE_H + " horas desde la última vez que entraste con conexión). Conéctate un momento y vuelve a intentar." : "No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.";
+    }
     try{ localStorage.setItem(LSC, c); }catch(e){}
     if(r.estado === "ok"){
       if(await descifrar(c + norm(r.s), r)) return "ok";
       return "El catálogo se está actualizando. Intenta de nuevo en unos minutos.";
     }
+    if(/^(rechazado|bloqueado|codigo)$/.test(r.estado)) paseBorra();
     if(r.estado === "pendiente") return { t:"Este dispositivo espera aprobación", m:"Tu código ya se usa en otro dispositivo. Administración recibió el aviso; cuando lo apruebe, toca Reintentar." };
     if(r.estado === "rechazado") return { t:"Este dispositivo no fue autorizado", m:"Si es tu nuevo teléfono, habla con administración para que lo habilite." };
     if(r.estado === "bloqueado") return { t:"Acceso suspendido", m:"Tu acceso al catálogo está suspendido por ahora. Habla con administración." };
