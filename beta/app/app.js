@@ -272,7 +272,7 @@ function renderEspera(){ const L = S.espera || []; let h = "";
       ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}
       ${sin.length ? `<div class="ss">Sin stock hoy: ${sin.map(esc).join(", ")}</div>` : ""}
       <div class="tt num"><div><span>USD</span>${S.precios ? money(u.v) + (u.falta ? "*" : "") : "—"}</div><div><span>BCV</span>${S.precios ? money(b.v) + (b.falta ? "*" : "") : "—"}</div></div>
-      ${u.falta || b.falta ? `<div class="i" style="font-size:12px">* Hay piezas sin precio en esa tarifa.</div>` : ""}
+      ${u.falta || b.falta ? `<div class="i" style="font-size:var(--f12)">* Hay piezas sin precio en esa tarifa.</div>` : ""}
       <div class="f"><button class="send" style="flex:1;margin:0" data-act="hret" data-id="${esc(o.id)}">RETOMAR Y ENVIAR</button>${S.hdel === o.id ? `<button class="txt" data-act="hdok" data-id="${esc(o.id)}">Sí, borrar</button><button class="txt" data-act="hdno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="hdel" data-id="${esc(o.id)}">Borrar</button>`}</div></article>`; }).join(""); }
 cargaEspera();
 const nombreOk = () => !S.cliente || !S.cliente.nuevo || !!(S.cliente.nombreNuevo || "").trim();
@@ -1238,7 +1238,7 @@ function cbEntHtml(){
   const todos = cbColapsa(cbCobros().filter(c => c.est !== "anulado" && !c.ad)).sort((a, b) => (b.t || 0) - (a.t || 0)), pend = todos.filter(pendiente), conf = todos.filter(c => c.est === "confirmado" && (c.tsc || c.t || 0) >= Date.now() / 1000 - 7 * 86400);
   const T = k => r2(pend.reduce((s, c) => s + (c[k] || 0), 0));
   const otros = [["us", T("us")], ["ze", T("ze")], ["mp", T("mp")], ["bs", T("bs")]].filter(x => x[1] > 0);
-  let h = `<div class="box"><span class="lbl">Efectivo que debes entregar</span><b class="bs num" style="font-size:34px;line-height:1">${money(T("ef"))}</b>
+  let h = `<div class="box"><span class="lbl">Efectivo que debes entregar</span><b class="bs num" style="font-size:var(--f34);line-height:1">${money(T("ef"))}</b>
     ${otros.length ? `<span class="mts">${otros.map(([k, v]) => `<span class="mtl">${mtChip(k)}${MT_NOM[k]} ${money(v)}${k === "bs" ? " (en $)" : ""}</span>`).join("")}</span>` : ""}
     <small class="hint">${pend.length ? pend.length + (pend.length === 1 ? " cobro" : " cobros") + " por confirmar" : "Nada por confirmar"}</small></div>`;
   const card = c => `<article class="od fr ${cbStK(c)}"><div class="h"><b>${esc(c.cn || "Cliente")}</b>${cbSt(c)}</div>
@@ -1278,9 +1278,9 @@ function cbFormHtml(){
   const mios = MU ? [] : cbCobros().filter(c => c.n === n.id && c.est !== "anulado" && !(ed && c.id === ed.id)).sort((a, b) => (b.t || 0) - (a.t || 0));
   const adm = !MU && !!(CB.adNota && CB.adNota[0] === n.id && VISTA === "admin");
   let h = MU ? `<button class="txt" data-cb="multiback" style="justify-self:start">‹ Cambiar las notas</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("pago")}
-    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(MU.map(q => q.n.num).join(" + "))}${bcv ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:26px">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}</span></div><div class="cbtl num" id="cbTopL" hidden></div></div>`
+    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(MU.map(q => q.n.num).join(" + "))}${bcv ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}</span></div><div class="cbtl num" id="cbTopL" hidden></div></div>`
   : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
-    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:26px">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
+    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
       ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
   if(!MU && !ed && !adm && x.saldo >= 0.01 && cbMultiOk(n) && cbMultiCand(n.cid).length >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
   if(MU){}
@@ -1776,7 +1776,7 @@ function cbFacHtml(){
   const n = cbNotas().find(x => x.id === CB.fac); if(!n){ CB.fac = null; return ""; }
   const s = cbSolDe(n);
   return `<button class="txt" data-cb="facx" style="justify-self:start">‹ Volver</button><h2 class="bs">Factura legal</h2>
-    <div class="box"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>Nota ${esc(n.num)}${esB(n) ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Neto de la nota</small><b class="bs num" style="font-size:26px">${cbM(cbNeto(n), n)}</b></span></div>
+    <div class="box"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>Nota ${esc(n.num)}${esB(n) ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Neto de la nota</small><b class="bs num" style="font-size:var(--f26)">${cbM(cbNeto(n), n)}</b></span></div>
       <p class="hint">La solicitud le llega a administración dentro de la app, no por correo. El monto de la nota se entiende como neto; el IVA (${IVAP} %) lo paga el cliente aparte.</p></div>
     <div class="box"><label><span class="lbl">Comentarios o instrucciones (opcional)</span>
       <textarea class="fld" id="cb_fcm" maxlength="600" placeholder="Ej.: facturar a nombre de…, el cliente retiene IVA, entregar con la mercancía…">${esc(CB.facTxt)}</textarea></label>
@@ -2775,7 +2775,7 @@ function solAnda(){
 function solCero(){ SOL.f = 0; SOL.y = Math.max(0, window.scrollY); solAnda(); }
 window.addEventListener("scroll", () => {
   const y = Math.max(0, window.scrollY), max = document.documentElement.scrollHeight - window.innerHeight; let d = y - SOL.y; SOL.y = y;
-  if((VISTA || "catalogo") !== "catalogo" || document.body.classList.contains("tecl") || y < 12){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
+  if((VISTA || "catalogo") !== "catalogo" || document.body.classList.contains("tecl") || y < 12 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
   if(y > max - 2 || !d) return;                       // rebote del final de la página en iPhone
   d = Math.max(-90, Math.min(90, d));                 // un salto programado no las esconde de golpe
   const f = Math.max(0, Math.min(1, SOL.f + (d > 0 ? d / 420 : d / 200)));
