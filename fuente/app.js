@@ -235,6 +235,7 @@ function renderPed(){
     ${sendCtl(can)}
     <p class="hint" id="sendHint">${sendHint()}</p>
     <button class="ghost hold" data-act="hold">Guardar en espera (sin enviar)</button>
+    ${S.precios ? `<button class="ghost" data-f2="cotimg">Cotización como imagen para el cliente</button>` : ""}
     ${db || EXT ? "" : `<div class="box"><pre class="copy" id="cp">${esc(orderText(buildOrder()))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>`}
     <button class="ghost" data-act="vaciar">Vaciar pedido</button>`;
   if(!S.cliente) renderSug();
@@ -3341,7 +3342,7 @@ function f2Render(){
   if(F2.det){
     const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
     const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
-    const wa = o.n.length ? `<button class="send" data-f2="wa" data-id="${esc(F2.det)}">ESTADO DE CUENTA POR WHATSAPP</button>` : "";
+    const wa = o.n.length ? `<button class="send" data-f2="eimg" data-id="${esc(F2.det)}">ESTADO DE CUENTA COMO IMAGEN</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
       <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint">Este cliente está al día: no tiene notas por cobrar.</p>`}</div>
       ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
@@ -3363,6 +3364,8 @@ function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); retu
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
   if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "cotimg"){ f2CotImg(); }
+  else if(k === "eimg"){ f2EstadoImg(id); }
   else if(k === "paso"){ CB.paso = Number(a.dataset.p) || 1; cobRender(); window.scrollTo(0, 0); }
   else if(k === "lista"){ F2.det = null; f2Render(); window.scrollTo(0, 0); }
   else if(k === "wa"){ const M = f2Cuentas(), o = M.get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id); window.open("https://wa.me/?text=" + encodeURIComponent(f2EstadoTxt(id, c ? c.n : cbCliente(id), o)), "_blank"); }
@@ -3396,5 +3399,54 @@ cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || 
   nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "LEYENDO LAS CAPTURAS…" : "CONTINUAR"; };
 const _f2Render = cobRender;
 cobRender = function(){ if(!CB.nota) CB._pk = null; return _f2Render.apply(this, arguments); };
+/* ---------- Láminas con marca NTX (Fase 2): cotización y estado de cuenta como imagen para WhatsApp ---------- */
+/* o = { titulo, sub, meta:[texto], filas:[{t, s, r, v, rojo}], tot:[[etiqueta, valor, grande]], pie } → Blob PNG */
+function f2Lamina(o){
+  return new Promise(res => {
+    const W = 900, fil = o.filas, meta = o.meta || [], H = 190 + 60 + meta.length * 44 + 30 + fil.length * 104 + 30 + o.tot.length * 78 + 130;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), F = "Inter,Arial,sans-serif";
+    const fit = (t, max) => { t = String(t || ""); if(g.measureText(t).width <= max) return t; while(t.length > 3 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+    const dibuja = logo => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#16161A"; g.fillRect(0, 0, W, 190);
+      if(logo){ const h = 86, w = logo.width * h / logo.height; g.drawImage(logo, 50, 52, w, h); }
+      g.fillStyle = "#fff"; g.textAlign = "right"; g.font = "800 40px " + F; g.fillText(o.titulo, W - 50, 92); g.font = "700 30px " + F; g.fillStyle = "#E3222C"; g.fillText(o.sub || "", W - 50, 142);
+      let y = 250; g.textAlign = "left"; g.fillStyle = "#16161A"; meta.forEach((m, i) => { g.font = (i === 0 ? "800 34px " : "600 28px ") + F; g.fillStyle = i === 0 ? "#16161A" : "#55575C"; g.fillText(fit(m, W - 100), 50, y); y += 44; });
+      y += 10; g.fillStyle = "#E4E5E8"; g.fillRect(50, y, W - 100, 2); y += 30;
+      fil.forEach(r => {
+        g.textAlign = "left"; g.fillStyle = r.rojo ? "#C21820" : "#16161A"; g.font = "800 32px " + F; g.fillText(fit(r.t, W - 380), 50, y + 30);
+        g.fillStyle = "#55575C"; g.font = "500 26px " + F; g.fillText(fit(r.s, W - 380), 50, y + 68);
+        g.textAlign = "right"; g.fillStyle = "#16161A"; g.font = "800 34px " + F; g.fillText(r.v, W - 50, y + 34);
+        if(r.r){ g.fillStyle = "#55575C"; g.font = "600 26px " + F; g.fillText(r.r, W - 50, y + 70); }
+        y += 104; g.fillStyle = "#EEF0F2"; g.fillRect(50, y - 16, W - 100, 2); });
+      y += 6; o.tot.forEach(t => { g.textAlign = "left"; g.fillStyle = "#55575C"; g.font = (t[2] ? "700 30px " : "600 28px ") + F; g.fillText(t[0], 50, y + 34);
+        g.textAlign = "right"; g.fillStyle = t[3] ? "#C21820" : "#16161A"; g.font = (t[2] ? "800 62px " : "700 32px ") + F; g.fillText(t[1], W - 50, y + (t[2] ? 44 : 34)); y += t[2] ? 92 : 62; });
+      g.textAlign = "center"; g.fillStyle = "#55575C"; g.font = "500 24px " + F; g.fillText(fit(o.pie || "", W - 100), W / 2, H - 52);
+      cv.toBlob(b => res(b), "image/png");
+    };
+    const im = new Image(); im.onload = () => dibuja(im); im.onerror = () => dibuja(null); im.src = "img/logo.png";
+  });
+}
+async function f2Compartir(blob, nombre, texto){
+  const file = new File([blob], nombre, { type:"image/png" });
+  try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], text:texto }); return true; } }
+  catch(e){ if(e && e.name === "AbortError") return true; }
+  const u = URL.createObjectURL(blob); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); return false;   // sin "compartir archivos": se abre la imagen para guardarla
+}
+async function f2CotImg(){
+  if(!S.precios) return; const L = cartLines(); if(!L.length) return; const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
+  const cli = S.cliente ? (S.cliente.nuevo ? (S.cliente.nombreNuevo || "").trim() : S.cliente.nombre) : "";
+  const blob = await f2Lamina({ titulo:"COTIZACIÓN", sub:hoy, meta:[cli || "Cliente", S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
+    filas:L.map(({ i, q, p }) => ({ t:i.c, s:[head(i), i.m].filter(Boolean).join(" · "), r:p != null ? q + " × " + money(p) : "Consultar precio", v:p != null ? money(p * q) : "—" })),
+    tot:(descPct() ? [["Subtotal", money(cartTotal())], [(S.desc.modo === "contado" ? "Descuento de contado " : "Descuento ") + descPct() + " %", "−" + money(cartTotal() - neto())]] : []).concat([[cartUnits() + (cartUnits() === 1 ? " pieza · total" : " piezas · total"), money(neto()), true]]),
+    pie:"Cotización sujeta a disponibilidad de inventario." });
+  await f2Compartir(blob, "Cotización NTX" + (cli ? " " + cli.replace(/[^\p{L}\p{N} ._-]/gu, "") : "") + ".png", "Cotización NTX" + (cli ? " · " + cli : ""));
+}
+async function f2EstadoImg(id){
+  const o = f2Cuentas().get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id), nombre = c ? c.n : cbCliente(id), hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
+  const blob = await f2Lamina({ titulo:"ESTADO DE CUENTA", sub:hoy, meta:[nombre, S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
+    filas:o.n.map(x => ({ t:x.n.num + (esB(x.n) ? "  ·  tasa BCV" : ""), s:cbVTxt(x.d) || "sin vencimiento", v:f2Dolar(x.saldo), rojo:x.d != null && x.d < 0 })),
+    tot:(o.ven >= 0.01 ? [["Vencido", f2Dolar(o.ven), false, true]] : []).concat([["Total por pagar", f2Dolar(o.sal), true]]), pie:"Gracias por tu preferencia." });
+  await f2Compartir(blob, "Estado de cuenta " + nombre.replace(/[^\p{L}\p{N} ._-]/gu, "") + ".png", "Estado de cuenta NTX · " + nombre);
+}
 /*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
