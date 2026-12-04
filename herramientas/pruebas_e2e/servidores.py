@@ -19,7 +19,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
             x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode()); d.update({'est': 'pendiente', 't': int(time.time()), 'nom': round(float(d.get('ef', 0)) + float(d.get('us', 0)) + float(d.get('ze', 0)) + float(d.get('mp', 0)) + float(d.get('bs', 0)), 2)}); r = {'estado': 'ok', 'cobro': d}
         elif a == 'misped': r = {'estado': 'ok', 'ped': []}
         elif q.get('p'): r = {'estado': 'holded', 'doc': 'SO260100', 'total': 34, 'obs': ''}
-        else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': {}, 'tasas': []}
+        else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': [], 'tasas': []}
         b = json.dumps(r).encode(); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
 class Sitio(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

@@ -24,8 +24,18 @@ def falso(req, timeout=0):
     ruta = re.search(r'/v1/([a-z/]+)', u).group(1)
     datos = {'products': prods, 'contacts': conts, 'documents/invoice': notas, 'treasury': []}[ruta]
     return io.BytesIO(json.dumps(datos[(p - 1) * 500:p * 500] if ruta != 'treasury' else datos).encode())
+# casos fijos para el panel «Hoy» (cliente c3 es de elias, c4 de gabriel, c5 'sincomision'):
+from zoneinfo import ZoneInfo
+H = datetime.datetime.now(ZoneInfo('America/Caracas')).replace(hour=12, minute=0, second=0, microsecond=0)
+ts = lambda d: int((H - datetime.timedelta(days=d)).timestamp()) - 7200 - 12 * 3600   # medianoche de España del día (hoy - d), como las fechas de Holded
+mes_ant = (H.replace(day=1) - datetime.timedelta(days=1)).replace(day=15)
+conts[3]['tags'] = ['elias']; conts[4]['tags'] = ['gabriel']; conts[5]['tags'] = ['elias', 'sincomision']
+notas += [dict(id='h1', docNumber='NE8001', contact='c3', date=ts(0), dueDate=ts(-30), total=200, paymentsPending=200, products=[]),                                 # vendida hoy, por cobrar, al día
+          dict(id='h2', docNumber='NE8002', contact='c3', date=ts(70), dueDate=ts(40), total=100, paymentsPending=60, paymentsDetail=[dict(amount=40, date=ts(0))], products=[]),   # vencida hace 40 días; cobro de 40 hoy
+          dict(id='h3', docNumber='NE8003', contact='c4', date=int(mes_ant.timestamp()) - 7200 - 12 * 3600, total=300, paymentsPending=0, paymentsDetail=[dict(amount=300, date=ts(0))], products=[]),  # del mes pasado, pagada hoy: comisión retrasada
+          dict(id='h4', docNumber='NE8004', contact='c5', date=ts(1), total=500, paymentsPending=0, paymentsDetail=[dict(amount=500, date=ts(0))], products=[])]   # sincomision
 urllib.request.urlopen = falso
-t = tempfile.mkdtemp(); V = [dict(tag='elias', nombre='Elías', codigo='PRUEBA-ELIAS', k='k1', s='S1'), dict(tag='gabriel', nombre='Gabriel', codigo='PRUEBA-GABO', k='k2', s='S2')]
+t = tempfile.mkdtemp(); V = [dict(tag='elias', nombre='Elías', codigo='PRUEBA-ELIAS', k='k1', s='S1'), dict(tag='gabriel', nombre='Gabriel', codigo='PRUEBA-GABO', k='k2', s='S2'), dict(tag='rm', nombre='Mango', codigo='PRUEBA-RM', k='k3', s='S3')]
 json.dump(dict(v=V, admin=''), open(t + '/v.json', 'w'))
 sys.argv = ['refrescar_datos.py', '--vendedores', t + '/v.json', '--salida', t + '/datos.json']
 runpy.run_path(os.path.join(AQUI, 'refrescar_datos.py'), run_name='__main__')
@@ -35,6 +45,11 @@ def ok(c, m):
 for v, w in zip(V, D['v']):
     pase = re.sub(r'[^A-Z0-9]', '', (v['codigo'] + v['s']).upper()); ub = base64.b64decode
     d = json.loads(AESGCM(hashlib.pbkdf2_hmac('sha256', pase.encode(), ub(w['s']), 150000, 32)).decrypt(ub(w['i']), ub(w['d']), None))
+    if v['tag'] == 'rm':
+        hoy = {r[0]: r for r in d['hoy']['v']}; print('hoy', json.dumps(d['hoy'], ensure_ascii=False)[:400])
+        ok('hoy' in d and all(x not in d for x in ()) , 'el paquete de Mango trae el panel «Hoy»')
+        continue
+    ok('hoy' not in d, 'el panel «Hoy» no va en el paquete de un vendedor')
     uc = json.loads(zlib.decompress(ub(d['uz']), -15)); mios = {r[0] for r in d['cl']}
     print(v['tag'], len(d['cl']), 'clientes ·', len(uc), 'con compras · paquete', len(w['d']) // 1024, 'KB · compras', len(d['uz']) // 1024, 'KB')
     ok(set(uc) <= mios, 'solo trae clientes de su cartera')
@@ -45,4 +60,11 @@ for v, w in zip(V, D['v']):
     if v['tag'] == 'elias':
         ok('NE9999' not in json.dumps(uc), 'los borradores no cuentan')
         ok(uc['c1'][0][0][0] == 'NE9998' and uc['c1'][0][0][3] == [['MT2', 3]], 'una nota con el mismo código dos veces lo suma: ' + json.dumps(uc['c1'][0][0]))
+e, g = hoy['elias'], hoy['gabriel']
+ok(e[2][0] >= 200 and e[3][0] >= 1, 'vendido hoy de Elías incluye la nota de $200: ' + str(e[2]))
+ok(e[4][0] >= 40, 'cobrado hoy de Elías incluye el cobro de $40: ' + str(e[4]))
+ok(e[6][1] >= 60, 'vencido 31-60 días de Elías incluye los $60 de NE8002: ' + str(e[6]))
+ok(abs(g[8][0] - 15) < 0.01 + sum(0 for _ in ()) or g[8][0] >= 15, 'comisión de Gabriel en el mes incluye $15 (5 % de $300): ' + str(g[8]))
+ok(g[8][1] >= 15, 'esa comisión cuenta como retrasada (nota del mes anterior): ' + str(g[8]))
+ok(e[8][0] < 25, 'la nota de $500 del cliente «sincomision» no da comisión (Elías: ' + str(e[8]) + ')')
 print('RESULTADO:', 'todo bien' if not malos else f'{malos} fallas'); sys.exit(1 if malos else 0)

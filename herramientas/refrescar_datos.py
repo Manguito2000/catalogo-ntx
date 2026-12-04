@@ -144,11 +144,59 @@ def comprime(o):
 try: UC = compras(notas)   # si algo falla aquí, el refresco de precios, stock y cobranzas sigue igual (solo sin últimas compras)
 except Exception as e: UC = {}; print('AVISO: no se armaron las últimas compras:', e)
 
+# --- Pantalla «Hoy» de ADMIN (solo en el paquete de Mango, 'rm'): vendido, cobrado, por cobrar y vencido por tramos, por vendedor; y comisiones.
+#   hoy = {d: 'AAAA-MM-DD' (día de corte en Caracas), v: [[tag, nombre, vd, nn, cb, pc, vc, np, com], ...]}
+#     vd = vendido [hoy, 7 días, mes, mes anterior] en dólares reales (nota BCV sin el descuento todavía: total x factor BCV); nn = notas emitidas, mismos periodos
+#     cb = cobrado (pagos registrados en Holded), mismos periodos; pc = por cobrar (real); vc = vencido [1-30, 31-60, 61-90, más de 90 días]; np = notas por cobrar
+#     com = comisiones [mes, del cual retrasadas, mes anterior, del cual retrasadas]: 5 % de la base (total de la nota, que no lleva IVA) de las notas pagadas POR COMPLETO,
+#           en el mes del pago que las completa; «retrasada» = nota emitida en un mes anterior al del pago. Clientes con etiqueta 'sincomision' no cuentan.
+#           Misma regla que la tarea «Reporte comisiones vendedores» (el Excel del día 1 sigue siendo el oficial).
+#   El vendedor de una nota es la primera etiqueta de vendedor de su cliente o, si no tiene, de la propia nota; si no hay, va a 'sin' (sin vendedor).
+def panel_hoy(notas, V):
+    from zoneinfo import ZoneInfo
+    hoy = datetime.datetime.now(ZoneInfo('America/Caracas')).date(); m0 = hoy.replace(day=1); m1 = (m0 - datetime.timedelta(days=1)).replace(day=1)
+    dia = lambda ts: datetime.datetime.fromtimestamp(float(ts) + 7200, datetime.timezone.utc).date()   # fechas de Holded: medianoche de España
+    per = lambda d: [d == hoy, hoy - datetime.timedelta(days=6) <= d <= hoy, d >= m0 and d <= hoy, m1 <= d < m0]
+    tags = [v['tag'] for v in V]; nom = {v['tag']: v['nombre'] for v in V}; nom.setdefault('rm', 'Mango')
+    ctag = {x['id']: [str(t).strip().lower() for t in (x.get('tags') or [])] for x in conts}
+    R = {}
+    def fila(t):
+        if t not in R: R[t] = [t, nom.get(t, 'Sin vendedor' if t == 'sin' else t), [0.0] * 4, [0] * 4, [0.0] * 4, 0.0, [0.0] * 4, 0, [0.0] * 4]
+        return R[t]
+    for n in notas:
+        if n.get('draft') or not n.get('docNumber') or not n.get('date'): continue
+        ct = ctag.get(n.get('contact'), []); t = next((x for x in ct if x in tags), None) or next((str(x).strip().lower() for x in (n.get('tags') or []) if str(x).strip().lower() in tags), 'sin')
+        r = fila(t); tf, d = tarifa(n), float(n.get('discount') or 0); fac = FBCV if tf == 'b' and d == 0 else 1
+        dn = dia(n['date']); tot = round(float(n.get('total') or 0) * fac, 2)
+        for i, ok in enumerate(per(dn)):
+            if ok: r[2][i] += tot; r[3][i] += 1
+        pag = n.get('paymentsDetail') or []
+        for p in pag:
+            if not p.get('date'): continue
+            for i, ok in enumerate(per(dia(p['date']))):
+                if ok: r[4][i] += float(p.get('amount') or 0)
+        pen = float(n.get('paymentsPending') or 0)
+        if pen >= 0.01:
+            real = pen * fac; r[5] += real; r[7] += 1
+            atraso = (hoy - dia(n.get('dueDate') or n['date'])).days
+            if atraso > 0: r[6][0 if atraso <= 30 else 1 if atraso <= 60 else 2 if atraso <= 90 else 3] += real
+        elif pag and t not in ('sin', 'rm') and 'sincomision' not in ct:
+            fin = dia(max(float(p.get('date') or 0) for p in pag)); base = float(n.get('total') or 0) * 0.05; tarde = (dn.year, dn.month) < (fin.year, fin.month)
+            # (las notas no llevan IVA: el total es la base)
+            if m0 <= fin <= hoy: r[8][0] += base; r[8][1] += base if tarde else 0
+            elif m1 <= fin < m0: r[8][2] += base; r[8][3] += base if tarde else 0
+    rd = lambda L: [round(x, 2) for x in L]
+    filas = [[r[0], r[1], rd(r[2]), r[3], rd(r[4]), round(r[5], 2), rd(r[6]), r[7], rd(r[8])] for r in R.values()]
+    filas.sort(key=lambda r: (r[0] == 'sin', r[0] == 'rm', -r[2][2], r[1]))
+    return dict(d=hoy.isoformat(), v=filas)
+try: HOY = panel_hoy(notas, VJ['v'])
+except Exception as e: HOY = None; print('AVISO: no se armó el panel «Hoy»:', e)
 ahora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'); blobs = []
 ADM = VJ.get('admin') or os.environ.get('NTX_ADMIN') or ''   # llave de administración (receptor): solo entra, cifrada, en los datos del vendedor 'rm' (Mango)
 for v in VJ['v']:
     data = dict(v=dict(k=v['k'], nombre=v['nombre'], tag=v['tag']), fecha=ahora, p=precios, nuevo=NUEVO, cl=[r for r in cl if r[2] == v['tag']], nt=sorted(nt.get(v['tag'].strip().lower(), []), key=lambda r: r[3] or 0))
-    if v['tag'] == 'rm' and ADM: data['adm'] = ADM; data['ntar'] = ntar   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
+    if v['tag'] == 'rm' and ADM: data['adm'] = ADM; data['ntar'] = ntar
+    if v['tag'] == 'rm' and HOY: data['hoy'] = HOY   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
     if CTAS: data['ctas'] = CTAS
     ucv = {r[0]: UC[r[0]] for r in data['cl'] if r[0] in UC}
     if ucv: data['uz'] = comprime(ucv)
