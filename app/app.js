@@ -232,7 +232,7 @@ function renderPed(){
     ${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}
     ${(S.ajus || []).length ? `<div class="msg">Se bajaron a lo disponible en stock: ${S.ajus.map(esc).join(", ")}.</div>` : ""}
     ${S.err ? `<div class="msg">${esc(S.err)}</div>` : ""}
-    ${sendCtl(can)}
+    ${f2Cotiza()}${sendCtl(can)}
     <p class="hint" id="sendHint">${sendHint()}</p>
     <button class="ghost hold" data-act="hold">Guardar en espera (sin enviar)</button>
     ${db || EXT ? "" : `<div class="box"><pre class="copy" id="cp">${esc(orderText(buildOrder()))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>`}
@@ -539,7 +539,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -1321,6 +1321,7 @@ function cbFormHtml(){
   const campos = vis.map(k => F(k, NOMS[k]) + (k === "bs" ? bsRow : "")).join("") + (usdBs ? bsRow : "") +
     (add ? `<div class="mtadd"><span class="hint">${vis.length || usdBs ? "¿Pagó también con otra forma?" : "¿Cómo pagó el cliente?"}</span><div class="mchips">${add}</div></div>` : "") +
     (bcv ? `<label id="cbDd" hidden><span>Descuento por pago en divisas</span><span class="pct"><input class="fld num" id="cb_dd" data-cb-in="dd" type="text" inputmode="decimal" autocomplete="off" placeholder="${DBCV}" value="${esc(CB.f.dd !== "" && CB.f.dd != null ? CB.f.dd : String(DBCV))}"><b>%</b></span><small class="hint">Lo normal es ${DBCV} %. Cámbialo solo si acordaste otro con el cliente.</small></label>` : "");
+  if(!MU && !ed && !adm) return h + f2CobroPasos(n, x, bcv, campos, soloIva, mios);   // Fase 2: el cobro de una nota, en tres pasos
   return h + `<div class="box"><span class="lbl">${ed ? "Montos corregidos" : mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
       ${ed ? `<p class="hint">Al guardar se anula el recibo ${esc(ed.rec || "anterior")} y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
       ${ed ? "" : `<p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, escríbelo tú${bcv ? " en dólares BCV. Si paga en divisas, se aplica el descuento" : " en dólares"}.</p>`}
@@ -1394,6 +1395,22 @@ function cbMultiAbre(cid, pre, conservar){
 }
 const cbMultiCierra = () => { CB.multi = null; CB.nota = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; };
 const CB_CHK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+/* ---------- Cobro en 3 pasos (Fase 2): Capturas → Montos → Guardar. Es el mismo formulario de siempre, solo que se ve por partes ---------- */
+function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
+  if(CB._pk !== n.id){ CB._pk = n.id; CB.paso = 1; } const P = CB.paso || 1;
+  const L = ["1 · Capturas", "2 · Montos", "3 · Guardar"];
+  const pasos = `<ol class="cbpasos" aria-label="Paso ${P} de 3">${L.map((t, i) => `<li class="${i + 1 < P ? "hecho" : i + 1 === P ? "ahora" : ""}"${i + 1 === P ? ` aria-current="step"` : ""}>${i + 1 < P ? CB_CHK + esc(t.slice(4)) : esc(t)}</li>`).join("")}</ol>`;
+  const fac = n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : "";
+  return `<div class="box cbp3w" data-paso="${P}">${pasos}
+    <div class="cbp cbp1"><span class="lbl">${mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
+      <p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, lo escribes en el paso 2${bcv ? ", en dólares BCV. Si paga en divisas, se aplica el descuento" : ", en dólares"}.</p>${cbCapHtml()}</div>
+    <div class="cbp cbp2"><span class="lbl">Revisa los montos</span>${fac}${cbFpHtml()}<div class="cbf">${campos}${cbDcHtml(n, x)}</div></div>
+    <div class="cbp cbp3"><span class="lbl">Referencia y nota</span><div class="cbf">
+      <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
+      <label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></div>
+    <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
+    <div class="cbpie">${P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="${P - 1}">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="${P + 1}">CONTINUAR</button><button class="send" id="cbGo" data-cb="guardar">GUARDAR COBRO</button></div></div>`;
+}
 function cbPasosHtml(p){
   const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
   return `<ol class="cbpasos" aria-label="Pasos del cobro">${L.map((x, j) => `<li class="${j < i ? "hecho" : j === i ? "ahora" : ""}"${j === i ? ` aria-current="step"` : ""}>${j < i ? CB_CHK + x[1].slice(4) : esc(x[1])}</li>`).join("")}</ol>`;
@@ -3264,10 +3281,10 @@ function pedLista(){
   const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
   (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
     L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
-      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota }); });
+      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota, ff:!!(o && o.ff) }); });
   mios.forEach(o => { if(vistos.has(o.id)) return;
     L.push({ id:o.id, t:Date.parse(o.creado), cli:cname(o.cliente), tipo:o.tipo, tarifa:o.tarifa, lin:(o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · "), nota:o.nota || "", total:o.total || 0,
-      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"" }); });
+      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"", ff:!!o.ff }); });
   return L.filter(x => !(Date.now() - x.t > 30 * 864e5)).sort((a, b) => b.t - a.t);
 }
 function pedEst(x){
@@ -3278,8 +3295,10 @@ function pedEst(x){
   if(x.est === "enviado") return { chip:`<span class="st env">Enviado</span>`, p:1, det:"" };
   if(x.est === "cola") return { chip:`<span class="st no">Recibido</span>`, p:1, det:"Entra al sistema en unos minutos." };
   if(x.est === "revisar") return { chip:`<span class="st low">Por revisar</span>`, p:1, det:"Administración lo revisa" + (x.obs ? ": " + x.obs : ".") };
-  if(x.ne && cobrada) return { chip:`<span class="st ok">Cobrada · ${esc(x.ne)}</span>`, p:4, det:"" };
-  if(x.ne) return { chip:`<span class="st ok">Nota ${esc(x.ne)}</span>`, p:3, det:n ? "Por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) : "" };
+  const fac = n && Array.isArray(n[13]) ? n[13][0] : "", cF = fac || x.ff ? 1 : 0;   // con factura fiscal el recorrido tiene un paso más
+  if(x.ne && cobrada) return { chip:`<span class="st ok">Cobrada · ${esc(x.ne)}</span>`, p:4 + cF, det:fac ? "Factura " + fac : "", fac, cF };
+  if(x.ne && fac) return { chip:`<span class="st ok">Factura ${esc(fac)}</span>`, p:4, det:"Nota " + x.ne + " · por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) + ", IVA aparte", fac, cF };
+  if(x.ne) return { chip:`<span class="st ok">Nota ${esc(x.ne)}</span>`, p:3, det:(n ? "Por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) : "") + (x.ff ? (n ? " · " : "") + "factura fiscal pedida" : ""), fac, cF };
   return { chip:`<span class="st az">${tp} ${esc(x.doc)}</span>`, p:2, det:"" };
 }
 const _f1RenderEnv = renderEnv;
@@ -3289,9 +3308,9 @@ renderEnv = function(){
   let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["enviados", "Enviados"], ["espera", "En espera" + (ne ? " (" + ne + ")" : "")]].map(([k, l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
   if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
   const L = pedLista();
-  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota y cobrada." : "Consultando tus pedidos…"}</p></div>`;
+  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota, factura (si la pediste) y cobrada." : "Consultando tus pedidos…"}</p></div>`;
   else h += L.map(x => { const s = pedEst(x), d = new Date(x.t), tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
-    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota", "Cobrada"].map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
+    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota"].concat(s.cF || x.ff ? [s.fac ? "Fac. " + esc(s.fac) : "Factura"] : [], ["Cobrada"]).map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
     return `<article class="od"><div class="h"><b>${esc(x.cli)}</b>${s.chip}</div>
       <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })} · ${tp}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</div>
       ${x.lin ? `<div class="i num">${esc(x.lin)}</div>` : ""}${x.nota ? `<div class="i">Nota: ${esc(x.nota)}</div>` : ""}
@@ -3306,4 +3325,195 @@ setTimeout(() => { pedEstados(); }, 3500);
 setInterval(() => { if(VISTA === "enviados" && !document.hidden) pedEstados(); }, 120000);
 document.addEventListener("visibilitychange", () => { if(!document.hidden && VISTA === "enviados") pedEstados(); });
 /*FIN-FASE1*/
+/*FASE2*/
+/* ---------- Pestaña CLIENTES (Fase 2): quién me debe, qué vence, estado de cuenta por WhatsApp, cobrar y hacer pedido ---------- */
+const F2 = { det:null, q:"" };
+const f2Ok = () => !!EXT && S.rol === "vendedor";
+function f2Cuentas(){ const m = new Map();
+  cbRows().forEach(x => { const c = x.n.cid, o = m.get(c) || { n:[], sal:0, ven:0 }; o.n.push(x); o.sal += x.saldo; if(x.d != null && x.d < 0) o.ven += x.saldo; m.set(c, o); });
+  m.forEach(o => o.n.sort((a, b) => (a.d == null ? 9999 : a.d) - (b.d == null ? 9999 : b.d))); return m; }
+const f2Dolar = n => "$" + nVE(Math.round(n * 100) / 100);
+function f2EstadoTxt(id, nombre, o){
+  const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long" });
+  const L = o.n.map(x => "• " + x.n.num + (esB(x.n) ? " (tasa BCV)" : "") + " · " + (cbVTxt(x.d) || "sin vencimiento").toLowerCase() + " · " + f2Dolar(x.saldo));
+  return "Hola, " + nombre + ". Te envío tu estado de cuenta con NTX al " + hoy + ":\n\n" + L.join("\n") + "\n\nTotal por pagar: " + f2Dolar(o.sal) + (o.ven >= 0.01 ? " (vencido: " + f2Dolar(o.ven) + ")" : "") + "\n\nGracias por tu preferencia.";
+}
+function f2Render(){
+  const v = $("vCli"); if(!v) return; const M = f2Cuentas();
+  if(F2.det){
+    const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
+    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
+    const wa = o.n.length ? `<button class="send" data-f2="eimg" data-id="${esc(F2.det)}">ESTADO DE CUENTA COMO IMAGEN</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
+    v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
+      <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint">Este cliente está al día: no tiene notas por cobrar.</p>`}</div>
+      ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
+      ${wa}${f2ComprasHtml()}${f2Pie(o)}`;
+    return;
+  }
+  const q = norm(F2.q.trim()), vistos = new Set();
+  let L = misClientes().map(c => { vistos.add(c.id); return { id:c.id, n:c.n, k:c.k, o:M.get(c.id) || null }; });
+  if(S.rol === "vendedor") M.forEach((o, id) => { if(!vistos.has(id)) L.push({ id, n:cbCliente(id), k:norm(cbCliente(id)), o }); });
+  const tot = L.reduce((s, r) => s + (r.o ? r.o.sal : 0), 0), ven = L.reduce((s, r) => s + (r.o ? r.o.ven : 0), 0);
+  L = L.filter(r => !q || r.k.includes(q)).sort((a, b) => ((b.o ? b.o.ven : 0) - (a.o ? a.o.ven : 0)) || ((b.o ? b.o.sal : 0) - (a.o ? a.o.sal : 0)) || a.n.localeCompare(b.n, "es"));
+  const filas = L.slice(0, 80).map(r => { const sal = r.o ? r.o.sal : 0, vn = r.o ? r.o.ven : 0;
+    return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : "Al día"}</small></span><i>›</i></button>`; }).join("");
+  v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(tot)}</b></span><span><small>Vencido</small><b class="bs num${ven >= 0.01 ? " rojo" : ""}">${f2Dolar(ven)}</b></span></div></div>
+    ${f2CatHtml()}
+    <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
+    <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>`;
+}
+function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="ghost" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
+  if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "repetir"){ f2Repetir(a.dataset.n); }
+  else if(k === "cat"){ f2CatComparte(id, a); }
+  else if(k === "cotimg"){ f2CotImg(); }
+  else if(k === "eimg"){ f2EstadoImg(id); }
+  else if(k === "paso"){ CB.paso = Number(a.dataset.p) || 1; cobRender(); window.scrollTo(0, 0); }
+  else if(k === "lista"){ F2.det = null; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "wa"){ const M = f2Cuentas(), o = M.get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id); window.open("https://wa.me/?text=" + encodeURIComponent(f2EstadoTxt(id, c ? c.n : cbCliente(id), o)), "_blank"); }
+  else if(k === "pedido"){ const c = (S.clientes || []).find(x => x.id === id); if(c){ S.cliente = { id:c.id, nombre:c.n, tag:c.t || "" }; S.cq = ""; save(); go("pedido"); } }
+  else if(k === "cobrar"){ CB.last = ""; go("cobros"); setTimeout(() => { CB.multi = null; CB.msgOk = ""; CB.nota = id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; cobRender(); window.scrollTo(0, 0); }, 0); }
+});
+document.addEventListener("input", e => { if(e.target.id === "f2q"){ F2.q = e.target.value; const p = e.target.selectionStart; f2Render(); const i = $("f2q"); if(i){ i.focus(); try{ i.setSelectionRange(p, p); }catch(_){} } } });
+/* ruta: #clientes (solo vendedores). La ruta de siempre pinta el catálogo; aquí se esconde y se muestra Clientes. */
+const _f2Route = route;
+route = function(){
+  const es = location.hash.replace("#", "") === "clientes" && f2Ok();
+  _f2Route();
+  if(!es){ const v = $("vCli"); if(v) v.hidden = true; return; }
+  VISTA = "clientes"; ["vCat", "vPed", "vEnv", "vCob"].forEach(i => { $(i).hidden = true; }); $("vCli").hidden = false;
+  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "CLIENTES";
+  if(!F2.det || !(S.clientes || []).length) { /* lista */ } f2Render(); cobNav("clientes");
+};
+/* el "hashchange" de siempre quedó atado a la ruta original: se avisa a la nueva solo para #clientes, y al salir se esconde */
+window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "clientes") route(); else { const v = $("vCli"); if(v) v.hidden = true; } });
+const _f2CobNav = cobNav;
+cobNav = function(v){
+  _f2CobNav(v === "clientes" ? "catalogo" : v);
+  const ad = f2Ok() && !!S.adm, nv = $("nav"); nv.classList.remove("n3", "n4"); nv.classList.toggle("n5", ad);
+  $("navCli").hidden = !f2Ok(); const t = v === "clientes" ? "cli" : f1Tab(v);
+  [["navPed", "cat"], ["navMis", "mis"], ["navCob", "cob"], ["navCli", "cli"], ["navAdm", "adm"]].forEach(([id, k]) => { const b = $(id); if(b) b.setAttribute("aria-current", t === k ? "page" : "false"); });
+};
+$("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if(!b || b.dataset.nav !== "cli") return; e.stopImmediatePropagation();
+  if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
+const _f2Sum = cbSum;
+cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || !go) return; const P = Number((nx.closest(".cbp3w") || {dataset:{}}).dataset.paso) || 1, leyendo = cbCapLeyendo();
+  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "LEYENDO LAS CAPTURAS…" : "CONTINUAR"; };
+const _f2Render = cobRender;
+cobRender = function(){ if(!CB.nota) CB._pk = null; return _f2Render.apply(this, arguments); };
+/* ---------- Láminas con marca NTX (Fase 2): cotización y estado de cuenta como imagen para WhatsApp ---------- */
+/* o = { titulo, sub, meta:[texto], filas:[{t, s, r, v, rojo}], tot:[[etiqueta, valor, grande]], pie } → Blob PNG */
+function f2Lamina(o){
+  return new Promise(res => {
+    const W = 900, fil = o.filas, meta = o.meta || [], H = 190 + 60 + meta.length * 44 + 30 + fil.length * 104 + 30 + o.tot.length * 78 + 130;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), F = "Inter,Arial,sans-serif";
+    const fit = (t, max) => { t = String(t || ""); if(g.measureText(t).width <= max) return t; while(t.length > 3 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; };
+    const dibuja = logo => {
+      g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = "#16161A"; g.fillRect(0, 0, W, 190);
+      if(logo){ const h = 86, w = logo.width * h / logo.height; g.drawImage(logo, 50, 52, w, h); }
+      g.fillStyle = "#fff"; g.textAlign = "right"; g.font = "800 40px " + F; g.fillText(o.titulo, W - 50, 92); g.font = "700 30px " + F; g.fillStyle = "#E3222C"; g.fillText(o.sub || "", W - 50, 142);
+      let y = 250; g.textAlign = "left"; g.fillStyle = "#16161A"; meta.forEach((m, i) => { g.font = (i === 0 ? "800 34px " : "600 28px ") + F; g.fillStyle = i === 0 ? "#16161A" : "#55575C"; g.fillText(fit(m, W - 100), 50, y); y += 44; });
+      y += 10; g.fillStyle = "#E4E5E8"; g.fillRect(50, y, W - 100, 2); y += 30;
+      fil.forEach(r => {
+        g.textAlign = "left"; g.fillStyle = r.rojo ? "#C21820" : "#16161A"; g.font = "800 32px " + F; g.fillText(fit(r.t, W - 380), 50, y + 30);
+        g.fillStyle = "#55575C"; g.font = "500 26px " + F; g.fillText(fit(r.s, W - 380), 50, y + 68);
+        g.textAlign = "right"; g.fillStyle = "#16161A"; g.font = "800 34px " + F; g.fillText(r.v, W - 50, y + 34);
+        if(r.r){ g.fillStyle = "#55575C"; g.font = "600 26px " + F; g.fillText(r.r, W - 50, y + 70); }
+        y += 104; g.fillStyle = "#EEF0F2"; g.fillRect(50, y - 16, W - 100, 2); });
+      y += 6; o.tot.forEach(t => { g.textAlign = "left"; g.fillStyle = "#55575C"; g.font = (t[2] ? "700 30px " : "600 28px ") + F; g.fillText(t[0], 50, y + 34);
+        g.textAlign = "right"; g.fillStyle = t[3] ? "#C21820" : "#16161A"; g.font = (t[2] ? "800 62px " : "700 32px ") + F; g.fillText(t[1], W - 50, y + (t[2] ? 44 : 34)); y += t[2] ? 92 : 62; });
+      g.textAlign = "center"; g.fillStyle = "#55575C"; g.font = "500 24px " + F; g.fillText(fit(o.pie || "", W - 100), W / 2, H - 52);
+      cv.toBlob(b => res(b), "image/png");
+    };
+    const im = new Image(); im.onload = () => dibuja(im); im.onerror = () => dibuja(null); im.src = "img/logo.png";
+  });
+}
+async function f2Compartir(blob, nombre, texto){
+  const file = new File([blob], nombre, { type:"image/png" });
+  try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], text:texto }); return true; } }
+  catch(e){ if(e && e.name === "AbortError") return true; }
+  const u = URL.createObjectURL(blob); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); return false;   // sin "compartir archivos": se abre la imagen para guardarla
+}
+async function f2CotImg(){
+  if(!S.precios) return; const L = cartLines(); if(!L.length) return; const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
+  const cli = S.cliente ? (S.cliente.nuevo ? (S.cliente.nombreNuevo || "").trim() : S.cliente.nombre) : "";
+  const blob = await f2Lamina({ titulo:"COTIZACIÓN", sub:hoy, meta:[cli || "Cliente", S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
+    filas:L.map(({ i, q, p }) => ({ t:i.c, s:[head(i), i.m].filter(Boolean).join(" · "), r:p != null ? q + " × " + money(p) : "Consultar precio", v:p != null ? money(p * q) : "—" })),
+    tot:(descPct() ? [["Subtotal", money(cartTotal())], [(S.desc.modo === "contado" ? "Descuento de contado " : "Descuento ") + descPct() + " %", "−" + money(cartTotal() - neto())]] : []).concat([[cartUnits() + (cartUnits() === 1 ? " pieza · total" : " piezas · total"), money(neto()), true]]),
+    pie:"Cotización sujeta a disponibilidad de inventario." });
+  await f2Compartir(blob, "Cotización NTX" + (cli ? " " + cli.replace(/[^\p{L}\p{N} ._-]/gu, "") : "") + ".png", "Cotización NTX" + (cli ? " · " + cli : ""));
+}
+async function f2EstadoImg(id){
+  const o = f2Cuentas().get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id), nombre = c ? c.n : cbCliente(id), hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
+  const blob = await f2Lamina({ titulo:"ESTADO DE CUENTA", sub:hoy, meta:[nombre, S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
+    filas:o.n.map(x => ({ t:x.n.num + (esB(x.n) ? "  ·  tasa BCV" : ""), s:cbVTxt(x.d) || "sin vencimiento", v:f2Dolar(x.saldo), rojo:x.d != null && x.d < 0 })),
+    tot:(o.ven >= 0.01 ? [["Vencido", f2Dolar(o.ven), false, true]] : []).concat([["Total por pagar", f2Dolar(o.sal), true]]), pie:"Gracias por tu preferencia." });
+  await f2Compartir(blob, "Estado de cuenta " + nombre.replace(/[^\p{L}\p{N} ._-]/gu, "") + ".png", "Estado de cuenta NTX · " + nombre);
+}
+/* Presupuesto (Fase 2): lo normal es que el vendedor mande él mismo la cotización como imagen; administración solo cuando hace falta
+   un presupuesto en Holded (con número) o hay que estudiar algo que la app no cubre. En Pedido no cambia nada. */
+function f2Cotiza(){ return EXT && S.tipo === "presupuesto" && S.precios && cartLines().length
+  ? `<button class="send" data-f2="cotimg">COTIZACIÓN COMO IMAGEN</button><p class="hint" style="margin-top:-4px">Lista para mandársela al cliente por WhatsApp. Casi siempre basta con esto.</p>` : ""; }
+const _f2SendCtl = sendCtl;
+sendCtl = function(can){ const h = _f2SendCtl(can); if(!(EXT && S.tipo === "presupuesto" && S.precios)) return h;
+  return h.replace(/class="send"(\s+id="sendA")/, 'class="ghost"$1').replace(/>Enviar presupuesto</, ">Solicitar presupuesto a administración<"); };
+const _f2SendHint = sendHint;
+sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presupuesto" && S.precios && /^Al enviar/.test(h)
+  ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto de Holded con número, o si hay algo que la app no puede calcular." : h; };
+/* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
+const F2_CAT = [["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "30 páginas · 9,3 MB · 15 nov 2026"]];
+const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf", document.baseURI).href;
+function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b><small>${esc(d)}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
+async function f2CatComparte(k, btn){
+  const c = F2_CAT.find(x => x[0] === k); if(!c) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
+  const fin = msg => { btn.disabled = false; btn.textContent = t0; if(m && msg){ m.textContent = msg; m.hidden = false; } };
+  const nombre = "Catálogo NTX " + c[1] + ".pdf";
+  try{
+    const r = await fetch(f2CatUrl(k)); if(!r.ok) throw new Error("http");
+    const file = new File([await r.blob()], nombre, { type:"application/pdf" });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } } }
+    const u = URL.createObjectURL(file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin("Este teléfono no dejó compartir el archivo: se abrió el catálogo para que lo envíes desde ahí.");
+  }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
+}
+/* ---------- Últimas compras y «Repetir pedido» (Fase 2). Datos: S.uz = últimas compras de la cartera (refrescar_datos.py, campo uz:
+   deflate sin cabecera en base64), {idCliente: [notas (hasta 3: [número, fecha, tarifa u/l/b/?, [[código, cantidad]]]), top (hasta 8: [código, unidades, veces])]}.
+   Cubren los últimos 120 días de notas en Holded; las ventas de antes de Holded (Manager) no están. ---------- */
+async function f2Compras(){
+  if(F2.ucz === S.uz && F2.uc !== undefined) return F2.uc;
+  F2.ucz = S.uz; F2.uc = null; if(!S.uz) return null;
+  try{ const b = Uint8Array.from(atob(S.uz), x => x.charCodeAt(0));
+    F2.uc = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()); }
+  catch(e){ F2.uc = false; }   // teléfono sin DecompressionStream (muy viejo) o dato dañado
+  return F2.uc;
+}
+const f2Fecha = t => new Date(t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" });
+function f2ComprasHtml(){
+  const c = (S.clientes || []).find(x => x.id === F2.det); if(!c) return "";
+  if(!S.uz) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Aparecen después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  if(F2.ucz !== S.uz) f2Compras().then(() => { if(VISTA === "clientes" && F2.det === c.id) f2Render(); });
+  if(F2.ucz !== S.uz || F2.uc === null || F2.uc === undefined) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Cargando…</p></div>`;
+  if(F2.uc === false) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Este teléfono no puede abrir las compras del cliente. Actualiza el navegador.</p></div>`;
+  const u = F2.uc[F2.det];
+  if(!u) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Sin compras en los últimos 4 meses.</p></div>`;
+  const notas = u[0].map(r => { const pz = r[3].reduce((s, l) => s + l[1], 0), L = r[3].slice(0, 6).map(l => l[1] + " × " + l[0]).join(" · ") + (r[3].length > 6 ? " · y " + (r[3].length - 6) + " más" : "");
+    return `<div class="clc"><div class="clch"><span><b class="bs">${esc(r[0])}</b><small>${esc(f2Fecha(r[1]))} · ${r[3].length} ${r[3].length === 1 ? "código" : "códigos"}, ${pz} ${pz === 1 ? "pieza" : "piezas"}</small></span><button class="mini" data-f2="repetir" data-n="${esc(r[0])}">Repetir</button></div><p class="num">${esc(L)}</p></div>`; }).join("");
+  const top = u[1].length ? `<p class="hint" style="margin:6px 0 0"><b>Lo que más compra:</b> ${u[1].map(x => esc(x[0]) + " (" + (x[2] === 1 ? "1 vez" : x[2] + " veces") + ")").join(" · ")}</p>` : "";
+  return `<div class="box"><span class="lbl">Últimas compras</span>${notas}${top}</div>`;
+}
+/* arma el pedido con lo de esa nota: precios y stock de hoy; lo que no hay se quita y lo que pasa del stock se baja (purgaSinStock).
+   Si había un pedido a medio armar, pasa a «En espera» (como al retomar uno), no se pierde. */
+function f2Repetir(num){
+  const u = F2.uc && F2.uc[F2.det], r = u && u[0].find(x => x[0] === num), c = (S.clientes || []).find(x => x.id === F2.det); if(!r || !c) return;
+  if(cartLines().length) S.espera = [{ id:Date.now().toString(36) + "c", creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...(S.espera || [])];
+  guardaEspera(); const fuera = [];
+  S.cart = {}; r[3].forEach(([cod, q]) => { if(!BY[cod]) { fuera.push(cod); return; } const n = Math.min(999, ajusta(cod, Math.max(1, Math.round(q)))); if(n > 0) S.cart[cod] = n; });
+  S.cliente = { id:c.id, nombre:c.n, tag:c.t || "" }; S.cq = ""; S.tipo = "pedido"; S.nota = ""; S.ff = false; S.ffc = ""; S.desc = { modo:"no", pct:10 }; S.err = null; S.enviado = null; S.quit = []; S.ajus = [];
+  if(r[2] === "u") S.tarifa = "usd"; else if(r[2] === "b") S.tarifa = "bcv";
+  purgaSinStock(); save(); renderGrid(); renderBar();
+  S.retMsg = "Pedido armado con lo de la nota " + r[0] + " del " + f2Fecha(r[1]).replace(/\.$/, "") + ". Los precios y el stock son los de hoy: revisa cantidades, tarifa y descuento antes de enviar." + (fuera.length ? "\nYa no están en el catálogo: " + fuera.join(", ") + "." : "");
+  go("pedido");
+}
+/*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
