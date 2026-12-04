@@ -770,18 +770,28 @@ function lxLee(textos, fechaImg){
 const lxCompleto = r => !!(r.met && r.monto > 0 && r.ref && r.fechaDe === "captura");
 /*FIN-LECTOR*/
 /* ---------- captura del pago: se lee en el teléfono (ocr/) y se guarda con el cobro ----------
-   El lector (unos 3,6 MB) se baja UNA sola vez por teléfono, en segundo plano poco después de entrar al portal, y queda guardado
-   en el teléfono (Cache Storage; el modelo de español lo guarda el propio lector en IndexedDB). Al abrir Cobranzas se deja listo
-   en memoria, así que al adjuntar una captura solo falta leerla (1–3 s). Si algo de eso falla, se usa el camino normal (red). */
+   El lector (unos 6 MB) se baja UNA sola vez por teléfono, en segundo plano poco después de entrar al portal, y queda guardado
+   en el teléfono (Cache Storage «ntx-ocr-<OCR_V>»; el modelo de español lo guarda también el propio lector en IndexedDB). Al abrir
+   Cobranzas se deja listo en memoria, así que al adjuntar una captura solo falta leerla (1–3 s). Si algo de eso falla, se usa el
+   camino normal (red).
+   Señal débil (4 dic 2026): los archivos grandes se bajan en pedazos de 256 KB (ocr/partes/, herramientas/ocr_partes.py). Cada
+   pedazo que llega se guarda; si la señal se cae, se reintenta y luego se sigue desde el último pedazo, sola, cada pocos minutos y
+   al volver la señal. Al final se comprueba la huella (SHA-256) del archivo armado. */
 const OCR_V = "ts511-1";                                   // cambiarlo si cambian los archivos de ocr/ (obliga a bajarlos de nuevo)
 const OCR = { p:null, w:null, baja:null, pct:0, fase:"", t:{} };   // fase: "" · baja (bajando, pct) · prep (iniciando) · listo · error
-const ocrUrl = f => new URL("ocr/" + f, location.href).href;
+const ocrUrl = f => new URL("ocr/" + f, document.baseURI).href;   // baseURI: en /beta/ la página dice <base href="/catalogo-ntx/">
 const OCR_SIMD = (() => { try{ return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }catch(e){ return false; } })();
-const OCR_ARCH = [["lib", "tesseract.min.js", 66695], ["wk", "worker.min.js", 123724], ["core", OCR_SIMD ? "tesseract-core-simd-lstm.wasm.js" : "tesseract-core-lstm.wasm.js", 3938500], ["spa", "spa.traineddata.gz", 2100190]];
+/* [clave, archivo, tamaño, pedazos, huella SHA-256] — generado por herramientas/ocr_partes.py */
+const OCR_ARCH = [["lib", "tesseract.min.js", 66695, 1, "a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8"],
+  ["wk", "worker.min.js", 123724, 1, "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"],
+  OCR_SIMD ? ["core", "tesseract-core-simd-lstm.wasm.js", 3938657, 16, "ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf"]
+           : ["core", "tesseract-core-lstm.wasm.js", 3938277, 16, "8f04aa0cc81e7bde33f80e92fa01a7a665f0b4884d098acf5de9c7104a11dfaa"],
+  ["spa", "spa.traineddata.gz", 2100190, 9, "40be52f97b5d4eb7460073dc1f94cd546b27150333c0bf854ed7e7132db6bceb"]];
+const ocrParte = (f, i) => ocrUrl("partes/" + f + "." + String(i).padStart(2, "0") + (/\.js$/.test(f) ? ".js" : ".bin"));
 const ocrYa = () => { try{ return localStorage.getItem("ntx-ocr") === OCR_V; }catch(e){ return false; } };
-/* baja un archivo contando los bytes (para el %); si la señal se cae y no llega nada en 40 s, se corta */
+/* baja un archivo o pedazo contando los bytes (para el %); si la señal se cae y no llega nada en 25 s, se corta */
 async function ocrTrae(url, cada){
-  const ac = window.AbortController ? new AbortController() : null; let pe = null; const vigila = () => { clearTimeout(pe); pe = setTimeout(() => ac && ac.abort(), 40000); };
+  const ac = window.AbortController ? new AbortController() : null; let pe = null; const vigila = () => { clearTimeout(pe); pe = setTimeout(() => ac && ac.abort(), 25000); };
   vigila();
   try{
     const r = await fetch(url, ac ? { signal:ac.signal } : {}); if(!r.ok) throw new Error("http " + r.status);
@@ -791,30 +801,71 @@ async function ocrTrae(url, cada){
     return new Blob(partes);
   } finally { clearTimeout(pe); }
 }
-/* los archivos del lector, desde el teléfono si ya están; si no, de la red (y se guardan). Devuelve direcciones locales (blob:) */
+const ocrPausa = ms => new Promise(r => setTimeout(r, ms));
+async function ocrSha(b){ try{ return [...new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer()))].map(x => x.toString(16).padStart(2, "0")).join(""); }catch(e){ return ""; } }
+/* un archivo del lector: entero si es chico; si no, pedazo a pedazo (cada uno se guarda apenas llega; 3 intentos por pedazo) */
+async function ocrArchivo(c, a, cada){
+  const [k, f, tam, n, h] = a, intenta = async fn => { for(let i = 0; ; i++){ try{ return await fn(); }catch(e){ if(i >= 2) throw e; await ocrPausa(i ? 8000 : 3000); } } };
+  if(n <= 1) return await intenta(() => ocrTrae(ocrUrl(f), cada));
+  const partes = []; let hecho = 0;
+  for(let i = 0; i < n; i++){
+    const u = ocrParte(f, i), g = c ? await c.match(u).catch(() => null) : null; let b = g ? await g.blob() : null;
+    if(!b){ b = await intenta(() => ocrTrae(u, x => cada(hecho + x))); if(c) await c.put(u, new Response(b)).catch(() => {}); }
+    partes.push(b); hecho += b.size; cada(hecho);
+  }
+  const todo = new Blob(partes), ok = todo.size === tam && (!h || !window.crypto || !crypto.subtle || await ocrSha(todo) === h);
+  if(c) for(let i = 0; i < n; i++) c.delete(ocrParte(f, i)).catch(() => {});
+  if(!ok) throw new Error("pedazos");                       // algo llegó mal: se borran y la próxima vez se baja de nuevo
+  return todo;
+}
+/* los archivos del lector, desde el teléfono si ya están; si no, de la red (y se guardan). Devuelve direcciones locales (blob:) y el modelo */
 function ocrBaja(){
   if(OCR.baja) return OCR.baja;
   OCR.baja = (async () => {
     const t0 = Date.now(), U = {}, ya = ocrYa(); let c = null;
     try{ if(window.caches) c = await caches.open("ntx-ocr-" + OCR_V); }catch(e){}
-    const falta = []; for(const a of OCR_ARCH){ if(a[0] === "spa"){ if(!ya) falta.push(a); continue; } const r = c ? await c.match(ocrUrl(a[1])).catch(() => null) : null; if(r) U[a[0]] = URL.createObjectURL(await r.blob()); else falta.push(a); }
+    const falta = [];
+    for(const a of OCR_ARCH){
+      const r = c ? await c.match(ocrUrl(a[1])).catch(() => null) : null;
+      if(r){ const b = await r.blob(); if(a[0] === "spa") U.spa = b; else U[a[0]] = URL.createObjectURL(b); }
+      else if(a[0] !== "spa" || !ya) falta.push(a);          // el modelo ya lo tiene el lector en IndexedDB si ya arrancó una vez
+    }
     const tot = falta.reduce((x, a) => x + a[2], 0); let hecho = 0;
     if(falta.length){ OCR.fase = "baja"; OCR.pct = 0; ocrAviso(); }
-    for(const [k, f, tam] of falta){
-      const b = await ocrTrae(ocrUrl(f), n => { const p = Math.min(99, Math.floor((hecho + Math.min(n, tam)) * 100 / tot)); if(p !== OCR.pct){ OCR.pct = p; ocrAviso(); } });
+    for(const a of falta){
+      const [k, f, tam] = a;
+      const b = await ocrArchivo(c, a, n => { const p = Math.min(99, Math.floor((hecho + Math.min(n, tam)) * 100 / tot)); if(p !== OCR.pct){ OCR.pct = p; ocrAviso(); } });
       hecho += tam;
-      if(k === "spa") continue;                                // el modelo: el lector lo toma enseguida (caché del navegador) y lo guarda en IndexedDB
-      if(c){ try{ await c.put(ocrUrl(f), new Response(b, { headers:{ "Content-Type":"text/javascript" } })); }catch(e){} }
-      U[k] = URL.createObjectURL(b);
+      if(c){ try{ await c.put(ocrUrl(f), new Response(b, { headers:{ "Content-Type":k === "spa" ? "application/octet-stream" : "text/javascript" } })); }catch(e){} }
+      if(k === "spa") U.spa = b; else U[k] = URL.createObjectURL(b);
     }
     if(falta.length) OCR.t.baja = Date.now() - t0;
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
     try{ if(window.caches) (await caches.keys()).filter(k => /^ntx-ocr-/.test(k) && k !== "ntx-ocr-" + OCR_V).forEach(k => caches.delete(k)); }catch(e){}
     return U;
   })();
-  OCR.baja.catch(() => { OCR.baja = null; if(OCR.fase === "baja") OCR.fase = "error"; ocrAviso(); });
+  OCR.baja.then(() => { OCR.reint = 0; }, () => { OCR.baja = null; if(OCR.fase === "baja") OCR.fase = "error"; ocrAviso(); ocrOtraVez(); });
   return OCR.baja;
 }
+/* el modelo bajado por pedazos se deja donde el lector lo busca primero (su IndexedDB «keyval-store», clave «./spa.traineddata»),
+   así no lo vuelve a pedir a la red. Solo si no está ya. (Tesseract.js 5.1.1 no acepta el modelo directo en createWorker.) */
+const ocrModeloAlLector = blob => new Promise(fin => {
+  try{
+    const q = indexedDB.open("keyval-store"); q.onupgradeneeded = () => { try{ q.result.createObjectStore("keyval"); }catch(e){} };
+    q.onerror = () => fin(false);
+    q.onsuccess = () => { const db = q.result;
+      try{
+        const g = db.transaction("keyval").objectStore("keyval").get("./spa.traineddata");
+        g.onerror = () => { db.close(); fin(false); };
+        g.onsuccess = async () => {
+          if(g.result){ db.close(); return fin(true); }
+          try{ const data = new Uint8Array(await blob.arrayBuffer()), t = db.transaction("keyval", "readwrite"); t.objectStore("keyval").put(data, "./spa.traineddata");
+            t.oncomplete = () => { db.close(); fin(true); }; t.onerror = () => { db.close(); fin(false); }; }catch(e){ db.close(); fin(false); }
+        };
+      }catch(e){ db.close(); fin(false); }
+    };
+  }catch(e){ fin(false); }
+});
 const ocrScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(new Error("no cargó")); }; document.head.appendChild(s); });
 /* el lector en memoria. Primero con los archivos guardados en el teléfono; si eso fallara en algún navegador, con las direcciones normales */
 function ocrListo(){
@@ -824,6 +875,7 @@ function ocrListo(){
     const lang = ocrUrl("").replace(/\/$/, ""); let w = null;
     try{
       if(!window.Tesseract) await ocrScript(U.lib || ocrUrl("tesseract.min.js"));
+      if(U.spa) await ocrModeloAlLector(U.spa);
       if(U.wk && U.core) w = await Promise.race([Tesseract.createWorker("spa", 1, { workerPath:U.wk, corePath:U.core + "#nucleo.js", langPath:lang, workerBlobURL:false }), new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo")), 20000))]);
     }catch(e){ w = null; }
     if(!w){ if(!window.Tesseract) await ocrScript(ocrUrl("tesseract.min.js"));
@@ -836,6 +888,9 @@ function ocrListo(){
 }
 /* en segundo plano: bajar el lector una vez (no con «ahorro de datos» activo) y, en Cobranzas, dejarlo listo en memoria */
 const ocrPrevio = () => { try{ if(!ocrYa() && !(navigator.connection && navigator.connection.saveData)) ocrBaja().catch(() => {}); }catch(e){} };
+/* si no terminó de bajar: lo vuelve a intentar solo (1, 2, 5 y luego cada 10 min con la app abierta) y apenas vuelve la señal */
+function ocrOtraVez(){ OCR.reint = (OCR.reint || 0) + 1; clearTimeout(OCR.rt); OCR.rt = setTimeout(() => { if(!OCR.baja && !OCR.w) ocrBaja().catch(() => {}); }, [60, 120, 300][OCR.reint - 1] * 1000 || 600000); }
+window.addEventListener("online", () => { if(OCR.fase === "error" && !OCR.baja && !OCR.w) setTimeout(() => ocrBaja().catch(() => {}), 3000); });
 const ocrTibio = () => setTimeout(() => { ocrListo().catch(() => {}); }, 400);
 setTimeout(ocrPrevio, 5000);
 /* texto de espera de cada captura; se actualiza en su sitio (sin redibujar el formulario) */
@@ -1001,7 +1056,7 @@ function cbCapHtml(){
   const L = CB.caps || [], M = { ze:"Zelle", us:"USDT / USDC", bs:"Bolívares", mp:"Mercantil Panamá" };
   const item = (c, i) => { let st = "";
     if(c.est === "leyendo") st = `<p class="hint"><b class="cbocr">${esc(ocrEspera())}</b></p><p class="hint cbocrh"${OCR.fase === "baja" || OCR.fase === "prep" ? "" : " hidden"}>Si tienes apuro, llena los montos a mano: lo que escribas no se cambia.</p>`;
-    else if(c.est === "error") st = `<div class="msg">${c.err === "lector" ? "No pude bajar el lector de capturas (señal débil). Llena el monto a mano; la captura igual se guarda con el cobro. La próxima vez lo intento de nuevo." : "No pude leer esta captura. Llena su monto a mano; la captura igual se guarda con el cobro."}</div>`;
+    else if(c.est === "error") st = `<div class="msg">${c.err === "lector" ? "La señal está débil y el lector de capturas no termina de bajar" + (OCR.pct ? " (va en " + OCR.pct + " %)" : "") + ". Sigue bajando solo apenas haya señal; lo que ya llegó queda guardado. Mientras, llena el monto a mano: la captura igual se guarda con el cobro." : "No pude leer esta captura. Llena su monto a mano; la captura igual se guarda con el cobro."}</div>`;
     else if(c.lec){ const r = c.lec;
       st = `<div class="cblx"><b>${mtChip(r.met)}${esc(M[r.met] || "No reconocí la forma de pago")}${r.monto > 0 ? " · " + (r.mon === "Bs" ? "Bs " + nVE(r.monto) : money(r.monto)) : ""}</b>
         <small>${[r.fecha ? cbFecha2(r.fecha) : "", r.ref ? "ref. " + esc(r.ref) : "", r.dest ? "a " + esc(r.dest) : ""].filter(Boolean).join(" · ")}</small></div>` + c.av.map(a => `<div class="msg">${esc(a)}</div>`).join(""); }

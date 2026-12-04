@@ -47,6 +47,7 @@ var PD_REV = ["Fecha", "Nota", "Origen", "Cliente", "Vendedor", "Total", "Envío
 
 /* ---------- entrada ---------- */
 function pdRuta(q) {
+  if (typeof acRuta === "function") { var ac = acRuta(q); if (ac) return ac; }                     // acceso de dispositivos y aviso al vendedor (acceso_apps_script.gs, 4 dic 2026)
   if (/^av[a-z]+$/.test(String(q.a || "")) && typeof avRuta === "function") return avRuta(q);              // avisos al teléfono de Mango (avisos_apps_script.gs)
   if (typeof avPronto === "function" && ((!q.a && q.p) || q.a === "cobro" || q.a === "solfac" || q.a === "avisar")) avPronto();   // un vendedor acaba de hacer algo: revisar ya
   if (q.a === "bandeja") return json(pdSeguro(function () { return pdBandeja(q); }));

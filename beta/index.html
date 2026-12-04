@@ -40,6 +40,8 @@ html,body{background:#0E0E10}
 #acceso .esp b{font-size:15px;color:#FFF3CC}
 #acceso .esp[hidden]{display:none}
 #acceso .esp button{height:46px;font-size:18px}
+#acceso .esp #accRe{background:transparent;border:1.5px solid #8C7A45;color:#FFF3CC;font-size:16px}
+.esp small{font-size:13px;color:#E9D9A6}.esp small:empty{display:none}
 #ntxMarca{position:fixed;inset:0;pointer-events:none;z-index:2147483000;background-repeat:repeat}
 </style>
 <svg class="lineas" viewBox="0 0 400 800" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
@@ -63,7 +65,7 @@ html,body{background:#0E0E10}
     <input id="accCod" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Escribe tu código" aria-describedby="accErr">
     <button id="accBtn" type="submit">ENTRAR</button>
     <p class="err" id="accErr" role="alert"></p>
-    <div class="esp" id="accEsp" hidden><b id="accEspT"></b><span id="accEspM"></span><button id="accRe" type="button">REINTENTAR</button></div>
+    <div class="esp" id="accEsp" hidden><b id="accEspT"></b><span id="accEspM"></span><button id="accAvi" type="button" hidden>AVISARME CUANDO ME APRUEBEN</button><small id="accAviM"></small><button id="accRe" type="button">REINTENTAR</button></div>
     <p class="nota">Tu código queda vinculado a este dispositivo; para usarlo en otro, administración debe aprobarlo. ¿No tienes código? Pídelo a administración.</p>
   </form>
   <div class="pie"><b>Respaldamos lo que vendemos.</b><span>NTX Original Parts</span></div>
@@ -79,7 +81,7 @@ html,body{background:#0E0E10}
 (function(){
   /* si este script no llega completo (conexión que se corta), el formulario no recarga la página: avisa (ver onsubmit en portada_cabeza.html) */
   window.NTX_PORTADA = true;
-  const APP = {"h": "beta/app/app.html?v=7096812455", "j": "beta/app/app.js?v=c6d6974544"}, LSC = "ntx-codigo", LSD = "ntx-disp", LSV = "ntx-vi", NTX_CACHE = "ntx-app-v2";
+  const APP = {"h": "beta/app/app.html?v=7096812455", "j": "beta/app/app.js?v=a2fb092d3f"}, LSC = "ntx-codigo", LSD = "ntx-disp", LSV = "ntx-vi", NTX_CACHE = "ntx-app-v2";
   const SRV = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
   const $ = id => document.getElementById(id), b = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
   const norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -119,7 +121,8 @@ html,body{background:#0E0E10}
   async function paseLee(){ try{ const d = await idb(); return await new Promise(ok => { const q = d.transaction("p").objectStore("p").get("pase"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }catch(e){ return null; } }
   async function paseBorra(){ try{ const d = await idb(); await new Promise(ok => { const t = d.transaction("p", "readwrite"); t.objectStore("p").delete("pase"); t.oncomplete = ok; t.onerror = ok; }); }catch(e){} }
   window.NTX_PASE_BORRA = paseBorra;
-  function swRegistra(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register(window.NTX_SWU || ("sw.js?u=" + encodeURIComponent(SRV))).catch(() => {}); }catch(e){} }
+  const swUrl = () => (window.NTX_SWU || "sw.js") + "?u=" + encodeURIComponent(SRV);
+  function swRegistra(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register(swUrl()).catch(() => {}); }catch(e){} }
 
   /* el código de la app se empieza a bajar de una vez, mientras se escribe el código o responde el servidor (lleva ?v=…: cambia con cada publicación) */
   const bajaApp = () => Promise.all([APP.h, APP.j].map(u => fetch(u).then(r => { if(!r.ok) throw new Error(u); return r; })));
@@ -195,7 +198,13 @@ html,body{background:#0E0E10}
       return "Tus datos se están preparando. Intenta de nuevo en unos minutos.";
     }
     if(/^(rechazado|bloqueado|codigo)$/.test(r.estado)) paseBorra();
-    if(r.estado === "pendiente") return { t:"Este dispositivo espera aprobación", m:"Tu código ya se usa en otro dispositivo. Administración recibió el aviso; cuando lo apruebe, toca Reintentar." };
+    if(r.estado === "pendiente"){
+      /* en iPhone, Safari y el ícono de la pantalla de inicio guardan sus datos por separado: para el sistema son dos dispositivos */
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), icono = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+      const pista = !ios ? "" : icono ? " Si antes entrabas por Safari en este iPhone, el ícono cuenta como otro dispositivo: se aprueba una sola vez."
+        : " Si en este iPhone ya entras por el ícono NTX de la pantalla de inicio, usa el ícono: Safari cuenta como otro dispositivo.";
+      return { t:"Este dispositivo espera aprobación", m:"Tu código ya se usa en otro dispositivo. Administración recibió el aviso." + pista + " Cuando lo apruebe, esta pantalla entra sola.", p:1, push:r.push || "" };
+    }
     if(r.estado === "rechazado") return { t:"Este dispositivo no fue autorizado", m:"Si es tu nuevo teléfono, habla con administración para que lo habilite." };
     if(r.estado === "bloqueado") return { t:"Acceso suspendido", m:"Tu acceso al catálogo está suspendido por ahora. Habla con administración." };
     try{ localStorage.removeItem(LSC); }catch(e){}
@@ -208,11 +217,53 @@ html,body{background:#0E0E10}
   async function intento(code){
     err.textContent = ""; ocupado(true);
     let x; try{ x = await abrir(code); }catch(e){ x = "No se pudo entrar. Intenta de nuevo."; }
-    if(x === "ok") return;
+    if(x === "ok"){ esperaFin(); return; }
     ocupado(false);
-    if(typeof x === "object"){ esp.hidden = false; $("accEspT").textContent = x.t; $("accEspM").textContent = x.m; inp.value = code; }
-    else { esp.hidden = true; err.textContent = x; inp.select(); }
+    if(typeof x === "object"){ esp.hidden = false; $("accEspT").textContent = x.t; $("accEspM").textContent = x.m; inp.value = code; if(x.p) esperaInicia(code, x.push); else esperaFin(); }
+    else { esp.hidden = true; err.textContent = x; inp.select(); esperaFin(); }
   }
+  /* Espera de aprobación (4 dic 2026): la pantalla pregunta sola cada 20 s mientras está a la vista (y al volver a ella, o cuando llega
+     el aviso) y entra apenas administración aprueba. Con «Avisarme» el teléfono recibe una notificación al aprobarse (en iPhone, solo
+     desde el ícono de la pantalla de inicio: Safari no recibe avisos). */
+  const ES = { cod:"", clave:"", reloj:null, hasta:0, mirando:false }, avi = $("accAvi"), aviM = $("accAviM");
+  function esperaFin(){ clearInterval(ES.reloj); ES.reloj = null; ES.cod = ""; avi.hidden = true; aviM.textContent = ""; }
+  function esperaInicia(cod, clave){
+    ES.cod = cod; ES.clave = clave || ""; ES.hasta = Date.now() + 45 * 60e3;
+    clearInterval(ES.reloj); ES.reloj = setInterval(esperaMira, 20000);
+    const puede = ES.clave && "serviceWorker" in navigator && "PushManager" in window && window.Notification && Notification.permission !== "denied";
+    let ya = false; try{ ya = localStorage.getItem("ntx-esp") === norm(cod); }catch(e){}
+    avi.hidden = !puede || ya; avi.disabled = false;
+    aviM.textContent = ya ? "Te avisaremos en este teléfono cuando te aprueben." : "";
+  }
+  async function esperaMira(){
+    if(!ES.cod || ES.mirando || document.visibilityState !== "visible" || !$("acceso") || box.classList.contains("abriendo")) return;
+    if(Date.now() > ES.hasta){ clearInterval(ES.reloj); ES.reloj = null; }          // después de 45 min, solo al volver a la pantalla
+    ES.mirando = true; let x;
+    try{ x = await abrir(ES.cod); }catch(e){ x = ""; } finally{ ES.mirando = false; }
+    if(x === "ok"){ esperaFin(); try{ localStorage.removeItem("ntx-esp"); }catch(e){} return; }
+    if(typeof x === "object" && !x.p){ esperaFin(); $("accEspT").textContent = x.t; $("accEspM").textContent = x.m; }   // rechazado o suspendido
+  }
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && ES.cod) esperaMira(); });
+  try{ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", ev => { if(ev.data && ("ntxAviso" in ev.data || "ntxIr" in ev.data) && ES.cod) esperaMira(); }); }catch(e){}
+  const b64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while(s.length % 4) s += "="; return b(s); };
+  avi.addEventListener("click", async () => {
+    avi.disabled = true; aviM.textContent = "Activando el aviso…";
+    try{
+      if(await Notification.requestPermission() !== "granted") throw new Error("permiso");
+      await navigator.serviceWorker.register(swUrl());
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("sw")), 15000))]);
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64u(ES.clave) });
+      const s = btoa(JSON.stringify({ endpoint:sub.endpoint, ua:(navigator.userAgent || "").slice(0, 60) })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const r = await (await fetch(SRV + "?" + new URLSearchParams({ a:"espera", cod:norm(ES.cod), d:dispId(), s }).toString(), { cache:"no-store", redirect:"follow" })).json();
+      if(!r || r.estado !== "ok") throw new Error("srv");
+      try{ localStorage.setItem("ntx-esp", norm(ES.cod)); }catch(e){}
+      avi.hidden = true; aviM.textContent = "Listo: te llegará un aviso a este teléfono cuando te aprueben. Puedes cerrar la app.";
+    }catch(e){
+      avi.disabled = false;
+      aviM.textContent = e && e.message === "permiso" ? "El teléfono no dio permiso para avisos. Deja esta pantalla abierta: entra sola cuando te aprueben."
+        : "No se pudo activar el aviso. Deja esta pantalla abierta: entra sola cuando te aprueben.";
+    }
+  });
   f.addEventListener("submit", e => { e.preventDefault(); intento(inp.value); });
   $("accRe").addEventListener("click", () => intento(inp.value));
   let saved = ""; try{ saved = localStorage.getItem(LSC) || ""; }catch(e){}

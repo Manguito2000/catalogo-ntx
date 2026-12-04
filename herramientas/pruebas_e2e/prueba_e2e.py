@@ -12,8 +12,8 @@ def ok(cond, txt):
     if not cond: fallas.append(txt)
 def ev(pg, expr, t=15000):
     return pg.evaluate(f"Promise.race([Promise.resolve().then(() => ({expr})), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), {t}))])")
-def contexto(b):
-    return b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, is_mobile=True, has_touch=True)
+def contexto(b, **k):
+    return b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, is_mobile=True, has_touch=True, **k)
 def entra(pg, cod=COD):
     pg.fill('#accCod', cod); pg.click('#accBtn')
 with sync_playwright() as pw:
@@ -74,8 +74,43 @@ with sync_playwright() as pw:
     entra(pg, 'MALO-AAAA-BBBB-CCCC'); pg.wait_for_timeout(2000)
     ok('no es válido' in pg.inner_text('#accErr'), 'código malo: ' + pg.inner_text('#accErr'))
     ctx.close()
+    print('9) dispositivo esperando aprobación: entra solo cuando lo aprueban')
+    import urllib.request
+    pend = lambda v: urllib.request.urlopen('http://localhost:8702/exec?a=_pend&v=' + str(v)).read()
+    pend(1)
+    ctx = contexto(b, permissions=['notifications']); pg = ctx.new_page(); pg.set_default_timeout(30000); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(URL); entra(pg); pg.wait_for_timeout(2500)
+    ok(not pg.is_hidden('#accEsp') and 'entra sola' in pg.inner_text('#accEspM'), 'pantalla de espera: ' + pg.inner_text('#accEspM')[:90])
+    perm = ev(pg, 'window.Notification ? Notification.permission : "-"')
+    ok(not pg.is_hidden('#accAvi') if perm != 'denied' else pg.is_hidden('#accAvi'), '«Avisarme cuando me aprueben»: ' + ('visible' if not pg.is_hidden('#accAvi') else 'oculto') + ' (permiso de avisos del navegador: ' + perm + ')')
+    pend(0)
+    try: pg.wait_for_function('typeof S !== "undefined" && S.rol === "vendedor"', timeout=30000); entro = True
+    except Exception: entro = False
+    ok(entro, 'al aprobarse entró sola (sin tocar nada)')
+    ctx.close()
+    print('10) lector de capturas con señal que se corta (pedazos)')
+    ctx = contexto(b); pg = ctx.new_page(); pg.set_default_timeout(30000); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pedidos = []; pg.on('request', lambda r: pedidos.append(r.url) if '/ocr/' in r.url else None)
+    corta = lambda route: route.abort()
+    pg.route('**/ocr/partes/tesseract-core-simd-lstm.wasm.js.05.js', corta)
+    pg.goto(URL); entra(pg); pg.wait_for_function('typeof S !== "undefined" && S.rol === "vendedor"')
+    pg.wait_for_function('OCR.fase === "error"', timeout=60000)
+    guardados = ev(pg, 'caches.open("ntx-ocr-" + OCR_V).then(c => c.keys()).then(k => k.map(r => r.url.split("/ocr/")[1]))')
+    ok(sum(1 for x in guardados if '.wasm.js.0' in x) == 5, 'se cortó en el pedazo 6 y quedaron guardados los 5 primeros: ' + str(len(guardados)) + ' archivos')
+    pg.unroute('**/ocr/partes/tesseract-core-simd-lstm.wasm.js.05.js', corta); pedidos.clear()
+    ev(pg, 'window.dispatchEvent(new Event("online"))')
+    pg.wait_for_function('OCR.baja === null ? false : true', timeout=10000)
+    ev(pg, 'OCR.baja.then(() => true)', 120000)
+    ok(not any('wasm.js.00' in u or 'wasm.js.04' in u for u in pedidos) and any('wasm.js.05' in u for u in pedidos), 'al volver la señal siguió desde el pedazo 6 (no bajó otra vez los primeros)')
+    guardados = ev(pg, 'caches.open("ntx-ocr-" + OCR_V).then(c => c.keys()).then(k => k.map(r => r.url.split("/ocr/")[1]))')
+    ok('spa.traineddata.gz' in guardados and 'tesseract-core-simd-lstm.wasm.js' in guardados and not any('partes/' in x for x in guardados), 'quedó guardado entero (y se borraron los pedazos): ' + ', '.join(sorted(guardados)))
+    ev(pg, 'ocrListo().then(() => true)', 120000)
+    ok(ev(pg, 'OCR.fase') == 'listo' and not ev(pg, 'OCR.t.red') and not any(u.endswith('/ocr/spa.traineddata.gz') for u in pedidos), 'el lector arrancó con el modelo guardado (sin pedirlo a la red)')
+    txt = ev(pg, '''(() => { const c = document.createElement("canvas"); c.width = 700; c.height = 160; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 700, 160); x.fillStyle = "#000"; x.font = "48px sans-serif"; x.fillText("Monto 125,50 Bs", 30, 100); return OCR.w.recognize(c.toDataURL()).then(r => r.data.text); })()''', 60000)
+    ok('125' in txt, 'lee una captura de prueba: ' + txt.strip()[:40])
+    ctx.close()
     if 'beta' in URL:
-        print('9) versión para todos (/catalogo-ntx/)')
+        print('11) versión para todos (/catalogo-ntx/)')
         ctx = contexto(b); pg = ctx.new_page(); pg.set_default_timeout(30000); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(BASE); entra(pg); pg.wait_for_selector('#grid .cd'); pg.wait_for_timeout(1500)
         ok(ev(pg, 'S.rol') == 'vendedor' and ev(pg, 'CB_CTAS.length') == 1, 'entra y abre sus datos')

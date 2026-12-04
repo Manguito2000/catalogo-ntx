@@ -6,6 +6,8 @@ Archivos de [Tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1 (licenc
 - `tesseract-core-simd-lstm.wasm.js`, `tesseract-core-lstm.wasm.js`: el motor (el teléfono baja solo uno de los dos).
 - `spa.traineddata.gz`: el modelo de español (tessdata 4.0.0_best_int).
 
-La lógica que interpreta el texto (monto, fecha, referencia, cuenta destino) está en `herramientas/cobranzas_pagina.js`, bloque `/*LECTOR*/`. Las cuentas de la empresa no están en este repositorio: se inyectan cifradas al armar el portal (`aplicar_cobranzas.py`).
+La lógica que interpreta el texto (monto, fecha, referencia, cuenta destino) está en `fuente/app.js`, bloque `/*LECTOR*/`. Las cuentas de la empresa no están en este repositorio: llegan cifradas en `datos.json` (campo `ctas`).
 
-El teléfono baja estos archivos una sola vez y los guarda (Cache Storage `ntx-ocr-<OCR_V>` e IndexedDB). Si se cambia cualquiera de ellos, hay que subir `OCR_V` en `herramientas/cobranzas_pagina.js` para que los teléfonos bajen la versión nueva.
+`partes/`: los archivos grandes partidos en pedazos de 256 KB (`python3 herramientas/ocr_partes.py`). El teléfono los baja de a poco y guarda cada pedazo; con señal débil sigue desde el último que llegó.
+
+El teléfono baja estos archivos una sola vez y los guarda (Cache Storage `ntx-ocr-<OCR_V>` e IndexedDB). Si se cambia cualquiera de ellos, hay que correr `herramientas/ocr_partes.py`, copiar su lista en `OCR_ARCH` y subir `OCR_V` en `fuente/app.js` para que los teléfonos bajen la versión nueva.

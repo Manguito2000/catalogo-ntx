@@ -40,6 +40,8 @@ html,body{background:#0E0E10}
 #acceso .esp b{font-size:15px;color:#FFF3CC}
 #acceso .esp[hidden]{display:none}
 #acceso .esp button{height:46px;font-size:18px}
+#acceso .esp #accRe{background:transparent;border:1.5px solid #8C7A45;color:#FFF3CC;font-size:16px}
+.esp small{font-size:13px;color:#E9D9A6}.esp small:empty{display:none}
 #ntxMarca{position:fixed;inset:0;pointer-events:none;z-index:2147483000;background-repeat:repeat}
 </style>
 <svg class="lineas" viewBox="0 0 400 800" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
@@ -63,7 +65,7 @@ html,body{background:#0E0E10}
     <input id="accCod" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Escribe tu código" aria-describedby="accErr">
     <button id="accBtn" type="submit">ENTRAR</button>
     <p class="err" id="accErr" role="alert"></p>
-    <div class="esp" id="accEsp" hidden><b id="accEspT"></b><span id="accEspM"></span><button id="accRe" type="button">REINTENTAR</button></div>
+    <div class="esp" id="accEsp" hidden><b id="accEspT"></b><span id="accEspM"></span><button id="accAvi" type="button" hidden>AVISARME CUANDO ME APRUEBEN</button><small id="accAviM"></small><button id="accRe" type="button">REINTENTAR</button></div>
     <p class="nota">Tu código queda vinculado a este dispositivo; para usarlo en otro, administración debe aprobarlo. ¿No tienes código? Pídelo a administración.</p>
   </form>
   <div class="pie"><b>Respaldamos lo que vendemos.</b><span>NTX Original Parts</span></div>

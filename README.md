@@ -20,9 +20,9 @@ Portal de ventas NTX para vendedores: catálogo de motores, aspas, bobinas, carb
   - `python3 herramientas/armar.py` → para todos (`index.html`, `app/`, `sw.js`). Cada publicación cambia la versión (`?v=…`) del código, y los teléfonos bajan la nueva al abrir con señal.
 - `herramientas/refrescar_datos.py`: refresca `datos.json` desde Holded (tarea automática, dos veces al día). Conserva las cuentas de la empresa del `datos.json` anterior; si cambia una cuenta: actualizar `datos/vendedores_ext` del artefacto «Pedidos NTX» y correr con `--solo-cuentas` (no llama a Holded).
 - Agregar un vendedor: añadirlo a `vendedores_ext`, correr `refrescar_datos.py` (su paquete aparece en `datos.json`) y que Mango pegue la nueva línea `VENDEDORES` en el receptor de Apps Script y publique una nueva versión. Ya no hace falta rearmar la página.
-- `herramientas/*_apps_script.gs`: receptor de Apps Script (portero de dispositivos, pedidos directo a Holded, cobranzas y facturas, avisos). Los valores secretos no están en este repositorio. Ver `herramientas/PEDIDOS.md`, `COBRANZAS.md` y `AVISOS.md`.
-- `ocr/`: lector de capturas de pago (Tesseract.js) que usa la pestaña Cobros.
-- Pruebas: `node herramientas/pruebas_pagina/prueba_*.js` y `node herramientas/*_pruebas.js` (leen los bloques de `fuente/app.js` con `herramientas/fuente_bloque.js`).
+- `herramientas/*_apps_script.gs`: receptor de Apps Script (portero de dispositivos, pedidos directo a Holded, cobranzas y facturas, avisos, acceso). Los valores secretos no están en este repositorio. Ver `herramientas/PEDIDOS.md`, `COBRANZAS.md`, `AVISOS.md` y `ACCESO.md` (aprobación de dispositivos y aviso al vendedor).
+- `ocr/`: lector de capturas de pago (Tesseract.js) que usa la pestaña Cobros. `ocr/partes/`: los archivos grandes en pedazos de 256 KB, para bajarlos con señal débil (`herramientas/ocr_partes.py`).
+- Pruebas: `node herramientas/pruebas_pagina/prueba_*.js` (desde esa carpeta) y `node herramientas/*_pruebas.js` (leen los bloques de `fuente/app.js` con `herramientas/fuente_bloque.js`).
 - Prueba de extremo a extremo (entrar con y sin señal, pedido en cola, vendedores sin datos o bloqueados), con datos inventados: `herramientas/pruebas_e2e/` (ver su `LEEME.md`). Córrela antes de pasar una versión de prueba a todos.
 
 ## Historia

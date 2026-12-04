@@ -23,16 +23,21 @@ self.addEventListener("push", e => e.waitUntil((async () => {
   vent.forEach(c => c.postMessage({ ntxAviso:1, av }));          // con la app abierta: la página suena y refresca ADMIN
   if(vista && !ios) return;                                        // ya lo vio en pantalla (iPhone exige mostrar siempre)
   let titulo = "Novedades en ADMIN", cuerpo = "Toca para ver la bandeja.";
+  /* aviso de acceso a un vendedor (acceso_apps_script.gs): «Ya puedes entrar» o el rechazo; al tocarlo abre la portada */
+  if(av && av.length === 1 && typeof av[0].ir === "string" && av[0].ir !== "admin"){
+    return self.registration.showNotification(av[0].ti, { body:av[0].tx, icon:ICONO, tag:"ntx-acceso", renotify:true, silent:false, data:{ ir:av[0].ir } });
+  }
   if(av && av.length === 1){ titulo = av[0].ti; cuerpo = av[0].tx; }
   else if(av && av.length > 1){ titulo = av.length + " novedades en ADMIN"; cuerpo = av.slice(-4).reverse().map(a => "• " + a.ti).join("\n"); }
   else if(av && !av.length && !ios) return;                        // otro teléfono ya lo leyó todo
   await self.registration.showNotification(titulo, { body:cuerpo, icon:ICONO, tag:"ntx-admin", renotify:true, silent:false, data:{ ir:"admin" } });
 })()));
 self.addEventListener("notificationclick", e => { e.notification.close(); e.waitUntil((async () => {
+  const d = e.notification.data || {}, ir = typeof d.ir === "string" ? d.ir : "admin";
   const vent = await self.clients.matchAll({ type:"window", includeUncontrolled:true });
   const c = vent.find(x => x.url.indexOf(self.registration.scope) === 0);
-  if(c){ c.postMessage({ ntxIr:"admin" }); return c.focus(); }
-  return self.clients.openWindow(self.registration.scope + "#admin");
+  if(c){ c.postMessage({ ntxIr:ir }); return c.focus(); }
+  return self.clients.openWindow(self.registration.scope + (ir ? "#" + ir : ""));
 })()); });
 /* Sin señal (Fase 1, 3 dic 2026; código separado de los datos, 4 dic 2026): la app y los últimos datos quedan guardados en el teléfono
    para abrir sin conexión. Solo guarda archivos del propio sitio; lo del servidor de Google pasa directo. La portada también los guarda
@@ -46,6 +51,7 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener("fetch", e => {
   const r = e.request; if(r.method !== "GET") return;
   const u = new URL(r.url); if(u.origin !== self.location.origin) return;
+  if(r.headers.has("range") || u.pathname.indexOf("/ocr/partes/") >= 0) return;     // pedazos del lector: los guarda la página (Cache «ntx-ocr-…»)
   if(/\/app\/[^/]+$/.test(u.pathname) && u.searchParams.get("v")){
     e.respondWith(caches.open(NTX_CACHE).then(c => c.match(r.url).then(m => m || fetch(r).then(res => { if(res.ok){ c.put(r.url, res.clone()); ntxViejas(c, u.pathname, r.url); } return res; }))));
     return;
