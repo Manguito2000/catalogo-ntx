@@ -232,10 +232,9 @@ function renderPed(){
     ${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}
     ${(S.ajus || []).length ? `<div class="msg">Se bajaron a lo disponible en stock: ${S.ajus.map(esc).join(", ")}.</div>` : ""}
     ${S.err ? `<div class="msg">${esc(S.err)}</div>` : ""}
-    ${sendCtl(can)}
+    ${f2Cotiza()}${sendCtl(can)}
     <p class="hint" id="sendHint">${sendHint()}</p>
     <button class="ghost hold" data-act="hold">Guardar en espera (sin enviar)</button>
-    ${S.precios ? `<button class="ghost" data-f2="cotimg">Cotización como imagen para el cliente</button>` : ""}
     ${db || EXT ? "" : `<div class="box"><pre class="copy" id="cp">${esc(orderText(buildOrder()))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>`}
     <button class="ghost" data-act="vaciar">Vaciar pedido</button>`;
   if(!S.cliente) renderSug();
@@ -3448,5 +3447,15 @@ async function f2EstadoImg(id){
     tot:(o.ven >= 0.01 ? [["Vencido", f2Dolar(o.ven), false, true]] : []).concat([["Total por pagar", f2Dolar(o.sal), true]]), pie:"Gracias por tu preferencia." });
   await f2Compartir(blob, "Estado de cuenta " + nombre.replace(/[^\p{L}\p{N} ._-]/gu, "") + ".png", "Estado de cuenta NTX · " + nombre);
 }
+/* Presupuesto (Fase 2): lo normal es que el vendedor mande él mismo la cotización como imagen; administración solo cuando hace falta
+   un presupuesto en Holded (con número) o hay que estudiar algo que la app no cubre. En Pedido no cambia nada. */
+function f2Cotiza(){ return EXT && S.tipo === "presupuesto" && S.precios && cartLines().length
+  ? `<button class="send" data-f2="cotimg">COTIZACIÓN COMO IMAGEN</button><p class="hint" style="margin-top:-4px">Lista para mandársela al cliente por WhatsApp. Casi siempre basta con esto.</p>` : ""; }
+const _f2SendCtl = sendCtl;
+sendCtl = function(can){ const h = _f2SendCtl(can); if(!(EXT && S.tipo === "presupuesto" && S.precios)) return h;
+  return h.replace(/class="send"(\s+id="sendA")/, 'class="ghost"$1').replace(/>Enviar presupuesto</, ">Solicitar presupuesto a administración<"); };
+const _f2SendHint = sendHint;
+sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presupuesto" && S.precios && /^Al enviar/.test(h)
+  ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto de Holded con número, o si hay algo que la app no puede calcular." : h; };
 /*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
