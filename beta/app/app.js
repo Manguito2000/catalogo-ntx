@@ -1238,7 +1238,7 @@ function cbEntHtml(){
   const todos = cbColapsa(cbCobros().filter(c => c.est !== "anulado" && !c.ad)).sort((a, b) => (b.t || 0) - (a.t || 0)), pend = todos.filter(pendiente), conf = todos.filter(c => c.est === "confirmado" && (c.tsc || c.t || 0) >= Date.now() / 1000 - 7 * 86400);
   const T = k => r2(pend.reduce((s, c) => s + (c[k] || 0), 0));
   const otros = [["us", T("us")], ["ze", T("ze")], ["mp", T("mp")], ["bs", T("bs")]].filter(x => x[1] > 0);
-  let h = `<div class="box"><span class="lbl">Efectivo que debes entregar</span><b class="bs num" style="font-size:var(--f34);line-height:1">${money(T("ef"))}</b>
+  let h = (typeof f3EntVendHtml === "function" ? f3EntVendHtml(pend) : "") + `<div class="box"><span class="lbl">Efectivo que debes entregar</span><b class="bs num" style="font-size:var(--f34);line-height:1">${money(typeof f3Libres === "function" && typeof F3 !== "undefined" && F3.ent ? r2(f3Libres(pend).reduce((x, c) => x + c.ef, 0)) : T("ef"))}</b>
     ${otros.length ? `<span class="mts">${otros.map(([k, v]) => `<span class="mtl">${mtChip(k)}${MT_NOM[k]} ${money(v)}${k === "bs" ? " (en $)" : ""}</span>`).join("")}</span>` : ""}
     <small class="hint">${pend.length ? pend.length + (pend.length === 1 ? " cobro" : " cobros") + " por confirmar" : "Nada por confirmar"}</small></div>`;
   const card = c => `<article class="od fr ${cbStK(c)}"><div class="h"><b>${esc(c.cn || "Cliente")}</b>${cbSt(c)}</div>
@@ -1891,7 +1891,8 @@ async function admCarga(forzar){
   await Promise.all([
     (async () => { try{ admAplica(await admSrv("adm")); }catch(e){ AD.err = "Sin conexión."; } })(),
     (async () => { try{ const r = await admSrv("bandeja", forzar ? { f:1 } : null); if(g === AD.gen) admAplicaB(r); }catch(e){ AD.errB = "Sin conexión."; } })(),
-    admCobCarga(forzar)
+    admCobCarga(forzar),
+    typeof f3EntAdmCarga === "function" ? f3EntAdmCarga() : null
   ]);
   admBadge(); if(VISTA === "admin" && !admEscribiendo()) admRender();
 }
@@ -1998,7 +1999,7 @@ function admCard(v, conAnt){
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
       <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
       ${v.nota ? `<span class="aon">${NI.nota} ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">${NI.recibo} ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
-    <div class="f"><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
+    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
 function admFranjas(tipo){
@@ -2031,7 +2032,7 @@ function admHechos(tipo){
     return `<div class="ahh ${ok ? "ok" : "pr"}"><div class="ahl"><span class="ahi">${ok ? ADM_SVG.ok : ADM_SVG.pr}</span>
       <span class="ahx"><span class="num">${esc(x.origen || "")} → ${esc(x.nota || "")}</span> · <span class="num">${money(x.total)}</span> · ${esc(cbFecha(x.fecha))}<small>${esc(x.cliente || "")} · ${esc(admVenTxt(x.vend))}${x.visto && !x.ok ? " · revisado" : ""}</small></span></div>
       ${!ok ? `<ul class="ahp">${pr.p.map(q => `<li class="${q.c}">${q.k ? "<b>" + esc(q.k) + ":</b> " : ""}${esc(q.t)}</li>`).join("")}</ul>` : pr.espera ? `<ul class="ahp"><li class="esp">Descuento: aún dentro de la hora para aplicarlo.</li></ul>` : ""}
-      ${!ok ? `<div class="f"><button class="txt" data-ad="rev" data-n="${esc(x.notaId)}">Revisado</button></div>` : x.visto && !x.ok ? `<div class="f"><button class="txt" data-ad="norev" data-n="${esc(x.notaId)}">Reabrir</button></div>` : ""}</div>`;
+      ${typeof f3HechoAcc === "function" ? f3HechoAcc(x) : ""}${!ok ? `<div class="f"><button class="txt" data-ad="rev" data-n="${esc(x.notaId)}">Revisado</button></div>` : x.visto && !x.ok ? `<div class="f"><button class="txt" data-ad="norev" data-n="${esc(x.notaId)}">Reabrir</button></div>` : ""}</div>`;
   }).join("") + `</div>`;
 }
 function admPedidos(tipo){
@@ -2093,7 +2094,7 @@ function admHoy(){
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (5 % de la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
+  return chips + tiles + tramos + tabla + com + `<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -2103,8 +2104,8 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (AD.tab === "hoy" ? "" : admChips()) + (err && AD.tab !== "hoy" ? `<div class="msg">${esc(err)}</div>` : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (AD.tab === "hoy" || AD.tab === "eq" ? "" : admChips()) + (err && AD.tab !== "hoy" && AD.tab !== "eq" ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>`;
   el.innerHTML = h;
 }
@@ -3459,10 +3460,16 @@ function f2Lamina(o){
     const im = new Image(); im.onload = () => dibuja(im); im.onerror = () => dibuja(null); im.src = "img/logo.png";
   });
 }
-async function f2Compartir(blob, nombre, texto){
-  const file = new File([blob], nombre, { type:"image/png" });
+function f2Listo(file, texto){
+  let t = $("f2listo"); if(!t){ t = document.createElement("div"); t.id = "f2listo"; t.className = "f2listo"; document.body.appendChild(t); }
+  t.innerHTML = `<span>${esc(file.name)} está listo</span><button class="send">COMPARTIR</button><button class="txt" aria-label="Cerrar">✕</button>`; t.hidden = false;
+  t.querySelector(".send").onclick = () => { t.hidden = true; navigator.share({ files:[file], text:texto }).catch(() => {}); };
+  t.querySelector(".txt").onclick = () => { t.hidden = true; };
+}
+async function f2Compartir(blob, nombre, texto, tipo){
+  const file = new File([blob], nombre, { type:tipo || "image/png" });
   try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], text:texto }); return true; } }
-  catch(e){ if(e && e.name === "AbortError") return true; }
+  catch(e){ if(e && e.name === "AbortError") return true; if(e && e.name === "NotAllowedError"){ f2Listo(file, texto); return true; } }
   const u = URL.createObjectURL(blob); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); return false;   // sin "compartir archivos": se abre la imagen para guardarla
 }
 async function f2CotImg(){
@@ -3502,7 +3509,7 @@ async function f2CatComparte(k, btn){
   try{
     const r = await fetch(f2CatUrl(k)); if(!r.ok) throw new Error("http");
     const file = new File([await r.blob()], nombre, { type:"application/pdf" });
-    if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } } }
+    if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } if(e && e.name === "NotAllowedError"){ f2Listo(file, "Catálogo NTX · " + c[1]); fin(); return; } } }
     const u = URL.createObjectURL(file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin("Este teléfono no dejó compartir el archivo: se abrió el catálogo para que lo envíes desde ahí.");
   }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
 }
@@ -3546,5 +3553,124 @@ function f2Repetir(num){
 }
 /*FIN-FASE2*/
 /*FASE3*/
+/* ---------- Fase 3: convertir pedido en nota, imprimirla, descuento BCV, equipo y entregas de efectivo con acta.
+   Receptor: herramientas/fase3_apps_script.gs (acciones f3…). Los botones usan data-f3 para no cruzarse con los de cobranzas y ADMIN. ---------- */
+const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false };
+const f3Sure = (b, txt) => { if(b.dataset.sure) return true; b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
+function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="txt" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
+function f3NotaBtns(id, num, bcv){
+  const p = F3.pdf[id];
+  return `<button class="txt" data-f3="${p ? "pdfya" : "pdf"}" data-id="${esc(id)}" data-num="${esc(num)}">${p ? "Compartir o imprimir " + esc(num) : "Imprimir nota (PDF)"}</button>` +
+    (bcv && !F3.bcvOk[id] ? `<button class="txt" data-f3="bcv" data-id="${esc(id)}" data-num="${esc(num)}">Aplicar descuento BCV</button>` : bcv ? `<span class="tg">BCV aplicado</span>` : "");
+}
+function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv)}</div>` : ""; }
+function f3ArribaHtml(){
+  if(AD.tab !== "ped" && AD.tab !== "pre") return "";
+  let h = (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
+  const u = F3.ult; if(u) h += `<div class="okb f3ok"><b>Nota ${esc(u.nota)} creada</b> · ${esc(u.cliente || "")} · ${money(u.total || 0)}${u.dias ? " · vence a " + u.dias + " días" : ""}
+    ${(u.avisos || []).map(a => `<div class="mot">${esc(a)}</div>`).join("")}<div class="f">${f3NotaBtns(u.notaId, u.nota, !!u.bcv)}<button class="txt" data-f3="cerrar">Listo</button></div></div>`;
+  return h;
+}
+/* --- Equipo --- */
+function f3EqHtml(){
+  const E = F3.eq; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>`;
+  if(F3.eqMsg) h += `<div class="okb">${esc(F3.eqMsg)}</div>`;
+  if(!E) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
+  if(E.err) return h + `<div class="msg">${esc(E.err)}</div>`;
+  h += E.v.map(v => `<div class="box f3eq"><div class="h"><b class="bs">${esc(v.n)}</b>${v.bloq ? `<span class="st dif">Bloqueado</span>` : ""}</div>
+    ${v.pend.map(p => `<div class="f3pe"><span><b>Pide entrar:</b> ${esc(p.et)} <small>(${esc(p.c)})</small></span><div class="f"><button class="txt" data-f3="eqa" data-acc="agregar" data-r="${esc(p.r)}">Aprobar como adicional</button><button class="txt" data-f3="eqa" data-acc="reemplazar" data-r="${esc(p.r)}" data-c="Toca otra vez: saca los demás equipos">Aprobar y quitar los demás</button><button class="txt" data-f3="eqa" data-acc="rechazar" data-r="${esc(p.r)}" data-c="Toca otra vez para rechazar">Rechazar</button></div></div>`).join("")}
+    ${v.disp.length ? v.disp.map(d => `<div class="f3di"><span>${esc(d.et || "Equipo")} <small>(${esc(d.c)})${d.visto ? " · último uso " + esc(cbHora(Date.parse(d.visto) / 1000)) : ""}</small></span><button class="txt" data-f3="eqa" data-acc="quitar" data-tag="${esc(v.tag)}" data-d="${esc(d.d)}" data-c="Toca otra vez para quitarlo">Quitar</button></div>`).join("") : `<p class="hint">${v.usado ? "Sin equipos aprobados." : "Aún no ha entrado."}</p>`}
+    ${v.rech.length ? `<p class="hint">Rechazados: ${v.rech.map(r => `${esc(r.c)} <button class="txt" data-f3="eqa" data-acc="perdonar" data-tag="${esc(v.tag)}" data-d="${esc(r.d)}">dejar que vuelva a pedir</button>`).join(" · ")}</p>` : ""}
+    <div class="f"><button class="txt" data-f3="eqa" data-acc="${v.bloq ? "desbloquear" : "bloquear"}" data-tag="${esc(v.tag)}"${v.bloq ? "" : ` data-c="Toca otra vez: no podrá entrar desde ningún equipo"`}>${v.bloq ? "Desbloquear" : "Bloquear"} a ${esc(v.n)}</button></div></div>`).join("");
+  return h + `<p class="hint">Los códigos de acceso no se cambian aquí: van cifrados en los datos de cada vendedor. Para dar de alta a alguien o cambiarle el código, pídeselo a Claude.</p>`;
+}
+async function f3EqCarga(){ try{ const r = await admSrv("f3eq"); F3.eq = r.estado === "ok" ? r : { err:r.msg || "No se pudo cargar el equipo." }; }catch(e){ F3.eq = { err:"Sin conexión." }; } if(VISTA === "admin" && AD.tab === "eq") admRender(); }
+/* --- Entregas de efectivo: vendedor --- */
+async function f3EntCarga(){ if(F3.entBusy) return; F3.entBusy = true; try{ const r = await cbSrv("f3ents"); if(r && r.estado === "ok") F3.ent = r.ent; }catch(e){} F3.entBusy = false; if(VISTA === "cobros" && CB.tab === "ent" && !CB.nota) cobRender(); }
+const f3Nn = c => c.nn || ((typeof cbNotas === "function" ? cbNotas() : []).find(n => n.id === c.n) || {}).num || "";
+const f3Libres = pend => { const usados = new Set(); (F3.ent || []).forEach(e => e.items.forEach(i => usados.add(i.c))); return pend.filter(c => c.ef > 0 && !usados.has(c.gr || c.id)); };
+const f3EstTxt = e => e.est === "pendiente" ? "Esperando que administración la reciba" : e.est === "recibida" ? "Recibida por administración" + (e.tr ? " el " + cbHora(e.tr) : "") : "Administración recibió " + money(e.rec || 0) + " (entregaste " + money(e.total) + ")";
+function f3EntVendHtml(pend){
+  if(!EXT || S.rol !== "vendedor") return "";
+  if(F3.ent === null){ f3EntCarga(); }
+  const L = f3Libres(pend), tot = r2(L.reduce((s, c) => s + c.ef, 0));
+  let h = F3.entMsg ? `<div class="msg">${esc(F3.entMsg)}</div>` : "";
+  if(F3.entPaso === "confirmar" && L.length) h += `<div class="box f3ent"><span class="lbl">Entrega de efectivo en oficina</span>${L.map(c => `<div class="f3it"><span><b>${esc(c.cn || "Cliente")}</b><small>${esc(c.rec || "")} · ${c.unido ? "Pago compartido" : "Nota"} ${esc(f3Nn(c))}</small></span><b class="num">${money(c.ef)}</b></div>`).join("")}
+    <div class="f3it tot"><span>Total en efectivo</span><b class="bs num">${money(tot)}</b></div><p class="hint">Cuenta el efectivo con administración. Al confirmar queda el acta; administración la marca como recibida.</p>
+    <button class="send" data-f3="entok"${F3.busy ? " disabled" : ""}>${F3.busy ? "ENVIANDO…" : "CONFIRMAR ENTREGA"}</button><button class="ghost" data-f3="entno">Cancelar</button></div>`;
+  else if(L.length && F3.ent !== null) h += `<button class="send" data-f3="entarma">ENTREGAR EFECTIVO EN OFICINA · ${money(tot)}</button>`;
+  const E = (F3.ent || []).slice(0, 6);
+  if(E.length) h += `<div class="box"><span class="lbl">Mis entregas de efectivo</span>${E.map(e => `<div class="f3it ${e.est}"><span><b class="num">${money(e.total)} <small style="display:inline">· ${esc(cbHora(e.t))}</small></b><small>${esc(f3EstTxt(e))}${e.nota ? " · «" + esc(e.nota) + "»" : ""}</small></span><button class="mini" data-f3="acta" data-id="${esc(e.id)}">Acta</button></div>`).join("")}</div>`;
+  return h;
+}
+/* --- Entregas de efectivo: administración (ADMIN › Cobros) --- */
+async function f3EntAdmCarga(){ try{ const r = await admSrv("f3enta"); if(r && r.estado === "ok") F3.entAdm = r.ent; }catch(e){} }
+function f3EntAdmHtml(){
+  const P = (F3.entAdm || []).filter(e => e.est === "pendiente"), R = (F3.entAdm || []).filter(e => e.est !== "pendiente");
+  if(!P.length && !R.length) return "";
+  let h = P.map(e => `<div class="box f3ent"><div class="h"><b>${esc(e.ven)} entrega efectivo</b><span class="st low">Por recibir</span></div><span class="hint">${esc(cbHora(e.t))}</span>
+    ${e.items.map(i => `<div class="f3it"><span><b>${esc(i.cn)}</b><small>${esc(i.rec)} · Nota ${esc(i.nn)}</small></span><b class="num">${money(i.ef)}</b></div>`).join("")}
+    <div class="f3it tot"><span>Total</span><b class="bs num">${money(e.total)}</b></div>
+    ${F3.otro === e.id ? `<div class="cbf"><label><span>Monto que recibiste</span><input class="fld num" id="f3m" inputmode="decimal" value="${esc(String(e.total).replace(".", ","))}"></label><label class="w2"><span>Nota (opcional)</span><input class="fld" id="f3n" maxlength="200" placeholder="Ej.: faltaron $20 del recibo E-0012"></label></div>
+      <button class="send" data-f3="entrec" data-id="${esc(e.id)}" data-otro="1">GUARDAR LO RECIBIDO</button>`
+      : `<button class="send" data-f3="entrec" data-id="${esc(e.id)}" data-m="${e.total}">RECIBÍ ${money(e.total)}</button><button class="txt" data-f3="entotro" data-id="${esc(e.id)}">Recibí otro monto</button>`}</div>`).join("");
+  if(R.length) h += `<button class="afold" data-ad="fold" data-k="f3ent" aria-expanded="${!!AD.fold.f3ent}"><span>Entregas recibidas · 15 días (${R.length})</span>${ADM_SVG.cv}</button>` +
+    (AD.fold.f3ent ? R.map(e => `<div class="f3it ${e.est}"><span><b>${esc(e.ven)}</b> · ${money(e.rec || 0)}<small>${esc(f3EstTxt(e))}${e.nota ? " · «" + esc(e.nota) + "»" : ""}</small></span><button class="mini" data-f3="acta" data-id="${esc(e.id)}">Acta</button></div>`).join("") : "");
+  return h;
+}
+async function f3Acta(id){
+  const e = (F3.ent || []).concat(F3.entAdm || []).find(x => x.id === id); if(!e) return;
+  const blob = await f2Lamina({ titulo:"ACTA DE ENTREGA", sub:new Date(e.t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" }),
+    meta:[e.ven || (S.yo && S.yo.nombre) || "", "Efectivo entregado en oficina"],
+    filas:e.items.map(i => ({ t:i.cn, s:(i.rec ? i.rec + " · " : "") + "Nota " + i.nn, v:money(i.ef) })),
+    tot:[["Total entregado", money(e.total), true]].concat(e.rec != null ? [["Recibido por administración", money(e.rec), false, e.est === "diferencia"]] : []),
+    pie:f3EstTxt(e) + (e.nota ? " · " + e.nota : "") });
+  await f2Compartir(blob, "Acta entrega " + new Date(e.t * 1000).toISOString().slice(0, 10) + ".png", "Acta de entrega de efectivo · " + money(e.total));
+}
+async function f3Pdf(b){
+  const id = b.dataset.id, num = b.dataset.num || "nota", t0 = b.textContent; b.disabled = true; b.textContent = "Bajando el PDF…";
+  try{ const r = await admSrv("f3pdf", { id }); if(r.estado !== "ok") throw new Error(r.msg || "");
+    const bin = atob(r.pdf), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    F3.pdf[id] = new File([u8], "Nota " + num + ".pdf", { type:"application/pdf" }); }
+  catch(e){ F3.msg = "No se pudo bajar el PDF de " + num + (e && e.message ? ": " + e.message : ". Revisa la señal."); }
+  b.disabled = false; b.textContent = t0; admRender();
+}
+function f3PdfComparte(id){
+  const f = F3.pdf[id]; if(!f) return;
+  if(navigator.canShare && navigator.canShare({ files:[f] })) navigator.share({ files:[f] }).catch(() => {});
+  else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-f3]"); if(!b) return; const k = b.dataset.f3, id = b.dataset.id;
+  if(k === "conv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: crea la nota en Holded")) return; F3.busy = true; b.textContent = "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
+    try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else F3.msg = r.msg || "No se pudo convertir."; }
+    catch(_){ F3.msg = "Sin conexión: no se convirtió. Inténtalo otra vez."; }
+    F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
+  else if(k === "pdf") f3Pdf(b);
+  else if(k === "pdfya") f3PdfComparte(id);
+  else if(k === "bcv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: aplica el descuento en Holded")) return; F3.busy = true; b.textContent = "Aplicando…"; b.disabled = true;
+    try{ const r = await admSrv("f3bcv", { id }); if(r.estado === "ok"){ F3.bcvOk[id] = 1; F3.msg = ""; F3.ult = F3.ult && F3.ult.notaId === id ? Object.assign(F3.ult, { total:r.total }) : F3.ult; F3.ok = "Descuento BCV aplicado en " + r.nota + ": " + money(r.antes) + " → " + money(r.total) + " (−" + r.pct + " %)"; }
+      else if(r.estado === "ya"){ F3.bcvOk[id] = 1; F3.msg = r.msg; } else F3.msg = r.msg || "No se pudo aplicar."; }
+    catch(_){ F3.msg = "Sin conexión: no se aplicó el descuento."; }
+    F3.busy = false; admRender(); }
+  else if(k === "cerrar"){ F3.ult = null; F3.msg = ""; F3.ok = ""; admRender(); }
+  else if(k === "eq"){ AD.tab = "eq"; F3.eqMsg = ""; admRender(); window.scrollTo(0, 0); f3EqCarga(); }
+  else if(k === "eqa"){ if(b.dataset.c && !f3Sure(b, b.dataset.c)) return; b.disabled = true;
+    try{ const r = await admSrv("f3eqa", { acc:b.dataset.acc, r:b.dataset.r || "", tag:b.dataset.tag || "", d:b.dataset.d || "" }); if(r.estado === "ok"){ F3.eq = r; F3.eqMsg = r.msg || ""; } else F3.eqMsg = r.msg || "No se pudo."; }
+    catch(_){ F3.eqMsg = "Sin conexión: no se guardó."; } admRender(); window.scrollTo(0, 0); }
+  else if(k === "entarma"){ F3.entPaso = "confirmar"; F3.entMsg = ""; cobRender(); }
+  else if(k === "entno"){ F3.entPaso = null; cobRender(); }
+  else if(k === "entok"){ if(F3.busy) return; const pend = cbColapsa(cbCobros().filter(c => c.est !== "anulado" && !c.ad)).filter(pendiente), L = f3Libres(pend); if(!L.length) return;
+    const x = { id:Date.now().toString(36) + Math.random().toString(36).slice(2, 6), items:L.map(c => ({ c:c.gr || c.id, rec:c.rec || "", cn:c.cn || "", nn:f3Nn(c), ef:r2(c.ef) })), total:r2(L.reduce((s, c) => s + c.ef, 0)) };
+    F3.busy = true; cobRender();
+    try{ const r = await cbSrv("f3ent", { x:cbB64(x) }); if(r.estado === "ok"){ F3.ent = [r.ent].concat((F3.ent || []).filter(e => e.id !== r.ent.id)); F3.entPaso = null; F3.entMsg = ""; } else F3.entMsg = r.msg || "No se pudo guardar la entrega."; }
+    catch(_){ F3.entMsg = "Sin conexión: la entrega no se guardó. Inténtalo con señal."; }
+    F3.busy = false; cobRender(); }
+  else if(k === "acta") f3Acta(id);
+  else if(k === "entotro"){ F3.otro = id; admRender(); }
+  else if(k === "entrec"){ const m = b.dataset.otro ? String(($("f3m") || {}).value || "").replace(/\./g, "").replace(",", ".") : b.dataset.m, n = b.dataset.otro ? ($("f3n") || {}).value || "" : ""; b.disabled = true;
+    try{ const r = await admSrv("f3entok", { id, m, n }); if(r.estado === "ok"){ F3.entAdm = r.ent; F3.otro = null; } }catch(_){}
+    admRender(); }
+});
 /*FIN-FASE3*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

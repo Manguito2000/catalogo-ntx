@@ -47,7 +47,8 @@ var PD_REV = ["Fecha", "Nota", "Origen", "Cliente", "Vendedor", "Total", "Envío
 
 /* ---------- entrada ---------- */
 function pdRuta(q) {
-  if (typeof acRuta === "function") { var ac = acRuta(q); if (ac) return ac; }                     // acceso de dispositivos y aviso al vendedor (acceso_apps_script.gs, 4 dic 2026)
+  if (typeof acRuta === "function") { var ac = acRuta(q); if (ac) return ac; }
+  if (typeof f3Ruta === "function") { var f3 = f3Ruta(q); if (f3) return f3; }                     // Fase 3: convertir en nota, PDF, descuento BCV, equipo y entregas de efectivo (fase3_apps_script.gs, 4 dic 2026)                     // acceso de dispositivos y aviso al vendedor (acceso_apps_script.gs, 4 dic 2026)
   if (/^av[a-z]+$/.test(String(q.a || "")) && typeof avRuta === "function") return avRuta(q);              // avisos al teléfono de Mango (avisos_apps_script.gs)
   if (typeof avPronto === "function" && ((!q.a && q.p) || q.a === "cobro" || q.a === "solfac" || q.a === "avisar")) avPronto();   // un vendedor acaba de hacer algo: revisar ya
   if (q.a === "bandeja") return json(pdSeguro(function () { return pdBandeja(q); }));
@@ -507,7 +508,8 @@ function pdBandeja(q) {
   var hr = pdHoja("Revisión notas", PD_REV), hechos = pdFilas(hr, PD_REV).filter(function (f) { return ahora - Number(f.ts) <= (PD.hechosDias + 1) * 86400; }).map(function (f) {
     return { notaId: String(f.notaId), nota: String(f.Nota), origen: String(f.Origen), tipo: String(f.tipo) === "estimate" ? "presupuesto" : "pedido", cliente: String(f.Cliente),
       vend: String(f.Vendedor), total: Number(f.Total) || 0, fecha: Number(f.ts), envio: String(f["Envío"]), venc: String(f.Vencimiento), desc: String(f.Descuento),
-      notaV: String(f["Nota del vendedor"]), avisos: String(f.Avisos), visto: String(f.visto || ""), ok: pdTodoOk(f), primera: Number(f.primera) || 0 };
+      notaV: String(f["Nota del vendedor"]), avisos: String(f.Avisos), visto: String(f.visto || ""), ok: pdTodoOk(f), primera: Number(f.primera) || 0,
+      bcv: !!(portalPor[String(f.origenId)] && /bcv/i.test(String(portalPor[String(f.origenId)].Tarifa))) };
   }).sort(function (a, b) { return b.fecha - a.fecha; });
   var r = { estado: "ok", ahora: ahora, ped: abiertos(sos, "pedido"), pre: pre, cola: cola, rev: rev, hechos: hechos, cfg: { hechosDias: PD.hechosDias, presVence: PD.presVence } };
   try { cache.put("PD_BANDEJA", JSON.stringify(r), 60); } catch (e) {}

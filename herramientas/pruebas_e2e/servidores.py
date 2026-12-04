@@ -1,7 +1,8 @@
 import http.server, json, threading, urllib.parse, os, functools, base64, time
 SITIO = '/tmp/ntx-e2e/sitio'
 S_PRUEBA = 'SPRUEBA00000000000000000000000001'
-PEND = {'v': 0}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
+PEND = {'v': 0}
+F3 = {'conv': 0, 'ent': [], 'pend': [{'r': 'abc123', 'et': 'iPhone · Safari', 'c': 'CD34', 'f': ''}]}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
 class Mock(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -16,7 +17,23 @@ class Mock(http.server.BaseHTTPRequestHandler):
             elif c == 'BLOQAAAABBBBCCCC': r = {'estado': 'bloqueado'}
             else: r = {'estado': 'codigo'}
         elif a == 'cobro':
-            x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode()); d.update({'est': 'pendiente', 't': int(time.time()), 'nom': round(float(d.get('ef', 0)) + float(d.get('us', 0)) + float(d.get('ze', 0)) + float(d.get('mp', 0)) + float(d.get('bs', 0)), 2)}); r = {'estado': 'ok', 'cobro': d}
+            x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode()); d.update({'est': 'cobrado', 't': int(time.time()), 'nom': round(float(d.get('ef', 0)) + float(d.get('us', 0)) + float(d.get('ze', 0)) + float(d.get('mp', 0)) + float(d.get('bs', 0)), 2)}); r = {'estado': 'ok', 'cobro': d}
+        elif a == 'bandeja': r = {'estado': 'ok', 'ahora': int(time.time()), 'ped': [] if F3['conv'] else [{'id': 'so1' * 8, 'num': 'SO260200', 'tipo': 'pedido', 'fecha': int(time.time()) - 3600, 'cliente': 'ELECTRIASIA', 'clienteId': 'a' * 24, 'vend': 'Vendedor Prueba', 'total': 100, 'tarifa': 'bcv', 'contado': False, 'desc': 0, 'vence': 30, 'nota': '', 'nuevo': False, 'ff': False, 'ffc': '', 'lineas': [['MT1', 2, 50, 0]], 'dias': 0, 'portal': True}],
+                                  'pre': [], 'cola': [], 'rev': [], 'hechos': [{'notaId': 'nt1' * 8, 'nota': 'NE4300', 'origen': 'SO260200', 'tipo': 'pedido', 'cliente': 'ELECTRIASIA', 'vend': 'Vendedor Prueba', 'total': 100, 'fecha': int(time.time()), 'envio': 'ok', 'venc': 'ok', 'desc': 'ok', 'notaV': 'n/a', 'avisos': '', 'visto': '', 'ok': True, 'primera': 0, 'bcv': True}] if F3['conv'] else [], 'cfg': {'hechosDias': 7, 'presVence': 15}}
+        elif a == 'f3conv': F3['conv'] = 1; r = {'estado': 'ok', 'nota': 'NE4300', 'notaId': 'nt1' * 8, 'total': 100, 'dias': 30, 'bcv': True, 'cliente': 'ELECTRIASIA', 'avisos': []}
+        elif a == 'f3pdf': r = {'estado': 'ok', 'pdf': base64.b64encode(b'%PDF-1.4 prueba').decode()}
+        elif a == 'f3bcv': r = {'estado': 'ok', 'nota': 'NE4300', 'antes': 100, 'total': 85, 'pct': 15}
+        elif a in ('f3eq', 'f3eqa'):
+            if a == 'f3eqa' and q.get('acc') == 'agregar': F3['pend'] = []
+            r = {'estado': 'ok', 'msg': 'Aprobado. Vendedor Prueba puede entrar también desde ese dispositivo.' if a == 'f3eqa' else '', 'v': [{'tag': 'prueba', 'n': 'Vendedor Prueba', 'bloq': False, 'usado': True, 'disp': [{'d': 'D' * 24, 'c': 'AB12', 'et': 'iPhone · Safari · ícono', 'alta': '', 'visto': ''}], 'pend': F3['pend'], 'rech': []}]}
+        elif a == 'f3ent':
+            x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode())
+            e = {'id': d['id'], 't': int(time.time()), 'tag': 'prueba', 'ven': 'Vendedor Prueba', 'total': d['total'], 'items': d['items'], 'est': 'pendiente', 'rec': None, 'tr': 0, 'nota': ''}; F3['ent'] = [e] + F3['ent']; r = {'estado': 'ok', 'ent': e}
+        elif a in ('f3ents', 'f3enta'): r = {'estado': 'ok', 'ent': F3['ent']}
+        elif a == 'f3entok':
+            for e in F3['ent']:
+                if e['id'] == q.get('id'): m = float(q.get('m', 0)); e.update({'est': 'recibida' if abs(m - e['total']) < 0.01 else 'diferencia', 'rec': m, 'tr': int(time.time()), 'nota': q.get('n', '')})
+            r = {'estado': 'ok', 'ent': F3['ent']}
         elif a == 'misped': r = {'estado': 'ok', 'ped': []}
         elif q.get('p'): r = {'estado': 'holded', 'doc': 'SO260100', 'total': 34, 'obs': ''}
         else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': [], 'tasas': []}
