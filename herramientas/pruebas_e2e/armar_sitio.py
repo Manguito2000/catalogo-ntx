@@ -9,7 +9,7 @@ S = E + '/sitio/catalogo-ntx'
 if os.path.exists(E + '/sitio'): shutil.rmtree(E + '/sitio')
 os.makedirs(E + '/capturas', exist_ok=True)
 os.makedirs(S + '/herramientas'); shutil.copytree(R + '/fuente', S + '/fuente'); shutil.copy(R + '/herramientas/armar.py', S + '/herramientas/')
-for d in ['img', 'fonts', 'ocr']: os.symlink(f'{R}/{d}', f'{S}/{d}')
+for d in ['img', 'fonts', 'ocr', 'catalogos']: os.symlink(f'{R}/{d}', f'{S}/{d}')
 for f in ['icono-180.png', 'icono-192.png', 'manifest.webmanifest', 'config.json']: shutil.copy(f'{R}/{f}', S)
 MOCK = 'http://localhost:8702/exec'
 for n in ['portada_script.html', 'app.js']:

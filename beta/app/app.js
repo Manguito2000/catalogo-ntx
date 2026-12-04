@@ -3356,6 +3356,7 @@ function f2Render(){
   const filas = L.slice(0, 80).map(r => { const sal = r.o ? r.o.sal : 0, vn = r.o ? r.o.ven : 0;
     return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : "Al día"}</small></span><i>›</i></button>`; }).join("");
   v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(tot)}</b></span><span><small>Vencido</small><b class="bs num${ven >= 0.01 ? " rojo" : ""}">${f2Dolar(ven)}</b></span></div></div>
+    ${f2CatHtml()}
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
     <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>`;
 }
@@ -3363,6 +3364,7 @@ function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); retu
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
   if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "cat"){ f2CatComparte(id, a); }
   else if(k === "cotimg"){ f2CotImg(); }
   else if(k === "eimg"){ f2EstadoImg(id); }
   else if(k === "paso"){ CB.paso = Number(a.dataset.p) || 1; cobRender(); window.scrollTo(0, 0); }
@@ -3457,5 +3459,20 @@ sendCtl = function(can){ const h = _f2SendCtl(can); if(!(EXT && S.tipo === "pres
 const _f2SendHint = sendHint;
 sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presupuesto" && S.precios && /^Al enviar/.test(h)
   ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto de Holded con número, o si hay algo que la app no puede calcular." : h; };
+/* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
+const F2_CAT = [["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "30 páginas · 9,3 MB · 15 nov 2026"]];
+const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf", document.baseURI).href;
+function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b><small>${esc(d)}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
+async function f2CatComparte(k, btn){
+  const c = F2_CAT.find(x => x[0] === k); if(!c) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
+  const fin = msg => { btn.disabled = false; btn.textContent = t0; if(m && msg){ m.textContent = msg; m.hidden = false; } };
+  const nombre = "Catálogo NTX " + c[1] + ".pdf";
+  try{
+    const r = await fetch(f2CatUrl(k)); if(!r.ok) throw new Error("http");
+    const file = new File([await r.blob()], nombre, { type:"application/pdf" });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } } }
+    const u = URL.createObjectURL(file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin("Este teléfono no dejó compartir el archivo: se abrió el catálogo para que lo envíes desde ahí.");
+  }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
+}
 /*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

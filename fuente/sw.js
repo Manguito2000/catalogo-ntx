@@ -51,7 +51,7 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener("fetch", e => {
   const r = e.request; if(r.method !== "GET") return;
   const u = new URL(r.url); if(u.origin !== self.location.origin) return;
-  if(r.headers.has("range") || u.pathname.indexOf("/ocr/partes/") >= 0) return;     // pedazos del lector: los guarda la página (Cache «ntx-ocr-…»)
+  if(r.headers.has("range") || u.pathname.indexOf("/ocr/partes/") >= 0 || u.pathname.indexOf("/catalogos/") >= 0) return;     // pedazos del lector: los guarda la página (Cache «ntx-ocr-…»)
   if(/\/app\/[^/]+$/.test(u.pathname) && u.searchParams.get("v")){
     e.respondWith(caches.open(NTX_CACHE).then(c => c.match(r.url).then(m => m || fetch(r).then(res => { if(res.ok){ c.put(r.url, res.clone()); ntxViejas(c, u.pathname, r.url); } return res; }))));
     return;
