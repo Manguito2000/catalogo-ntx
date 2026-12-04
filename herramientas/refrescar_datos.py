@@ -145,12 +145,14 @@ try: UC = compras(notas)   # si algo falla aquí, el refresco de precios, stock 
 except Exception as e: UC = {}; print('AVISO: no se armaron las últimas compras:', e)
 
 # --- Pantalla «Hoy» de ADMIN (solo en el paquete de Mango, 'rm'): vendido, cobrado, por cobrar y vencido por tramos, por vendedor; y comisiones.
-#   hoy = {d: 'AAAA-MM-DD' (día de corte en Caracas), v: [[tag, nombre, vd, nn, cb, pc, vc, np, com], ...]}
+#   hoy = {d: 'AAAA-MM-DD' (día de corte en Caracas), v: [[tag, nombre, vd, nn, cb, pc, vc, np, com, ns], ...]}
 #     vd = vendido [hoy, 7 días, mes, mes anterior] en dólares reales (nota BCV sin el descuento todavía: total x factor BCV); nn = notas emitidas, mismos periodos
 #     cb = cobrado (pagos registrados en Holded), mismos periodos; pc = por cobrar (real); vc = vencido [1-30, 31-60, 61-90, más de 90 días]; np = notas por cobrar
 #     com = comisiones [mes, del cual retrasadas, mes anterior, del cual retrasadas]: 5 % de la base (total de la nota, que no lleva IVA) de las notas pagadas POR COMPLETO,
 #           en el mes del pago que las completa; «retrasada» = nota emitida en un mes anterior al del pago. Clientes con etiqueta 'sincomision' no cuentan.
 #           Misma regla que la tarea «Reporte comisiones vendedores» (el Excel del día 1 sigue siendo el oficial).
+#     ns = notas del mes y del anterior del vendedor (comisión sobre la base del mes, regla de Mango 4 dic 2026):
+#          [número, cliente, día, base real, por cobrar real, 0 este mes / 1 mes anterior, 1 si el cliente es 'sincomision']
 #   El vendedor de una nota es la primera etiqueta de vendedor de su cliente o, si no tiene, de la propia nota; si no hay, va a 'sin' (sin vendedor).
 def panel_hoy(notas, V):
     from zoneinfo import ZoneInfo
@@ -161,13 +163,15 @@ def panel_hoy(notas, V):
     ctag = {x['id']: [str(t).strip().lower() for t in (x.get('tags') or [])] for x in conts}
     R = {}
     def fila(t):
-        if t not in R: R[t] = [t, nom.get(t, 'Sin vendedor' if t == 'sin' else t), [0.0] * 4, [0] * 4, [0.0] * 4, 0.0, [0.0] * 4, 0, [0.0] * 4]
+        if t not in R: R[t] = [t, nom.get(t, 'Sin vendedor' if t == 'sin' else t), [0.0] * 4, [0] * 4, [0.0] * 4, 0.0, [0.0] * 4, 0, [0.0] * 4, []]
         return R[t]
     for n in notas:
         if n.get('draft') or not n.get('docNumber') or not n.get('date'): continue
         ct = ctag.get(n.get('contact'), []); t = next((x for x in ct if x in tags), None) or next((str(x).strip().lower() for x in (n.get('tags') or []) if str(x).strip().lower() in tags), 'sin')
         r = fila(t); tf, d = tarifa(n), float(n.get('discount') or 0); fac = FBCV if tf == 'b' and d == 0 else 1
         dn = dia(n['date']); tot = round(float(n.get('total') or 0) * fac, 2)
+        if dn >= m1 and dn <= hoy and t not in ('sin', 'rm'):   # notas del mes y del anterior, para las comisiones sobre la base del mes
+            r[9].append([n['docNumber'], nomcl.get(n.get('contact'), ''), dn.day, tot, round(float(n.get('paymentsPending') or 0) * fac, 2), 0 if dn >= m0 else 1, 1 if 'sincomision' in ct else 0])
         for i, ok in enumerate(per(dn)):
             if ok: r[2][i] += tot; r[3][i] += 1
         pag = n.get('paymentsDetail') or []
@@ -186,7 +190,7 @@ def panel_hoy(notas, V):
             if m0 <= fin <= hoy: r[8][0] += base; r[8][1] += base if tarde else 0
             elif m1 <= fin < m0: r[8][2] += base; r[8][3] += base if tarde else 0
     rd = lambda L: [round(x, 2) for x in L]
-    filas = [[r[0], r[1], rd(r[2]), r[3], rd(r[4]), round(r[5], 2), rd(r[6]), r[7], rd(r[8])] for r in R.values()]
+    filas = [[r[0], r[1], rd(r[2]), r[3], rd(r[4]), round(r[5], 2), rd(r[6]), r[7], rd(r[8]), sorted(r[9], key=lambda x: (x[5], x[2], x[0]))] for r in R.values()]
     filas.sort(key=lambda r: (r[0] == 'sin', r[0] == 'rm', -r[2][2], r[1]))
     return dict(d=hoy.isoformat(), v=filas)
 try: HOY = panel_hoy(notas, VJ['v'])

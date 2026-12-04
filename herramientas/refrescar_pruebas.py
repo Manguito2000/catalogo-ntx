@@ -67,4 +67,8 @@ ok(e[6][1] >= 60, 'vencido 31-60 días de Elías incluye los $60 de NE8002: ' + 
 ok(abs(g[8][0] - 15) < 0.01 + sum(0 for _ in ()) or g[8][0] >= 15, 'comisión de Gabriel en el mes incluye $15 (5 % de $300): ' + str(g[8]))
 ok(g[8][1] >= 15, 'esa comisión cuenta como retrasada (nota del mes anterior): ' + str(g[8]))
 ok(e[8][0] < 25, 'la nota de $500 del cliente «sincomision» no da comisión (Elías: ' + str(e[8]) + ')')
+ns = {x[0]: x for x in e[9]}
+ok('NE8001' in ns and ns['NE8001'][4] == 200 and ns['NE8001'][5] == 0, 'la nota de hoy de Elías va en las del mes, por cobrar $200')
+ok('NE8004' in ns and ns['NE8004'][6] == 1, 'la del cliente «sincomision» va marcada')
+ok(not any(x[0] == 'NE8003' and x[5] != 1 for x in g[9]), 'la nota del mes pasado va marcada como del mes anterior')
 print('RESULTADO:', 'todo bien' if not malos else f'{malos} fallas'); sys.exit(1 if malos else 0)

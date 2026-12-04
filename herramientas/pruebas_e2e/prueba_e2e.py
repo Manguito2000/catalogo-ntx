@@ -115,15 +115,19 @@ with sync_playwright() as pw:
     ok(ev(pg, 'VISTA') == 'catalogo' and pg.is_visible('#vCat') and pg.is_hidden('#vCli'), 'Catálogo vuelve y esconde Clientes')
     print('2g) ADMIN › Hoy')
     pg.evaluate("""(() => { S.adm = 'LLAVE-PRUEBA'; S.hoy = { d:'2026-12-04', v:[
-      ['elias','Elías',[300,1410,1010,4400],[2,10,6,44],[540,540,540,3000],270,[10,60,0,0],3,[12.5,0,40,5]],
-      ['gabriel','Gabriel',[100,1100,600,5400],[1,11,6,52],[300,300,300,2000],0,[0,0,0,0],0,[15,15,0,0]],
+      ['elias','Elías',[300,1410,1010,4400],[2,10,6,44],[540,540,540,3000],270,[10,60,0,0],3,[12.5,0,40,5],[['NE8001','ELECTRIASIA',4,200,200,0,0],['NE8005','REPUESTOS LA 5',2,100,0,0,0],['NE8004','ELIAS ISTANBOULIE',3,500,0,0,1],['NE7001','ELECTRIASIA',20,400,0,1,0]]],
+      ['gabriel','Gabriel',[100,1100,600,5400],[1,11,6,52],[300,300,300,2000],0,[0,0,0,0],0,[15,15,0,0],[['NE8006','X',1,600,0,0,0]]],
       ['sin','Sin vendedor',[0,0,0,0],[0,0,0,0],[0,0,0,0],80,[0,0,0,80],1,[0,0,0,0]]] }; AD.tab = 'hoy'; AD.hp = 2; go('admin'); })()""")
     pg.wait_for_selector('.hoyk'); pg.wait_for_timeout(300)
     tx = pg.inner_text('#vCob')
     ok('$1.610' in tx and '$840' in tx, 'Hoy suma lo vendido y cobrado del mes de todos los vendedores')
     ok('$350' in tx and '$150' in tx, 'muestra lo por cobrar ($350) y lo vencido ($150)')
-    ok('Más de 90' in tx and 'Gabriel' in tx and 'de notas de meses anteriores' in tx, 'vencido por antigüedad, tabla por vendedor y comisiones con las retrasadas aparte')
+    ok('Más de 90' in tx and 'Gabriel' in tx and 'Base $300,00' in tx and '$15,00' in tx and '1 por cobrar' in tx and '$10,00 aún sin cobrar' in tx, 'comisiones sobre la base del mes: Elías base $300 (sin la de «sincomision»), comisión $15, $10 sin cobrar')
+    pg.click('[data-ad="fold"][data-k="comelias"]'); pg.wait_for_selector('.hcn.pen'); pg.wait_for_timeout(200)
+    ok(pg.locator('.hcl .hcn.pen').count() == 1 and 'NE8001' in pg.inner_text('.hcn.pen') and pg.locator('.hcl .hcn.sc').count() == 1, 'al tocar el vendedor se ven sus notas, la no cobrada resaltada')
     pg.screenshot(path=OUT + 'e2e-2g-hoy.png', full_page=True)
+    pg.click('[data-ad="hp"][data-k="3"]'); pg.wait_for_timeout(200)
+    ok('Base $400,00' in pg.inner_text('#vCob'), 'con «Mes anterior» las comisiones son las de ese mes')
     pg.click('[data-ad="hp"][data-k="0"]'); pg.wait_for_timeout(200)
     ok('$400' in pg.inner_text('.hoyk'), 'el periodo «Hoy» cambia las cifras')
     pg.evaluate("(() => { S.adm = ''; S.hoy = null; go('catalogo'); })()"); pg.wait_for_timeout(300)
