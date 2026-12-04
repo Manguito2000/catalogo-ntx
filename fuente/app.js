@@ -1321,6 +1321,7 @@ function cbFormHtml(){
   const campos = vis.map(k => F(k, NOMS[k]) + (k === "bs" ? bsRow : "")).join("") + (usdBs ? bsRow : "") +
     (add ? `<div class="mtadd"><span class="hint">${vis.length || usdBs ? "¿Pagó también con otra forma?" : "¿Cómo pagó el cliente?"}</span><div class="mchips">${add}</div></div>` : "") +
     (bcv ? `<label id="cbDd" hidden><span>Descuento por pago en divisas</span><span class="pct"><input class="fld num" id="cb_dd" data-cb-in="dd" type="text" inputmode="decimal" autocomplete="off" placeholder="${DBCV}" value="${esc(CB.f.dd !== "" && CB.f.dd != null ? CB.f.dd : String(DBCV))}"><b>%</b></span><small class="hint">Lo normal es ${DBCV} %. Cámbialo solo si acordaste otro con el cliente.</small></label>` : "");
+  if(!MU && !ed && !adm) return h + f2CobroPasos(n, x, bcv, campos, soloIva, mios);   // Fase 2: el cobro de una nota, en tres pasos
   return h + `<div class="box"><span class="lbl">${ed ? "Montos corregidos" : mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
       ${ed ? `<p class="hint">Al guardar se anula el recibo ${esc(ed.rec || "anterior")} y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
       ${ed ? "" : `<p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, escríbelo tú${bcv ? " en dólares BCV. Si paga en divisas, se aplica el descuento" : " en dólares"}.</p>`}
@@ -1394,6 +1395,22 @@ function cbMultiAbre(cid, pre, conservar){
 }
 const cbMultiCierra = () => { CB.multi = null; CB.nota = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; };
 const CB_CHK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+/* ---------- Cobro en 3 pasos (Fase 2): Capturas → Montos → Guardar. Es el mismo formulario de siempre, solo que se ve por partes ---------- */
+function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
+  if(CB._pk !== n.id){ CB._pk = n.id; CB.paso = 1; } const P = CB.paso || 1;
+  const L = ["1 · Capturas", "2 · Montos", "3 · Guardar"];
+  const pasos = `<ol class="cbpasos" aria-label="Paso ${P} de 3">${L.map((t, i) => `<li class="${i + 1 < P ? "hecho" : i + 1 === P ? "ahora" : ""}"${i + 1 === P ? ` aria-current="step"` : ""}>${i + 1 < P ? CB_CHK + esc(t.slice(4)) : esc(t)}</li>`).join("")}</ol>`;
+  const fac = n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : "";
+  return `<div class="box cbp3w" data-paso="${P}">${pasos}
+    <div class="cbp cbp1"><span class="lbl">${mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
+      <p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, lo escribes en el paso 2${bcv ? ", en dólares BCV. Si paga en divisas, se aplica el descuento" : ", en dólares"}.</p>${cbCapHtml()}</div>
+    <div class="cbp cbp2"><span class="lbl">Revisa los montos</span>${fac}${cbFpHtml()}<div class="cbf">${campos}${cbDcHtml(n, x)}</div></div>
+    <div class="cbp cbp3"><span class="lbl">Referencia y nota</span><div class="cbf">
+      <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
+      <label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></div>
+    <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
+    <div class="cbpie">${P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="${P - 1}">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="${P + 1}">CONTINUAR</button><button class="send" id="cbGo" data-cb="guardar">GUARDAR COBRO</button></div></div>`;
+}
 function cbPasosHtml(p){
   const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
   return `<ol class="cbpasos" aria-label="Pasos del cobro">${L.map((x, j) => `<li class="${j < i ? "hecho" : j === i ? "ahora" : ""}"${j === i ? ` aria-current="step"` : ""}>${j < i ? CB_CHK + x[1].slice(4) : esc(x[1])}</li>`).join("")}</ol>`;
@@ -3346,6 +3363,7 @@ function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); retu
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
   if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "paso"){ CB.paso = Number(a.dataset.p) || 1; cobRender(); window.scrollTo(0, 0); }
   else if(k === "lista"){ F2.det = null; f2Render(); window.scrollTo(0, 0); }
   else if(k === "wa"){ const M = f2Cuentas(), o = M.get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id); window.open("https://wa.me/?text=" + encodeURIComponent(f2EstadoTxt(id, c ? c.n : cbCliente(id), o)), "_blank"); }
   else if(k === "pedido"){ const c = (S.clientes || []).find(x => x.id === id); if(c){ S.cliente = { id:c.id, nombre:c.n, tag:c.t || "" }; S.cq = ""; save(); go("pedido"); } }
@@ -3373,5 +3391,10 @@ cobNav = function(v){
 };
 $("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if(!b || b.dataset.nav !== "cli") return; e.stopImmediatePropagation();
   if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
+const _f2Sum = cbSum;
+cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || !go) return; const P = Number((nx.closest(".cbp3w") || {dataset:{}}).dataset.paso) || 1, leyendo = cbCapLeyendo();
+  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "LEYENDO LAS CAPTURAS…" : "CONTINUAR"; };
+const _f2Render = cobRender;
+cobRender = function(){ if(!CB.nota) CB._pk = null; return _f2Render.apply(this, arguments); };
 /*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

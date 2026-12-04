@@ -780,6 +780,10 @@ html,body{overscroll-behavior-y:contain}
 .clsum{display:grid;grid-template-columns:1fr 1fr;gap:10px}.clsum span{display:grid;gap:2px}.clsum small{color:var(--mut);font-size:var(--f12);font-weight:700;letter-spacing:.06em;text-transform:uppercase}.clsum b{font-size:var(--f26);line-height:1}.clsum b.rojo{color:var(--red-tx)}
 .cllista{display:grid;gap:8px}.clr{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:56px;padding:10px 14px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px}.clr span{display:grid;gap:2px}.clr small{color:var(--mut);font-size:var(--f14);font-weight:600}.clr.venc{border-color:var(--red-tx)}.clr.venc small{color:var(--red-tx)}.clr i{font-style:normal;color:var(--mut);font-size:var(--f20)}
 .clnt{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.clnt:first-of-type{border-top:0}.clnt span{display:grid;gap:2px}.clnt small{color:var(--mut);font-size:var(--f14);font-weight:600}.clnt.venc small{color:var(--red-tx)}
+/* Cobro en 3 pasos */
+.cbp3w .cbp{display:none}.cbp3w[data-paso="1"] .cbp1,.cbp3w[data-paso="2"] .cbp2,.cbp3w[data-paso="3"] .cbp3{display:grid;gap:10px}
+.cbp3w[data-paso="1"] .cbsum{display:none}.cbp3w[data-paso="3"] #cbNext,.cbp3w[data-paso="1"] #cbGo,.cbp3w[data-paso="2"] #cbGo{display:none}
+.cbpie{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;gap:10px;padding:10px 0 4px;background:var(--surface)}.cbpie .send{flex:1}.cbpie .ghost{width:auto;flex:none;padding:13px 18px}
 </style>
 
 <header class="top"><div class="wrap">

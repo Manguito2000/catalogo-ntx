@@ -1,4 +1,4 @@
-import http.server, json, threading, urllib.parse, os, functools
+import http.server, json, threading, urllib.parse, os, functools, base64, time
 SITIO = '/tmp/ntx-e2e/sitio'
 S_PRUEBA = 'SPRUEBA00000000000000000000000001'
 PEND = {'v': 0}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
@@ -15,6 +15,8 @@ class Mock(http.server.BaseHTTPRequestHandler):
             elif c == 'NUEVOAAAABBBBCCCC': r = {'estado': 'ok', 's': 'SNUEVO0000000000000000000000001', 'nombre': 'Nuevo', 'disp': 'Prueba'}   # aún sin paquete en datos.json
             elif c == 'BLOQAAAABBBBCCCC': r = {'estado': 'bloqueado'}
             else: r = {'estado': 'codigo'}
+        elif a == 'cobro':
+            x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode()); d.update({'est': 'pendiente', 't': int(time.time()), 'nom': round(float(d.get('ef', 0)) + float(d.get('us', 0)) + float(d.get('ze', 0)) + float(d.get('mp', 0)) + float(d.get('bs', 0)), 2)}); r = {'estado': 'ok', 'cobro': d}
         elif a == 'misped': r = {'estado': 'ok', 'ped': []}
         elif q.get('p'): r = {'estado': 'holded', 'doc': 'SO260100', 'total': 34, 'obs': ''}
         else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': {}, 'tasas': []}
