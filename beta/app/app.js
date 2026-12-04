@@ -3306,4 +3306,72 @@ setTimeout(() => { pedEstados(); }, 3500);
 setInterval(() => { if(VISTA === "enviados" && !document.hidden) pedEstados(); }, 120000);
 document.addEventListener("visibilitychange", () => { if(!document.hidden && VISTA === "enviados") pedEstados(); });
 /*FIN-FASE1*/
+/*FASE2*/
+/* ---------- Pestaña CLIENTES (Fase 2): quién me debe, qué vence, estado de cuenta por WhatsApp, cobrar y hacer pedido ---------- */
+const F2 = { det:null, q:"" };
+const f2Ok = () => !!EXT && S.rol === "vendedor";
+function f2Cuentas(){ const m = new Map();
+  cbRows().forEach(x => { const c = x.n.cid, o = m.get(c) || { n:[], sal:0, ven:0 }; o.n.push(x); o.sal += x.saldo; if(x.d != null && x.d < 0) o.ven += x.saldo; m.set(c, o); });
+  m.forEach(o => o.n.sort((a, b) => (a.d == null ? 9999 : a.d) - (b.d == null ? 9999 : b.d))); return m; }
+const f2Dolar = n => "$" + nVE(Math.round(n * 100) / 100);
+function f2EstadoTxt(id, nombre, o){
+  const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long" });
+  const L = o.n.map(x => "• " + x.n.num + (esB(x.n) ? " (tasa BCV)" : "") + " · " + (cbVTxt(x.d) || "sin vencimiento").toLowerCase() + " · " + f2Dolar(x.saldo));
+  return "Hola, " + nombre + ". Te envío tu estado de cuenta con NTX al " + hoy + ":\n\n" + L.join("\n") + "\n\nTotal por pagar: " + f2Dolar(o.sal) + (o.ven >= 0.01 ? " (vencido: " + f2Dolar(o.ven) + ")" : "") + "\n\nGracias por tu preferencia.";
+}
+function f2Render(){
+  const v = $("vCli"); if(!v) return; const M = f2Cuentas();
+  if(F2.det){
+    const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
+    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
+    const wa = o.n.length ? `<button class="send" data-f2="wa" data-id="${esc(F2.det)}">ESTADO DE CUENTA POR WHATSAPP</button>` : "";
+    v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
+      <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint">Este cliente está al día: no tiene notas por cobrar.</p>`}</div>
+      ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
+      ${wa}${f2Pie(o)}`;
+    return;
+  }
+  const q = norm(F2.q.trim()), vistos = new Set();
+  let L = misClientes().map(c => { vistos.add(c.id); return { id:c.id, n:c.n, k:c.k, o:M.get(c.id) || null }; });
+  if(S.rol === "vendedor") M.forEach((o, id) => { if(!vistos.has(id)) L.push({ id, n:cbCliente(id), k:norm(cbCliente(id)), o }); });
+  const tot = L.reduce((s, r) => s + (r.o ? r.o.sal : 0), 0), ven = L.reduce((s, r) => s + (r.o ? r.o.ven : 0), 0);
+  L = L.filter(r => !q || r.k.includes(q)).sort((a, b) => ((b.o ? b.o.ven : 0) - (a.o ? a.o.ven : 0)) || ((b.o ? b.o.sal : 0) - (a.o ? a.o.sal : 0)) || a.n.localeCompare(b.n, "es"));
+  const filas = L.slice(0, 80).map(r => { const sal = r.o ? r.o.sal : 0, vn = r.o ? r.o.ven : 0;
+    return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : "Al día"}</small></span><i>›</i></button>`; }).join("");
+  v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(tot)}</b></span><span><small>Vencido</small><b class="bs num${ven >= 0.01 ? " rojo" : ""}">${f2Dolar(ven)}</b></span></div></div>
+    <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
+    <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>`;
+}
+function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="ghost" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
+  if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "lista"){ F2.det = null; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "wa"){ const M = f2Cuentas(), o = M.get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id); window.open("https://wa.me/?text=" + encodeURIComponent(f2EstadoTxt(id, c ? c.n : cbCliente(id), o)), "_blank"); }
+  else if(k === "pedido"){ const c = (S.clientes || []).find(x => x.id === id); if(c){ S.cliente = { id:c.id, nombre:c.n, tag:c.t || "" }; S.cq = ""; save(); go("pedido"); } }
+  else if(k === "cobrar"){ CB.last = ""; go("cobros"); setTimeout(() => { CB.multi = null; CB.msgOk = ""; CB.nota = id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; cobRender(); window.scrollTo(0, 0); }, 0); }
+});
+document.addEventListener("input", e => { if(e.target.id === "f2q"){ F2.q = e.target.value; const p = e.target.selectionStart; f2Render(); const i = $("f2q"); if(i){ i.focus(); try{ i.setSelectionRange(p, p); }catch(_){} } } });
+/* ruta: #clientes (solo vendedores). La ruta de siempre pinta el catálogo; aquí se esconde y se muestra Clientes. */
+const _f2Route = route;
+route = function(){
+  const es = location.hash.replace("#", "") === "clientes" && f2Ok();
+  _f2Route();
+  if(!es){ const v = $("vCli"); if(v) v.hidden = true; return; }
+  VISTA = "clientes"; ["vCat", "vPed", "vEnv", "vCob"].forEach(i => { $(i).hidden = true; }); $("vCli").hidden = false;
+  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "CLIENTES";
+  if(!F2.det || !(S.clientes || []).length) { /* lista */ } f2Render(); cobNav("clientes");
+};
+/* el "hashchange" de siempre quedó atado a la ruta original: se avisa a la nueva solo para #clientes, y al salir se esconde */
+window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "clientes") route(); else { const v = $("vCli"); if(v) v.hidden = true; } });
+const _f2CobNav = cobNav;
+cobNav = function(v){
+  _f2CobNav(v === "clientes" ? "catalogo" : v);
+  const ad = f2Ok() && !!S.adm, nv = $("nav"); nv.classList.remove("n3", "n4"); nv.classList.toggle("n5", ad);
+  $("navCli").hidden = !f2Ok(); const t = v === "clientes" ? "cli" : f1Tab(v);
+  [["navPed", "cat"], ["navMis", "mis"], ["navCob", "cob"], ["navCli", "cli"], ["navAdm", "adm"]].forEach(([id, k]) => { const b = $(id); if(b) b.setAttribute("aria-current", t === k ? "page" : "false"); });
+};
+$("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if(!b || b.dataset.nav !== "cli") return; e.stopImmediatePropagation();
+  if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
+/*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
