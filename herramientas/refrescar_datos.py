@@ -9,7 +9,7 @@ Uso:  python3 herramientas/refrescar_datos.py --vendedores vendedores.json --sal
 Cuentas de la empresa (ctas: las que reconoce el lector de capturas de pago): van en los datos de cada vendedor, cifradas, nunca en el código.
   Salen de "cuentas" de vendedores.json; si no viene (la tarea automática solo copia "v" y "admin"), se conservan las del datos.json anterior.
   Si cambia una cuenta: actualizar vendedores_ext y correr con --solo-cuentas (no toca precios ni la fecha)."""
-import argparse, base64, datetime, hashlib, json, os, re, urllib.request
+import argparse, base64, datetime, hashlib, json, os, re, urllib.request, zlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 BCV, LIS, NUEVO = '6a230ac4aac0c5474e02901d', '6a23420aba4c079b090b2167', dict(id='6af59ce1fe2e564cd90b25b4', nombre='CLIENTE NUEVO')
 LINEAS = {'MOTORES', 'ASPAS', 'BOBINAS', 'CARBONERAS', 'CONECTORES', 'RELAYS', 'VÁLVULAS/SENSORES', 'ELECTROS', 'SOPLADORES', 'SOLPADORES', 'MAGNETOS', 'CAPTADORAS'}
@@ -118,13 +118,41 @@ for n in notas:
 corte150 = datetime.datetime.now().timestamp() - 150 * 86400
 ntar = {n['id']: tarifa(n) for n in notas if not n.get('draft') and n.get('docNumber') and (float(n.get('paymentsPending') or 0) >= 0.01 or any((y.get('date') or 0) >= corte150 for y in (n.get('paymentsDetail') or [])))}
 assert len(notas) > 100, 'Holded devolvió muy pocas notas; no se toca datos.json'
+# --- Últimas compras de cada cliente (pestaña Clientes: «Repetir pedido» y «Lo que más compra»). Notas de los últimos 120 días, sin borradores.
+#   uc = {idCliente: [notas, top]}   notas = hasta 3, la más reciente primero: [número, fecha, tarifa, [[código, cantidad], ...]]
+#                                    top   = hasta 8 códigos: [código, unidades, veces que lo compró]
+#   En el paquete de cada vendedor va solo lo de su cartera, comprimido (deflate sin cabecera) y en base64, en el campo "uz":
+#   así datos.json crece poco. La app lo abre con DecompressionStream("deflate-raw"). Si falta (datos viejos), la app lo dice y sigue.
+def compras(notas):
+    corte, por = datetime.datetime.now().timestamp() - 120 * 86400, {}
+    for n in notas:
+        if n.get('draft') or not n.get('docNumber') or float(n.get('date') or 0) < corte: continue
+        L = {}
+        for l in n.get('products') or []:
+            sku, u = (l.get('sku') or '').strip(), float(l.get('units') or 0)
+            if sku and u > 0: L[sku] = L.get(sku, 0) + u
+        if L: por.setdefault(n.get('contact'), []).append([n['docNumber'], int(float(n.get('date') or 0)), tarifa(n), [[k, int(v) if v == int(v) else v] for k, v in L.items()]])
+    out = {}
+    for cid, N in por.items():
+        N.sort(key=lambda r: -r[1]); ag = {}
+        for r in N:
+            for k, u in r[3]: x = ag.setdefault(k, [k, 0, 0]); x[1] += u; x[2] += 1
+        out[cid] = [N[:3], sorted(ag.values(), key=lambda x: (-x[2], -x[1], x[0]))[:8]]
+    return out
+def comprime(o):
+    z = zlib.compressobj(9, zlib.DEFLATED, -15); return b64(z.compress(json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()) + z.flush())
+try: UC = compras(notas)   # si algo falla aquí, el refresco de precios, stock y cobranzas sigue igual (solo sin últimas compras)
+except Exception as e: UC = {}; print('AVISO: no se armaron las últimas compras:', e)
+
 ahora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'); blobs = []
 ADM = VJ.get('admin') or os.environ.get('NTX_ADMIN') or ''   # llave de administración (receptor): solo entra, cifrada, en los datos del vendedor 'rm' (Mango)
 for v in VJ['v']:
     data = dict(v=dict(k=v['k'], nombre=v['nombre'], tag=v['tag']), fecha=ahora, p=precios, nuevo=NUEVO, cl=[r for r in cl if r[2] == v['tag']], nt=sorted(nt.get(v['tag'].strip().lower(), []), key=lambda r: r[3] or 0))
     if v['tag'] == 'rm' and ADM: data['adm'] = ADM; data['ntar'] = ntar   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
     if CTAS: data['ctas'] = CTAS
+    ucv = {r[0]: UC[r[0]] for r in data['cl'] if r[0] in UC}
+    if ucv: data['uz'] = comprime(ucv)
     blobs.append(cierra(data, v))
-    print(v['tag'], len(data['cl']), 'clientes ·', sum(1 for r in data['nt'] if r[7] >= 0.01), 'notas pendientes')
+    print(v['tag'], len(data['cl']), 'clientes ·', sum(1 for r in data['nt'] if r[7] >= 0.01), 'notas pendientes ·', len(ucv), 'con compras recientes')
 json.dump(dict(fecha=ahora, v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
 print(len(precios), 'códigos con precio ·', ahora, '' if CTAS else '· AVISO: sin cuentas de la empresa (el lector de capturas no las reconocerá)')

@@ -539,7 +539,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -3281,10 +3281,10 @@ function pedLista(){
   const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
   (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
     L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
-      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota }); });
+      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota, ff:!!(o && o.ff) }); });
   mios.forEach(o => { if(vistos.has(o.id)) return;
     L.push({ id:o.id, t:Date.parse(o.creado), cli:cname(o.cliente), tipo:o.tipo, tarifa:o.tarifa, lin:(o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · "), nota:o.nota || "", total:o.total || 0,
-      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"" }); });
+      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"", ff:!!o.ff }); });
   return L.filter(x => !(Date.now() - x.t > 30 * 864e5)).sort((a, b) => b.t - a.t);
 }
 function pedEst(x){
@@ -3295,8 +3295,10 @@ function pedEst(x){
   if(x.est === "enviado") return { chip:`<span class="st env">Enviado</span>`, p:1, det:"" };
   if(x.est === "cola") return { chip:`<span class="st no">Recibido</span>`, p:1, det:"Entra al sistema en unos minutos." };
   if(x.est === "revisar") return { chip:`<span class="st low">Por revisar</span>`, p:1, det:"Administración lo revisa" + (x.obs ? ": " + x.obs : ".") };
-  if(x.ne && cobrada) return { chip:`<span class="st ok">Cobrada · ${esc(x.ne)}</span>`, p:4, det:"" };
-  if(x.ne) return { chip:`<span class="st ok">Nota ${esc(x.ne)}</span>`, p:3, det:n ? "Por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) : "" };
+  const fac = n && Array.isArray(n[13]) ? n[13][0] : "", cF = fac || x.ff ? 1 : 0;   // con factura fiscal el recorrido tiene un paso más
+  if(x.ne && cobrada) return { chip:`<span class="st ok">Cobrada · ${esc(x.ne)}</span>`, p:4 + cF, det:fac ? "Factura " + fac : "", fac, cF };
+  if(x.ne && fac) return { chip:`<span class="st ok">Factura ${esc(fac)}</span>`, p:4, det:"Nota " + x.ne + " · por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) + ", IVA aparte", fac, cF };
+  if(x.ne) return { chip:`<span class="st ok">Nota ${esc(x.ne)}</span>`, p:3, det:(n ? "Por cobrar " + (n[11] != null ? money(n[11]) + " BCV" : money(n[7])) : "") + (x.ff ? (n ? " · " : "") + "factura fiscal pedida" : ""), fac, cF };
   return { chip:`<span class="st az">${tp} ${esc(x.doc)}</span>`, p:2, det:"" };
 }
 const _f1RenderEnv = renderEnv;
@@ -3306,9 +3308,9 @@ renderEnv = function(){
   let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["enviados", "Enviados"], ["espera", "En espera" + (ne ? " (" + ne + ")" : "")]].map(([k, l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
   if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
   const L = pedLista();
-  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota y cobrada." : "Consultando tus pedidos…"}</p></div>`;
+  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota, factura (si la pediste) y cobrada." : "Consultando tus pedidos…"}</p></div>`;
   else h += L.map(x => { const s = pedEst(x), d = new Date(x.t), tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
-    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota", "Cobrada"].map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
+    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota"].concat(s.cF || x.ff ? [s.fac ? "Fac. " + esc(s.fac) : "Factura"] : [], ["Cobrada"]).map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
     return `<article class="od"><div class="h"><b>${esc(x.cli)}</b>${s.chip}</div>
       <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })} · ${tp}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</div>
       ${x.lin ? `<div class="i num">${esc(x.lin)}</div>` : ""}${x.nota ? `<div class="i">Nota: ${esc(x.nota)}</div>` : ""}
@@ -3345,7 +3347,7 @@ function f2Render(){
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
       <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint">Este cliente está al día: no tiene notas por cobrar.</p>`}</div>
       ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
-      ${wa}${f2Pie(o)}`;
+      ${wa}${f2ComprasHtml()}${f2Pie(o)}`;
     return;
   }
   const q = norm(F2.q.trim()), vistos = new Set();
@@ -3364,6 +3366,7 @@ function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); retu
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
   if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "repetir"){ f2Repetir(a.dataset.n); }
   else if(k === "cat"){ f2CatComparte(id, a); }
   else if(k === "cotimg"){ f2CotImg(); }
   else if(k === "eimg"){ f2EstadoImg(id); }
@@ -3473,6 +3476,44 @@ async function f2CatComparte(k, btn){
     if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } } }
     const u = URL.createObjectURL(file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin("Este teléfono no dejó compartir el archivo: se abrió el catálogo para que lo envíes desde ahí.");
   }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
+}
+/* ---------- Últimas compras y «Repetir pedido» (Fase 2). Datos: S.uz = últimas compras de la cartera (refrescar_datos.py, campo uz:
+   deflate sin cabecera en base64), {idCliente: [notas (hasta 3: [número, fecha, tarifa u/l/b/?, [[código, cantidad]]]), top (hasta 8: [código, unidades, veces])]}.
+   Cubren los últimos 120 días de notas en Holded; las ventas de antes de Holded (Manager) no están. ---------- */
+async function f2Compras(){
+  if(F2.ucz === S.uz && F2.uc !== undefined) return F2.uc;
+  F2.ucz = S.uz; F2.uc = null; if(!S.uz) return null;
+  try{ const b = Uint8Array.from(atob(S.uz), x => x.charCodeAt(0));
+    F2.uc = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()); }
+  catch(e){ F2.uc = false; }   // teléfono sin DecompressionStream (muy viejo) o dato dañado
+  return F2.uc;
+}
+const f2Fecha = t => new Date(t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" });
+function f2ComprasHtml(){
+  const c = (S.clientes || []).find(x => x.id === F2.det); if(!c) return "";
+  if(!S.uz) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Aparecen después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  if(F2.ucz !== S.uz) f2Compras().then(() => { if(VISTA === "clientes" && F2.det === c.id) f2Render(); });
+  if(F2.ucz !== S.uz || F2.uc === null || F2.uc === undefined) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Cargando…</p></div>`;
+  if(F2.uc === false) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Este teléfono no puede abrir las compras del cliente. Actualiza el navegador.</p></div>`;
+  const u = F2.uc[F2.det];
+  if(!u) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Sin compras en los últimos 4 meses.</p></div>`;
+  const notas = u[0].map(r => { const pz = r[3].reduce((s, l) => s + l[1], 0), L = r[3].slice(0, 6).map(l => l[1] + " × " + l[0]).join(" · ") + (r[3].length > 6 ? " · y " + (r[3].length - 6) + " más" : "");
+    return `<div class="clc"><div class="clch"><span><b class="bs">${esc(r[0])}</b><small>${esc(f2Fecha(r[1]))} · ${r[3].length} ${r[3].length === 1 ? "código" : "códigos"}, ${pz} ${pz === 1 ? "pieza" : "piezas"}</small></span><button class="mini" data-f2="repetir" data-n="${esc(r[0])}">Repetir</button></div><p class="num">${esc(L)}</p></div>`; }).join("");
+  const top = u[1].length ? `<p class="hint" style="margin:6px 0 0"><b>Lo que más compra:</b> ${u[1].map(x => esc(x[0]) + " (" + (x[2] === 1 ? "1 vez" : x[2] + " veces") + ")").join(" · ")}</p>` : "";
+  return `<div class="box"><span class="lbl">Últimas compras</span>${notas}${top}</div>`;
+}
+/* arma el pedido con lo de esa nota: precios y stock de hoy; lo que no hay se quita y lo que pasa del stock se baja (purgaSinStock).
+   Si había un pedido a medio armar, pasa a «En espera» (como al retomar uno), no se pierde. */
+function f2Repetir(num){
+  const u = F2.uc && F2.uc[F2.det], r = u && u[0].find(x => x[0] === num), c = (S.clientes || []).find(x => x.id === F2.det); if(!r || !c) return;
+  if(cartLines().length) S.espera = [{ id:Date.now().toString(36) + "c", creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...(S.espera || [])];
+  guardaEspera(); const fuera = [];
+  S.cart = {}; r[3].forEach(([cod, q]) => { if(!BY[cod]) { fuera.push(cod); return; } const n = Math.min(999, ajusta(cod, Math.max(1, Math.round(q)))); if(n > 0) S.cart[cod] = n; });
+  S.cliente = { id:c.id, nombre:c.n, tag:c.t || "" }; S.cq = ""; S.tipo = "pedido"; S.nota = ""; S.ff = false; S.ffc = ""; S.desc = { modo:"no", pct:10 }; S.err = null; S.enviado = null; S.quit = []; S.ajus = [];
+  if(r[2] === "u") S.tarifa = "usd"; else if(r[2] === "b") S.tarifa = "bcv";
+  purgaSinStock(); save(); renderGrid(); renderBar();
+  S.retMsg = "Pedido armado con lo de la nota " + r[0] + " del " + f2Fecha(r[1]).replace(/\.$/, "") + ". Los precios y el stock son los de hoy: revisa cantidades, tarifa y descuento antes de enviar." + (fuera.length ? "\nYa no están en el catálogo: " + fuera.join(", ") + "." : "");
+  go("pedido");
 }
 /*FIN-FASE2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
