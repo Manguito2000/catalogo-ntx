@@ -23,6 +23,7 @@ Portal de ventas NTX para vendedores: catálogo de motores, aspas, bobinas, carb
 - `herramientas/*_apps_script.gs`: receptor de Apps Script (portero de dispositivos, pedidos directo a Holded, cobranzas y facturas, avisos). Los valores secretos no están en este repositorio. Ver `herramientas/PEDIDOS.md`, `COBRANZAS.md` y `AVISOS.md`.
 - `ocr/`: lector de capturas de pago (Tesseract.js) que usa la pestaña Cobros.
 - Pruebas: `node herramientas/pruebas_pagina/prueba_*.js` y `node herramientas/*_pruebas.js` (leen los bloques de `fuente/app.js` con `herramientas/fuente_bloque.js`).
+- Prueba de extremo a extremo (entrar con y sin señal, pedido en cola, vendedores sin datos o bloqueados), con datos inventados: `herramientas/pruebas_e2e/` (ver su `LEEME.md`). Córrela antes de pasar una versión de prueba a todos.
 
 ## Historia
 Hasta el 4 dic 2026 el catálogo completo (código y datos) iba cifrado dentro de `index.html` y se armaba con `portal.py abrir` → `aplicar_cobranzas.py` → `aplicar_jalar.py` → `aplicar_rif.py` → `aplicar_factura.py` → `aplicar_avisos.py` → `aplicar_fase0.py` → `aplicar_fase1.py` → `portal.py armar`. Esos archivos y las piezas `*_pagina.js/.css` quedaron en el historial de git; todo lo que hacían ya está en `fuente/app.js` y `fuente/app.html`. Donde los documentos de `herramientas/` nombran un `*_pagina.js`, el código está hoy en el bloque del mismo nombre de `fuente/app.js`.

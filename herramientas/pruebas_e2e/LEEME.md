@@ -1,0 +1,14 @@
+# Prueba de extremo a extremo del portal (sin secretos)
+
+Arma un sitio de prueba con la estructura real (portada + `app/` + `sw.js` hechos con `herramientas/armar.py`) y datos **inventados**
+(dos vendedores, uno de ellos «PRUEBA-AAAA-BBBB-CCCC»), con un receptor de mentira en `localhost:8702`. No usa Holded ni el receptor real.
+
+    pip install playwright --break-system-packages && python3 -m playwright install chromium   # si hace falta
+    python3 herramientas/pruebas_e2e/armar_sitio.py
+    python3 herramientas/pruebas_e2e/servidores.py &        # sitio en localhost:8701, receptor de mentira en :8702
+    python3 herramientas/pruebas_e2e/prueba_e2e.py          # versión de prueba (/beta/); con --todos, la versión para todos
+
+Revisa: entrar con señal, que cada vendedor abra solo su paquete, cuentas de la empresa dentro de los datos, refresco de datos,
+abrir sin señal desde la primera vez, pedido en cola sin señal y envío al volver la señal, cerrar sesión, teléfono nuevo sin señal,
+vendedor aún sin datos, código bloqueado y código malo. Las capturas quedan en `/tmp/ntx-e2e/capturas/`.
+Debe terminar con «RESULTADO: todo bien». Córrela antes de pasar una versión de prueba a todos.
