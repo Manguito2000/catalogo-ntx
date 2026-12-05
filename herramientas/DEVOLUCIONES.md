@@ -1,7 +1,7 @@
 # Devoluciones y garantías (parte 1, 5 dic 2026)
 
 El vendedor registra una devolución; administración (Reinhard) la aprueba o la rechaza; el reporte «Garantías por modelo» cuenta las piezas por código.
-**Esta parte no escribe en Holded**: todo queda en la hoja «Devoluciones» del receptor. El registro contable (receta ya probada: línea negativa en la nota,
+**La parte 1 no escribe en Holded**: todo queda en la hoja «Devoluciones» del receptor. El registro contable (receta ya probada: línea negativa en la nota,
 línea `GARANTÍA <código>` a la cuenta 41990001, nota de crédito si se devuelve dinero) es la parte 2.
 
 ## Reglas
@@ -33,3 +33,13 @@ Parte 2: el registro en Holded puede apoyarse en «pieza recibida» (en errores 
 ## Pedido borrado en Holded (5 dic 2026)
 `?a=misped` marca `bor:1` en un pedido/presupuesto del portal que ya no existe en Holded (lista de últimos 60 días, guardada 5 min; si Holded no responde no marca nada), que nunca fue nota y tiene más de 20 min.
 El portal lo muestra «No se procesará» (chip y recorrido en rojo) y el vendedor lo quita con «Quitar de mi lista» (`?a=misq&id=`, el receptor lo pasa a estado «quitado» y vuelve a verificar que de verdad no está).
+
+## Parte 2: registro en Holded (5 dic 2026, Opus 5.5)
+Admin › Devoluciones › caso aprobado › REGISTRAR EN HOLDED → `?a=dvplan` (vista previa: qué documento, líneas, total antes → después, faltantes) → CONFIRMAR EN HOLDED (dos toques) → `?a=dvhacer`.
+En «error del pedido» solo después de «Recibí la pieza» (el stock sube cuando la pieza llega). Recetas y reglas: comentario de PARTE 2 en devoluciones_apps_script.gs.
+- Nota original sin cobrar, sin factura fiscal y sin cobro anotado → se edita (bajan las devueltas, entran «lo que sí debía llevar» a la tarifa de esa nota).
+- d: líneas en una nota abierta (eliges cuál; el descuento no puede pasar de lo que debe). c: nota nueva (garantía: reemplazo + GARANTÍA = $0, entra a «Por despachar»). m: nota de crédito; la salida del dinero la registra administración.
+- Verificación: se relee cada documento y se comparan líneas y total; el resultado queda en la columna «Holded doc». Propiedad DVH_<caso> evita registrar dos veces.
+- Probado contra Holded real (5 dic 2026) con documentos PRUEBA-… (DV_PRUEBA) que se borraron: editar (A), descontar garantía (B), reemplazo $0 (C), nota de crédito (D), cambio que quedaría negativo bloqueado (E); stock y series quedaron como antes.
+  No probado: la numeración real (numSerieId) de una nota o nota de crédito nueva, para no gastar números de la serie; el primer caso real lo confirma (el resultado muestra el número).
+Formulario del vendedor: en «Error del pedido», «Lo que sí debía llevar» (opcional); el caso guarda el id de Holded del cliente (cid) cuando lo eligió de su lista.

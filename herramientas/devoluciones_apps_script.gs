@@ -17,7 +17,7 @@
 // Estados: pendiente · aprobada · rechazada. Tipo: g = garantía (la pieza defectuosa NO vuelve a la venta) · e = error del pedido (la pieza vuelve al stock).
 // Propuesta / resolución: d = descontar de una nota abierta del cliente · c = cambiar (reemplazo) · m = devolver el dinero · a = que decida administración (solo propuesta).
 
-var DV_COLS = ["Fecha", "Vendedor", "Cliente", "Nota", "Tipo", "Líneas", "Motivo", "Propuesta", "Estado", "Comentario", "Resolución", "Fotos", "ts", "id", "tag", "tsr", "holded", "recibida"];
+var DV_COLS = ["Fecha", "Vendedor", "Cliente", "Nota", "Tipo", "Líneas", "Motivo", "Propuesta", "Estado", "Comentario", "Resolución", "Fotos", "ts", "id", "tag", "tsr", "holded", "recibida", "Correcto", "cid", "Holded doc"];
 // Casos de garantía de antes de este portal (cuenta 41990001 de Holded, julio–diciembre 2026), para que el reporte los cuente desde el primer día.
 var DV_HIST = [
   { n: "NE3942", c: "MT1203", q: 1 }, { n: "NE3996", c: "S919", q: 1 }, { n: "NE4078", c: "C166A", q: 30 },
@@ -36,10 +36,15 @@ function dvRuta(q) {
     var adm = String(q.k || "") === ADMIN, t = adm ? "admin" : vendedorDe(q); if (!t) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return dvFotoVer(q, t); }));
   }
-  var f = { dvadm: dvAdm, dvres: dvRes, dvhol: dvHol, dvrec: dvRec }[a];
+  var f = { dvadm: dvAdm, dvres: dvRes, dvhol: dvHol, dvrec: dvRec, dvplan: dvPlanQ, dvhacer: dvHacer }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
+}
+function dvHoja() {
+  var h = pdHoja("Devoluciones", DV_COLS);
+  if (h.getLastColumn() < DV_COLS.length) h.getRange(1, 1, 1, DV_COLS.length).setValues([DV_COLS]).setFontWeight("bold");   // hoja creada con menos columnas
+  return h;
 }
 function dvAhora() { return Math.floor(Date.now() / 1000); }
 function dvTag(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -53,7 +58,9 @@ function dvCaso(x) {
   var est = String(x.Estado || "pendiente");
   return { id: String(x.id), ven: String(x.Vendedor), tag: String(x.tag), t: Number(x.ts) || 0, cli: String(x.Cliente), nota: String(x.Nota), tipo: String(x.Tipo) === "e" ? "e" : "g",
     l: l, mot: String(x.Motivo), prop: String(x.Propuesta || "a"), est: est === "aprobada" ? "a" : est === "rechazada" ? "r" : "p", com: String(x.Comentario || ""),
-    res: String(x["Resolución"] || ""), nf: String(x.Fotos || "").split(",").filter(Boolean).length, hol: String(x.holded) === "1" ? 1 : 0, tsr: Number(x.tsr) || 0, rec: Number(x.recibida) || 0 };
+    res: String(x["Resolución"] || ""), nf: String(x.Fotos || "").split(",").filter(Boolean).length, hol: String(x.holded) === "1" ? 1 : 0, tsr: Number(x.tsr) || 0, rec: Number(x.recibida) || 0, ok: dvJ(x.Correcto), cid: String(x.cid || ""), hdoc: String(x["Holded doc"] || "") };
+}
+function dvJ(t) { try { var v = JSON.parse(String(t || "[]")); return Array.isArray(v) ? v : []; } catch (e) { return []; }
 }
 function dvNueva(q, tag) {
   var c = fcLee(q.x); if (!c) return { estado: "error", msg: "No se pudo leer la devolución" };
@@ -61,16 +68,18 @@ function dvNueva(q, tag) {
   var tipo = c.t === "e" ? "e" : "g", cli = dvTxt(c.cli, 80), mot = dvTxt(c.mot, 400), nota = dvTxt(c.nota, 20).toUpperCase().replace(/[^A-Z0-9-]/g, "");
   var prop = ["d", "c", "m", "a"].indexOf(c.prop) >= 0 ? c.prop : "a";
   var L = []; (Array.isArray(c.l) ? c.l : []).slice(0, 12).forEach(function (r) { var k = dvCod(r && r[0]), n = Math.round(Number(r && r[1]) || 0); if (k && n >= 1 && n <= 9999) L.push([k, n]); });
+  var OK = []; if (tipo === "e") (Array.isArray(c.ok) ? c.ok : []).slice(0, 12).forEach(function (r) { var k = dvCod(r && r[0]), n = Math.round(Number(r && r[1]) || 0); if (k && n >= 1 && n <= 9999) OK.push([k, n]); });
+  var cid = String(c.cid || "").replace(/[^a-f0-9]/g, "").slice(0, 24);
   if (!cli) return { estado: "error", msg: "Falta el cliente" };
   if (!L.length) return { estado: "error", msg: "Falta el código de la pieza" };
   if (mot.length < 4) return { estado: "error", msg: "Cuenta brevemente qué pasó" };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var h = pdHoja("Devoluciones", DV_COLS), F = pdFilas(h, DV_COLS);
+    var h = dvHoja(), F = pdFilas(h, DV_COLS);
     if (!F.some(function (f) { return String(f.id) === id; })) {
       var ts = dvAhora();
       h.appendRow(pdFila(DV_COLS, { "Fecha": fecha(new Date(ts * 1000).toISOString()), "Vendedor": dvNombre(tag), "Cliente": cli, "Nota": nota, "Tipo": tipo, "Líneas": JSON.stringify(L), "Motivo": mot,
-        "Propuesta": prop, "Estado": "pendiente", "Comentario": "", "Resolución": "", "Fotos": "", ts: ts, id: id, tag: tag, tsr: "", holded: "", recibida: "" }));
+        "Propuesta": prop, "Estado": "pendiente", "Comentario": "", "Resolución": "", "Fotos": "", ts: ts, id: id, tag: tag, tsr: "", holded: "", recibida: "", "Correcto": OK.length ? JSON.stringify(OK) : "", cid: cid, "Holded doc": "" }));
       try { dvAvisa(dvNombre(tag), tipo, cli, nota, L, mot); } catch (e) {}
     }
     return dvMias(tag);
@@ -84,7 +93,7 @@ function dvAvisa(ven, tipo, cli, nota, L, mot) {
 }
 function dvMias(tag) {
   var lim = dvAhora() - 120 * 86400;
-  var l = pdFilas(pdHoja("Devoluciones", DV_COLS), DV_COLS).filter(function (f) { return String(f.tag) === tag && Number(f.ts) >= lim; }).map(dvCaso);
+  var l = pdFilas(dvHoja(), DV_COLS).filter(function (f) { return String(f.tag) === tag && Number(f.ts) >= lim; }).map(dvCaso);
   l.sort(function (a, b) { return b.t - a.t; });
   return { estado: "ok", dev: l };
 }
@@ -105,7 +114,7 @@ function dvFoto(b) {
   if (bytes.length < 200 || bytes.length > 6 * 1024 * 1024) return { estado: "error", msg: "La foto está vacía o pesa más de 6 MB" };
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    var h = pdHoja("Devoluciones", DV_COLS), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
+    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
     if (!f) return { estado: "error", msg: "El caso todavía no llegó" };                        // el teléfono lo reintenta
     if (!adm && String(f.tag) !== tag) return { estado: "no", msg: "No autorizado" };
     var ids = String(f.Fotos || "").split(",").filter(Boolean);
@@ -118,7 +127,7 @@ function dvFoto(b) {
 }
 function dvFotoVer(q, quien) {
   var id = dvId(q.id), i = Math.max(0, Math.round(Number(q.i) || 0));
-  var f = pdFilas(pdHoja("Devoluciones", DV_COLS), DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
+  var f = pdFilas(dvHoja(), DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
   if (!f || (quien !== "admin" && String(f.tag) !== quien)) return { estado: "error", msg: "No encontré el caso" };
   var ids = String(f.Fotos || "").split(",").filter(Boolean); if (!ids[i]) return { estado: "error", msg: "No hay foto" };
   var blob = DriveApp.getFileById(ids[i]).getBlob();
@@ -127,7 +136,7 @@ function dvFotoVer(q, quien) {
 
 /* ---------- administración ---------- */
 function dvAdm() {
-  var F = pdFilas(pdHoja("Devoluciones", DV_COLS), DV_COLS), lim = dvAhora() - 60 * 86400;
+  var F = pdFilas(dvHoja(), DV_COLS), lim = dvAhora() - 60 * 86400;
   var todos = F.map(dvCaso);
   var pend = todos.filter(function (c) { return c.est === "p"; }).sort(function (a, b) { return a.t - b.t; });
   var res = todos.filter(function (c) { return c.est !== "p" && ((c.tsr || c.t) >= lim || (c.est === "a" && !c.rec)); }).sort(function (a, b) { return (b.tsr || b.t) - (a.tsr || a.t); });
@@ -154,7 +163,7 @@ function dvRes(q) {
   if (!e) return { estado: "error", msg: "Falta aprobar o rechazar" };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var h = pdHoja("Devoluciones", DV_COLS), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
+    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
     if (!f) return { estado: "error", msg: "No encontré el caso" };
     if (String(f.holded) === "1") return { estado: "error", msg: "Ya está registrada en Holded: no se puede cambiar" };
     var res = e === "aprobada" && ["d", "c", "m"].indexOf(String(q.r)) >= 0 ? String(q.r) : "";
@@ -166,7 +175,7 @@ function dvRes(q) {
 function dvHol(q) {
   var id = dvId(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var h = pdHoja("Devoluciones", DV_COLS), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
+    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
     if (!f) return { estado: "error", msg: "Solo se marca una devolución aprobada" };
     pdPon(h, DV_COLS, f.fila, { holded: String(q.v) === "0" ? "" : "1" });
     return dvAdm();
@@ -176,10 +185,205 @@ function dvHol(q) {
 function dvRec(q) {
   var id = dvId(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var h = pdHoja("Devoluciones", DV_COLS), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
+    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
     if (!f) return { estado: "error", msg: "Solo se recibe la pieza de una devolución aprobada" };
     var col = DV_COLS.indexOf("recibida") + 1; if (!String(h.getRange(1, col).getValue() || "")) h.getRange(1, col).setValue("recibida").setFontWeight("bold");   // hoja creada antes de esta columna
     pdPon(h, DV_COLS, f.fila, { recibida: String(q.v) === "0" ? "" : dvAhora() });
     return dvAdm();
   } finally { lock.releaseLock(); }
+}
+
+/* ======================= PARTE 2: registro en Holded (5 dic 2026) =======================
+   Administración pide la vista previa (?a=dvplan) y confirma (?a=dvhacer). Solo casos aprobados; en «error del pedido», solo con la pieza ya recibida.
+   Parámetros de los dos: id (caso), nd (nota abierta donde descontar, opcional), m (JSON {código: precio pagado por unidad} cuando no se sabe).
+   Recetas (probadas en Holded real el 4 y 5 dic 2026 con documentos PRUEBA-… borrados después):
+   - Error del pedido, nota sin cobrar, sin factura fiscal y sin cobro anotado → se EDITA la nota original: bajan las piezas devueltas y entran las que
+     sí debía llevar (a la tarifa de esa nota). Holded corrige el stock solo. El PUT lleva fecha, descuento, etiquetas, vencimiento y descripción (si no, los borra).
+   - Descontar (d): líneas en una nota abierta del cliente. Error del pedido: la pieza con unidades negativas (vuelve al stock). Garantía: línea libre
+     «GARANTÍA <código>» con precio negativo a la cuenta 41990001 (no toca stock).
+   - Cambiar (c): nota nueva. Garantía: la pieza de reemplazo + «GARANTÍA <código>» por el mismo monto (total $0; baja el stock del reemplazo y entra en
+     «Por despachar»). Error del pedido: la pieza devuelta en negativo + lo que sí debía llevar.
+   - Devolver dinero (m): nota de crédito (serie CN). Error del pedido: con la pieza (vuelve al stock). Garantía: solo la línea GARANTÍA. La salida del
+     efectivo la registra administración (elige la caja).
+   El precio de la pieza devuelta es lo que pagó el cliente: precio × (1 − desc. de línea) × (1 − desc. de la nota) de su nota original. */
+var DV_VENTAS = "6a18dd18878d3ba7170e2489", DV_GAR = "6a18dd18878d3ba7170e248c", DV_SERIE_NE = "6a18dd16878d3ba7170e23ed", DV_SERIE_CN = "6a18dd16878d3ba7170e23ee";
+var DV_PRUEBA = "";   // solo en pruebas: si tiene texto, los documentos nuevos llevan ese número (no gastan la serie)
+function dvR2(x) { return Math.round(x * 100) / 100; }
+function dvR4(x) { return Math.round(x * 10000) / 10000; }
+function dvNeto(p, dd) { return (Number(p.price) || 0) * (1 - (Number(p.discount) || 0) / 100) * (1 - (Number(dd) || 0) / 100); }
+function dvSkuL(p) { return String(p.sku || "").trim().toUpperCase(); }
+/* línea de Holded → línea para mandar en un PUT (sin perder nada) */
+function dvItem(p) {
+  var o = { name: String(p.name || ""), desc: String(p.desc || ""), units: Number(p.units) || 0, subtotal: Number(p.price) || 0, discount: Number(p.discount) || 0, tax: Number(p.tax) || 0,
+    accountingAccountId: String(p.account || DV_VENTAS) };
+  if (p.productId) { o.productId = String(p.productId); o.sku = String(p.sku || ""); }
+  return o;
+}
+function dvProdItem(P, sku, units, precio, desc) {
+  var x = P[sku] || {}; return { productId: x.id, sku: sku, name: sku, desc: x.desc || "", units: units, subtotal: dvR4(precio), discount: desc || 0, tax: 0, accountingAccountId: DV_VENTAS };
+}
+function dvGarItem(sku, units, precio) { return { name: "GARANTÍA " + sku, desc: "Pieza en garantía", units: units, subtotal: dvR4(precio), discount: 0, tax: 0, accountingAccountId: DV_GAR }; }
+function dvTotal(items, dd) { return dvR2(items.reduce(function (s, i) { return s + i.units * i.subtotal * (1 - (i.discount || 0) / 100); }, 0) * (1 - (dd || 0) / 100)); }
+function dvVer(items) { return items.map(function (i) { return [i.sku || i.name, i.units, dvR2(i.subtotal * (1 - (i.discount || 0) / 100))]; }); }
+/* notas de los últimos 400 días (lista corta, sin líneas), guardadas 5 min */
+function dvNotas() {
+  var ahora = dvAhora(), out = [];
+  for (var pg = 1; pg <= 12; pg++) {
+    var l = pdGet("documents/invoice?starttmp=" + (ahora - 400 * 86400) + "&endtmp=" + (ahora + 86400) + "&page=" + pg); if (!l || !l.length) break;
+    out = out.concat(l.map(function (n) { return { id: n.id, num: String(n.docNumber || ""), c: String(n.contact || ""), cn: String(n.contactName || ""), f: Number(n.date) || 0,
+      t: Number(n.total) || 0, pen: Number(n.paymentsPending) || 0, tags: n.tags || [], dr: !!n.draft }; }));
+    if (l.length < 50) break;
+  }
+  return out;
+}
+/* ¿algún vendedor anotó un cobro de esta nota que todavía no está en Holded? (entonces no se edita) */
+function dvCobroAnotado(n) {
+  try { return leerCobros(hojaCobros()).some(function (f) { return f.estado !== "anulado" && (f.notaId === n.id || (f.gn && f.gn.indexOf(String(n.docNumber)) >= 0)); }); } catch (e) { return true; }
+}
+function dvPlanQ(q) {
+  var c = dvBusca(q.id); if (!c) return { estado: "error", msg: "No encontré el caso" };
+  var p = dvPlan(c, q); p.estado = "ok"; p.ops = p.ops.map(function (o) { var x = {}; for (var k in o) if (k !== "body") x[k] = o[k]; return x; });   // a la página no le hace falta lo que se manda
+  return p;
+}
+function dvBusca(id) { id = dvId(id); var f = pdFilas(dvHoja(), DV_COLS).filter(function (r) { return String(r.id) === id; })[0]; return f ? { f: f, c: dvCaso(f) } : null; }
+function dvPlan(cc, q) {
+  var c = cc.c, falta = [], avisos = [], ops = [], P = pdProductos(), N = dvNotas();
+  if (c.est !== "a") falta.push("La devolución no está aprobada.");
+  if (c.hol) falta.push("Ya está registrada en Holded" + (c.hdoc ? ": " + c.hdoc : "") + ".");
+  if (c.tipo === "e" && !c.rec) falta.push("Primero marca que recibiste la pieza (en un error del pedido, el stock sube cuando la pieza llega).");
+  var o = null, ol = c.nota ? N.filter(function (n) { return n.num.toUpperCase() === c.nota.toUpperCase(); })[0] : null;
+  if (ol) o = pdGet("documents/invoice/" + ol.id);
+  else if (c.nota) avisos.push("No encontré la nota " + c.nota + " en Holded.");
+  var cid = c.cid || (o && o.contact) || "";
+  if (!cid) { var porNom = N.filter(function (n) { return dvNorm(n.cn) === dvNorm(c.cli); })[0]; if (porNom) cid = porNom.c; }
+  if (!cid) falta.push("No sé qué cliente de Holded es «" + c.cli + "».");
+  var m = {}; try { m = JSON.parse(String(q.m || "{}")) || {}; } catch (e) {}
+  // lo que pagó el cliente por cada pieza devuelta
+  var pago = {}, lineaO = {};
+  c.l.forEach(function (ln) {
+    var k = ln[0], x = o ? (o.products || []).filter(function (p) { return dvSkuL(p) === k; })[0] : null;
+    if (x) { lineaO[k] = x; pago[k] = dvR4(dvNeto(x, o.discount)); }
+    if (Number(m[k]) > 0) pago[k] = dvR4(Number(m[k]));
+    if (!(pago[k] > 0)) { pago[k] = 0; falta.push("Escribe cuánto pagó el cliente por cada " + k + " (no está en la nota" + (c.nota ? " " + c.nota : "") + ")."); }
+  });
+  // precio de lo que sí debía llevar: a la tarifa de la nota original (si la línea devuelta coincide con BCV o USD, esa tarifa; si no, en proporción)
+  var ref = o ? c.l.map(function (ln) { return lineaO[ln[0]]; }).filter(Boolean)[0] : null;
+  var tarifa = function (sku) {
+    var x = P[sku] || {}; if (!ref) return { pr: x.usd || 0, d: 0 };
+    var r0 = P[dvSkuL(ref)] || {}, pr = Number(ref.price) || 0;
+    if (r0.bcv && Math.abs(pr - r0.bcv) < 0.011) return { pr: x.bcv || x.usd || 0, d: Number(ref.discount) || 0 };
+    if (r0.usd && Math.abs(pr - r0.usd) < 0.011) return { pr: x.usd || 0, d: Number(ref.discount) || 0 };
+    return { pr: dvR2((x.usd || 0) * (r0.usd ? pr / r0.usd : 1)), d: Number(ref.discount) || 0 };
+  };
+  c.ok.forEach(function (ln) { var x = P[ln[0]]; if (!x) falta.push("El código " + ln[0] + " no está en Holded."); else if (x.stock < ln[1]) avisos.push(ln[0] + ": hay " + x.stock + " en stock y van " + ln[1] + "."); });
+  var abiertas = N.filter(function (n) { return n.c === cid && !n.dr && n.pen >= 0.01 && !fcDeTags(n.tags); }).sort(function (a, b) { return b.f - a.f; })
+    .map(function (n) { return { id: n.id, num: n.num, pen: dvR2(n.pen), f: n.f }; });
+  var modo = "", res = c.res;
+  // ¿se puede editar la nota original?
+  var editable = c.tipo === "e" && o && !fcDeTags(o.tags) && (Number(o.paymentsTotal) || 0) < 0.01 && Math.abs((Number(o.paymentsPending) || 0) - (Number(o.total) || 0)) < 0.01 &&
+    c.l.every(function (ln) { var u = (o.products || []).filter(function (p) { return dvSkuL(p) === ln[0]; }).reduce(function (s, p) { return s + (Number(p.units) || 0); }, 0); return u >= ln[1]; });
+  if (editable && dvCobroAnotado(o)) { editable = false; avisos.push("Hay un cobro anotado de " + o.docNumber + ": no se edita la nota."); }
+  if (editable) {
+    modo = "editar";
+    var quedan = {}; c.l.forEach(function (ln) { quedan[ln[0]] = ln[1]; });
+    var items = [];
+    (o.products || []).forEach(function (p) { var it = dvItem(p), k = dvSkuL(p); if (quedan[k]) { var b = Math.min(quedan[k], it.units); it.units -= b; quedan[k] -= b; } if (it.units !== 0) items.push(it); });
+    c.ok.forEach(function (ln) { var t = tarifa(ln[0]); items.push(dvProdItem(P, ln[0], ln[1], t.pr, t.d)); });
+    var antes = (o.products || []).map(dvItem);
+    ops.push({ acc: "editar", doc: "invoice", id: o.id, num: o.docNumber, antes: dvVer(antes), despues: dvVer(items), tot0: dvR2(Number(o.total) || 0), tot1: dvTotal(items, o.discount),
+      body: dvCabecera(o, items), dd: Number(o.discount) || 0 });
+  } else if (res === "d") {
+    modo = "linea";
+    var nd = String(q.nd || "") || (abiertas[0] && abiertas[0].id) || "", t = nd ? pdGet("documents/invoice/" + nd) : null;
+    if (!t) falta.push("El cliente no tiene notas abiertas donde descontar. Elige cambiar o devolver el dinero.");
+    else {
+      if (fcDeTags(t.tags)) falta.push("La nota " + t.docNumber + " ya tiene factura fiscal: elige otra.");
+      var dd = Number(t.discount) || 0, f = 1 - dd / 100, nuevas = [];
+      c.l.forEach(function (ln) { nuevas.push(c.tipo === "e" ? dvProdItem(P, ln[0], -ln[1], pago[ln[0]] / f, 0) : dvGarItem(ln[0], ln[1], -pago[ln[0]] / f)); });
+      if (c.tipo === "e") c.ok.forEach(function (ln) { var tt = tarifa(ln[0]); nuevas.push(dvProdItem(P, ln[0], ln[1], tt.pr, tt.d)); });
+      var items2 = (t.products || []).map(dvItem).concat(nuevas), tot1 = dvTotal(items2, dd), baja = dvR2((Number(t.total) || 0) - tot1);
+      if (baja > (Number(t.paymentsPending) || 0) + 0.01) falta.push("La nota " + t.docNumber + " debe " + dvR2(t.paymentsPending) + " y el descuento es " + baja + ": no alcanza. Elige otra nota o devuelve el dinero.");
+      if (tot1 < 0) falta.push("La nota " + t.docNumber + " quedaría en negativo.");
+      ops.push({ acc: "editar", doc: "invoice", id: t.id, num: t.docNumber, antes: dvVer((t.products || []).map(dvItem)), despues: dvVer(items2), nuevas: dvVer(nuevas),
+        tot0: dvR2(Number(t.total) || 0), tot1: tot1, body: dvCabecera(t, items2), dd: dd });
+    }
+  } else if (res === "c") {
+    modo = "nueva";
+    var it3 = [];
+    if (c.tipo === "g") c.l.forEach(function (ln) { if (!P[ln[0]]) falta.push("El código " + ln[0] + " no está en Holded."); it3.push(dvProdItem(P, ln[0], ln[1], pago[ln[0]], 0)); it3.push(dvGarItem(ln[0], ln[1], -pago[ln[0]])); });
+    else {
+      if (!c.ok.length) falta.push("Para cambiar, falta saber qué sí debía llevar el cliente. Elige descontar o devolver el dinero.");
+      c.l.forEach(function (ln) { it3.push(dvProdItem(P, ln[0], -ln[1], pago[ln[0]], 0)); });
+      c.ok.forEach(function (ln) { var t3 = tarifa(ln[0]); it3.push(dvProdItem(P, ln[0], ln[1], t3.pr, t3.d)); });
+    }
+    if (c.tipo === "g") c.l.forEach(function (ln) { var x = P[ln[0]]; if (x && x.stock < ln[1]) avisos.push(ln[0] + ": hay " + x.stock + " en stock para el reemplazo."); });
+    var tot3 = dvTotal(it3, 0); if (tot3 < -0.005) falta.push("La nota nueva quedaría en negativo (" + tot3 + "): elige descontar o devolver el dinero.");
+    ops.push({ acc: "crear", doc: "invoice", num: "nota nueva", despues: dvVer(it3), tot0: 0, tot1: tot3, dd: 0,
+      body: dvNuevo(cid, it3, c, tot3 > 0.005 ? 30 : 0) });
+  } else if (res === "m") {
+    modo = "nc";
+    var it4 = c.l.map(function (ln) { return c.tipo === "e" ? dvProdItem(P, ln[0], ln[1], pago[ln[0]], 0) : dvGarItem(ln[0], ln[1], pago[ln[0]]); });
+    ops.push({ acc: "crear", doc: "creditnote", num: "nota de crédito", despues: dvVer(it4), tot0: 0, tot1: dvTotal(it4, 0), dd: 0, body: dvNuevo(cid, it4, c, 0) });
+    avisos.push("La salida del dinero (de qué caja) la registras tú en Holded.");
+  } else falta.push("La devolución no tiene resolución.");
+  return { modo: modo, ops: ops, falta: falta, avisos: avisos, abiertas: abiertas, nd: modo === "linea" && ops[0] ? ops[0].id : "", pago: pago, tipo: c.tipo, res: res };
+}
+function dvNorm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+/* PUT de líneas: siempre con la cabecera completa (un PUT sin «discount» lo deja en 0; con dueDate sin date da error) */
+function dvCabecera(n, items) {
+  var b = { date: Number(n.date), discount: Number(n.discount) || 0, tags: n.tags || [], items: items };
+  if (Number(n.dueDate)) b.dueDate = Number(n.dueDate); if (n.desc) b.desc = String(n.desc);
+  return b;
+}
+function dvNuevo(cid, items, c, dias) {
+  var ahora = dvAhora(), tags = [c.tag, c.tipo === "g" ? "garantia" : "devolucion"].filter(Boolean);
+  var b = { contactId: cid, date: ahora, approveDoc: true, tags: tags, items: items,
+    notes: (c.tipo === "g" ? "Garantía" : "Devolución por error del pedido") + " aprobada en el portal (caso " + c.id.slice(0, 8) + (c.nota ? ", nota " + c.nota : "") + "). " + c.mot };
+  if (dias) b.dueDate = ahora + dias * 86400;
+  return b;
+}
+function dvHacer(q) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return { estado: "error", msg: "Hay otra operación en curso. Intenta en unos segundos." };
+  try {
+    var cc = dvBusca(q.id); if (!cc) return { estado: "error", msg: "No encontré el caso" };
+    var props = PropertiesService.getScriptProperties(), marca = "DVH_" + cc.c.id;
+    if (props.getProperty(marca)) return { estado: "error", msg: "Este caso ya se intentó registrar (" + props.getProperty(marca) + "). Revísalo en Holded y márcalo a mano." };
+    var p = dvPlan(cc, q); if (p.falta.length) return { estado: "error", msg: p.falta.join(" ") };
+    props.setProperty(marca, "en curso " + fecha(new Date().toISOString()));
+    var hechos = [], malo = [];
+    p.ops.forEach(function (o, i) {
+      if (o.acc === "editar") {
+        var r = pdHttp("put", "documents/invoice/" + o.id, o.body);
+        if (r.codigo !== 200) { malo.push("Holded no aceptó el cambio de " + o.num + " (" + r.codigo + ")"); return; }
+        var n = pdGet("documents/invoice/" + o.id); dvRevisa(n, o, malo); hechos.push(o.num + " ajustada (" + o.tot0 + " → " + dvR2(n.total) + ")");
+        try { dvDespActualiza(n); } catch (e) {}
+      } else {
+        var b = o.body; if (DV_PRUEBA) b.invoiceNum = DV_PRUEBA + (i + 1); else b.numSerieId = o.doc === "creditnote" ? DV_SERIE_CN : DV_SERIE_NE;
+        var r2 = pdHttp("post", "documents/" + o.doc, b);
+        if (r2.codigo !== 200 && r2.codigo !== 201 || !r2.datos || !r2.datos.id) { malo.push("Holded no creó la " + o.num + " (" + r2.codigo + ")"); return; }
+        var n2 = pdGet("documents/" + o.doc + "/" + r2.datos.id); dvRevisa(n2, o, malo); hechos.push((o.doc === "creditnote" ? "nota de crédito " : "nota ") + n2.docNumber + " creada (" + dvR2(n2.total) + ")");
+        if (o.doc === "invoice" && (n2.products || []).some(function (x) { return x.productId && Number(x.units) > 0; })) try { f4DespAlta(n2); } catch (e) { malo.push("anótala a mano en «Por despachar»"); }
+      }
+    });
+    var txt = hechos.join(" · ") + (malo.length ? " · REVISAR: " + malo.join("; ") : "");
+    props.setProperty(marca, txt.slice(0, 400));
+    if (hechos.length) pdPon(dvHoja(), DV_COLS, cc.f.fila, { holded: "1", "Holded doc": txt.slice(0, 400) });
+    var out = dvAdm(); out.msg = (malo.length ? "Registrado con observaciones: " : "Registrado en Holded: ") + txt; out.ok = !malo.length;
+    return out;
+  } finally { lock.releaseLock(); }
+}
+/* relee el documento y compara con lo que se mandó: líneas (código/nombre y unidades) y total */
+function dvRevisa(n, o, malo) {
+  var a = (n.products || []).map(function (p) { return (dvSkuL(p) || String(p.name)) + "×" + Number(p.units); }).sort().join(","),
+      b = o.body.items.map(function (i) { return (String(i.sku || "").toUpperCase() || i.name) + "×" + i.units; }).sort().join(",");
+  if (a !== b) malo.push("las líneas de " + n.docNumber + " no quedaron como se esperaba");
+  if (Math.abs(Number(n.total) - o.tot1) >= 0.03) malo.push("el total de " + n.docNumber + " quedó en " + dvR2(n.total) + " y debía ser " + o.tot1);
+  if (o.acc === "editar" && Math.abs((Number(n.discount) || 0) - o.dd) > 0.001) malo.push("cambió el descuento de " + n.docNumber);
+}
+/* si la nota ajustada sigue en «Por despachar», sus líneas se actualizan */
+function dvDespActualiza(n) {
+  if (typeof F4_DESP === "undefined") return;
+  var h = pdHoja("Despachos", F4_DESP), f = pdFilas(h, F4_DESP).filter(function (x) { return String(x.id) === String(n.id) && String(x.Estado) === "por despachar"; })[0]; if (!f) return;
+  var u = {}; (n.products || []).forEach(function (p) { var s = pdSku(p); if (s && (Number(p.units) || 0) > 0) u[s] = (u[s] || 0) + Number(p.units); });
+  pdPon(h, F4_DESP, f.fila, { "Líneas": JSON.stringify(Object.keys(u).map(function (s) { return [s, u[s]]; })), "Total $": dvR2(Number(n.total) || 0) });
 }

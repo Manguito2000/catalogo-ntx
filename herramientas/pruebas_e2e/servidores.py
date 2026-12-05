@@ -7,7 +7,7 @@ F4 = {'av': {}, 'desp': [], 'log': []}
 F5 = {'casos': [], 'fotos': [], 'bor': 0}   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
 def f5caso(c):
     return dict(id=c['id'], ven='Vendedor Prueba', tag='prueba', t=c.get('t0', 0) or int(time.time()), cli=c['cli'], nota=c.get('nota', ''), tipo=c.get('t', 'g'), l=c['l'], mot=c['mot'], prop=c.get('prop', 'a'),
-                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0))
+                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0), ok=c.get('ok', []), cid=c.get('cid', ''), hdoc=c.get('hdoc', ''))
 def f5adm():
     L = [f5caso(c) for c in F5['casos']]; rep = {}
     for c in L:
@@ -66,6 +66,14 @@ class Mock(http.server.BaseHTTPRequestHandler):
             r = f5adm()
         elif a == '_bor': F5['bor'] = int(q.get('v', 1)); r = {'estado': 'ok'}
         elif a == 'misq': F5['bor'] = 0; r = {'estado': 'ok'}
+        elif a == 'dvplan':
+            c = next(x for x in F5['casos'] if x['id'] == q.get('id')); k = c['l'][0][0]; n = c['l'][0][1]
+            r = {'estado': 'ok', 'modo': 'nueva', 'ops': [{'acc': 'crear', 'doc': 'invoice', 'num': 'nota nueva', 'despues': [[k, n, 10], ['GARANTÍA ' + k, n, -10]], 'tot0': 0, 'tot1': 0}],
+                 'falta': [], 'avisos': [], 'abiertas': [], 'nd': '', 'pago': {k: 10}, 'tipo': c.get('t', 'g'), 'res': c.get('res', '')}
+        elif a == 'dvhacer':
+            for c in F5['casos']:
+                if c['id'] == q.get('id'): c['hol'] = 1; c['hdoc'] = 'nota NE4999 creada (0)'
+            r = f5adm(); r['msg'] = 'Registrado en Holded: nota NE4999 creada (0)'; r['ok'] = True
         elif a == 'dvhol':
             for c in F5['casos']:
                 if c['id'] == q.get('id'): c['hol'] = int(q.get('v', 1))
