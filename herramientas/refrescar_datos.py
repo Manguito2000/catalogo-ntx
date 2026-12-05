@@ -147,6 +147,7 @@ def compras(notas):
 # --- Carpeta digital de cada cliente (pestaña Clientes): los PDF de sus últimas notas (5) y presupuestos (3), de los últimos 120 días, sin borradores.
 #   cd = {idCliente: [[t, idDocumento, número, fecha, total, sinPdf], ...]}   t = 'n' nota · 'p' presupuesto; la más reciente primero (notas y luego presupuestos).
 #   Va comprimido (igual que «uz») en el campo "cdz" del paquete de cada vendedor, solo con su cartera. El PDF se pide al receptor (?a=f4pdf) al tocarlo.
+#   Las notas BCV con ajuste llevan además, en la posición 6, sus líneas [código, nombre, unidades, precio, desc. línea %]: la app arma su propia copia en PDF (sin llamadas a Holded).
 #   NOTAS BCV (regla de Mango, 5 dic 2026): el descuento global de una nota BCV es el ajuste interno del diferencial cambiario, no un descuento al cliente.
 #   El PDF de Holded lo mostraría como descuento, así que esas notas van con sinPdf = 1 (la app no ofrece el PDF y el receptor lo niega) y con el total
 #   que vio el cliente (sin el ajuste). Si no se sabe la tarifa ('?') y hay descuento, también sinPdf: ante la duda, no se entrega.
@@ -158,7 +159,11 @@ def carpeta(notas, presup):
             tot, dc, tf = float(d.get('total') or 0), float(d.get('discount') or 0), tarifa(d) if t == 'n' else 'u'
             sin = 1 if t == 'n' and dc > 0 and tf in ('b', '?') else 0
             if sin and tf == 'b' and dc < 90: tot = tot / (1 - dc / 100)
-            por.setdefault(d.get('contact'), {}).setdefault(t, []).append([t, d['id'], d['docNumber'], int(float(d.get('date') or 0)), round(tot, 2), sin])
+            fila = [t, d['id'], d['docNumber'], int(float(d.get('date') or 0)), round(tot, 2), sin]
+            if sin and tf == 'b' and dc < 90:   # copia propia de la nota (sin el ajuste interno): líneas [código, nombre, unidades, precio, desc. de línea %]
+                L = [[(l.get('sku') or '').strip(), (l.get('name') or '').strip()[:80], float(l.get('units') or 0), float(l.get('price') or 0), float(l.get('discount') or 0)] for l in d.get('products') or [] if float(l.get('units') or 0) > 0]
+                if L: fila.append(L)
+            por.setdefault(d.get('contact'), {}).setdefault(t, []).append(fila)
     out = {}
     for cid, g in por.items():
         fila = []

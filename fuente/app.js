@@ -4102,7 +4102,7 @@ if(EXT) setTimeout(f5Trae, 2000);
    Datos: S.cdz = {idCliente: [[t, idDocumento, número, fecha, total]]} (t n = nota, p = presupuesto), comprimido como «uz» (refrescar_datos.py).
    El PDF lo da el receptor (?a=f4pdf, solo de clientes del vendedor) y queda guardado en este teléfono (Cache Storage, hasta 40) para verlo sin señal.
    Primer toque baja (o abre el guardado); segundo toque comparte o imprime (iPhone exige un toque nuevo para compartir).
-   Notas BCV (r[5] = 1): sin PDF, porque el de Holded mostraría como descuento al cliente el ajuste interno del diferencial cambiario; el total es el que vio el cliente. ---------- */
+   Notas BCV (r[5] = 1): sin PDF de Holded, porque mostraría como descuento al cliente el ajuste interno del diferencial cambiario; el total es el que vio el cliente. Si traen líneas (r[6]) la app arma su propia copia en PDF (cdCopia). ---------- */
 const CD = { m:null, z:"", cache:{}, files:{}, busy:{}, msg:{} };
 const CD_CACHE = "ntx-carpeta", CD_MAX = 40, cdUrl = id => new URL("carpeta-pdf/" + id, location.href).href;
 async function cdCarga(){
@@ -4124,10 +4124,54 @@ function cdHtml(){
   const L = CD.m[F2.det] || [];
   if(!L.length) return `<div class="box">${cab}<p class="hint">Sin notas ni presupuestos en los últimos 4 meses.</p></div>`;
   return `<div class="box">${cab}${L.map(r => { const id = r[1], f = CD.files[id], gu = CD.cache[id], ocu = CD.busy[id];
+    if(r[5] && r[6]) return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>Nota BCV · ${esc(f2Fecha(r[3]))} · ${money(r[4])} · copia de la app</small></span>
+      <button class="mini" data-f4cd="${f ? "comparte" : "copia"}" data-id="${esc(id)}">${f ? "Compartir o imprimir" : "Preparar copia"}</button></div>${CD.msg[id] ? `<p class="hint" style="color:var(--warn)">${esc(CD.msg[id])}</p>` : ""}</div>`;
     if(r[5]) return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>Nota BCV · ${esc(f2Fecha(r[3]))} · ${money(r[4])}</small></span><span class="hint" style="font-size:var(--f12)">Sin PDF</span></div></div>`;
     const bt = ocu ? "Bajando…" : f ? "Compartir o imprimir" : gu ? "Abrir (guardado)" : "Bajar PDF";
     return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>${r[0] === "p" ? "Presupuesto" : "Nota"} · ${esc(f2Fecha(r[3]))} · ${money(r[4])}${gu ? " · guardado en el teléfono" : ""}</small></span>
       <button class="mini" data-f4cd="${f ? "comparte" : "pdf"}" data-dt="${esc(r[0])}" data-id="${esc(id)}" data-num="${esc(r[2])}"${ocu ? " disabled" : ""}>${bt}</button></div>${CD.msg[id] ? `<p class="hint" style="color:var(--warn)">${esc(CD.msg[id])}</p>` : ""}</div>`; }).join("")}</div>`;
+}
+/* Copia propia de una nota BCV: PDF sencillo armado en el teléfono con las líneas del refresco (sin Holded y sin el ajuste interno del diferencial).
+   fila = [t, id, número, fecha, total, sinPdf, [[código, nombre, unidades, precio, desc. línea %], ...]] */
+function cdPdf(pags){
+  const obj = [], add = x => { obj.push(x); return obj.length; };
+  const fuentes = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", neg = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  add("<< /Type /Catalog /Pages 2 0 R >>"); add(""); add(fuentes); add(neg);
+  const kids = [];
+  pags.forEach(p => {
+    const c = add("<< /Length " + p.length + " >>\nstream\n" + p + "\nendstream"), pg = add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + c + " 0 R >>"); kids.push(pg + " 0 R");
+  });
+  obj[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + kids.length + " >>";
+  let out = "%PDF-1.4\n", pos = [];
+  obj.forEach((o, i) => { pos.push(out.length); out += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
+  const xr = out.length; out += "xref\n0 " + (obj.length + 1) + "\n0000000000 65535 f \n" + pos.map(x => String(x).padStart(10, "0") + " 00000 n \n").join("") + "trailer\n<< /Size " + (obj.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+  const u = new Uint8Array(out.length); for(let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u;
+}
+function cdCopia(fila){
+  const enc = t => String(t == null ? "" : t).replace(/[^\x20-\xFF]/g, "?").replace(/([()\\])/g, "\\$1");
+  const ancho = (t, z) => { let w = 0; for(const c of String(t)) w += /[0-9$]/.test(c) ? .556 : /[.,]/.test(c) ? .278 : c === " " ? .278 : .6; return w * z; };
+  const cl = (S.clientes || []).find(x => x.id === F2.det), fecha = new Date(fila[3] * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
+  const cant = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace(".", ",");
+  const L = fila[6].map(l => { const imp = l[2] * l[3] * (1 - (l[4] || 0) / 100); return { cod:l[0], nom:l[1], u:l[2], pr:l[3], d:l[4] || 0, imp }; });
+  const total = Math.round(L.reduce((a, l) => a + l.imp, 0) * 100) / 100;
+  const txt = (x, y, z, t, neg) => `BT /${neg ? "F2" : "F1"} ${z} Tf ${x} ${y} Td (${enc(t)}) Tj ET\n`;
+  const der = (x, y, z, t, neg) => txt(Math.round((x - ancho(t, z)) * 10) / 10, y, z, t, neg);
+  const cab = () => { let c = txt(40, 790, 20, "NTX", true) + txt(40, 770, 10, "Nota de entrega " + fila[2]) + txt(40, 756, 10, fecha) + txt(40, 742, 10, "Cliente: " + (cl ? cl.n : ""));
+    c += "0.5 w 40 724 m 555 724 l S\n" + txt(40, 710, 8.5, "CÓDIGO", true) + txt(112, 710, 8.5, "DESCRIPCIÓN", true) + der(430, 710, 8.5, "CANT.", true) + der(495, 710, 8.5, "PRECIO", true) + der(555, 710, 8.5, "IMPORTE", true) + "0.5 w 40 704 m 555 704 l S\n"; return c; };
+  const pags = []; let c = cab(), y = 690;
+  L.forEach(l => {
+    const max = 50, ps = l.nom.split(/\s+/), ren = [""]; ps.forEach(w => { const k = ren.length - 1; if((ren[k] + " " + w).trim().length <= max) ren[k] = (ren[k] + " " + w).trim(); else ren.push(w.slice(0, max)); });
+    const r2 = ren.slice(0, 2), alto = 12 * r2.length + 4;
+    if(y - alto < 90){ pags.push(c); c = cab(); y = 690; }
+    c += txt(40, y, 9, l.cod.slice(0, 14)); r2.forEach((t, i) => { c += txt(112, y - 12 * i, 9, t); });
+    c += der(430, y, 9, cant(l.u)) + der(495, y, 9, money(l.pr) + (l.d ? "" : "")) + der(555, y, 9, money(l.imp)); if(l.d) c += der(495, y - 12, 7.5, "-" + cant(l.d) + " %");
+    y -= Math.max(alto, l.d ? 28 : 0);
+  });
+  if(y < 120){ pags.push(c); c = cab(); y = 690; }
+  c += "0.5 w 330 " + (y + 8) + " m 555 " + (y + 8) + " l S\n" + txt(330, y - 8, 11, "TOTAL", true) + der(555, y - 8, 11, money(total), true);
+  c += txt(40, 50, 8, "Copia informativa generada por el portal de ventas NTX. No es una factura fiscal.");
+  pags.push(c);
+  return new File([cdPdf(pags)], "Nota " + fila[2] + ".pdf", { type:"application/pdf" });
 }
 async function cdBaja(id, t, num){
   const fila = CD.m && Object.values(CD.m).flat().find(r => r[1] === id); if(!fila || fila[5]) throw new Error("Esta nota no se entrega en PDF.");
@@ -4147,6 +4191,9 @@ document.addEventListener("click", async e => {
   if(k === "comparte"){ const f = CD.files[id]; if(!f) return;
     if(navigator.canShare && navigator.canShare({ files:[f] })) navigator.share({ files:[f] }).catch(() => {});
     else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); } return; }
+  if(k === "copia"){ const fila = CD.m && Object.values(CD.m).flat().find(r => r[1] === id && r[6]);
+    try{ if(!fila) throw new Error("sin datos"); CD.files[id] = cdCopia(fila); CD.msg[id] = ""; }catch(er){ CD.msg[id] = "No se pudo preparar la copia: " + er.message; }
+    if(VISTA === "clientes") f2Render(); return; }
   if(CD.busy[id]) return; CD.busy[id] = 1; CD.msg[id] = ""; f2Render();
   try{ CD.files[id] = await cdBaja(id, b.dataset.dt, b.dataset.num || "documento"); }
   catch(er){ CD.msg[id] = navigator.onLine === false || !(er && er.message) ? "Sin señal: este PDF no está guardado en el teléfono. Bájalo cuando tengas señal." : "No se pudo bajar el PDF: " + er.message; }
