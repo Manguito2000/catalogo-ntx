@@ -487,7 +487,7 @@ async function boot(){
   try{ user = window.claude.use ? await window.claude.use("user") : null; }catch(e){}
   try{ if(user){ S.esDueno = !!(await user.isOwner()); uid = await user.id(); uname = (await user.name().catch(() => "")) || ""; } }catch(e){}
   const setRol = () => {
-    if(!user || S.esDueno){ S.rol = "total"; S.yo = { id:uid || "", nombre:uname || "Mango", tag:"" }; }
+    if(!user || S.esDueno){ S.rol = "total"; S.yo = { id:uid || "", nombre:uname || "Reinhard", tag:"" }; }
     else if(uid && S.vend[uid] && S.vend[uid].tag){ S.rol = "vendedor"; S.yo = { id:uid, nombre:uname || S.vend[uid].nombre || S.vend[uid].tag, tag:S.vend[uid].tag }; }
     else { S.rol = "pendiente"; S.yo = { id:uid || "", nombre:uname, tag:"" }; }
     $("accMsg").hidden = S.rol !== "pendiente";
@@ -1868,9 +1868,9 @@ async function admSrv(a, ex){
   return JSON.parse(await res.text());
 }
 const admNorm = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-const admEsYo = s => { const n = admNorm(s); return !n || n === "rm" || n.indexOf("mango") === 0; };
+const admEsYo = s => { const n = admNorm(s); return !n || n === "rm" || n.indexOf("mango") === 0 || n.indexOf("reinhard") === 0; };
 const admVenOk = s => !AD.ven ? true : AD.ven === "__yo" ? admEsYo(s) : admNorm(s) === admNorm(AD.ven);
-const admVenTxt = s => admEsYo(s) ? "Mango" : s;
+const admVenTxt = s => admEsYo(s) ? "Reinhard" : s;
 function admBadge(){
   const b = $("admN"); if(!b) return;
   const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;

@@ -80,7 +80,7 @@ function avRevisar(silencio) {
     return nuevos.length;
   } finally { lock.releaseLock(); }
 }
-var avEsYo = function (tag, nombre) { var t = String(tag || "").toLowerCase(), n = String(nombre || "").toLowerCase(); return t === "rm" || n.indexOf("mango") === 0; };
+var avEsYo = function (tag, nombre) { var t = String(tag || "").toLowerCase(), n = String(nombre || "").toLowerCase(); return t === "rm" || n.indexOf("mango") === 0 || n.indexOf("reinhard") === 0; };
 var avPrim = function (s) { return String(s || "").replace(/\s*\(.*\)$/, "").trim(); };
 // Cada fuente por separado: si una hoja falla, las otras siguen avisando.
 function avFuentes(desde, mira) {

@@ -159,7 +159,7 @@ def panel_hoy(notas, V):
     hoy = datetime.datetime.now(ZoneInfo('America/Caracas')).date(); m0 = hoy.replace(day=1); m1 = (m0 - datetime.timedelta(days=1)).replace(day=1)
     dia = lambda ts: datetime.datetime.fromtimestamp(float(ts) + 7200, datetime.timezone.utc).date()   # fechas de Holded: medianoche de España
     per = lambda d: [d == hoy, hoy - datetime.timedelta(days=6) <= d <= hoy, d >= m0 and d <= hoy, m1 <= d < m0]
-    tags = [v['tag'] for v in V]; nom = {v['tag']: v['nombre'] for v in V}; nom.setdefault('rm', 'Mango')
+    tags = [v['tag'] for v in V]; nom = {v['tag']: v['nombre'] for v in V}; nom.setdefault('rm', 'Reinhard')
     ctag = {x['id']: [str(t).strip().lower() for t in (x.get('tags') or [])] for x in conts}
     R = {}
     def fila(t):

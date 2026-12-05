@@ -123,7 +123,7 @@ function pdDecodificar(p) {
   try { return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(b)).getDataAsString("UTF-8")); } catch (e) { return null; }
 }
 function pdTag(k) { return k ? (PD_FICHAS[sha(String(k))] || "") : ""; }
-function pdNombre(tag) { return tag === "rm" ? "Mango" : ((VENDEDORES[tag] || {}).nombre || tag || "").replace(/\s*\(.*\)$/, ""); }
+function pdNombre(tag) { return tag === "rm" ? "Reinhard" : ((VENDEDORES[tag] || {}).nombre || tag || "").replace(/\s*\(.*\)$/, ""); }
 
 // Pedido decodificado -> objeto de trabajo
 function pdOrden(d) {

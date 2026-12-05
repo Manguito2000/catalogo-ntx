@@ -878,7 +878,7 @@ function adCobros(q) {
 }
 /* nombre de la carpeta física (una por vendedor) y prefijo de los recibos: la A- es de administración */
 function carNombre(tag) {
-  if (!tag) return "Sin vendedor"; if (tag === "rm") return "Mango";
+  if (!tag) return "Sin vendedor"; if (tag === "rm") return "Reinhard";
   var v = VENDEDORES[tag]; if (v && v.nombre) return String(v.nombre).replace(/\s*\(.*\)$/, "");
   return tag.charAt(0).toUpperCase() + tag.slice(1);
 }
