@@ -198,7 +198,7 @@ function renderPed(){
   }
   if(S.enviado){
     el.innerHTML = `<h2 class="bs">Pedido guardado</h2>
-      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>Claude lo pasa al sistema en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>La app lo pasa al sistema en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
       <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
       <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
     return;
@@ -282,7 +282,7 @@ function sendHint(){
     : SCRIPT_URL ? "Al enviar se abre una pestaña que confirma «Pedido recibido»." : "Al enviar se abre WhatsApp con el pedido listo para mandárselo a Mango.";
   if(db && S.rol === "pendiente") return "Tu acceso como vendedor aún no está activado. Avísale a Mango.";
   return !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
-    : db ? "El pedido queda guardado aquí y Claude lo pasa al sistema en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
+    : db ? "El pedido queda guardado aquí y la app lo pasa al sistema en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
 }
 function renderSug(){
   const box = $("sug"); if(!box) return;
@@ -320,7 +320,7 @@ function renderEnv(){
     return `<article class="od"><div class="h"><b>${esc(cname(o.cliente))}</b>${st}</div>
       <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"} · tarifa ${esc(TNAME[o.tarifa] || o.tarifa)}${o.desc ? " · " + (o.contado ? "contado " : "descuento ") + Number(o.desc) + "%" : ""}${S.rol === "total" && o.por && o.por.nombre ? " · " + esc(o.por.nombre) : ""}</div>
       <div class="i num">${(o.lineas || []).map(l => `${l.q} × ${esc(l.c)}`).join(" · ")}</div>
-      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}${o.obs ? `<div class="i" style="color:var(--warn)">Claude: ${esc(o.obs)}</div>` : ""}
+      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}${o.obs ? `<div class="i" style="color:var(--warn)">App: ${esc(o.obs)}</div>` : ""}
       <div class="f"><span class="pr bs num">${money(o.total || 0)}</span>${o.estado === "nuevo" ? (S.del === o.id ? `<button class="txt" data-act="delok" data-id="${esc(o.id)}">Sí, anular</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Anular</button>`) : ""}${EXT && o.estado === "enviado" ? (S.del === o.id ? `<button class="txt" data-act="qok" data-id="${esc(o.id)}">Sí, quitar</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Quitar de la lista</button>`) : ""}</div></article>`; }).join("");
   if(S.esDueno && db){
     const ids = [...new Set([...S.accesos.map(a => a.id), ...Object.keys(S.vend)])], tags = [...new Set(S.clientes.map(c => c.t).filter(x => x && !x.includes(",")))].sort();
