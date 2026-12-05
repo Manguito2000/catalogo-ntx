@@ -1194,7 +1194,7 @@ function tabsHtml(pfx, aria, L, act){
 /* contador dentro de un chip de filtro, con el color del estado (y siempre con su texto al lado) */
 const cntB = (n, k) => ` <b class="cpill ${k || ""}">${n}</b>`;
 function cbPendHtml(){
-  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de Holded (12:40 pm y 6:40 pm).</p></div>`;
+  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de Holded (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const todas = cbRows(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
   const lista = CB.solo ? venc : todas;
   const sum = a => r2(a.reduce((s, x) => s + x.saldo, 0)), deB = a => r2(a.filter(x => esB(x.n)).reduce((s, x) => s + x.saldo, 0));
@@ -2070,10 +2070,10 @@ function admFacturas(){
   return h;
 }
 /* ---------- ADMIN › Hoy (Fase 3): vendido, cobrado, por cobrar y vencido por tramos, por vendedor, y comisiones a la vista.
-   Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py a las 12:40 y 18:40 desde Holded). Ver panel_hoy() allí. ---------- */
+   Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py 4 veces al día desde Holded). Ver panel_hoy() allí. ---------- */
 function admHoy(){
   const H = S.hoy;
-  if(!H || !Array.isArray(H.v)) return `<div class="box"><p class="hint">El panel aparece después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  if(!H || !Array.isArray(H.v)) return `<div class="box"><p class="hint">El panel aparece después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40).</p></div>`;
   const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
   const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
   const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
@@ -2095,7 +2095,7 @@ function admHoy(){
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (5 % de la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return chips + tiles + tramos + tabla + com + `${typeof f4HoyBtns === "function" ? f4HoyBtns() : ""}<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
+  return chips + tiles + tramos + tabla + com + `${typeof f4HoyBtns === "function" ? f4HoyBtns() : ""}<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -3529,7 +3529,7 @@ async function f2Compras(){
 const f2Fecha = t => new Date(t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" });
 function f2ComprasHtml(){
   const c = (S.clientes || []).find(x => x.id === F2.det); if(!c) return "";
-  if(!S.uz) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Aparecen después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  if(!S.uz) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40).</p></div>`;
   if(F2.ucz !== S.uz) f2Compras().then(() => { if(VISTA === "clientes" && F2.det === c.id) f2Render(); });
   if(F2.ucz !== S.uz || F2.uc === null || F2.uc === undefined) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Cargando…</p></div>`;
   if(F2.uc === false) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Este teléfono no puede abrir las compras del cliente. Actualiza el navegador.</p></div>`;
