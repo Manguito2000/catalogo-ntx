@@ -4015,6 +4015,14 @@ function f5RepHtml(){
   return h + `<p class="hint">Incluye los casos de antes del portal (NE3942, NE3996, NE4078, NE4089 y CN260003). El costo es el de ficha de cada código.</p>`;
 }
 
+/* receptor con detalle: dice si no llegó o si respondió algo ilegible (y qué) */
+async function f5Srv(a, ex){
+  let res; try{ res = await fetch(SCRIPT_URL + "?" + new URLSearchParams(Object.assign({ a, k:S.adm }, ex || {})).toString(), { cache:"no-store", redirect:"follow" }); }
+  catch(e){ const er = new Error("no llegó al receptor"); er.det = "no llegó al receptor (" + String(e && e.message || e).slice(0, 60) + ")"; throw er; }
+  const t = await res.text(); try{ return JSON.parse(t); }
+  catch(e){ const er = new Error("ilegible"); er.det = "el receptor contestó (" + res.status + ") algo que no entiendo: " + t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140); throw er; }
+}
+const f5Err = e => "No se guardó: " + ((e && e.det) || "sin conexión") + ".";
 /* --- eventos --- */
 document.addEventListener("input", e => {
   const t = e.target, F = F5.form;
@@ -4071,8 +4079,8 @@ document.addEventListener("click", async e => {
     const c = F5.adm && F5.adm.pend.find(x => x.id === id); if(!c) return; const r = f5Res0(c);
     if(k === "aprueba" && !r){ F5.admMsg = "Elige primero cómo se resuelve: descontar, cambiar o devolver el dinero."; admRender(); return; }
     if(!f3Sure(b, k === "aprueba" ? "Toca otra vez: aprueba" : "Toca otra vez: rechaza")) return; b.disabled = true;
-    try{ const x = await admSrv("dvres", { id, e:k === "aprueba" ? "a" : "r", c:F5.com[id] || "", r:r || "" }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; delete F5.com[id]; delete F5.res[id]; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }
-    catch(_){ F5.admMsg = "Sin conexión: no se guardó."; } admBadge(); admRender(); }
+    try{ const x = await f5Srv("dvres", { id, e:k === "aprueba" ? "a" : "r", c:F5.com[id] || "", r:r || "" }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; delete F5.com[id]; delete F5.res[id]; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }
+    catch(_){ F5.admMsg = f5Err(_); } admBadge(); admRender(); }
   else if(k === "plan"){ f5Plan(id); }
   else if(k === "plcierra"){ delete F5.plan[id]; admRender(); }
   else if(k === "hacer"){ const P = F5.plan[id]; if(!P || P.busy || !f3Sure(b, "Toca otra vez: escribe en Holded")) return; P.busy = true; admRender();
@@ -4081,11 +4089,11 @@ document.addEventListener("click", async e => {
     catch(_){ P.busy = false; P.err = "Sin conexión: no sé si llegó a Holded. Revisa la nota antes de intentar otra vez."; P.p = null; }
     admRender(); window.scrollTo(0, 0); }
   else if(k === "rec"){ if(b.dataset.v === "1" && !f3Sure(b, "Toca otra vez: la recibiste")) return; b.disabled = true;
-    try{ const x = await admSrv("dvrec", { id, v:b.dataset.v }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }catch(_){ F5.admMsg = "Sin conexión: no se guardó."; } admBadge(); admRender(); }
+    try{ const x = await f5Srv("dvrec", { id, v:b.dataset.v }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }catch(_){ F5.admMsg = f5Err(_); } admBadge(); admRender(); }
   else if(k === "mq"){ b.disabled = true; b.textContent = "Quitando…"; S.pedOc = S.pedOc || [];
     try{ const r = await cbSrv("misq", { id }); if(r && (r.estado === "ok")){ S.pedOc.push(id); try{ localStorage.setItem("ntx-pedoc", JSON.stringify(S.pedOc.slice(-200))); }catch(_){} S.misSrv = (S.misSrv || []).filter(x => x.id !== id); } else { b.disabled = false; b.textContent = (r && r.msg) || "No se pudo quitar"; } }catch(_){ b.disabled = false; b.textContent = "Sin conexión"; }
     if(typeof renderEnv === "function") renderEnv(); }
-  else if(k === "hol"){ b.disabled = true; try{ const x = await admSrv("dvhol", { id, v:b.dataset.v }); if(x && x.estado === "ok") F5.adm = x; else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }catch(_){ F5.admMsg = "Sin conexión."; } admRender(); }
+  else if(k === "hol"){ b.disabled = true; try{ const x = await f5Srv("dvhol", { id, v:b.dataset.v }); if(x && x.estado === "ok") F5.adm = x; else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }catch(_){ F5.admMsg = f5Err(_); } admRender(); }
 });
 if(EXT) setTimeout(f5Trae, 2000);
 /*FIN-FASE5*/
