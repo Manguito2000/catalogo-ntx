@@ -1,7 +1,7 @@
 {
   "descuento_bcv": 15,
   "_nota": "Descuento (%) que se aplica a las notas BCV: es lo que separa los dólares a tasa BCV de los dólares reales, y el descuento normal por pago en divisas de una nota BCV. Si cambia la brecha, se cambia SOLO este número: lo leen el portal (cobranzas), el refresco de datos y el receptor de Apps Script.",
-  "almacen": [],
+  "almacen": ["emerson"],
   "_nota_almacen": "Etiquetas (tag) de los vendedores que son del almacén (p. ej. Emerson): su teléfono abre directo en «Por despachar». Se llena cuando se da de alta su código.",
   "iva": 16,
   "descuento_contado": 15,
