@@ -198,7 +198,7 @@ function renderPed(){
   }
   if(S.enviado){
     el.innerHTML = `<h2 class="bs">Pedido guardado</h2>
-      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>Claude lo pasa a Holded en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>Claude lo pasa al sistema en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
       <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
       <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
     return;
@@ -206,7 +206,7 @@ function renderPed(){
   const lines = cartLines();
   if(!lines.length){ el.innerHTML = `${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}<div class="box"><p class="hint">Todavía no has agregado piezas. Vuelve al catálogo y toca AGREGAR en las que necesites.</p></div><button class="send" data-act="cat">IR AL CATÁLOGO</button>`; return; }
   const cl = S.cliente && S.cliente.nuevo
-    ? `<div class="sel"><span>Cliente nuevo<small>Llega a Holded a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
+    ? `<div class="sel"><span>Cliente nuevo<small>Llega al sistema a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
        <input class="fld" id="cn" type="text" autocomplete="off" placeholder="Nombre del cliente nuevo" value="${esc(S.cliente.nombreNuevo || "")}" aria-label="Nombre del cliente nuevo">
        ${rifHtml()}`
     : S.cliente
@@ -282,14 +282,14 @@ function sendHint(){
     : SCRIPT_URL ? "Al enviar se abre una pestaña que confirma «Pedido recibido»." : "Al enviar se abre WhatsApp con el pedido listo para mandárselo a Mango.";
   if(db && S.rol === "pendiente") return "Tu acceso como vendedor aún no está activado. Avísale a Mango.";
   return !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
-    : db ? "El pedido queda guardado aquí y Claude lo pasa a Holded en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
+    : db ? "El pedido queda guardado aquí y Claude lo pasa al sistema en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
 }
 function renderSug(){
   const box = $("sug"); if(!box) return;
   const w = norm(S.cq).split(/\s+/).filter(Boolean);
   if(!w.length){ box.innerHTML = ""; return; }
   const L = misClientes().filter(c => w.every(x => c.k.includes(x))).slice(0, 8);
-  box.innerHTML = L.length ? `<div class="sug">${L.map(c => `<button data-cl="${esc(c.id)}"><span>${esc(c.n)}</span>${c.t ? `<em>#${esc(c.t)}</em>` : ""}</button>`).join("")}</div>` : `<p class="hint">${S.rol === "vendedor" ? "Ningún cliente tuyo con ese nombre. Si no es de tu cartera, envíalo como cliente nuevo." : "Ningún cliente con ese nombre en Holded."}</p>`;
+  box.innerHTML = L.length ? `<div class="sug">${L.map(c => `<button data-cl="${esc(c.id)}"><span>${esc(c.n)}</span>${c.t ? `<em>#${esc(c.t)}</em>` : ""}</button>`).join("")}</div>` : `<p class="hint">${S.rol === "vendedor" ? "Ningún cliente tuyo con ese nombre. Si no es de tu cartera, envíalo como cliente nuevo." : "Ningún cliente con ese nombre en el sistema."}</p>`;
 }
 async function send(){
   if(!canSend()) return;
@@ -313,10 +313,10 @@ function renderEnv(){
   if(EXT && !(S.pedidos || []).length) h += `<div class="box"><p class="hint">Aún no has enviado pedidos desde este teléfono. Los que envíes quedan anotados aquí durante 7 días.</p></div>`;
   else if(!db && S.dbOk === false && !EXT) h += `<div class="box"><p class="hint">Aquí no se pueden ver los pedidos guardados.</p></div>`;
   else if(S.pedidos == null) h += `<div class="box"><p class="hint">Cargando pedidos…</p></div>`;
-  else if(!S.pedidos.length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
-  else if(!verPed().length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
+  else if(!S.pedidos.length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en el sistema.</p></div>`;
+  else if(!verPed().length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en el sistema.</p></div>`;
   else h += verPed().map(o => { const d = new Date(o.creado);
-    const st = o.estado === "holded" ? `<span class="st ok">En Holded${o.holded ? " · " + esc(o.holded) : ""}</span>` : o.estado === "revisar" ? `<span class="st low">Por revisar</span>` : o.estado === "procesando" ? `<span class="st no">Procesando…</span>` : o.estado === "enviado" ? `<span class="st env">Enviado</span>` : `<span class="st no">Por procesar</span>`;
+    const st = o.estado === "holded" ? `<span class="st ok">En el sistema${o.holded ? " · " + esc(o.holded) : ""}</span>` : o.estado === "revisar" ? `<span class="st low">Por revisar</span>` : o.estado === "procesando" ? `<span class="st no">Procesando…</span>` : o.estado === "enviado" ? `<span class="st env">Enviado</span>` : `<span class="st no">Por procesar</span>`;
     return `<article class="od"><div class="h"><b>${esc(cname(o.cliente))}</b>${st}</div>
       <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"} · tarifa ${esc(TNAME[o.tarifa] || o.tarifa)}${o.desc ? " · " + (o.contado ? "contado " : "descuento ") + Number(o.desc) + "%" : ""}${S.rol === "total" && o.por && o.por.nombre ? " · " + esc(o.por.nombre) : ""}</div>
       <div class="i num">${(o.lineas || []).map(l => `${l.q} × ${esc(l.c)}`).join(" · ")}</div>
@@ -329,7 +329,7 @@ function renderEnv(){
           <select class="fld" data-acc="${esc(id)}" data-n="${esc(n)}" aria-label="Cartera de ${esc(n)}"><option value="">Sin acceso</option>${tags.map(x => `<option value="${esc(x)}"${v.tag === x ? " selected" : ""}>#${esc(x)}</option>`).join("")}</select></div>`; }).join("")
       : `<p class="hint">Cuando un vendedor abra esta página con su cuenta, aparece aquí para que le asignes su cartera de clientes.</p>`) + `</div>`;
   }
-  if(EXT && S.rol === "vendedor") h += `<p class="hint">Sesión de ${esc(S.yo.nombre)}. Esta lista vive solo en este teléfono; el número de Holded lo confirma administración.</p><button class="ghost" data-act="salir">Cerrar sesión de vendedor</button>`;
+  if(EXT && S.rol === "vendedor") h += `<p class="hint">Sesión de ${esc(S.yo.nombre)}. Esta lista vive solo en este teléfono; el número definitivo lo confirma administración.</p><button class="ghost" data-act="salir">Cerrar sesión de vendedor</button>`;
   el.innerHTML = h;
 }
 const verPed = () => (S.pedidos || []).filter(o => S.rol !== "vendedor" || (o.por && S.yo && o.por.id === S.yo.id));
@@ -476,7 +476,7 @@ document.querySelectorAll(".scroller").forEach(sc => {
 function dataMsg(){
   const m = $("dataMsg");
   if(S.dbOk === false){ m.hidden = false; m.textContent = "Aquí no se pudieron cargar precios ni stock. Puedes armar el pedido y copiar el resumen para Claude."; }
-  else if(S.precios && S.fecha){ const d = new Date(S.fecha); m.hidden = true; $("cnt").title = "Precios y stock de Holded al " + d.toLocaleString("es-VE"); const f = $("dfe"); if(f){ f.hidden = false; f.className = "dfe" + (Date.now() - d > 20 * 3600e3 ? " vieja" : ""); f.textContent = "Precios y stock al " + d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } }
+  else if(S.precios && S.fecha){ const d = new Date(S.fecha); m.hidden = true; $("cnt").title = "Precios y stock al " + d.toLocaleString("es-VE"); const f = $("dfe"); if(f){ f.hidden = false; f.className = "dfe" + (Date.now() - d > 20 * 3600e3 ? " vieja" : ""); f.textContent = "Precios y stock al " + d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } }
   else { m.hidden = true; const f = $("dfe"); if(f) f.hidden = true; }
 }
 async function boot(){
@@ -1194,7 +1194,7 @@ function tabsHtml(pfx, aria, L, act){
 /* contador dentro de un chip de filtro, con el color del estado (y siempre con su texto al lado) */
 const cntB = (n, k) => ` <b class="cpill ${k || ""}">${n}</b>`;
 function cbPendHtml(){
-  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de Holded (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
+  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de datos (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const todas = cbRows(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
   const lista = CB.solo ? venc : todas;
   const sum = a => r2(a.reduce((s, x) => s + x.saldo, 0)), deB = a => r2(a.filter(x => esB(x.n)).reduce((s, x) => s + x.saldo, 0));
@@ -1202,7 +1202,7 @@ function cbPendHtml(){
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
     <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
     <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
-  if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos de Holded se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
+  if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const g = {}; lista.forEach(x => (g[x.n.cid] = g[x.n.cid] || []).push(x));
   const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
   ids.forEach(id => {
@@ -1214,7 +1214,7 @@ function cbPendHtml(){
         <span class="r"><span class="s bs num">${money(x.saldo)}</span>${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
     }).join("") + `</section>`;
   });
-  return h + `<p class="hint">${CB.vivo ? "Saldos de Holded al momento" : "Saldos de Holded al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
+  return h + `<p class="hint">${CB.vivo ? "Saldos al momento" : "Saldos al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
 }
 /* ---------- cada forma de pago tiene su color y su símbolo (nunca solo el color: siempre va con el nombre) ----------
    Colores tomados de la paleta Okabe-Ito (se distinguen con daltonismo), oscurecidos para que el símbolo contraste sobre su fondo. */
@@ -1247,7 +1247,7 @@ function cbEntHtml(){
       <div class="f"><span class="pr bs num">${money(c.nom)}</span>${cbAcc(c)}</div></article>`;
   h += pend.length ? pend.map(card).join("") : `<div class="box"><p class="hint">No tienes cobros por entregar. Cuando cobres, anótalo desde la pestaña Pendientes.</p></div>`;
   const rech = todos.filter(c => c.est === "rechazo");
-  if(rech.length) h += `<h2 class="bs" style="margin-top:6px">No registrados</h2><p class="hint">Administración no aceptó estos cobros (casi siempre porque la nota ya aparece pagada en Holded). Si entregaste el recibo, avisa a administración.</p>` + rech.map(card).join("");
+  if(rech.length) h += `<h2 class="bs" style="margin-top:6px">No registrados</h2><p class="hint">Administración no aceptó estos cobros (casi siempre porque la nota ya aparece pagada en el sistema). Si entregaste el recibo, avisa a administración.</p>` + rech.map(card).join("");
   if(conf.length) h += `<h2 class="bs" style="margin-top:6px">Confirmados esta semana</h2>` + conf.map(card).join("");
   return h;
 }
@@ -1285,7 +1285,7 @@ function cbFormHtml(){
   if(!MU && !ed && !adm && x.saldo >= 0.01 && cbMultiOk(n) && cbMultiCand(n.cid).length >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
   if(MU){}
   else if(adm){ const pc = (CB.adX && CB.adX.pc) || [];
-    h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en Holded de una vez.</p>` +
+    h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en el sistema de una vez.</p>` +
       (pc.length ? `<div class="msg">${pc.map(p => esc(p[2]) + " tiene por registrar el recibo " + esc(p[1]) + " (" + money(p[3]) + ")").join("<br>")}. Ya se descontó de lo que falta.</div>` : "") +
       (AD.cb.d && AD.cb.d.aj && !pc.length ? `<label class="adaj" id="cbAjL" hidden><input type="checkbox" id="cbAj" data-cb="ajon"><span><b>Cuadrar decimales</b><small id="cbAjT"></small></span></label>` : "") + `</div>`; }
   else if(!ed) h += cbFacBox(n, x);
@@ -1293,7 +1293,7 @@ function cbFormHtml(){
       <div class="i num">${esc(c.rec || "Sin número")} · ${esc(cbHora(c.t))}${Math.abs(cbBv(c, n) - c.nom) >= 0.01 ? " · abona " + cbM(cbBv(c, n), n) : ""}</div><div class="i num">${cbMetHtml(c)}</div>${c.dc > 0 ? `<div class="i" style="color:var(--${c.dce === "por aprobar" || c.dce === "rechazado" ? "warn" : "ok"})">${esc(cbDcTxt(c))}</div>` : ""}${c.nv ? `<div class="i">Tu nota: ${esc(c.nv)}</div>` : ""}${(c.est === "revisar" || c.est === "rechazo") && c.obs ? `<div class="i" style="color:var(--warn)">${esc(c.obs)}</div>` : ""}
       <div class="f">${cbAcc(c)}</div></div>`).join("") + `</div>`;
   const soloIva = !MU && x.saldo < 0.01 && !!n.fac && cbIvaPend(n) >= 0.5;
-  if(!MU && x.saldo < 0.01 && !ed && !soloIva) return h + `<div class="box"><p class="hint">Esta nota ya está cobrada por completo. Sale de tu lista cuando administración registre el pago en Holded. Si te equivocaste en un monto, toca «Corregir» en el abono.</p></div>`;
+  if(!MU && x.saldo < 0.01 && !ed && !soloIva) return h + `<div class="box"><p class="hint">Esta nota ya está cobrada por completo. Sale de tu lista cuando administración registre el pago en el sistema. Si te equivocaste en un monto, toca «Corregir» en el abono.</p></div>`;
   if(!CB.f.fp && !cbCapSinFecha()) CB.f.fp = cbHoy();
   if(bcv && !CB.f.tb){ const t = cbTasaDe(CB.f.fp); if(t) CB.f.tb = cbCom(t, 4); }
   /* bolívares. Nota BCV: «Bolívares tasa BCV (monto en $)»; debajo, si se tiene el monto en Bs, la tasa BCV de la fecha del pago se pone sola.
@@ -1538,7 +1538,7 @@ function cbSum(){
   const di = $("cbDcI"); if(di){
     const dr = x.dr; di.className = "cbdci" + (dr && !dr.dec.auto ? " pa" : "");
     di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${money(dr.dcm)}</b> · la nota queda en <b class="num">${money(r2(cbNeto(n) - dr.dcm))}</b></span>` +
-      (dr.adm ? `<span>Como es un cobro de administración, queda aprobado y se pone en Holded al guardar.</span>`
+      (dr.adm ? `<span>Como es un cobro de administración, queda aprobado y se registra en el sistema al guardar.</span>`
         : dr.dec.auto ? `<span class="ok">Se aplica solo: el pago cae en el día hábil ${dr.dec.dh} de ${DCL}. Administración recibe el aviso.</span>`
         : `<span class="pa">El pago cae en el día hábil ${dr.dec.dh} (el límite es ${DCL}): el descuento queda por aprobar por administración.</span>`) +
       (c.bv > 0 && c.bv < x.saldo - 0.5 ? `<span>Con este descuento aún quedarían ${money(r2(x.saldo - c.bv))} por cobrar.</span>` : ""); }
@@ -1561,7 +1561,7 @@ function cbSum(){
   if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
     s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
   if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
-    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va a Holded)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
   else if(n.fac && c.bv > 0){ const iv = cbIvaDe(n, c.bv);
     s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA ${IVAP} % aparte</span><b class="num">${cbM(iv.iva, n)}</b></div>` + (iv.rt ? `<div><span>Retención ${iv.rt} % del IVA</span><b class="num">−${cbM(iv.ret, n)}</b></div>` : "") +
       `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
@@ -1697,7 +1697,7 @@ async function cbGuardar(){
   if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = "1"; }
   o.rec = cbSigRec(!!o.ad);
   const r = await cbEnviar(o); CB.busy = false;
-  if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". Holded ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
+  if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
   let cobro, reg = null;
   if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
   caps.forEach((k, i) => { if(k.f) cbCapGuarda(o.id, cobro.rec, k.f, i); });                // las capturas se suben aparte, sin hacer esperar el recibo
@@ -2197,9 +2197,9 @@ function rcEst(c){
   return e;
 }
 function rcEst0(c){
-  if(c.ad && c.est !== "confirmado") return { s:"pend", adm:"Administración lo está registrando en Holded" };
-  if(c.est === "confirmado" && c.ad && !c.dif) return { s:"ok", adm:"Registrado por administración" + (c.cr && c.cr !== "sin pago en Holded" ? " · Holded: " + c.cr : "") };
-  if(c.est === "confirmado") return c.dif ? { s:"dif", adm:c.dif } : { s:"ok", adm:c.cr && c.cr !== "sin pago en Holded" ? "Holded: " + c.cr : c.cr === "sin pago en Holded" ? "Era solo IVA: no se registra en Holded" : "Registrado en Holded" };
+  if(c.ad && c.est !== "confirmado") return { s:"pend", adm:"Administración lo está registrando en el sistema" };
+  if(c.est === "confirmado" && c.ad && !c.dif) return { s:"ok", adm:"Registrado por administración" + (c.cr && c.cr !== "sin pago en Holded" ? " · Sistema: " + c.cr : "") };
+  if(c.est === "confirmado") return c.dif ? { s:"dif", adm:c.dif } : { s:"ok", adm:c.cr && c.cr !== "sin pago en Holded" ? "Sistema: " + c.cr : c.cr === "sin pago en Holded" ? "Era solo IVA: no se registra en el sistema" : "Registrado en el sistema" };
   if(c.est === "revisar") return { s:"dif", adm:c.obs || "Administración está revisando este cobro" };
   if(c.est === "rechazo") return { s:"dif", adm:"No registrado: " + (c.obs || "administración no lo aceptó") };
   if(c.est === "cola") return { s:"pend", adm:"Sin enviar: se enviará cuando haya conexión" };
@@ -2209,7 +2209,7 @@ function rcEst0(c){
 function rcRecCobro(c){ const e = rcEst(c); return { c, id:c.id, rec:c.rec || "Sin número", t:c.t || 0, dia:rcDia(c.t), met:rcMet(c), m:money(c.nom), mv:c.nom, s:e.s, adm:e.adm }; }
 function rcRecAdm(p, n){
   const cta = p[3] || "", arch = !!p[4], m = money(p[1]), eq = esB(n) ? " · ≈ " + money(r2(p[1] / FBCV())) + " BCV" : "";
-  return { p, n, id:"a" + p[0], rec:"", t:p[2], dia:rcDiaH(p[2]), met:(RC_MET[cta] || cta || "Pago") + eq, m, mv:p[1], s:arch ? "dif" : "ok", adm:arch ? "Holded lo registró en una cuenta archivada: " + cta : "Holded: " + m + (cta ? " en " + cta : "") };
+  return { p, n, id:"a" + p[0], rec:"", t:p[2], dia:rcDiaH(p[2]), met:(RC_MET[cta] || cta || "Pago") + eq, m, mv:p[1], s:arch ? "dif" : "ok", adm:arch ? "El sistema lo registró en una cuenta archivada: " + cta : "Sistema: " + m + (cta ? " en " + cta : "") };
 }
 function rcFichas(){
   const ahora = Math.floor(Date.now() / 1000), corte = ahora - 90 * 86400, nts = cbNotas(), todos = rcTodos(), g = {}, mapa = {};
@@ -2234,11 +2234,11 @@ function rcFichas(){
     f.sub = f.recs.length + (f.recs.length === 1 ? " recibo" : " recibos") + " · " + (f.bcv ? "BCV" : "nota USD") + (f.fac ? " · Fac. " + f.fac : "");
     const dif = f.recs.find(r => r.s === "dif"), pend = f.recs.filter(r => r.s === "pend"), n = f.n, rr = n ? cbRet(n) || {} : {};
     const ivaF = n && n.fac && cbVisible(n).saldo < 0.01 ? cbIvaFalta(n) : 0, sinComp = n && n.fac && rr.rt > 0 && !(rr.cp && (rr.cp !== "adjunto" || rr.url));
-    if(dif){ f.est = "dif"; f.nota = !dif.c ? "Holded lo registró en una cuenta archivada" : dif.c.est === "revisar" ? "Administración está revisando un cobro" : dif.c.est === "rechazo" ? "Un cobro no quedó registrado" : /archivada/.test(dif.adm) ? "Holded lo registró en una cuenta archivada" : "Holded lo registró en otra cuenta"; }
+    if(dif){ f.est = "dif"; f.nota = !dif.c ? "El sistema lo registró en una cuenta archivada" : dif.c.est === "revisar" ? "Administración está revisando un cobro" : dif.c.est === "rechazo" ? "Un cobro no quedó registrado" : /archivada/.test(dif.adm) ? "El sistema lo registró en una cuenta archivada" : "El sistema lo registró en otra cuenta"; }
     else if(pend.length || sinComp || ivaF >= cbIvaTol(n || {})){
       f.est = "pc";
       f.nota = sinComp ? "Retención " + rr.rt + " %: falta el comprobante" : pend.length ? (pend.every(r => r.c && r.c.ef > 0 && !(r.c.us > 0 || r.c.ze > 0 || r.c.mp > 0 || r.c.bs > 0)) ? "Efectivo por entregar en oficina" : "Esperando que administración lo registre") : "Falta IVA " + cbM(ivaF, n);
-    } else { f.est = "ok"; const sd = n ? cbVisible(n).saldo : 0; f.nota = !n ? "Registrado en Holded" : sd < 0.01 && n.pend < 0.01 ? "Saldada" : "Quedan " + cbM(sd, n) + " por cobrar"; }
+    } else { f.est = "ok"; const sd = n ? cbVisible(n).saldo : 0; f.nota = !n ? "Registrado en el sistema" : sd < 0.01 && n.pend < 0.01 ? "Saldada" : "Quedan " + cbM(sd, n) + " por cobrar"; }
   });
   return L.sort((a, b) => b.t - a.t);
 }
@@ -2273,7 +2273,7 @@ function rcHtml(){
 function rcDetalleHtml(f){
   const n = f.n, row2 = (lab, v, st) => `<span class="rk ${st || ""}">${lab}</span><span class="rv ${st || ""}">${v}</span>`, rows = (lab, a, b, st) => `<span class="rk ${st || ""}">${lab}</span><span class="rv ${st || ""}">${a}</span><span class="rv ${st || ""} h">${b}</span>`;
   let h = `<button class="txt" data-cb="rcfx" style="justify-self:start">‹ Recibos</button>
-    <div class="rcf"><span class="rct ${f.est}">${RC_ET[f.est]}</span><div class="rcc rcx"><div class="rch2"><span class="rcne bs big">${esc(f.ne)}</span>${n && n.pend < 0.01 ? `<span class="st ok">Saldada en Holded</span>` : ""}</div>
+    <div class="rcf"><span class="rct ${f.est}">${RC_ET[f.est]}</span><div class="rcc rcx"><div class="rch2"><span class="rcne bs big">${esc(f.ne)}</span>${n && n.pend < 0.01 ? `<span class="st ok">Saldada</span>` : ""}</div>
       <b class="rccl">${esc(f.cli)}</b><span class="rcs">${esc(f.sub)}${n ? " · total " + cbM(cbNeto(n), n) : ""}</span></div></div>`;
   f.recs.forEach(r => {
     const c = r.c;
@@ -2283,7 +2283,7 @@ function rcDetalleHtml(f){
     const m = /^Holded: (.*) · tu recibo: (.*)$/.exec(c.dif || "");
     if(r.s === "dif") h += `<div class="rca" role="alert">${RC_ICO.dif}<div><b>${m ? "La cuenta no coincide" : /archivada/.test(e.adm) ? "Cuenta archivada" : c.est === "revisar" ? "Administración está revisando este cobro" : c.est === "rechazo" ? "Cobro no registrado" : "Hay una diferencia"}</b>
       <span>${m ? `Cobraste ${esc(money(c.nom))} (${esc(rcMet(c).split(" · ")[0])}). Administración lo registró en <b>${esc(m[1])}</b> y debía ir a <b>${esc(m[2])}</b>.${c.est === "confirmado" && hold && Math.abs(hold - c.ab) < 0.06 ? " El monto sí coincide." : ""}` : esc(e.adm)}</span></div></div>`;
-    h += `<section class="rcb"><div class="rcbh"><b>Recibo ${esc(c.rec || "sin número")}</b><span>${esc(cbHora(c.t))}</span></div><div class="rcgr"><span class="rk"></span><span class="rv hd">TU RECIBO</span><span class="rv hd h">HOLDED</span>
+    h += `<section class="rcb"><div class="rcbh"><b>Recibo ${esc(c.rec || "sin número")}</b><span>${esc(cbHora(c.t))}</span></div><div class="rcgr"><span class="rk"></span><span class="rv hd">TU RECIBO</span><span class="rv hd h">SISTEMA</span>
       ${rows("Monto", esc(money(c.nom)) + (c.tb === "b" ? " BCV" : ""), conf ? `<span class="rok">${RC_ICO.ok}${esc(money(r2(hold)))}</span>` : `<span class="mut">Aún no está</span>`, c.est === "revisar" ? "dif" : "")}
       ${rows("Cuenta", esc(c.ch || "—"), conf ? (c.cr ? esc(c.cr.replace(/ \$[\d.,]+/g, "")) : "—") : `<span class="mut">Aún no está</span>`, c.dif ? "dif" : "")}
       ${rows("Fecha", esc(c.fp ? cbFecha2(c.fp) : rcDia(c.t)), hp ? esc(rcDiaH(hp[2])) : "—")}
@@ -2291,7 +2291,7 @@ function rcDetalleHtml(f){
     h += `<section class="rcb rcsc"><div class="rcth" role="img" aria-label="Captura del pago">${RC_ICO.pend.replace(/<circle.*<\/svg>/, "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.8\"/><path d=\"M21 16l-5-5-8 8\"/></svg>")}<span>Captura</span></div>
       <div class="rcct"><b>${rcTieneCap(c) ? "Captura del pago" : "Sin captura"}</b><span>${rcTieneCap(c) ? "La adjuntaste al cobrar. Queda guardada con el recibo." : "No adjuntaste captura a este cobro."}</span>${rcTieneCap(c) ? `<button class="mini" data-cb="rccap" data-id="${esc(c.id)}">Ver grande</button>` : ""}</div></section>`;
     const hist = [[c.t, "Cobraste y anotaste el recibo", cbHora(c.t), ""]];
-    if(conf) hist.push([c.tsc || c.t, "Administración lo registró en Holded", (hp ? rcDiaH(hp[2]) + " · " : "") + (c.cr || ""), ""]);
+    if(conf) hist.push([c.tsc || c.t, "Administración lo registró en el sistema", (hp ? rcDiaH(hp[2]) + " · " : "") + (c.cr || ""), ""]);
     if(r.s === "dif" && conf) hist.push([c.tsc || c.t, c.dif ? "El sistema detectó la cuenta distinta" : "Diferencia detectada", "revisión de cada hora", "dif"]);
     if(c.est === "revisar") hist.push([c.t, "Administración lo está revisando", c.obs || "", "dif"]);
     if(c.avv) hist.push([9e9, "Avisaste a administración", c.avv, ""]);
@@ -2908,12 +2908,12 @@ const nuevoOk = () => !S.cliente || !S.cliente.nuevo || !!S.cliente.existe || (t
 const rifFalta = () => (!telOk(S.cliente && S.cliente.tel) ? "Escribe el teléfono del cliente nuevo (con código de área)" : "Toma la foto del RIF del cliente nuevo") + " para poder enviar, o marca «El cliente ya existe».";
 function rifHtml(){
   const c = S.cliente || {};
-  const caja = `<label class="rifex"><input type="checkbox" id="cex"${c.existe ? " checked" : ""}><span>El cliente ya existe en el sistema<small>Márcalo si crees que es un error: por ejemplo, el cliente está en Holded pero sin vendedor asignado.</small></span></label>`;
+  const caja = `<label class="rifex"><input type="checkbox" id="cex"${c.existe ? " checked" : ""}><span>El cliente ya existe en el sistema<small>Márcalo si crees que es un error: por ejemplo, el cliente está en el sistema pero sin vendedor asignado.</small></span></label>`;
   if(c.existe) return caja + `<p class="hint">Administración revisará la ficha del cliente y a qué vendedor está asignado. No hace falta teléfono ni RIF.</p>`;
   const vista = !RIF ? "" : RIF.tipo === "application/pdf" ? `<span class="rifpdf">PDF</span>` : `<img src="data:${esc(RIF.tipo)};base64,${RIF.b64}" alt="Foto del RIF">`;
   return `<input class="fld riftel" id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="Teléfono del cliente (ej. 0414-1234567)" value="${esc(c.tel || "")}" aria-label="Teléfono del cliente nuevo">
     <input type="file" id="rifF" accept="image/*,application/pdf" hidden>
-    ${RIF ? `<div class="rifv">${vista}<div><b>RIF listo</b><small>Llega adjunto al pedido en Holded.</small><button type="button" class="txt" data-act="rifsel">Cambiar foto</button></div></div>`
+    ${RIF ? `<div class="rifv">${vista}<div><b>RIF listo</b><small>Llega adjunto al pedido.</small><button type="button" class="txt" data-act="rifsel">Cambiar foto</button></div></div>`
           : `<button type="button" class="ghost rifb" data-act="rifsel"${S.rifLee ? " disabled" : ""}>${S.rifLee ? "PREPARANDO LA FOTO…" : "FOTO DEL RIF"}</button>`}
     ${S.rifErr ? `<div class="msg">${esc(S.rifErr)}</div>` : ""}
     <p class="hint">El teléfono y la foto del RIF llegan con el pedido para que administración registre al cliente.</p>${caja}`;
@@ -3312,10 +3312,10 @@ function pedLista(){
   const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
   (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
     L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
-      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota, bor:x.bor ? 1 : 0, ff:!!(o && o.ff) }); });
+      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:String(x.obs || "").replace(/\bHolded\b/g, "el sistema"), ne:x.nota, bor:x.bor ? 1 : 0, ff:!!(o && o.ff) }); });
   mios.forEach(o => { if(vistos.has(o.id)) return;
     L.push({ id:o.id, t:Date.parse(o.creado), cli:cname(o.cliente), tipo:o.tipo, tarifa:o.tarifa, lin:(o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · "), nota:o.nota || "", total:o.total || 0,
-      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"", ff:!!o.ff }); });
+      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:String(o.sv ? o.sv.obs : (o.err || "")).replace(/\bHolded\b/g, "el sistema"), ne:"", ff:!!o.ff }); });
   return L.filter(x => !(Date.now() - x.t > 30 * 864e5) && !(S.pedOc || []).includes(x.id)).sort((a, b) => b.t - a.t);
 }
 function pedEst(x){
@@ -3499,7 +3499,7 @@ sendCtl = function(can){ const h = _f2SendCtl(can); if(!(EXT && S.tipo === "pres
   return h.replace(/class="send"(\s+id="sendA")/, 'class="ghost"$1').replace(/>Enviar presupuesto</, ">Solicitar presupuesto a administración<"); };
 const _f2SendHint = sendHint;
 sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presupuesto" && S.precios && /^Al enviar/.test(h)
-  ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto de Holded con número, o si hay algo que la app no puede calcular." : h; };
+  ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto con número, o si hay algo que la app no puede calcular." : h; };
 /* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
 const F2_CAT = [["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "30 páginas · 9,3 MB · 15 nov 2026"]];
 const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf", document.baseURI).href;
