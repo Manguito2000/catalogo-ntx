@@ -195,12 +195,27 @@ def panel_hoy(notas, V):
     return dict(d=hoy.isoformat(), v=filas)
 try: HOY = panel_hoy(notas, VJ['v'])
 except Exception as e: HOY = None; print('AVISO: no se armó el panel «Hoy»:', e)
+# --- Garantías por modelo: piezas vendidas por código desde el 1 de julio de 2026 y costo unitario (solo para el paquete de administración)
+def garantias(notas, prods, desde='2026-07-01'):
+    from zoneinfo import ZoneInfo
+    d0 = datetime.datetime.fromisoformat(desde).replace(tzinfo=ZoneInfo('America/Caracas')).timestamp() - 7200
+    vend = {}
+    for n in notas:
+        if n.get('draft') or not n.get('docNumber') or not n.get('date') or float(n['date']) < d0: continue
+        for l in (n.get('products') or []):
+            sku = (l.get('sku') or '').strip()
+            if sku: vend[sku] = vend.get(sku, 0) + float(l.get('units') or 0)
+    costo = {(x.get('sku') or '').strip(): round(float(x.get('cost') or 0), 2) for x in prods if (x.get('sku') or '').strip() and float(x.get('cost') or 0) > 0}
+    return dict(d=desde, v={k: round(u) for k, u in vend.items() if u > 0}, c=costo)
+try: GAR = garantias(notas, prods)
+except Exception as e: GAR = None; print('AVISO: no se armó la base de garantías por modelo:', e)
 ahora = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'); blobs = []
 ADM = VJ.get('admin') or os.environ.get('NTX_ADMIN') or ''   # llave de administración (receptor): solo entra, cifrada, en los datos del vendedor 'rm' (Mango)
 for v in VJ['v']:
     data = dict(v=dict(k=v['k'], nombre=v['nombre'], tag=v['tag']), fecha=ahora, p=precios, nuevo=NUEVO, cl=[r for r in cl if r[2] == v['tag']], nt=sorted(nt.get(v['tag'].strip().lower(), []), key=lambda r: r[3] or 0))
     if v['tag'] == 'rm' and ADM: data['adm'] = ADM; data['ntar'] = ntar
     if v['tag'] == 'rm' and HOY: data['hoy'] = HOY   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
+    if v['tag'] == 'rm' and GAR: data['gar'] = GAR   # piezas vendidas y costo por código: reporte «Garantías por modelo»
     if CTAS: data['ctas'] = CTAS
     ucv = {r[0]: UC[r[0]] for r in data['cl'] if r[0] in UC}
     if ucv: data['uz'] = comprime(ucv)

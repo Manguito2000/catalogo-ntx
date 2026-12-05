@@ -4,6 +4,20 @@ S_PRUEBA = 'SPRUEBA00000000000000000000000001'
 PEND = {'v': 0}
 F3 = {'conv': 0, 'ent': [], 'pend': [{'r': 'abc123', 'et': 'iPhone · Safari', 'c': 'CD34', 'f': ''}]}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
 F4 = {'av': {}, 'desp': [], 'log': []}
+F5 = {'casos': [], 'fotos': []}   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
+def f5caso(c):
+    return dict(id=c['id'], ven='Vendedor Prueba', tag='prueba', t=c.get('t0', 0) or int(time.time()), cli=c['cli'], nota=c.get('nota', ''), tipo=c.get('t', 'g'), l=c['l'], mot=c['mot'], prop=c.get('prop', 'a'),
+                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0))
+def f5adm():
+    L = [f5caso(c) for c in F5['casos']]; rep = {}
+    for c in L:
+        if c['tipo'] != 'g': continue
+        for k, n in c['l']:
+            r = rep.setdefault(k, dict(c=k, casos=set(), pzs=0, pend=0, hist=0))
+            if c['est'] == 'a': r['casos'].add(c['nota'] or c['id']); r['pzs'] += n
+            elif c['est'] == 'p': r['pend'] += n
+    r0 = rep.setdefault('MT1203', dict(c='MT1203', casos=set(), pzs=0, pend=0, hist=0)); r0['casos'].add('NE3942'); r0['pzs'] += 1; r0['hist'] += 1
+    return {'estado': 'ok', 'pend': [c for c in L if c['est'] == 'p'], 'res': [c for c in L if c['est'] != 'p'], 'rep': sorted([dict(r, casos=len(r['casos'])) for r in rep.values()], key=lambda r: (-r['casos'], -r['pzs']))}
 def f4dem():
     return [{'c': c, 'n': 1, 'u': v['q'], 'v': ['Vendedor Prueba'], 'cl': [v['cli']] if v['cli'] else [], 't': int(time.time()), 'st': 0, 'hay': False} for c, v in F4['av'].items()]
 class Mock(http.server.BaseHTTPRequestHandler):
@@ -36,6 +50,22 @@ class Mock(http.server.BaseHTTPRequestHandler):
             r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despx': F4['desp'] = [d for d in F4['desp'] if d['id'] != q.get('id')]; r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despadd': F4['desp'].append({'id': 'x' + q['num'], 'num': q['num'], 'cli': 'CLIENTE MANUAL', 'ven': '', 'tag': '', 'l': [['EV1500', 1]], 'tot': 50, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == 'dvnueva':
+            x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode())
+            if not any(c['id'] == d['id'] for c in F5['casos']): F5['casos'].append(d)
+            r = {'estado': 'ok', 'dev': [f5caso(c) for c in F5['casos']]}
+        elif a == 'dvmias': r = {'estado': 'ok', 'dev': [f5caso(c) for c in F5['casos']]}
+        elif a == 'dvadm': r = f5adm()
+        elif a == 'dvres':
+            for c in F5['casos']:
+                if c['id'] == q.get('id'): c.update(est=q['e'], com=q.get('c', ''), res=q.get('r', ''), tsr=int(time.time()))
+            r = f5adm()
+        elif a == 'dvhol':
+            for c in F5['casos']:
+                if c['id'] == q.get('id'): c['hol'] = int(q.get('v', 1))
+            r = f5adm()
+        elif a == 'dvfotov': r = {'estado': 'ok', 'n': 1, 'tipo': 'image/png', 'b64': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='}
+        elif a == '_f5': r = {'casos': F5['casos'], 'fotos': F5['fotos']}
         elif a == '_f4': r = {'av': F4['av'], 'log': F4['log'], 'desp': F4['desp']}
         elif a == 'f3pdf': r = {'estado': 'ok', 'pdf': base64.b64encode(b'%PDF-1.4 prueba').decode()}
         elif a == 'f3bcv': r = {'estado': 'ok', 'nota': 'NE4300', 'antes': 100, 'total': 85, 'pct': 15}
@@ -54,6 +84,12 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif q.get('p'): r = {'estado': 'holded', 'doc': 'SO260100', 'total': 34, 'obs': ''}
         else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': [], 'tasas': []}
         b = json.dumps(r).encode(); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_POST(self):
+        n = int(self.headers.get('Content-Length', 0)); d = json.loads(self.rfile.read(n) or b'{}')
+        if d.get('a') == 'dvfoto': F5['fotos'].append(d['x']['id'])
+        b = json.dumps({'estado': 'ok'}).encode(); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    def do_OPTIONS(self):
+        self.send_response(204); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Access-Control-Allow-Headers', '*'); self.end_headers()
 class Sitio(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer.allow_reuse_address = True

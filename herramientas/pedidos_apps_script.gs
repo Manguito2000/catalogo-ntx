@@ -50,7 +50,8 @@ var PD_REV = ["Fecha", "Nota", "Origen", "Cliente", "Vendedor", "Total", "Envío
 function pdRuta(q) {
   if (typeof acRuta === "function") { var ac = acRuta(q); if (ac) return ac; }
   if (typeof f3Ruta === "function") { var f3 = f3Ruta(q); if (f3) return f3; }                     // Fase 3: convertir en nota, PDF, descuento BCV, equipo y entregas de efectivo (fase3_apps_script.gs, 4 dic 2026)                     // acceso de dispositivos y aviso al vendedor (acceso_apps_script.gs, 4 dic 2026)
-  if (typeof f4Ruta === "function") { var f4 = f4Ruta(q); if (f4) return f4; }                     // Fase 4: demanda sin stock y cola «Por despachar» (fase4_apps_script.gs, 4 dic 2026)
+  if (typeof dvRuta === "function") { var dv = dvRuta(q); if (dv) return dv; }                      // devoluciones y garantías (devoluciones_apps_script.gs, 5 dic 2026)
+  if (typeof f4Ruta === "function") { var f4 = f4Ruta(q); if (f4) return f4; }                    // Fase 4: demanda sin stock y cola «Por despachar» (fase4_apps_script.gs, 4 dic 2026)
   if (/^av[a-z]+$/.test(String(q.a || "")) && typeof avRuta === "function") return avRuta(q);              // avisos al teléfono de Mango (avisos_apps_script.gs)
   if (typeof avPronto === "function" && ((!q.a && q.p) || q.a === "cobro" || q.a === "solfac" || q.a === "avisar")) avPronto();   // un vendedor acaba de hacer algo: revisar ya
   if (q.a === "bandeja") return json(pdSeguro(function () { return pdBandeja(q); }));
