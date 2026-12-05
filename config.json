@@ -40,7 +40,7 @@
     "2027-12-31"
   ],
   "devoluciones": [
-    "rm"
+    "*"
   ],
   "_nota_devoluciones": "Vendedores (etiqueta) que ven «Devoluciones y garantías»; [\"*\"] = todos. Se abre a todos cuando el archivo devoluciones_apps_script.gs ya está pegado en Apps Script."
 }
