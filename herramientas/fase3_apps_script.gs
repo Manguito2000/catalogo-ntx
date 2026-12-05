@@ -92,6 +92,7 @@ function f3Convertir(q) {
     if ((n.from || {}).id !== id) avisos.push("La nota no quedó enlazada al pedido.");
     try { pdRevisarNotas(false); } catch (e) { avisos.push("La revisión de la nota quedó para la próxima vuelta (" + e.message + ")."); }
     CacheService.getScriptCache().remove("PD_BANDEJA");
+    try { if (typeof f4DespAlta === "function") f4DespAlta(n); } catch (e) { avisos.push("No pude anotar la nota en «Por despachar»: agrégala a mano."); }       // Fase 4: entra a la cola del almacén
     return { estado: "ok", nota: n.docNumber, notaId: n.id, total: Math.round(Number(n.total) * 100) / 100, dias: dias, bcv: /TARIFA BCV/.test(notes), cliente: n.contactName, avisos: avisos };
   } finally { lock.releaseLock(); }
 }

@@ -1,0 +1,23 @@
+# Fase 4 (operación) — 4 dic 2026: «Avísame» y «Por despachar»
+
+Solo en `/beta/` hasta que Mango la pruebe. No escribe en Holded: todo queda en la hoja de control («Demanda» y «Despachos»).
+
+## 4.1 Demanda sin stock y «Avísame»
+- En un producto sin stock, el vendedor ve **AVÍSAME** (en vez de un «AGREGAR» apagado). Un toque lo anota (cantidad = el paso del producto, 1 o 4, y el cliente que tenga elegido); otro toque lo quita. Si no hay señal queda en cola en el teléfono y se envía solo.
+- Cuando el stock de ese código pasa a ser positivo (en el refresco de las 12:40 / 18:40), el catálogo muestra arriba «Ya hay stock de lo que pediste que te avisáramos»; «Entendido» lo quita.
+- ADMIN › Hoy › **Demanda sin stock**: por código, cuántas solicitudes, unidades, vendedores, clientes y el stock de hoy (Holded). Arriba los que ya tienen stock. «Quitar de la lista» las da por atendidas.
+- Receptor: `?a=f4dem | f4demx | f4dems` (vendedor), `f4dema | f4demok` (administración).
+
+## 4.3 Por despachar (almacén)
+- Cada nota que administración convierte desde el portal entra sola a la cola (hoja «Despachos»). Administración también puede agregar una nota por su número (NE####) o sacarla de la cola.
+- Pantalla `#despachos`: las notas por despachar (cliente, vendedor, códigos y cantidades), un campo opcional «Quién retira» y **YA SALIÓ** (con segundo toque). Abajo, lo que salió en los últimos 10 días.
+- Quién la ve: administración (ADMIN › Hoy › Por despachar) y los vendedores cuya etiqueta esté en `config.json › almacen` (Emerson). Para ellos la app abre directo en esa pantalla y el catálogo tiene un botón POR DESPACHAR.
+- Receptor: `?a=f4desps | f4despok` (almacén o administración), `f4despadd | f4despx` (administración).
+
+## Instalación (Mango, en script.google.com)
+1. Archivo nuevo «fase4» → pegar `fase4_apps_script.gs`.
+2. Reemplazar los archivos «pedidos» y «fase3» por los nuevos (`pedidos_apps_script.gs`, `fase3_apps_script.gs`).
+3. Implementar › Gestionar implementaciones › editar › Versión nueva › Implementar.
+4. Dar de alta a Emerson como vendedor (código y etiqueta, p. ej. `emerson`) y poner esa etiqueta en `config.json › almacen` (lo hace Claude).
+
+Pruebas: `python3 herramientas/pruebas_e2e/prueba_e2e.py` (paso 2i).

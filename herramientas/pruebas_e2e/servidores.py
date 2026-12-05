@@ -3,6 +3,9 @@ SITIO = '/tmp/ntx-e2e/sitio'
 S_PRUEBA = 'SPRUEBA00000000000000000000000001'
 PEND = {'v': 0}
 F3 = {'conv': 0, 'ent': [], 'pend': [{'r': 'abc123', 'et': 'iPhone · Safari', 'c': 'CD34', 'f': ''}]}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
+F4 = {'av': {}, 'desp': [], 'log': []}
+def f4dem():
+    return [{'c': c, 'n': 1, 'u': v['q'], 'v': ['Vendedor Prueba'], 'cl': [v['cli']] if v['cli'] else [], 't': int(time.time()), 'st': 0, 'hay': False} for c, v in F4['av'].items()]
 class Mock(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -20,7 +23,20 @@ class Mock(http.server.BaseHTTPRequestHandler):
             x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode()); d.update({'est': 'cobrado', 't': int(time.time()), 'nom': round(float(d.get('ef', 0)) + float(d.get('us', 0)) + float(d.get('ze', 0)) + float(d.get('mp', 0)) + float(d.get('bs', 0)), 2)}); r = {'estado': 'ok', 'cobro': d}
         elif a == 'bandeja': r = {'estado': 'ok', 'ahora': int(time.time()), 'ped': [] if F3['conv'] else [{'id': 'so1' * 8, 'num': 'SO260200', 'tipo': 'pedido', 'fecha': int(time.time()) - 3600, 'cliente': 'ELECTRIASIA', 'clienteId': 'a' * 24, 'vend': 'Vendedor Prueba', 'total': 100, 'tarifa': 'bcv', 'contado': False, 'desc': 0, 'vence': 30, 'nota': '', 'nuevo': False, 'ff': False, 'ffc': '', 'lineas': [['MT1', 2, 50, 0]], 'dias': 0, 'portal': True}],
                                   'pre': [], 'cola': [], 'rev': [], 'hechos': [{'notaId': 'nt1' * 8, 'nota': 'NE4300', 'origen': 'SO260200', 'tipo': 'pedido', 'cliente': 'ELECTRIASIA', 'vend': 'Vendedor Prueba', 'total': 100, 'fecha': int(time.time()), 'envio': 'ok', 'venc': 'ok', 'desc': 'ok', 'notaV': 'n/a', 'avisos': '', 'visto': '', 'ok': True, 'primera': 0, 'bcv': True}] if F3['conv'] else [], 'cfg': {'hechosDias': 7, 'presVence': 15}}
-        elif a == 'f3conv': F3['conv'] = 1; r = {'estado': 'ok', 'nota': 'NE4300', 'notaId': 'nt1' * 8, 'total': 100, 'dias': 30, 'bcv': True, 'cliente': 'ELECTRIASIA', 'avisos': []}
+        elif a == 'f3conv': F3['conv'] = 1; F4['desp'].insert(0, {'id': 'nt1' * 8, 'num': 'NE4300', 'cli': 'ELECTRIASIA', 'ven': 'Vendedor Prueba', 'tag': 'prueba', 'l': [['MT608', 2], ['EV1500', 4]], 'tot': 100, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'nota': 'NE4300', 'notaId': 'nt1' * 8, 'total': 100, 'dias': 30, 'bcv': True, 'cliente': 'ELECTRIASIA', 'avisos': []}
+        elif a == 'f4dem': F4['av'][q['c']] = {'q': int(q.get('q', 1)), 'cli': q.get('cli', '')}; F4['log'].append(['dem', q['c']]); r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
+        elif a == 'f4demx': F4['av'].pop(q['c'], None); F4['log'].append(['demx', q['c']]); r = {'estado': 'ok', 'dem': []}
+        elif a == 'f4dems': r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
+        elif a == 'f4dema': r = {'estado': 'ok', 'dem': f4dem()}
+        elif a == 'f4demok': F4['av'].pop(q['c'], None); r = {'estado': 'ok', 'dem': f4dem()}
+        elif a == 'f4desps': r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == 'f4despok':
+            for d in F4['desp']:
+                if d['id'] == q.get('id') and d['est'] == 'por despachar': d.update({'est': 'salió', 'ts': int(time.time()), 'ret': q.get('n', ''), 'quien': 'prueba'})
+            r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == 'f4despx': F4['desp'] = [d for d in F4['desp'] if d['id'] != q.get('id')]; r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == 'f4despadd': F4['desp'].append({'id': 'x' + q['num'], 'num': q['num'], 'cli': 'CLIENTE MANUAL', 'ven': '', 'tag': '', 'l': [['EV1500', 1]], 'tot': 50, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == '_f4': r = {'av': F4['av'], 'log': F4['log'], 'desp': F4['desp']}
         elif a == 'f3pdf': r = {'estado': 'ok', 'pdf': base64.b64encode(b'%PDF-1.4 prueba').decode()}
         elif a == 'f3bcv': r = {'estado': 'ok', 'nota': 'NE4300', 'antes': 100, 'total': 85, 'pct': 15}
         elif a in ('f3eq', 'f3eqa'):

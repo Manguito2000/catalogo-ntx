@@ -2094,7 +2094,7 @@ function admHoy(){
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (5 % de la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return chips + tiles + tramos + tabla + com + `<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
+  return chips + tiles + tramos + tabla + com + `${typeof f4HoyBtns === "function" ? f4HoyBtns() : ""}<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -2104,8 +2104,8 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (AD.tab === "hoy" || AD.tab === "eq" ? "" : admChips()) + (err && AD.tab !== "hoy" && AD.tab !== "eq" ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (AD.tab === "hoy" || AD.tab === "eq" || AD.tab === "dem" || AD.tab === "desp" ? "" : admChips()) + (err && AD.tab !== "hoy" && AD.tab !== "eq" && AD.tab !== "dem" && AD.tab !== "desp" ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>`;
   el.innerHTML = h;
 }
@@ -3673,4 +3673,127 @@ document.addEventListener("click", async e => {
     admRender(); }
 });
 /*FIN-FASE3*/
+/*FASE4*/
+/* ---------- Fase 4 (operación): «Avísame» en productos sin stock, demanda para administración y cola «Por despachar» del almacén ---------- */
+const F4 = { av:{}, cola:[], almacen:[], dem:null, desp:null, ult:0, msg:"", busy:false, quita:{}, ret:{}, num:"", dflt:false };
+try{ F4.av = JSON.parse(localStorage.getItem("ntx-f4av") || "{}") || {}; F4.cola = JSON.parse(localStorage.getItem("ntx-f4cola") || "[]") || []; F4.almacen = JSON.parse(localStorage.getItem("ntx-f4alm") || "[]") || []; }catch(e){}
+const f4Save = () => { try{ localStorage.setItem("ntx-f4av", JSON.stringify(F4.av)); localStorage.setItem("ntx-f4cola", JSON.stringify(F4.cola)); }catch(e){} };
+const f4Norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const f4Ok = () => !!EXT && S.rol === "vendedor";
+const f4Alm = () => f4Ok() && !!S.yo && !!S.yo.tag && F4.almacen.some(t => f4Norm(t) === f4Norm(S.yo.tag));
+fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { if(j && Array.isArray(j.almacen)){ F4.almacen = j.almacen.map(String); try{ localStorage.setItem("ntx-f4alm", JSON.stringify(F4.almacen)); }catch(e){} if(typeof f4Ban === "function") f4Ban(); } }).catch(() => {});
+
+/* --- Avísame (vendedor) --- */
+const _f4Buy = buyHtml;
+buyHtml = function(c){
+  const h = _f4Buy(c); if(!f4Ok() || !sinStock(c) || S.cart[c]) return h; const on = !!F4.av[c];
+  return h.replace(/<button class="add" disabled[^>]*>AGREGAR<\/button>/, `<button class="add f4av${on ? " on" : ""}" data-f4="avi" data-c="${esc(c)}" aria-pressed="${on}" aria-label="${on ? "Quitar el aviso de " : "Avisarme cuando haya stock de "}${esc(c)}">${on ? "AVISARÉ ✓" : "AVÍSAME"}</button>`);
+};
+async function f4Sync(){
+  if(F4.busy || !F4.cola.length || !f4Ok() || navigator.onLine === false) return; F4.busy = true;
+  try{ while(F4.cola.length){ const o = F4.cola[0], r = await cbSrv(o.op, o.op === "f4dem" ? { c:o.c, q:o.q, cli:o.cli || "" } : { c:o.c });
+      if(r && r.estado === "no") break; if(!r || r.estado === "ok" || r.estado === "error"){ F4.cola.shift(); f4Save(); } else break; } }catch(e){}
+  F4.busy = false;
+}
+function f4Avisa(c){
+  const on = !!F4.av[c];
+  if(on){ delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }
+  else { F4.av[c] = { q:paso(c), cli:(S.cliente && S.cliente.nombre) || "", t:Date.now() }; F4.cola.push({ op:"f4dem", c, q:paso(c), cli:F4.av[c].cli }); }
+  f4Save(); const b = $("buy-" + c); if(b) b.innerHTML = buyHtml(c); f4Ban(); f4Sync();
+}
+/* al abrir: trae los avisos que el vendedor ya tenía en otro teléfono */
+async function f4Trae(){ if(!f4Ok() || navigator.onLine === false) return; await f4Sync(); try{ const r = await cbSrv("f4dems"); if(r && r.estado === "ok"){ (r.dem || []).forEach(d => { if(!F4.av[d.c] && !F4.cola.some(o => o.c === d.c)) F4.av[d.c] = { q:d.q, cli:d.cli || "", t:(d.t || 0) * 1000 }; }); f4Save(); f4Ban(); } }catch(e){} }
+/* banner del catálogo: ya hay stock de lo que pidieron que les avisaran; y, para el almacén, el acceso a los despachos */
+const f4Llegaron = () => f4Ok() && S.precios ? Object.keys(F4.av).filter(c => BY[c] && stock(c) != null && !sinStock(c)) : [];
+function f4Ban(){
+  let el = $("f4ban"); if(!el){ el = document.createElement("div"); el.id = "f4ban"; const v = $("vCat"); if(!v) return; v.insertBefore(el, v.firstChild); }
+  const L = f4Llegaron(); let h = "";
+  if(L.length) h += `<div class="okb f4ll"><b>Ya hay stock de lo que pediste que te avisáramos</b>${L.map(c => `<button class="tg asp" data-act="goto" data-c="${esc(c)}">${esc(c)} · ${stock(c)} disp. ›</button>`).join(" ")}<div class="f"><button class="txt" data-f4="llok">Entendido</button></div></div>`;
+  if(f4Alm()) h += `<button class="send" data-f4="irdesp">POR DESPACHAR${F4.desp ? " (" + F4.desp.filter(d => d.est === "por despachar").length + ")" : ""}</button>`;
+  el.innerHTML = h; el.hidden = !h;
+}
+const _f4Grid = renderGrid;
+renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
+
+/* --- Administración: demanda sin stock y cola de despachos --- */
+async function f4AdmCarga(fuerza){
+  if(!S.adm || (!fuerza && Date.now() - F4.ult < 120000)) return; F4.ult = Date.now();
+  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps")]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
+  if(VISTA === "admin") admRender();
+}
+function f4HoyBtns(){
+  f4AdmCarga();
+  const nd = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nm = F4.dem ? F4.dem.length : null;
+  return `<button class="ghost" data-f4="desp">Por despachar${nd != null ? " (" + nd + ")" : ""}</button><button class="ghost" data-f4="dem">Demanda sin stock${nm != null ? " (" + nm + ")" : ""}</button>`;
+}
+const f4Lin = l => (l || []).map(x => `<span class="num">${esc(x[0])} × ${esc(x[1])}</span>`).join(" · ");
+function f4DemHtml(){
+  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Demanda sin stock</h2><p class="hint">Lo que los vendedores pidieron que se les avisara por no haber stock. Arriba, lo que ya tiene stock (hay que avisarles); luego, lo más pedido.</p>`;
+  if(!F4.dem) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
+  if(!F4.dem.length) return h + `<div class="box"><p class="hint">Nadie ha pedido avisos por ahora.</p></div>`;
+  return h + F4.dem.map(d => `<div class="box f4d"><div class="h"><b class="bs">${esc(d.c)}</b>${d.hay ? `<span class="st ok">Ya hay: ${esc(d.st)}</span>` : `<span class="st no">Sin stock${d.st != null ? " (" + esc(d.st) + ")" : ""}</span>`}</div>
+    <p class="hint">${esc(d.n)} ${d.n === 1 ? "solicitud" : "solicitudes"} · ${esc(d.u)} uds. · ${esc(d.v.join(", "))}${d.cl.length ? "<br>Clientes: " + esc(d.cl.join(", ")) : ""}</p>
+    <div class="f"><button class="txt" data-f4="demok" data-c="${esc(d.c)}">${d.hay ? "Ya les avisé / atendido" : "Quitar de la lista"}</button></div></div>`).join("");
+}
+/* cola de despachos: la usan administración (adm = true) y el almacén */
+function f4DespHtml(adm){
+  const D = F4.desp; let h = adm ? `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` : "";
+  h += `<h2 class="bs">Por despachar</h2>` + (F4.msg ? `<div class="msg">${esc(F4.msg)}</div>` : "");
+  if(!D) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
+  const por = D.filter(d => d.est === "por despachar"), sal = D.filter(d => d.est !== "por despachar");
+  h += por.length ? por.map(d => `<div class="box f4p"><div class="h"><b class="bs num">${esc(d.num)}</b><span class="hint">${esc(cbHora(d.t))}</span></div>
+      <p><b>${esc(d.cli)}</b>${d.ven ? ` <span class="hint">· ${esc(d.ven)}</span>` : ""}</p><p class="f4l">${f4Lin(d.l)}</p>
+      <input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
+      <div class="f"><button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button>${adm ? `<button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button>` : ""}</div></div>`).join("")
+    : `<div class="box"><p class="hint">Nada por despachar. Todo lo convertido en nota ya salió.</p></div>`;
+  if(adm) h += `<div class="box"><p class="hint">¿Una nota que no pasó por el portal? Escribe su número para agregarla.</p><div class="f"><input class="fld" id="f4num" placeholder="NE1234" value="${esc(F4.num)}" aria-label="Número de la nota"><button class="txt" data-f4="agrega">Agregar</button></div></div>`;
+  if(sal.length) h += `<h2 class="bs" style="margin-top:14px">Salieron hace poco</h2>` + sal.map(d => `<div class="box f4s"><div class="h"><b class="num">${esc(d.num)}</b><span class="st ok">Salió ${esc(cbHora(d.ts))}</span></div><p class="hint">${esc(d.cli)}${d.ret ? " · retira: " + esc(d.ret) : ""}${d.quien ? " · lo marcó " + esc(d.quien) : ""}</p><p class="f4l hint">${f4Lin(d.l)}</p></div>`).join("");
+  return h;
+}
+const f4Srv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);   // administración usa su llave; el almacén, su código y dispositivo
+async function f4DespCarga(adm){
+  try{ const r = await f4Srv()("f4desps"); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; } else if(r && r.estado === "no") F4.msg = "Este teléfono no tiene permiso para ver los despachos."; }catch(e){ F4.msg = F4.desp ? "Sin conexión: se muestra lo último que llegó." : "Sin conexión."; }
+  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else f4DesRender();
+}
+/* pantalla del almacén (#despachos) */
+function f4DesRender(){
+  const el = $("vDes"); if(!el || el.hidden) return;
+  if(!(f4Alm() || (f4Ok() && S.adm))){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es del almacén.</p></div>`; return; }
+  el.innerHTML = f4DespHtml(false) + `<button class="ghost" data-f4="alcat">Ver el catálogo</button><p class="hint">Se actualiza sola cada minuto.</p>`;
+}
+const _f4Route = route;
+route = function(){
+  const es = location.hash.replace("#", "") === "despachos" && (f4Alm() || (f4Ok() && !!S.adm));
+  if(!es && !F4.dflt && f4Alm() && !location.hash.replace("#", "")){ F4.dflt = true; location.hash = "despachos"; return; }   // el almacén abre directo en los despachos
+  _f4Route();
+  const v = $("vDes"); if(!es){ if(v) v.hidden = true; return; }
+  VISTA = "despachos"; ["vCat", "vPed", "vEnv", "vCob", "vCli"].forEach(i => { const e = $(i); if(e) e.hidden = true; }); v.hidden = false;
+  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "DESPACHOS"; $("bar").hidden = true;
+  f4DesRender(); f4DespCarga(false);
+};
+window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "despachos") route(); else { const v = $("vDes"); if(v) v.hidden = true; } });
+setInterval(() => { if(VISTA === "despachos" && !document.hidden && !(document.activeElement && document.activeElement.matches("input"))) f4DespCarga(false); }, 60000);
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-f4r]"); if(i) F4.ret[i.dataset.f4r] = i.value; if(e.target.id === "f4num") F4.num = e.target.value; });
+window.addEventListener("online", () => { f4Sync(); });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-f4]"); if(!b) return; const k = b.dataset.f4, id = b.dataset.id, adm = VISTA === "admin";
+  if(k === "avi") f4Avisa(b.dataset.c);
+  else if(k === "llok"){ f4Llegaron().forEach(c => { delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }); f4Save(); f4Ban(); f4Sync(); }
+  else if(k === "irdesp") go("despachos");
+  else if(k === "alcat") go("catalogo");
+  else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
+  else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }
+  else if(k === "demok"){ b.disabled = true; try{ const r = await admSrv("f4demok", { c:b.dataset.c }); if(r && r.estado === "ok") F4.dem = r.dem; }catch(_){} admRender(); }
+  else if(k === "sale"){ if(F4.busy || !f3Sure(b, "Toca otra vez: confirma que salió")) return; F4.busy = true; b.disabled = true; b.textContent = "Guardando…";
+    try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; } else F4.msg = (r && r.msg) || "No se pudo guardar."; }
+    catch(_){ F4.msg = "Sin conexión: no se guardó. Inténtalo con señal."; }
+    F4.busy = false; f4Ban(); if(adm) admRender(); else f4DesRender(); }
+  else if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la saca de la cola")) return; b.disabled = true;
+    try{ const r = await admSrv("f4despx", { id }); if(r && r.estado === "ok") F4.desp = r.desp; }catch(_){} admRender(); }
+  else if(k === "agrega"){ const num = String(($("f4num") || {}).value || "").trim(); if(!num) return; b.disabled = true; b.textContent = "Buscando…";
+    try{ const r = await admSrv("f4despadd", { num }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; F4.num = ""; } else F4.msg = (r && r.msg) || "No se pudo agregar."; }
+    catch(_){ F4.msg = "Sin conexión."; } admRender(); }
+});
+if(EXT) setTimeout(f4Trae, 1500);
+/*FIN-FASE4*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
