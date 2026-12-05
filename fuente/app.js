@@ -3478,9 +3478,9 @@ async function f2CotImg(){
   if(!S.precios) return; const L = cartLines(); if(!L.length) return; const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
   const cli = S.cliente ? (S.cliente.nuevo ? (S.cliente.nombreNuevo || "").trim() : S.cliente.nombre) : "";
   const blob = await f2Lamina({ titulo:"COTIZACIÓN", sub:hoy, meta:[cli || "Cliente", S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
-    filas:L.map(({ i, q, p }) => ({ t:i.c, s:[head(i), i.m].filter(Boolean).join(" · "), r:p != null ? q + " × " + money(p) : "Consultar precio", v:p != null ? money(p * q) : "—" })),
+    filas:L.map(({ i, q, p }) => ({ t:i.c, s:sinStock(i.c) ? "SIN STOCK HOY · sujeto a reposición" : [head(i), i.m].filter(Boolean).join(" · "), rojo:sinStock(i.c), r:p != null ? q + " × " + money(p) : "Consultar precio", v:p != null ? money(p * q) : "—" })),
     tot:(descPct() ? [["Subtotal", money(cartTotal())], [(S.desc.modo === "contado" ? "Descuento de contado " : "Descuento ") + descPct() + " %", "−" + money(cartTotal() - neto())]] : []).concat([[cartUnits() + (cartUnits() === 1 ? " pieza · total" : " piezas · total"), money(neto()), true]]),
-    pie:"Cotización sujeta a disponibilidad de inventario." });
+    pie:L.some(l => sinStock(l.i.c)) ? "En rojo: sin stock hoy. Cotización sujeta a disponibilidad." : "Cotización sujeta a disponibilidad de inventario." });
   await f2Compartir(blob, "Cotización NTX" + (cli ? " " + cli.replace(/[^\p{L}\p{N} ._-]/gu, "") : "") + ".png", "Cotización NTX" + (cli ? " · " + cli : ""));
 }
 async function f2EstadoImg(id){
