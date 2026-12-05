@@ -1,6 +1,7 @@
 // FASE 3 del portal de ventas NTX (administración). Archivo aparte dentro del mismo proyecto de Apps Script del receptor
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, pdGet, pdHttp, pdHoja, pdFilas, pdPon, pdFila, pdProductos, pdRevisarNotas,
-// pdSeguro, PD, descuentoBcv, estado, adminAccion, decidir, acDecidir). No contiene secretos: la clave de Holded va en HOLDED_KEY.
+// pdSeguro, PD, descuentoBcv, estado, adminAccion, decidir, acDecidir). No contiene secretos: las claves de Holded van en las propiedades
+// HOLDED_KEY (API V1) y HOLDED_KEY_V2 (API v2, solo para convertir en nota; clave nueva con permisos de ventas).
 // Qué hace (todo lo de administración exige la llave k = ADMIN):
 //   ?a=f3conv&id=<pedido>   convierte un pedido de venta en nota (factura) en Holded, con el enlace pedido → nota (API v2 «convert»,
 //                           igual que convertir en pantalla). Antes revisa que el pedido siga abierto, que no tenga ya nota, que no sea
@@ -33,7 +34,9 @@ function f3Ruta(q) {
 
 /* ---------- Holded API v2 (solo para «convert»): se prueba la clave como Bearer y, si no la acepta, en la cabecera key ---------- */
 function f3V2(metodo, ruta, cuerpo) {
-  var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY"); if (!k) throw new Error("Falta la propiedad HOLDED_KEY");
+  // La API v2 no acepta la clave V1 (403 «Access denied», 4 dic 2026): usa una clave nueva de Holded (Configuración › API) con permisos de ventas,
+  // guardada en la propiedad HOLDED_KEY_V2. Si no está, prueba la V1 (HOLDED_KEY).
+  var P = PropertiesService.getScriptProperties(), k = P.getProperty("HOLDED_KEY_V2") || P.getProperty("HOLDED_KEY"); if (!k) throw new Error("Falta la propiedad HOLDED_KEY_V2");
   var res = null;
   [{ Authorization: "Bearer " + k }, { key: k }].some(function (h) {
     h.Accept = "application/json";
@@ -48,7 +51,9 @@ function f3V2(metodo, ruta, cuerpo) {
 }
 function probarHoldedV2() {
   var r = f3V2("get", "invoices?limit=1");
-  Logger.log(r.codigo === 200 ? "La conexión con Holded v2 funciona: «convertir en nota» va a andar." : "Holded v2 respondió " + r.codigo + ": " + JSON.stringify(r.datos).slice(0, 300));
+  var tiene = !!PropertiesService.getScriptProperties().getProperty("HOLDED_KEY_V2");
+  Logger.log(r.codigo === 200 ? "La conexión con Holded v2 funciona: «convertir en nota» va a andar." :
+    "Holded v2 respondió " + r.codigo + (tiene ? " con la clave HOLDED_KEY_V2 (revisa que tenga los permisos de ventas)" : " (falta la propiedad HOLDED_KEY_V2 con la clave nueva)") + ": " + JSON.stringify(r.datos).slice(0, 200));
 }
 function f3Hoy(dias) { return Utilities.formatDate(new Date(Date.now() + (dias || 0) * 86400000), "America/Caracas", "yyyy-MM-dd"); }
 function f3Id(s) { return String(s || "").replace(/[^a-f0-9]/g, ""); }

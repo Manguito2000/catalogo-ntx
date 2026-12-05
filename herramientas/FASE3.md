@@ -10,4 +10,6 @@ Pruebas: `node herramientas/fase3_pruebas.js` (receptor real con Holded y Google
 - **Equipo** (ADMIN › Hoy › Equipo): dispositivos y solicitudes; aprobar usa `acDecidir` (avisa al vendedor).
 - **Entregas de efectivo**: el vendedor arma la entrega en Cobros › Por entregar (hoja «Entregas efectivo»); administración la confirma en ADMIN › Cobros; las dos partes pueden compartir el acta (imagen).
 
+La API v2 no acepta la clave V1 (403): hace falta una clave nueva de Holded (Configuración › API, con permisos de facturas y pedidos de venta) en la propiedad HOLDED_KEY_V2.
+
 Instalar: pegar `fase3_apps_script.gs` como archivo nuevo, reemplazar `pedidos`, ejecutar una vez `probarHoldedV2` (solo lee) y publicar versión nueva.
