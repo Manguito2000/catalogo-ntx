@@ -20,6 +20,7 @@ Solo en `/beta/` hasta que Mango la pruebe. No escribe en Holded: todo queda en 
 - Datos: `refrescar_datos.py` → `carpeta()`; campo `cdz` del paquete (comprimido igual que `uz`), solo la cartera del vendedor. Lee también los presupuestos de los últimos 125 días (una consulta más a Holded por refresco).
 - Receptor: `?a=f4pdf&t=n|p&id=<documento>` (vendedor, no almacén, o administración). Para el vendedor solo da el PDF si el documento es de un cliente suyo (misma regla que los cobros).
 - Ojo: los botones usan `data-f4cd` y `data-dt`; `data-t` lo usa el selector de tarifa.
+- **Notas BCV sin PDF** (regla de Mango, 5 dic 2026): su descuento es el ajuste interno del diferencial cambiario, y el PDF de Holded lo mostraría como descuento al cliente. Van marcadas (`sinPdf`), la app no ofrece el botón, muestra el total que vio el cliente, y el receptor niega el PDF al vendedor (nota con descuento que `f3EsBcv` reconoce como BCV, o si no se puede saber). Pendiente: copia propia de la nota sin el ajuste.
 
 ## Instalación (Mango, en script.google.com)
 1. Archivo nuevo «fase4» → pegar `fase4_apps_script.gs`.

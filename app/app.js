@@ -3867,7 +3867,7 @@ async function f5Trae(){ if(!f5Ok() || navigator.onLine === false) return; await
 /* notas recientes del cliente para elegir con un toque: S.nt (total, últimos 90 días) + últimas compras con piezas (S.uz, 120 días) */
 function f5NotasDe(cli){
   const c = String(cli || "").trim().toLowerCase(); if(!c) return []; const m = {};
-  (S.nt || []).forEach(r => { if(String(r[14] || "").toLowerCase() === c && r[1]) m[r[1]] = { num:r[1], t:Number(r[3]) || 0, tot:r[5], l:null }; });
+  (S.nt || []).forEach(r => { if(String(r[14] || "").toLowerCase() === c && r[1]) m[r[1]] = { num:r[1], t:Number(r[3]) || 0, tot:r[8] === "b" && r[9] > 0 && r[9] < 90 ? r2(r[5] / (1 - r[9] / 100)) : r[5], l:null }; });   // nota BCV: el total que vio el cliente, sin el ajuste interno
   const id = f5Cid(cli), u = F2.uc && id && F2.uc[id] ? F2.uc[id][0] || [] : [];
   u.forEach(n => { const x = m[n[0]] || (m[n[0]] = { num:n[0], t:0, tot:null, l:null }); x.t = x.t || Number(n[1]) || 0; x.l = n[3]; });
   return Object.values(m).sort((p, q) => q.t - p.t);
@@ -4101,7 +4101,8 @@ if(EXT) setTimeout(f5Trae, 2000);
 /* ---------- Carpeta digital (Fase 4): en el detalle de cada cliente, los PDF de sus últimas notas (5) y presupuestos (3) de los últimos 4 meses.
    Datos: S.cdz = {idCliente: [[t, idDocumento, número, fecha, total]]} (t n = nota, p = presupuesto), comprimido como «uz» (refrescar_datos.py).
    El PDF lo da el receptor (?a=f4pdf, solo de clientes del vendedor) y queda guardado en este teléfono (Cache Storage, hasta 40) para verlo sin señal.
-   Primer toque baja (o abre el guardado); segundo toque comparte o imprime (iPhone exige un toque nuevo para compartir). ---------- */
+   Primer toque baja (o abre el guardado); segundo toque comparte o imprime (iPhone exige un toque nuevo para compartir).
+   Notas BCV (r[5] = 1): sin PDF, porque el de Holded mostraría como descuento al cliente el ajuste interno del diferencial cambiario; el total es el que vio el cliente. ---------- */
 const CD = { m:null, z:"", cache:{}, files:{}, busy:{}, msg:{} };
 const CD_CACHE = "ntx-carpeta", CD_MAX = 40, cdUrl = id => new URL("carpeta-pdf/" + id, location.href).href;
 async function cdCarga(){
@@ -4123,11 +4124,13 @@ function cdHtml(){
   const L = CD.m[F2.det] || [];
   if(!L.length) return `<div class="box">${cab}<p class="hint">Sin notas ni presupuestos en los últimos 4 meses.</p></div>`;
   return `<div class="box">${cab}${L.map(r => { const id = r[1], f = CD.files[id], gu = CD.cache[id], ocu = CD.busy[id];
+    if(r[5]) return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>Nota BCV · ${esc(f2Fecha(r[3]))} · ${money(r[4])}</small></span><span class="hint" style="font-size:var(--f12)">Sin PDF</span></div></div>`;
     const bt = ocu ? "Bajando…" : f ? "Compartir o imprimir" : gu ? "Abrir (guardado)" : "Bajar PDF";
     return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>${r[0] === "p" ? "Presupuesto" : "Nota"} · ${esc(f2Fecha(r[3]))} · ${money(r[4])}${gu ? " · guardado en el teléfono" : ""}</small></span>
       <button class="mini" data-f4cd="${f ? "comparte" : "pdf"}" data-dt="${esc(r[0])}" data-id="${esc(id)}" data-num="${esc(r[2])}"${ocu ? " disabled" : ""}>${bt}</button></div>${CD.msg[id] ? `<p class="hint" style="color:var(--warn)">${esc(CD.msg[id])}</p>` : ""}</div>`; }).join("")}</div>`;
 }
 async function cdBaja(id, t, num){
+  const fila = CD.m && Object.values(CD.m).flat().find(r => r[1] === id); if(!fila || fila[5]) throw new Error("Esta nota no se entrega en PDF.");
   const nom = (t === "p" ? "Presupuesto " : "Nota ") + num + ".pdf";
   try{ if(window.caches){ const r = await (await caches.open(CD_CACHE)).match(cdUrl(id)); if(r) return new File([await r.blob()], nom, { type:"application/pdf" }); } }catch(e){}
   const r = await cbSrv("f4pdf", { t, id }); if(!r || r.estado !== "ok") throw new Error((r && r.msg) || "");

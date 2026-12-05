@@ -13,6 +13,7 @@
 // 4.4 Carpeta digital (PDF de las notas y presupuestos de un cliente)
 //   Del vendedor (no del almacén) o de administración:
 //     ?a=f4pdf&t=n|p&id=<documento>                     el PDF en base64 ({estado:"ok", pdf}); solo si el documento es de un cliente de su cartera
+//                                                       y, para el vendedor, nunca una nota BCV con descuento (es el ajuste interno del diferencial cambiario)
 //   (nunca uses «c» ni «sid» como nombre de parámetro: Apps Script los reserva y la petición no llega)
 // 4.3 Por despachar (hoja «Despachos»)
 //   Cada nota que administración convierte desde el portal entra sola a la cola (f3Convertir llama a f4DespAlta). También se puede agregar a mano.
@@ -51,7 +52,13 @@ function f4Ruta(q) {
 function f4Pdf(q, tag, adm) {
   var t = String(q.t) === "p" ? "estimate" : "invoice", id = String(q.id || "").replace(/[^a-f0-9]/g, "");
   if (id.length !== 24) return { estado: "error", msg: "Documento no válido" };
-  if (!adm) { var d = pdGet("documents/" + t + "/" + id), cont = pdGet("contacts/" + d.contact); if (!notaDeVendedor(d, cont, tag)) return { estado: "error", msg: "Ese documento no es de un cliente de tu cartera" }; }
+  if (!adm) {
+    var d = pdGet("documents/" + t + "/" + id), cont = pdGet("contacts/" + d.contact);
+    if (!notaDeVendedor(d, cont, tag)) return { estado: "error", msg: "Ese documento no es de un cliente de tu cartera" };
+    // Nota BCV con el ajuste interno del diferencial cambiario: el PDF de Holded lo mostraría como descuento al cliente. Ante la duda, no se entrega.
+    if (t === "invoice" && (Number(d.discount) || 0) > 0) { var bcv = true; try { bcv = typeof f3EsBcv !== "function" || f3EsBcv(d); } catch (e) { bcv = true; }
+      if (bcv) return { estado: "error", msg: "Las notas BCV no se entregan en PDF desde aquí: llevan el ajuste interno del diferencial cambiario." }; }
+  }
   var r = pdGet("documents/" + t + "/" + id + "/pdf"), b = r && (r.data || (typeof r === "string" ? r : ""));
   if (!b) return { estado: "error", msg: "Holded no entregó el PDF." };
   return { estado: "ok", pdf: b };

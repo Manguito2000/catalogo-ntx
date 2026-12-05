@@ -58,6 +58,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector('[data-f4cd="pdf"]', timeout=8000)   # sigue en el detalle de ELECTRIASIA
     tx = pg.inner_text('#vCli')
     ok('carpeta digital' in tx.lower() and 'NE4180' in tx and 'PE2601' in tx and 'presupuesto' in tx.lower(), 'el detalle del cliente muestra su carpeta digital: notas y presupuesto')
+    ok('NE4099' in tx and pg.locator('[data-f4cd][data-id="' + '9' * 24 + '"]').count() == 0 and 'Sin PDF' in tx, 'una nota BCV sale sin botón de PDF (el de Holded mostraría el ajuste interno como descuento)')
     pg.click('[data-f4cd="pdf"][data-id="' + 'd' * 24 + '"]'); pg.wait_for_selector('[data-f4cd="comparte"]', timeout=8000)
     ok(ev(pg, 'CD.files["' + 'd' * 24 + '"].size') > 20 and ev(pg, 'CD.files["' + 'd' * 24 + '"].name') == 'Nota NE4180.pdf', 'el primer toque baja el PDF y el botón pasa a «Compartir o imprimir»')
     ok('guardado en el teléfono' in pg.inner_text('#vCli'), 'queda guardado en el teléfono (sin señal se puede volver a abrir)')
