@@ -47,7 +47,12 @@ var PD_REV = ["Fecha", "Nota", "Origen", "Cliente", "Vendedor", "Total", "Envío
   "ts", "notaId", "origenId", "tipo", "visto", "det", "chk", "primera"];
 
 /* ---------- entrada ---------- */
+// Medidor de llamadas a Holded (medidor_apps_script.gs): cada petición de la app se cuenta con su origen y se guarda al terminar.
 function pdRuta(q) {
+  if (typeof medOrigen === "function") medOrigen("web:" + (q.a || (q.p ? "pedido" : "?")));
+  try { return pdRuta0(q); } finally { if (typeof medGuarda === "function") medGuarda(); }
+}
+function pdRuta0(q) {
   if (typeof acRuta === "function") { var ac = acRuta(q); if (ac) return ac; }
   if (typeof f3Ruta === "function") { var f3 = f3Ruta(q); if (f3) return f3; }                     // Fase 3: convertir en nota, PDF, descuento BCV, equipo y entregas de efectivo (fase3_apps_script.gs, 4 dic 2026)                     // acceso de dispositivos y aviso al vendedor (acceso_apps_script.gs, 4 dic 2026)
   if (typeof dvRuta === "function") { var dv = dvRuta(q); if (dv) return dv; }                      // devoluciones y garantías (devoluciones_apps_script.gs, 5 dic 2026)
@@ -291,13 +296,18 @@ function pdPagina(d, r) {
 
 /* ---------- 2) ciclo cada 10 minutos: cola + revisión de notas ---------- */
 function pdCiclo() {
-  var res = [], lock = LockService.getScriptLock();
+  var res = [], lock = LockService.getScriptLock(), M = typeof medPaso === "function" ? medPaso : function () {};   // medidor: cada paso con su nombre
+  M("auto:ciclo cola de pedidos");
   if (lock.tryLock(20000)) {
     try { res.push(pdReintentar()); } catch (e) { res.push("cola: " + e.message); } finally { lock.releaseLock(); }
   }
+  M("auto:ciclo revisión de notas");
   try { res.push(pdRevisarNotas(false)); } catch (e2) { res.push("notas: " + e2.message); }
+  M("auto:ciclo RIF pendientes");
   try { res.push(pdRifPendientes()); } catch (e3) { res.push("rif: " + e3.message); }
+  M("auto:ciclo facturas pedidas");
   try { res.push(pdFacturasPedidas()); } catch (e4) { res.push("facturas pedidas: " + e4.message); }
+  if (typeof medGuarda === "function") { medGuarda(); try { medCorreoSiToca(); } catch (e5) {} }
   return res.join(" · ");
 }
 function pdReintentar() {
@@ -607,6 +617,7 @@ function pdRifAdjuntar(pid, info) {
   var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY"); if (!k || !info.doc) return false;
   var cod = 0;
   try {
+    if (typeof medCuenta === "function") medCuenta("post", "documents/" + info.tipo + "/#/attach");
     cod = UrlFetchApp.fetch("https://api.holded.com/api/invoicing/v1/documents/" + info.tipo + "/" + info.doc + "/attach",
       { method: "post", headers: { key: k }, payload: { file: DriveApp.getFileById(info.f).getBlob() }, muteHttpExceptions: true }).getResponseCode();
   } catch (e) {}
@@ -686,6 +697,7 @@ function pdHttp(metodo, ruta, cuerpo) {
   if (cuerpo != null) { op.contentType = "application/json"; op.payload = JSON.stringify(cuerpo); }
   for (var i = 0; i < 3; i++) {
     var r, cod;
+    if (typeof medCuenta === "function") medCuenta(metodo, ruta);
     try { r = UrlFetchApp.fetch("https://api.holded.com/api/invoicing/v1/" + ruta, op); cod = r.getResponseCode(); } catch (e) { cod = 0; }
     if (cod === 429 || cod >= 500 || cod === 0) { if (metodo === "get" && i < 2) { Utilities.sleep(3000); continue; } }
     var datos = null; try { datos = r ? JSON.parse(r.getContentText() || "null") : null; } catch (e2) { datos = r ? r.getContentText().slice(0, 300) : null; }

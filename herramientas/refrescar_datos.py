@@ -45,9 +45,11 @@ if a.solo_cuentas:
     print('cuentas puestas:', len(CTAS), '· vendedores', len(blobs)); raise SystemExit
 h = {'Accept': 'application/json'}
 if a.clave_archivo: h['key'] = max(re.findall(r'[A-Za-z0-9]{20,}', open(a.clave_archivo, encoding='utf-8-sig').read()), key=len)
+API = [0]   # llamadas a Holded de este refresco (medidor, 5 dic 2026): va en datos.json › api y en la línea final
 def todo(ruta):
     out, p = [], 1
     while p < 80:
+        API[0] += 1
         d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://api.holded.com/api/invoicing/v1/{ruta}{"&" if "?" in ruta else "?"}page={p}', headers=h), timeout=90).read())
         if not d: break
         out += d; p += 1
@@ -56,6 +58,7 @@ def todo(ruta):
 prods, conts, notas = todo('products'), todo('contacts'), todo('documents/invoice')
 try: presup = todo(f'documents/estimate?starttmp={int(datetime.datetime.now().timestamp()) - 125 * 86400}')   # presupuestos recientes: solo para la carpeta digital; si falla, la carpeta va sin ellos
 except Exception as e: presup = []; print('AVISO: no se leyeron los presupuestos:', e)
+API[0] += 1
 try:   # cuentas de tesorería: id -> [nombre, archivada]; cada pago de una nota dice en cuál cuenta quedó (el vendedor ve si coincide con su recibo)
     ctas = {x['id']: [x.get('name') or '', 1 if (x.get('archived') or re.search(r'\bOLD\b', x.get('name') or '', re.I)) else 0] for x in json.loads(urllib.request.urlopen(urllib.request.Request('https://api.holded.com/api/invoicing/v1/treasury', headers=h), timeout=90).read())}
 except Exception: ctas = {}
@@ -248,5 +251,5 @@ for v in VJ['v']:
     if cdv: data['cdz'] = comprime(cdv)
     blobs.append(cierra(data, v))
     print(v['tag'], len(data['cl']), 'clientes ·', sum(1 for r in data['nt'] if r[7] >= 0.01), 'notas pendientes ·', len(ucv), 'con compras recientes')
-json.dump(dict(fecha=ahora, v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
-print(len(precios), 'códigos con precio ·', ahora, '' if CTAS else '· AVISO: sin cuentas de la empresa (el lector de capturas no las reconocerá)')
+json.dump(dict(fecha=ahora, api=API[0], v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
+print(len(precios), 'códigos con precio ·', API[0], 'llamadas a Holded ·', ahora, '' if CTAS else '· AVISO: sin cuentas de la empresa (el lector de capturas no las reconocerá)')

@@ -42,6 +42,7 @@ function f3V2(metodo, ruta, cuerpo) {
     h.Accept = "application/json";
     var op = { method: metodo, headers: h, muteHttpExceptions: true };
     if (cuerpo != null) { op.contentType = "application/json"; op.payload = JSON.stringify(cuerpo); }
+    if (typeof medCuenta === "function") medCuenta("v2 " + metodo, ruta);
     var r, cod; try { r = UrlFetchApp.fetch("https://api.holded.com/api/v2/" + ruta, op); cod = r.getResponseCode(); } catch (e) { cod = 0; }
     var d = null; try { d = r ? JSON.parse(r.getContentText() || "null") : null; } catch (e2) { d = r ? r.getContentText().slice(0, 300) : null; }
     res = { codigo: cod, datos: d };

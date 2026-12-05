@@ -60,7 +60,11 @@ var COB = {}; COB_COLS.forEach(function (c, i) { COB[c] = i; });
 // Rutas de cobranzas y facturas. En el receptor, doGet las enruta con: if (esCobranzas(q.a)) return json(cobranzas(q));
 var COB_ACC = { cobro: 1, cobros: 1, anular: 1, solfac: 1, solcancel: 1, ret: 1, adm: 1, admacc: 1, recibos: 1, captura: 1, avisar: 1, adcob: 1, adreg: 1, adrev: 1, adcap: 1, adaj: 1 };
 function esCobranzas(a) { return COB_ACC.hasOwnProperty(String(a || "")); }
-function cobranzas(q) {
+function cobranzas(q) {   // medidor de llamadas a Holded (medidor_apps_script.gs)
+  if (typeof medOrigen === "function") medOrigen("web:" + (q.a || "cobros"));
+  try { return cobranzas0(q); } finally { if (typeof medGuarda === "function") medGuarda(); }
+}
+function cobranzas0(q) {
   try {
     if (q.a === "adm" || q.a === "admacc") return fcAdmin(q);           // bandeja de Mango (Pedidos NTX), con la llave ADMIN
     if (/^ad(cob|reg|rev|cap|aj)$/.test(q.a)) return adCobros(q);           // ADMIN › Cobros (parte 3), con la llave ADMIN
@@ -298,6 +302,10 @@ function saldosVivos(ids) {
 
 /* ---------- conciliación automática (reloj de cada hora) ---------- */
 function conciliarCobros() {
+  if (typeof medOrigen === "function") medOrigen("auto:conciliar cobros (cada hora)");
+  try { return conciliarCobros0(); } finally { if (typeof medGuarda === "function") medGuarda(); }
+}
+function conciliarCobros0() {
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     var hoja = hojaCobros(), filas = leerCobros(hoja), ahora = Math.floor(Date.now() / 1000), ids = {}, avisos = [], hechos = 0;
@@ -447,6 +455,7 @@ function sfLee(x) {
 function holded(ruta) {
   var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY");
   if (!k) throw new Error("Falta la propiedad HOLDED_KEY");
+  if (typeof medCuenta === "function") medCuenta("get", ruta);
   var r = UrlFetchApp.fetch("https://api.holded.com/api/invoicing/v1/" + ruta, { headers: { key: k, Accept: "application/json" }, muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error("Holded no respondió (" + r.getResponseCode() + "). Intenta de nuevo en un momento.");
   return JSON.parse(r.getContentText());
@@ -703,6 +712,10 @@ function fcDelVendedor(tag) {
 /* ---- comprobante de retención adjunto: llega por POST (la imagen o el PDF no caben en una dirección) ---- */
 // Cuerpo (texto JSON): {a:"ret", cod, d, x:{n, rt}, nombre, tipo, b64}
 function doPost(e) {
+  if (typeof medOrigen === "function") medOrigen("post");
+  try { return doPost0(e); } finally { if (typeof medGuarda === "function") medGuarda(); }
+}
+function doPost0(e) {
   try {
     var b = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if (b.a === "cap") return json(capturaGuardar(b));
@@ -1012,6 +1025,7 @@ function cobHttp(metodo, ruta, cuerpo) {
   var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY"); if (!k) throw new Error("Falta la propiedad HOLDED_KEY");
   var op = { method: metodo, headers: { key: k, Accept: "application/json" }, muteHttpExceptions: true }, r, cod = 0, datos = null;
   if (cuerpo != null) { op.contentType = "application/json"; op.payload = JSON.stringify(cuerpo); }
+  if (typeof medCuenta === "function") medCuenta(metodo, ruta);
   try { r = UrlFetchApp.fetch("https://api.holded.com/api/invoicing/v1/" + ruta, op); cod = r.getResponseCode(); } catch (e) { cod = 0; }
   try { datos = r ? JSON.parse(r.getContentText() || "null") : null; } catch (e2) { datos = null; }
   return { codigo: cod, datos: datos };
