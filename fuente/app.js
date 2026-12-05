@@ -3957,7 +3957,7 @@ const f5Res0 = c => F5.res[c.id] || (["d", "c", "m"].indexOf(c.prop) >= 0 ? c.pr
 function f5AdmHtml(rep){
   let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` + (F5.admMsg ? `<div class="${F5.admOk ? "okb" : "msg"}">${esc(F5.admMsg)}</div>` : "");
   if(!F5.adm) return h + `<h2 class="bs">${rep ? "Garantías por modelo" : "Devoluciones y garantías"}</h2><div class="box"><p class="hint">Cargando…</p></div>`;
-  return h + (rep ? f5RepHtml() : f5DevHtml());
+  return h + (rep ? f5RepHtml() : f5DevHtml()) + (rep ? "" : `<div class="box"><button class="txt" data-f5="diag">Probar conexión (diagnóstico)</button>${F5.diag ? `<p class="hint" style="white-space:pre-line">${esc(F5.diag)}</p>` : ""}</div>`);
 }
 function f5CasoCab(c){ return `<div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b><span class="st ${c.tipo === "e" ? "az" : "low"}">${esc(f5Tipo(c.tipo))}</span></div>
   <p class="hint">${esc(c.ven)} · ${esc(f5Dia(c.t))}${c.nota ? " · nota " + esc(c.nota) : ""}</p><p class="f4l">${f5Lin(c.l)}</p>${(c.ok || []).length ? `<p class="hint">Debía llevar: ${f5Lin(c.ok)}</p>` : ""}<p>${esc(c.mot)}</p>`; }
@@ -4081,6 +4081,11 @@ document.addEventListener("click", async e => {
     if(!f3Sure(b, k === "aprueba" ? "Toca otra vez: aprueba" : "Toca otra vez: rechaza")) return; b.disabled = true;
     try{ const x = await f5Srv("dvres", { id, e:k === "aprueba" ? "a" : "r", c:F5.com[id] || "", r:r || "" }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; delete F5.com[id]; delete F5.res[id]; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }
     catch(_){ F5.admMsg = f5Err(_); } admBadge(); admRender(); }
+  else if(k === "diag"){ F5.diag = "Probando…"; admRender();
+    const T = [["lista (dvadm)", { a:"dvadm" }], ["con id", { a:"dvadm", id:"x" }], ["con e", { a:"dvadm", e:"a" }], ["con c vacío", { a:"dvadm", c:"" }], ["con r", { a:"dvadm", r:"d" }],
+      ["aprobar caso falso", { a:"dvres", id:"nada", e:"a", c:"", r:"d" }], ["rechazar caso falso", { a:"dvres", id:"nada", e:"r", c:"", r:"" }]]; let out = [];
+    for(const [n, q] of T){ const t0 = Date.now(); try{ const res = await fetch(SCRIPT_URL + "?" + new URLSearchParams(Object.assign({ k:S.adm }, q)).toString(), { cache:"no-store", redirect:"follow" }); const tx = await res.text(); let ok = ""; try{ const j = JSON.parse(tx); ok = j.estado === "ok" ? "ok" : "respondió: " + (j.msg || j.estado); }catch(_){ ok = "respuesta ilegible"; } out.push(n + ": " + ok + " (" + (Date.now() - t0) + " ms)"); }catch(e){ out.push(n + ": FALLÓ (" + String(e && e.message || e).slice(0, 40) + ")"); } F5.diag = out.join("\n") + "\n…"; admRender(); }
+    F5.diag = out.join("\n"); admRender(); }
   else if(k === "plan"){ f5Plan(id); }
   else if(k === "plcierra"){ delete F5.plan[id]; admRender(); }
   else if(k === "hacer"){ const P = F5.plan[id]; if(!P || P.busy || !f3Sure(b, "Toca otra vez: escribe en Holded")) return; P.busy = true; admRender();
