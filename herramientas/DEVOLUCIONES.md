@@ -23,3 +23,13 @@ Reporte: casos = notas distintas, piezas, % de lo vendido desde el 1 de julio de
 
 ## Pruebas
 `pruebas_e2e/prueba_e2e.py` paso 2j (receptor de mentira con dv*). Lógica del receptor probada con mocks (8 comprobaciones).
+
+## Piezas por recibir (5 dic 2026)
+Una devolución aprobada deja la pieza «pendiente»: el vendedor la lleva a administración y **administración** (no el almacén) la marca recibida en mano (`dvrec`).
+El recordatorio «Piezas por recibir (n)», agrupado por vendedor, sale en Admin › Hoy, Cobros y Devoluciones (donde se atiende al vendedor en persona) y suma a la insignia de Admin.
+El vendedor ve «Pendiente: lleva la pieza a administración» y luego «Pieza recibida». Lo de si la pieza vuelve al stock es interno: solo lo ve administración.
+Parte 2: el registro en Holded puede apoyarse en «pieza recibida» (en errores del pedido, el stock sube cuando la pieza de verdad llegó).
+
+## Pedido borrado en Holded (5 dic 2026)
+`?a=misped` marca `bor:1` en un pedido/presupuesto del portal que ya no existe en Holded (lista de últimos 60 días, guardada 5 min; si Holded no responde no marca nada), que nunca fue nota y tiene más de 20 min.
+El portal lo muestra «No se procesará» (chip y recorrido en rojo) y el vendedor lo quita con «Quitar de mi lista» (`?a=misq&id=`, el receptor lo pasa a estado «quitado» y vuelve a verificar que de verdad no está).

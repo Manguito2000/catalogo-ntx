@@ -60,6 +60,10 @@ function pdRuta(q) {
     var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
     return pdMisPedidos(tag);
   }));
+  if (q.a === "misq") return json(pdSeguro(function () {                                    // quitar de «Enviados» un pedido borrado en Holded (5 dic 2026)
+    var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+    return pdMisQuita(tag, String(q.id || ""));
+  }));
   if (!q.a && q.p && q.fmt === "json") return json(pdSeguro(function () { return pdRecibirJson(String(q.p)); }));   // envío desde la app, sin abrir pestaña
   if (!q.a && q.p) return pdRecibir(String(q.p));
   return null;
@@ -109,14 +113,34 @@ function pdMisPedidos(tag) {
   if (c) { try { return JSON.parse(c); } catch (e0) {} }
   var ahora = Math.floor(Date.now() / 1000), notas = {};
   pdFilas(pdHoja("Revisión notas", PD_REV), PD_REV).forEach(function (f) { if (f.origenId) notas[String(f.origenId)] = String(f.Nota || ""); });
-  var ped = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (x) { return String(x.tag) === tag && ahora - Number(x.ts) < 30 * 86400; }).map(function (x) {
+  var existen = null;                                                                   // pedidos o presupuestos que siguen en Holded; si ya no está y nunca fue nota, no se va a procesar
+  var ped = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (x) { return String(x.tag) === tag && String(x.Estado) !== "quitado" && ahora - Number(x.ts) < 30 * 86400; }).map(function (x) {
+    var nota = x.docId ? (notas[String(x.docId)] || "") : "", bor = 0;
+    if (x.docId && !nota && String(x.Estado) === "holded" && ahora - Number(x.ts) > 1200) { if (existen === null) existen = pdExisten(ahora) || false; bor = existen && !existen[String(x.docId)] ? 1 : 0; }
     return { id: String(x.pid), ts: Number(x.ts) || 0, est: String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, cliente: String(x.Cliente || ""),
       tipo: String(x.Tipo || ""), tarifa: String(x.Tarifa || ""), lin: String(x["Líneas"] || ""), obs: String(x.Estado) === "revisar" ? String(x["Observación"] || "") : "",
-      nota: x.docId ? (notas[String(x.docId)] || "") : "" };
+      nota: nota, bor: bor };
   }).sort(function (a, b) { return b.ts - a.ts; });
   var r = { estado: "ok", ahora: ahora, ped: ped };
   try { cache.put(k, JSON.stringify(r), 60); } catch (e) {}
   return r;
+}
+// ids de pedidos y presupuestos que siguen en Holded (últimos 60 días, guardado 5 min). null si Holded no respondió: ahí no se marca nada.
+function pdExisten(ahora) {
+  var cache = CacheService.getScriptCache(), c = cache.get("PD_EXISTEN"); if (c) { try { return JSON.parse(c); } catch (e0) {} }
+  var s = {};
+  try { ["salesorder", "estimate"].forEach(function (t) { pdGet("documents/" + t + "?starttmp=" + (ahora - 60 * 86400) + "&endtmp=" + (ahora + 86400)).forEach(function (x) { s[x.id] = 1; }); }); } catch (e) { return null; }
+  try { cache.put("PD_EXISTEN", JSON.stringify(s), 300); } catch (e2) {}
+  return s;
+}
+// ?a=misq&id=<pid>: el vendedor quita de su lista un pedido que administración borró en Holded (solo si de verdad ya no está y nunca fue nota)
+function pdMisQuita(tag, pid) {
+  var h = pdHoja("Pedidos", PD_COLS), f = pdFilas(h, PD_COLS).filter(function (x) { return String(x.tag) === tag && String(x.pid) === String(pid); })[0];
+  if (!f) return { estado: "error", msg: "No encontré ese pedido" };
+  var mis = pdMisPedidos(tag), p = mis.ped.filter(function (x) { return x.id === String(pid); })[0];
+  if (!p || !p.bor) return { estado: "error", msg: "Ese pedido sigue en Holded" };
+  pdPon(h, PD_COLS, f.fila, { "Estado": "quitado" }); pdMisBorra(tag);
+  return { estado: "ok" };
 }
 function pdMisBorra(tag) { if (tag) try { CacheService.getScriptCache().remove("PD_MIS_" + tag); } catch (e) {} }
 function pdDecodificar(p) {

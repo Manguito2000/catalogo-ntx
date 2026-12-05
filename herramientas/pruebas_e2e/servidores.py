@@ -4,10 +4,10 @@ S_PRUEBA = 'SPRUEBA00000000000000000000000001'
 PEND = {'v': 0}
 F3 = {'conv': 0, 'ent': [], 'pend': [{'r': 'abc123', 'et': 'iPhone · Safari', 'c': 'CD34', 'f': ''}]}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
 F4 = {'av': {}, 'desp': [], 'log': []}
-F5 = {'casos': [], 'fotos': []}   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
+F5 = {'casos': [], 'fotos': [], 'bor': 0}   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
 def f5caso(c):
     return dict(id=c['id'], ven='Vendedor Prueba', tag='prueba', t=c.get('t0', 0) or int(time.time()), cli=c['cli'], nota=c.get('nota', ''), tipo=c.get('t', 'g'), l=c['l'], mot=c['mot'], prop=c.get('prop', 'a'),
-                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0))
+                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0))
 def f5adm():
     L = [f5caso(c) for c in F5['casos']]; rep = {}
     for c in L:
@@ -60,6 +60,12 @@ class Mock(http.server.BaseHTTPRequestHandler):
             for c in F5['casos']:
                 if c['id'] == q.get('id'): c.update(est=q['e'], com=q.get('c', ''), res=q.get('r', ''), tsr=int(time.time()))
             r = f5adm()
+        elif a == 'dvrec':
+            for c in F5['casos']:
+                if c['id'] == q.get('id'): c['rec'] = int(time.time()) if q.get('v', '1') == '1' else 0
+            r = f5adm()
+        elif a == '_bor': F5['bor'] = int(q.get('v', 1)); r = {'estado': 'ok'}
+        elif a == 'misq': F5['bor'] = 0; r = {'estado': 'ok'}
         elif a == 'dvhol':
             for c in F5['casos']:
                 if c['id'] == q.get('id'): c['hol'] = int(q.get('v', 1))
@@ -80,7 +86,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
             for e in F3['ent']:
                 if e['id'] == q.get('id'): m = float(q.get('m', 0)); e.update({'est': 'recibida' if abs(m - e['total']) < 0.01 else 'diferencia', 'rec': m, 'tr': int(time.time()), 'nota': q.get('n', '')})
             r = {'estado': 'ok', 'ent': F3['ent']}
-        elif a == 'misped': r = {'estado': 'ok', 'ped': []}
+        elif a == 'misped': r = {'estado': 'ok', 'ped': [{'id': 'borrado1', 'ts': int(time.time()) - 3600, 'est': 'holded', 'doc': 'SO260150', 'total': 50, 'cliente': 'CLIENTE BORRADO', 'tipo': 'pedido', 'tarifa': 'USD', 'lin': '4 MT1', 'obs': '', 'nota': '', 'bor': 1}] if F5['bor'] else []}
         elif q.get('p'): r = {'estado': 'holded', 'doc': 'SO260100', 'total': 34, 'obs': ''}
         else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': [], 'tasas': []}
         b = json.dumps(r).encode(); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)

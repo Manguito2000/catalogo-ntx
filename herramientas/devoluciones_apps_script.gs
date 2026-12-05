@@ -12,11 +12,12 @@
 //   ?a=dvadm                             pendientes, resueltos de los últimos 60 días y el reporte «Garantías por modelo»
 //   ?a=dvres&id=<caso>&e=a|r&c=<comentario>&r=d|c|m     aprueba (a) o rechaza (r), con comentario y la resolución final
 //   ?a=dvhol&id=<caso>&v=1|0             marca (o desmarca) «ya registrada en Holded»
+//   ?a=dvrec&id=<caso>&v=1|0             marca que la pieza volvió a la empresa (recibida en mano del vendedor); v=0 lo deshace
 //   ?a=dvfotov&id=<caso>&i=<n>           cualquier foto
 // Estados: pendiente · aprobada · rechazada. Tipo: g = garantía (la pieza defectuosa NO vuelve a la venta) · e = error del pedido (la pieza vuelve al stock).
 // Propuesta / resolución: d = descontar de una nota abierta del cliente · c = cambiar (reemplazo) · m = devolver el dinero · a = que decida administración (solo propuesta).
 
-var DV_COLS = ["Fecha", "Vendedor", "Cliente", "Nota", "Tipo", "Líneas", "Motivo", "Propuesta", "Estado", "Comentario", "Resolución", "Fotos", "ts", "id", "tag", "tsr", "holded"];
+var DV_COLS = ["Fecha", "Vendedor", "Cliente", "Nota", "Tipo", "Líneas", "Motivo", "Propuesta", "Estado", "Comentario", "Resolución", "Fotos", "ts", "id", "tag", "tsr", "holded", "recibida"];
 // Casos de garantía de antes de este portal (cuenta 41990001 de Holded, julio–diciembre 2026), para que el reporte los cuente desde el primer día.
 var DV_HIST = [
   { n: "NE3942", c: "MT1203", q: 1 }, { n: "NE3996", c: "S919", q: 1 }, { n: "NE4078", c: "C166A", q: 30 },
@@ -35,7 +36,7 @@ function dvRuta(q) {
     var adm = String(q.k || "") === ADMIN, t = adm ? "admin" : vendedorDe(q); if (!t) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return dvFotoVer(q, t); }));
   }
-  var f = { dvadm: dvAdm, dvres: dvRes, dvhol: dvHol }[a];
+  var f = { dvadm: dvAdm, dvres: dvRes, dvhol: dvHol, dvrec: dvRec }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
@@ -52,7 +53,7 @@ function dvCaso(x) {
   var est = String(x.Estado || "pendiente");
   return { id: String(x.id), ven: String(x.Vendedor), tag: String(x.tag), t: Number(x.ts) || 0, cli: String(x.Cliente), nota: String(x.Nota), tipo: String(x.Tipo) === "e" ? "e" : "g",
     l: l, mot: String(x.Motivo), prop: String(x.Propuesta || "a"), est: est === "aprobada" ? "a" : est === "rechazada" ? "r" : "p", com: String(x.Comentario || ""),
-    res: String(x["Resolución"] || ""), nf: String(x.Fotos || "").split(",").filter(Boolean).length, hol: String(x.holded) === "1" ? 1 : 0, tsr: Number(x.tsr) || 0 };
+    res: String(x["Resolución"] || ""), nf: String(x.Fotos || "").split(",").filter(Boolean).length, hol: String(x.holded) === "1" ? 1 : 0, tsr: Number(x.tsr) || 0, rec: Number(x.recibida) || 0 };
 }
 function dvNueva(q, tag) {
   var c = fcLee(q.x); if (!c) return { estado: "error", msg: "No se pudo leer la devolución" };
@@ -69,7 +70,7 @@ function dvNueva(q, tag) {
     if (!F.some(function (f) { return String(f.id) === id; })) {
       var ts = dvAhora();
       h.appendRow(pdFila(DV_COLS, { "Fecha": fecha(new Date(ts * 1000).toISOString()), "Vendedor": dvNombre(tag), "Cliente": cli, "Nota": nota, "Tipo": tipo, "Líneas": JSON.stringify(L), "Motivo": mot,
-        "Propuesta": prop, "Estado": "pendiente", "Comentario": "", "Resolución": "", "Fotos": "", ts: ts, id: id, tag: tag, tsr: "", holded: "" }));
+        "Propuesta": prop, "Estado": "pendiente", "Comentario": "", "Resolución": "", "Fotos": "", ts: ts, id: id, tag: tag, tsr: "", holded: "", recibida: "" }));
       try { dvAvisa(dvNombre(tag), tipo, cli, nota, L, mot); } catch (e) {}
     }
     return dvMias(tag);
@@ -129,7 +130,7 @@ function dvAdm() {
   var F = pdFilas(pdHoja("Devoluciones", DV_COLS), DV_COLS), lim = dvAhora() - 60 * 86400;
   var todos = F.map(dvCaso);
   var pend = todos.filter(function (c) { return c.est === "p"; }).sort(function (a, b) { return a.t - b.t; });
-  var res = todos.filter(function (c) { return c.est !== "p" && (c.tsr || c.t) >= lim; }).sort(function (a, b) { return (b.tsr || b.t) - (a.tsr || a.t); });
+  var res = todos.filter(function (c) { return c.est !== "p" && ((c.tsr || c.t) >= lim || (c.est === "a" && !c.rec)); }).sort(function (a, b) { return (b.tsr || b.t) - (a.tsr || a.t); });
   return { estado: "ok", pend: pend, res: res, rep: dvReporte(todos) };
 }
 /* «Garantías por modelo»: por código, casos (notas distintas) y piezas de garantías aprobadas (más las de antes del portal), y las que están por aprobar.
@@ -168,6 +169,17 @@ function dvHol(q) {
     var h = pdHoja("Devoluciones", DV_COLS), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
     if (!f) return { estado: "error", msg: "Solo se marca una devolución aprobada" };
     pdPon(h, DV_COLS, f.fila, { holded: String(q.v) === "0" ? "" : "1" });
+    return dvAdm();
+  } finally { lock.releaseLock(); }
+}
+/* La pieza que el vendedor devuelve a la empresa: administración la recibe en mano y lo marca (no la maneja el almacén). Solo en casos aprobados. */
+function dvRec(q) {
+  var id = dvId(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Devoluciones", DV_COLS), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
+    if (!f) return { estado: "error", msg: "Solo se recibe la pieza de una devolución aprobada" };
+    var col = DV_COLS.indexOf("recibida") + 1; if (!String(h.getRange(1, col).getValue() || "")) h.getRange(1, col).setValue("recibida").setFontWeight("bold");   // hoja creada antes de esta columna
+    pdPon(h, DV_COLS, f.fila, { recibida: String(q.v) === "0" ? "" : dvAhora() });
     return dvAdm();
   } finally { lock.releaseLock(); }
 }
