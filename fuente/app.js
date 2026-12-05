@@ -3864,6 +3864,23 @@ async function f5Flush(){
 async function f5Trae(){ if(!f5Ok() || navigator.onLine === false) return; await f5Flush(); try{ const r = await cbSrv("dvmias"); if(r && r.estado === "ok"){ F5.lista = r.dev || []; f5Save(); } }catch(e){} f5Render(); }
 
 /* --- pantalla del vendedor (#devol) --- */
+/* notas recientes del cliente para elegir con un toque: S.nt (total, últimos 90 días) + últimas compras con piezas (S.uz, 120 días) */
+function f5NotasDe(cli){
+  const c = String(cli || "").trim().toLowerCase(); if(!c) return []; const m = {};
+  (S.nt || []).forEach(r => { if(String(r[14] || "").toLowerCase() === c && r[1]) m[r[1]] = { num:r[1], t:Number(r[3]) || 0, tot:r[5], l:null }; });
+  const id = f5Cid(cli), u = F2.uc && id && F2.uc[id] ? F2.uc[id][0] || [] : [];
+  u.forEach(n => { const x = m[n[0]] || (m[n[0]] = { num:n[0], t:0, tot:null, l:null }); x.t = x.t || Number(n[1]) || 0; x.l = n[3]; });
+  return Object.values(m).sort((p, q) => q.t - p.t);
+}
+function f5NotasHtml(f){
+  const L = f5NotasDe(f.cli); if(!f.cli.trim()) return `<p class="hint">Elige primero el cliente y aquí te salen sus últimas notas.</p>`;
+  if(!L.length) return `<p class="hint">No tengo notas recientes de este cliente. Escribe el número si lo sabes.</p>`;
+  const V = f.mas ? L.slice(0, 10) : L.slice(0, 3), sel = L.find(n => n.num === String(f.nota).trim().toUpperCase());
+  let h = `<p class="hint" style="margin:6px 0 4px">Toca la nota:</p><div class="f5pr">${V.map(n => `<button class="tg" data-f5="nota" data-n="${esc(n.num)}" aria-pressed="${sel && sel.num === n.num}">${esc(n.num)}${n.t ? " · " + esc(f2Fecha(n.t)) : ""}${n.tot != null ? " · " + esc(money(n.tot)) : ""}</button>`).join("")}</div>`;
+  if(!f.mas && L.length > 3) h += `<button class="txt" data-f5="mas">Ver más notas (${Math.min(10, L.length) - 3})</button>`;
+  if(sel && sel.l && sel.l.length) h += `<p class="hint" style="margin:8px 0 4px">Esa nota llevaba. Toca la pieza para agregarla:</p><p class="f4l">${sel.l.map(x => `<button class="tg f5t" data-f5="addn" data-c="${esc(x[0])}">${esc(x[0])} × ${esc(x[1])}</button>`).join(" ")}</p>`;
+  return h;
+}
 const f5Cid = n => { const c = misClientes().find(x => String(x.n).trim().toLowerCase() === String(n || "").trim().toLowerCase()); return c ? c.id : ""; };
 const f5Form0 = () => ({ t:"g", cli:(S.cliente && S.cliente.nombre) || "", nota:"", l:[], cod:"", q:1, ok:[], cod2:"", q2:1, mot:"", prop:"a", fotos:[], err:"" });
 function f5FormHtml(){
@@ -3874,7 +3891,7 @@ function f5FormHtml(){
     <button data-f5="tipo" data-v="g" aria-pressed="${f.t === "g"}">Garantía</button><button data-f5="tipo" data-v="e" aria-pressed="${f.t === "e"}">Error del pedido</button></div>
     <p class="hint">${f.t === "g" ? "La pieza falló. La pieza con falla no vuelve a la venta." : "El cliente pidió otra cosa o se despachó mal. La pieza vuelve al stock cuando administración lo aprueba."}</p></div>
   <div class="box"><label class="hint" for="f5cli">Cliente</label><input class="fld" id="f5cli" data-f5i="cli" list="f5cl" autocomplete="off" placeholder="Nombre del cliente" value="${esc(f.cli)}"><datalist id="f5cl">${cli.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
-    <label class="hint" for="f5nota">Nota donde la compró (si la sabes)</label><input class="fld" id="f5nota" data-f5i="nota" list="f5nl" autocomplete="off" placeholder="NE1234" value="${esc(f.nota)}"><datalist id="f5nl">${nn.map(r => `<option value="${esc(r[1])}">${esc(r[14] || "")}</option>`).join("")}</datalist></div>
+    <label class="hint" for="f5nota">Nota donde la compró (si la sabes)</label><input class="fld" id="f5nota" data-f5i="nota" list="f5nl" autocomplete="off" placeholder="NE1234" value="${esc(f.nota)}"><datalist id="f5nl">${nn.map(r => `<option value="${esc(r[1])}">${esc(r[14] || "")}</option>`).join("")}</datalist><div id="f5nc">${f5NotasHtml(f)}</div></div>
   <div class="box"><p class="hint" style="margin:0 0 6px"><b>Pieza(s)</b></p>
     ${f.l.length ? `<p class="f4l">${f.l.map((x, i) => `<span class="tg f5t">${esc(x[0])} × ${esc(x[1])} <button class="txt" data-f5="quita" data-i="${i}" aria-label="Quitar ${esc(x[0])}">✕</button></span>`).join(" ")}</p>` : ""}
     <div class="f5add"><input class="fld" id="f5cod" data-f5i="cod" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203" value="${esc(f.cod)}"><datalist id="f5cd">${Object.keys(BY).map(c => `<option value="${esc(c)}">`).join("")}</datalist>
@@ -4001,7 +4018,7 @@ function f5RepHtml(){
 /* --- eventos --- */
 document.addEventListener("input", e => {
   const t = e.target, F = F5.form;
-  if(t.dataset && t.dataset.f5i && F){ F[t.dataset.f5i] = t.dataset.f5i === "cod" || t.dataset.f5i === "cod2" ? t.value.toUpperCase() : t.value; if(t.dataset.f5i === "cli"){ const dl = $("f5nl"); if(dl){ const c = t.value.trim().toLowerCase(); dl.innerHTML = (S.nt || []).filter(r => !c || String(r[14] || "").toLowerCase() === c).slice(0, 60).map(r => `<option value="${esc(r[1])}">${esc(r[14] || "")}</option>`).join(""); } } }
+  if(t.dataset && t.dataset.f5i && F){ F[t.dataset.f5i] = t.dataset.f5i === "cod" || t.dataset.f5i === "cod2" ? t.value.toUpperCase() : t.value; if(t.dataset.f5i === "cli"){ const dl = $("f5nl"); if(dl){ const c = t.value.trim().toLowerCase(); dl.innerHTML = (S.nt || []).filter(r => !c || String(r[14] || "").toLowerCase() === c).slice(0, 60).map(r => `<option value="${esc(r[1])}">${esc(r[14] || "")}</option>`).join(""); } F.mas = false; const nc = $("f5nc"); if(nc) nc.innerHTML = f5NotasHtml(F); } }
   if(t.id === "f5q2" && F) F.q2 = Math.max(1, Math.min(999, Math.round(Number(t.value) || 1)));
   if(t.id === "f5q" && F) F.q = Math.max(1, Math.min(999, Math.round(Number(t.value) || 1)));
   if(t.dataset && t.dataset.f5c) F5.com[t.dataset.f5c] = t.value;
@@ -4017,8 +4034,11 @@ document.addEventListener("click", async e => {
   if(k !== "hacer" && F5.admOk){ F5.admMsg = ""; F5.admOk = false; }
   if(k === "abre") go("devol");
   else if(k === "vuelve") go("enviados");
-  else if(k === "nueva"){ F5.form = f5Form0(); F5.msg = ""; f5Render(); window.scrollTo(0, 0); }
+  else if(k === "nueva"){ F5.form = f5Form0(); F5.msg = ""; f5Render(); f2Compras().then(() => { if(F5.form) f5Render(); }); window.scrollTo(0, 0); }
   else if(k === "cierra"){ F5.form = null; f5Render(); }
+  else if(k === "nota" && F){ F.nota = F.nota === b.dataset.n ? "" : b.dataset.n; f5Render(); }
+  else if(k === "mas" && F){ F.mas = true; f5Render(); }
+  else if(k === "addn" && F){ const c = b.dataset.c, ya = F.l.find(x => x[0] === c); if(BY[c]){ if(ya) ya[1] = Math.min(9999, ya[1] + 1); else if(F.l.length < 12) F.l.push([c, 1]); } f5Render(); }
   else if(k === "tipo" && F){ F.t = b.dataset.v; f5Render(); }
   else if(k === "prop" && F){ F.prop = b.dataset.v; f5Render(); }
   else if(k === "qm" && F){ F.q = Math.max(1, F.q - 1); f5Render(); }
