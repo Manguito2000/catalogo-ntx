@@ -3675,7 +3675,7 @@ document.addEventListener("click", async e => {
 /*FIN-FASE3*/
 /*FASE4*/
 /* ---------- Fase 4 (operación): «Avísame» en productos sin stock, demanda para administración y cola «Por despachar» del almacén ---------- */
-const F4 = { av:{}, cola:[], almacen:[], dem:null, desp:null, ult:0, msg:"", busy:false, quita:{}, ret:{}, num:"", dflt:false };
+const F4 = { edit:null, q:1, av:{}, cola:[], almacen:[], dem:null, desp:null, ult:0, msg:"", busy:false, quita:{}, ret:{}, num:"", dflt:false };
 try{ F4.av = JSON.parse(localStorage.getItem("ntx-f4av") || "{}") || {}; F4.cola = JSON.parse(localStorage.getItem("ntx-f4cola") || "[]") || []; F4.almacen = JSON.parse(localStorage.getItem("ntx-f4alm") || "[]") || []; }catch(e){}
 const f4Save = () => { try{ localStorage.setItem("ntx-f4av", JSON.stringify(F4.av)); localStorage.setItem("ntx-f4cola", JSON.stringify(F4.cola)); }catch(e){} };
 const f4Norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -3686,8 +3686,10 @@ fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).the
 /* --- Avísame (vendedor) --- */
 const _f4Buy = buyHtml;
 buyHtml = function(c){
-  const h = _f4Buy(c); if(!f4Ok() || !sinStock(c) || S.cart[c]) return h; const on = !!F4.av[c];
-  return h.replace(/<button class="add" disabled[^>]*>AGREGAR<\/button>/, `<button class="add f4av${on ? " on" : ""}" data-f4="avi" data-c="${esc(c)}" aria-pressed="${on}" aria-label="${on ? "Quitar el aviso de " : "Avisarme cuando haya stock de "}${esc(c)}">${on ? "AVISARÉ ✓" : "AVÍSAME"}</button>`);
+  const h = _f4Buy(c); if(!f4Ok() || !sinStock(c) || S.cart[c]) return h; const on = F4.av[c], q0 = F4.edit === c;
+  const quita = h.replace(/<button class="add" disabled[^>]*>AGREGAR<\/button>/, "");
+  if(q0) return quita + `<span class="f4ed"><span class="f4st"><button data-f4="qm" data-c="${esc(c)}" aria-label="Pedir menos de ${esc(c)}">−</button><input class="num" id="f4q-${esc(c)}" type="number" inputmode="numeric" min="1" max="999" value="${F4.q}" data-c="${esc(c)}" aria-label="Cantidad que te pidieron de ${esc(c)}"><button data-f4="qp" data-c="${esc(c)}" aria-label="Pedir más de ${esc(c)}">+</button></span><button class="add f4av" data-f4="avok" data-c="${esc(c)}">AVISAR</button>${on ? `<button class="txt f4x" data-f4="avx" data-c="${esc(c)}">Quitar aviso</button>` : ""}</span>`;
+  return quita + `<button class="add f4av${on ? " on" : ""}" data-f4="avi" data-c="${esc(c)}" aria-label="${on ? "Cambiar o quitar el aviso de " : "Avisarme cuando haya stock de "}${esc(c)}">${on ? "AVISARÉ ✓ " + on.q : "AVÍSAME"}</button>`;
 };
 async function f4Sync(){
   if(F4.busy || !F4.cola.length || !f4Ok() || navigator.onLine === false) return; F4.busy = true;
@@ -3695,12 +3697,16 @@ async function f4Sync(){
       if(r && r.estado === "no") break; if(!r || r.estado === "ok" || r.estado === "error"){ F4.cola.shift(); f4Save(); } else break; } }catch(e){}
   F4.busy = false;
 }
-function f4Avisa(c){
-  const on = !!F4.av[c];
-  if(on){ delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }
-  else { F4.av[c] = { q:paso(c), cli:(S.cliente && S.cliente.nombre) || "", t:Date.now() }; F4.cola.push({ op:"f4dem", c, q:paso(c), cli:F4.av[c].cli }); }
-  f4Save(); const b = $("buy-" + c); if(b) b.innerHTML = buyHtml(c); f4Ban(); f4Sync();
+const f4Pinta = c => { const b = $("buy-" + c); if(b) b.innerHTML = buyHtml(c); };
+const f4Cant = c => { const i = $("f4q-" + c); return Math.max(1, Math.min(999, Math.round(Number(i && i.value) || F4.q || paso(c)))); };
+/* el vendedor pone cuánto le pidieron (en líneas de 4 en 4 se ajusta al múltiplo, como el pedido); AVISAR lo anota, «Quitar aviso» lo cancela */
+function f4Abre(c){ const o = F4.edit; F4.edit = c; F4.q = (F4.av[c] && F4.av[c].q) || paso(c); if(o && o !== c) f4Pinta(o); f4Pinta(c); const i = $("f4q-" + c); if(i){ i.focus(); i.select(); } }
+function f4Mas(c, d){ const k = paso(c); F4.q = Math.max(k, Math.min(999, f4Cant(c) + d * k)); f4Pinta(c); }
+function f4Anota(c){
+  const q = ajusta(c, f4Cant(c)); F4.av[c] = { q, cli:(S.cliente && S.cliente.nombre) || "", t:Date.now() }; F4.cola.push({ op:"f4dem", c, q, cli:F4.av[c].cli });
+  F4.edit = null; f4Save(); f4Pinta(c); f4Ban(); f4Sync();
 }
+function f4Quita(c){ delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); F4.edit = null; f4Save(); f4Pinta(c); f4Ban(); f4Sync(); }
 /* al abrir: trae los avisos que el vendedor ya tenía en otro teléfono */
 async function f4Trae(){ if(!f4Ok() || navigator.onLine === false) return; await f4Sync(); try{ const r = await cbSrv("f4dems"); if(r && r.estado === "ok"){ (r.dem || []).forEach(d => { if(!F4.av[d.c] && !F4.cola.some(o => o.c === d.c)) F4.av[d.c] = { q:d.q, cli:d.cli || "", t:(d.t || 0) * 1000 }; }); f4Save(); f4Ban(); } }catch(e){} }
 /* banner del catálogo: ya hay stock de lo que pidieron que les avisaran; y, para el almacén, el acceso a los despachos */
@@ -3773,11 +3779,15 @@ route = function(){
 };
 window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "despachos") route(); else { const v = $("vDes"); if(v) v.hidden = true; } });
 setInterval(() => { if(VISTA === "despachos" && !document.hidden && !(document.activeElement && document.activeElement.matches("input"))) f4DespCarga(false); }, 60000);
-document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-f4r]"); if(i) F4.ret[i.dataset.f4r] = i.value; if(e.target.id === "f4num") F4.num = e.target.value; });
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-f4r]"); if(i) F4.ret[i.dataset.f4r] = i.value; if(e.target.id && e.target.id.indexOf("f4q-") === 0) F4.q = Number(e.target.value) || F4.q; if(e.target.id === "f4num") F4.num = e.target.value; });
 window.addEventListener("online", () => { f4Sync(); });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-f4]"); if(!b) return; const k = b.dataset.f4, id = b.dataset.id, adm = VISTA === "admin";
-  if(k === "avi") f4Avisa(b.dataset.c);
+  if(k === "avi") f4Abre(b.dataset.c);
+  else if(k === "qm") f4Mas(b.dataset.c, -1);
+  else if(k === "qp") f4Mas(b.dataset.c, 1);
+  else if(k === "avok") f4Anota(b.dataset.c);
+  else if(k === "avx") f4Quita(b.dataset.c);
   else if(k === "llok"){ f4Llegaron().forEach(c => { delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }); f4Save(); f4Ban(); f4Sync(); }
   else if(k === "irdesp") go("despachos");
   else if(k === "alcat") go("catalogo");

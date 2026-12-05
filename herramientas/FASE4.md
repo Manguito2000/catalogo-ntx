@@ -3,7 +3,7 @@
 Solo en `/beta/` hasta que Mango la pruebe. No escribe en Holded: todo queda en la hoja de control («Demanda» y «Despachos»).
 
 ## 4.1 Demanda sin stock y «Avísame»
-- En un producto sin stock, el vendedor ve **AVÍSAME** (en vez de un «AGREGAR» apagado). Un toque lo anota (cantidad = el paso del producto, 1 o 4, y el cliente que tenga elegido); otro toque lo quita. Si no hay señal queda en cola en el teléfono y se envía solo.
+- En un producto sin stock, el vendedor ve **AVÍSAME** (en vez de un «AGREGAR» apagado). Es un botón con borde (no rojo, para no confundirlo con AGREGAR). Al tocarlo, el vendedor pone la cantidad que le pidieron (en conectores se ajusta al múltiplo de 4) y toca AVISAR; el aviso queda con esa cantidad y el cliente que tenga elegido. Si lo vuelve a tocar puede cambiar la cantidad o «Quitar aviso». Si no hay señal queda en cola en el teléfono y se envía solo.
 - Cuando el stock de ese código pasa a ser positivo (en el refresco de las 12:40 / 18:40), el catálogo muestra arriba «Ya hay stock de lo que pediste que te avisáramos»; «Entendido» lo quita.
 - ADMIN › Hoy › **Demanda sin stock**: por código, cuántas solicitudes, unidades, vendedores, clientes y el stock de hoy (Holded). Arriba los que ya tienen stock. «Quitar de la lista» las da por atendidas.
 - Receptor: `?a=f4dem | f4demx | f4dems` (vendedor), `f4dema | f4demok` (administración).
