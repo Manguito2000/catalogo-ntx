@@ -14,6 +14,13 @@ Solo en `/beta/` hasta que Mango la pruebe. No escribe en Holded: todo queda en 
 - Quién la ve: administración (ADMIN › Hoy › Por despachar) y los vendedores cuya etiqueta esté en `config.json › almacen` (Emerson). Para ellos la app abre directo en esa pantalla y el catálogo tiene un botón POR DESPACHAR.
 - Receptor: `?a=f4desps | f4despok` (almacén o administración), `f4despadd | f4despx` (administración).
 
+## 4.4 Carpeta digital (5 dic 2026)
+- En el detalle de cada cliente (pestaña Clientes), debajo de «Últimas compras», el cuadro **Carpeta digital**: sus últimas 5 notas y 3 presupuestos de los últimos 4 meses, con número, fecha y total.
+- Primer toque en **Bajar PDF** (lo pide al receptor y lo guarda en el teléfono, hasta 40, en Cache Storage «ntx-carpeta»); segundo toque en **Compartir o imprimir** (hoja de compartir del iPhone; así se manda por WhatsApp). Lo ya guardado dice «Abrir (guardado)» y funciona sin señal. Al cerrar sesión se borra lo guardado.
+- Datos: `refrescar_datos.py` → `carpeta()`; campo `cdz` del paquete (comprimido igual que `uz`), solo la cartera del vendedor. Lee también los presupuestos de los últimos 125 días (una consulta más a Holded por refresco).
+- Receptor: `?a=f4pdf&t=n|p&id=<documento>` (vendedor, no almacén, o administración). Para el vendedor solo da el PDF si el documento es de un cliente suyo (misma regla que los cobros).
+- Ojo: los botones usan `data-f4cd` y `data-dt`; `data-t` lo usa el selector de tarifa.
+
 ## Instalación (Mango, en script.google.com)
 1. Archivo nuevo «fase4» → pegar `fase4_apps_script.gs`.
 2. Reemplazar los archivos «pedidos» y «fase3» por los nuevos (`pedidos_apps_script.gs`, `fase3_apps_script.gs`).

@@ -36,6 +36,8 @@ for v in V:
         uc = {'a' * 24: [[['NE4180', ts - 5 * 86400, 'b', [[items[0], 2], [items[1], 4], [items[2], 20], ['NOEXISTE-1', 3]]], ['NE4101', ts - 40 * 86400, 'u', [[items[1], 2]]]],
                          [[items[1], 6, 2], [items[0], 2, 1], [items[2], 20, 1]]]}
         z = zlib.compressobj(9, zlib.DEFLATED, -15); data['uz'] = b64(z.compress(json.dumps(uc).encode()) + z.flush())
+        cd = {'a' * 24: [['n', 'd' * 24, 'NE4180', ts - 5 * 86400, 120.5], ['n', 'e' * 24, 'NE4101', ts - 40 * 86400, 80], ['p', 'f' * 24, 'PE2601', ts - 2 * 86400, 55.25]]}   # carpeta digital (campo cdz)
+        z = zlib.compressobj(9, zlib.DEFLATED, -15); data['cdz'] = b64(z.compress(json.dumps(cd).encode()) + z.flush())
     key = hashlib.pbkdf2_hmac('sha256', cod.encode(), salt, 150000, 32)
     blobs.append(dict(s=b64(salt), i=b64(iv), d=b64(AESGCM(key).encrypt(iv, json.dumps(data).encode(), None))))
 json.dump(dict(fecha=fecha, v=blobs), open(S + '/datos.json', 'w'))

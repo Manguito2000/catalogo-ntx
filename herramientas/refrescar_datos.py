@@ -48,12 +48,14 @@ if a.clave_archivo: h['key'] = max(re.findall(r'[A-Za-z0-9]{20,}', open(a.clave_
 def todo(ruta):
     out, p = [], 1
     while p < 80:
-        d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://api.holded.com/api/invoicing/v1/{ruta}?page={p}', headers=h), timeout=90).read())
+        d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://api.holded.com/api/invoicing/v1/{ruta}{"&" if "?" in ruta else "?"}page={p}', headers=h), timeout=90).read())
         if not d: break
         out += d; p += 1
         if ruta == 'contacts' and len(d) < 500: break
     return out
 prods, conts, notas = todo('products'), todo('contacts'), todo('documents/invoice')
+try: presup = todo(f'documents/estimate?starttmp={int(datetime.datetime.now().timestamp()) - 125 * 86400}')   # presupuestos recientes: solo para la carpeta digital; si falla, la carpeta va sin ellos
+except Exception as e: presup = []; print('AVISO: no se leyeron los presupuestos:', e)
 try:   # cuentas de tesorería: id -> [nombre, archivada]; cada pago de una nota dice en cuál cuenta quedó (el vendedor ve si coincide con su recibo)
     ctas = {x['id']: [x.get('name') or '', 1 if (x.get('archived') or re.search(r'\bOLD\b', x.get('name') or '', re.I)) else 0] for x in json.loads(urllib.request.urlopen(urllib.request.Request('https://api.holded.com/api/invoicing/v1/treasury', headers=h), timeout=90).read())}
 except Exception: ctas = {}
@@ -139,8 +141,25 @@ def compras(notas):
             for k, u in r[3]: x = ag.setdefault(k, [k, 0, 0]); x[1] += u; x[2] += 1
         out[cid] = [N[:3], sorted(ag.values(), key=lambda x: (-x[2], -x[1], x[0]))[:8]]
     return out
+# --- Carpeta digital de cada cliente (pestaña Clientes): los PDF de sus últimas notas (5) y presupuestos (3), de los últimos 120 días, sin borradores.
+#   cd = {idCliente: [[t, idDocumento, número, fecha, total], ...]}   t = 'n' nota · 'p' presupuesto; la más reciente primero (notas y luego presupuestos).
+#   Va comprimido (igual que «uz») en el campo "cdz" del paquete de cada vendedor, solo con su cartera. El PDF se pide al receptor (?a=f4pdf) al tocarlo.
+def carpeta(notas, presup):
+    corte, por = datetime.datetime.now().timestamp() - 120 * 86400, {}
+    for t, L, tope in (('n', notas, 5), ('p', presup, 3)):
+        for d in L:
+            if d.get('draft') or not d.get('docNumber') or not d.get('id') or float(d.get('date') or 0) < corte: continue
+            por.setdefault(d.get('contact'), {}).setdefault(t, []).append([t, d['id'], d['docNumber'], int(float(d.get('date') or 0)), round(float(d.get('total') or 0), 2)])
+    out = {}
+    for cid, g in por.items():
+        fila = []
+        for t, tope in (('n', 5), ('p', 3)): fila += sorted(g.get(t, []), key=lambda r: -r[3])[:tope]
+        if fila: out[cid] = fila
+    return out
 def comprime(o):
     z = zlib.compressobj(9, zlib.DEFLATED, -15); return b64(z.compress(json.dumps(o, ensure_ascii=False, separators=(',', ':')).encode()) + z.flush())
+try: CD = carpeta(notas, presup)
+except Exception as e: CD = {}; print('AVISO: no se armó la carpeta digital:', e)
 try: UC = compras(notas)   # si algo falla aquí, el refresco de precios, stock y cobranzas sigue igual (solo sin últimas compras)
 except Exception as e: UC = {}; print('AVISO: no se armaron las últimas compras:', e)
 
@@ -219,6 +238,8 @@ for v in VJ['v']:
     if CTAS: data['ctas'] = CTAS
     ucv = {r[0]: UC[r[0]] for r in data['cl'] if r[0] in UC}
     if ucv: data['uz'] = comprime(ucv)
+    cdv = {r[0]: CD[r[0]] for r in data['cl'] if r[0] in CD}
+    if cdv: data['cdz'] = comprime(cdv)
     blobs.append(cierra(data, v))
     print(v['tag'], len(data['cl']), 'clientes ·', sum(1 for r in data['nt'] if r[7] >= 0.01), 'notas pendientes ·', len(ucv), 'con compras recientes')
 json.dump(dict(fecha=ahora, v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))

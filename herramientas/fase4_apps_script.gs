@@ -4,12 +4,16 @@
 //
 // 4.1 Demanda sin stock y «avísame» (hoja «Demanda»)
 //   Del vendedor (con su código y dispositivo):
-//     ?a=f4dem&c=<código>&q=<cantidad>&cli=<cliente>   anota que pidió algo sin stock (una sola solicitud abierta por vendedor y código)
-//     ?a=f4demx&c=<código>                              cancela su aviso
+//     ?a=f4dem&pc=<código>&q=<cantidad>&cli=<cliente>   anota que pidió algo sin stock (una sola solicitud abierta por vendedor y código)
+//     ?a=f4demx&pc=<código>                             cancela su aviso
 //     ?a=f4dems                                         sus avisos abiertos
 //   Administración (llave k = ADMIN):
 //     ?a=f4dema                                         ranking por código: veces pedido, unidades, vendedores, clientes, stock de hoy
-//     ?a=f4demok&c=<código>                             da por atendidas todas las solicitudes abiertas de ese código
+//     ?a=f4demok&pc=<código>                             da por atendidas todas las solicitudes abiertas de ese código
+// 4.4 Carpeta digital (PDF de las notas y presupuestos de un cliente)
+//   Del vendedor (no del almacén) o de administración:
+//     ?a=f4pdf&t=n|p&id=<documento>                     el PDF en base64 ({estado:"ok", pdf}); solo si el documento es de un cliente de su cartera
+//   (nunca uses «c» ni «sid» como nombre de parámetro: Apps Script los reserva y la petición no llega)
 // 4.3 Por despachar (hoja «Despachos»)
 //   Cada nota que administración convierte desde el portal entra sola a la cola (f3Convertir llama a f4DespAlta). También se puede agregar a mano.
 //   Del almacén (vendedor cuyo tag esté en config.json › almacen) o de administración:
@@ -28,6 +32,12 @@ function f4Ruta(q) {
   if (a === "f4dem") return json(pdSeguro(function () { return f4DemNueva(q); }));
   if (a === "f4demx") return json(pdSeguro(function () { return f4DemCancela(q); }));
   if (a === "f4dems") return json(pdSeguro(function () { return f4DemMias(q); }));
+  if (a === "f4pdf") {
+    var adm = String(q.k || "") === ADMIN, tg = adm ? "admin" : vendedorDe(q);
+    if (!tg) return json({ estado: "no", msg: "No autorizado" });
+    var al = cfgPortal().almacen; if (!adm && Array.isArray(al) && al.map(f4Tag).indexOf(f4Tag(tg)) >= 0) return json({ estado: "no", msg: "Esto no es del almacén" });
+    return json(pdSeguro(function () { return f4Pdf(q, tg, adm); }));
+  }
   if (a === "f4desps" || a === "f4despok") {
     var quien = f4Quien(q); if (!quien) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return a === "f4desps" ? f4DespLista() : f4DespSale(q, quien); }));
@@ -36,6 +46,15 @@ function f4Ruta(q) {
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
+}
+/* El PDF de una nota (t = n) o de un presupuesto (t = p) de Holded, solo si el documento es de un cliente del vendedor (misma regla que los cobros: su etiqueta en el cliente o en el documento). */
+function f4Pdf(q, tag, adm) {
+  var t = String(q.t) === "p" ? "estimate" : "invoice", id = String(q.id || "").replace(/[^a-f0-9]/g, "");
+  if (id.length !== 24) return { estado: "error", msg: "Documento no válido" };
+  if (!adm) { var d = pdGet("documents/" + t + "/" + id), cont = pdGet("contacts/" + d.contact); if (!notaDeVendedor(d, cont, tag)) return { estado: "error", msg: "Ese documento no es de un cliente de tu cartera" }; }
+  var r = pdGet("documents/" + t + "/" + id + "/pdf"), b = r && (r.data || (typeof r === "string" ? r : ""));
+  if (!b) return { estado: "error", msg: "Holded no entregó el PDF." };
+  return { estado: "ok", pdf: b };
 }
 function f4Ahora() { return Math.floor(Date.now() / 1000); }
 function f4Tag(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }

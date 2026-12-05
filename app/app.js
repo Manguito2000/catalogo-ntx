@@ -539,7 +539,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.uz = d.uz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -4097,4 +4097,58 @@ document.addEventListener("click", async e => {
 });
 if(EXT) setTimeout(f5Trae, 2000);
 /*FIN-FASE5*/
+/*FASE4B*/
+/* ---------- Carpeta digital (Fase 4): en el detalle de cada cliente, los PDF de sus últimas notas (5) y presupuestos (3) de los últimos 4 meses.
+   Datos: S.cdz = {idCliente: [[t, idDocumento, número, fecha, total]]} (t n = nota, p = presupuesto), comprimido como «uz» (refrescar_datos.py).
+   El PDF lo da el receptor (?a=f4pdf, solo de clientes del vendedor) y queda guardado en este teléfono (Cache Storage, hasta 40) para verlo sin señal.
+   Primer toque baja (o abre el guardado); segundo toque comparte o imprime (iPhone exige un toque nuevo para compartir). ---------- */
+const CD = { m:null, z:"", cache:{}, files:{}, busy:{}, msg:{} };
+const CD_CACHE = "ntx-carpeta", CD_MAX = 40, cdUrl = id => new URL("carpeta-pdf/" + id, location.href).href;
+async function cdCarga(){
+  if(CD.z === S.cdz && CD.m !== null) return CD.m;
+  CD.z = S.cdz; CD.m = null; if(!S.cdz) return null;
+  try{ const b = Uint8Array.from(atob(S.cdz), x => x.charCodeAt(0));
+    CD.m = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()); }
+  catch(e){ CD.m = false; }
+  try{ if(window.caches){ const c = await caches.open(CD_CACHE); (await c.keys()).forEach(r => { CD.cache[r.url.split("/").pop()] = 1; }); } }catch(e){}
+  return CD.m;
+}
+function cdHtml(){
+  if(!EXT || f4Alm()) return "";
+  const cab = `<span class="lbl">Carpeta digital</span>`;
+  if(!S.cdz) return `<div class="box">${cab}<p class="hint">Los PDF de sus notas y presupuestos aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40).</p></div>`;
+  if(CD.z !== S.cdz) cdCarga().then(() => { if(VISTA === "clientes") f2Render(); });
+  if(CD.z !== S.cdz || CD.m === null) return `<div class="box">${cab}<p class="hint">Cargando…</p></div>`;
+  if(CD.m === false) return `<div class="box">${cab}<p class="hint">Este teléfono no puede abrir la carpeta. Actualiza el navegador.</p></div>`;
+  const L = CD.m[F2.det] || [];
+  if(!L.length) return `<div class="box">${cab}<p class="hint">Sin notas ni presupuestos en los últimos 4 meses.</p></div>`;
+  return `<div class="box">${cab}${L.map(r => { const id = r[1], f = CD.files[id], gu = CD.cache[id], ocu = CD.busy[id];
+    const bt = ocu ? "Bajando…" : f ? "Compartir o imprimir" : gu ? "Abrir (guardado)" : "Bajar PDF";
+    return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>${r[0] === "p" ? "Presupuesto" : "Nota"} · ${esc(f2Fecha(r[3]))} · ${money(r[4])}${gu ? " · guardado en el teléfono" : ""}</small></span>
+      <button class="mini" data-f4cd="${f ? "comparte" : "pdf"}" data-dt="${esc(r[0])}" data-id="${esc(id)}" data-num="${esc(r[2])}"${ocu ? " disabled" : ""}>${bt}</button></div>${CD.msg[id] ? `<p class="hint" style="color:var(--warn)">${esc(CD.msg[id])}</p>` : ""}</div>`; }).join("")}</div>`;
+}
+async function cdBaja(id, t, num){
+  const nom = (t === "p" ? "Presupuesto " : "Nota ") + num + ".pdf";
+  try{ if(window.caches){ const r = await (await caches.open(CD_CACHE)).match(cdUrl(id)); if(r) return new File([await r.blob()], nom, { type:"application/pdf" }); } }catch(e){}
+  const r = await cbSrv("f4pdf", { t, id }); if(!r || r.estado !== "ok") throw new Error((r && r.msg) || "");
+  const bin = atob(r.pdf), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const f = new File([u8], nom, { type:"application/pdf" });
+  try{ if(window.caches){ const c = await caches.open(CD_CACHE); await c.put(cdUrl(id), new Response(f, { headers:{ "Content-Type":"application/pdf" } })); CD.cache[id] = 1;
+    const ks = await c.keys(); while(ks.length > CD_MAX){ const k = ks.shift(); await c.delete(k); delete CD.cache[k.url.split("/").pop()]; } } }catch(e){}
+  return f;
+}
+const f2ComprasHtml0 = f2ComprasHtml;
+f2ComprasHtml = function(){ return f2ComprasHtml0() + cdHtml(); };
+document.addEventListener("click", async e => {
+  const b = e.target.closest('[data-f4cd]'); if(!b) return; const k = b.dataset.f4cd, id = b.dataset.id;
+  if(k === "comparte"){ const f = CD.files[id]; if(!f) return;
+    if(navigator.canShare && navigator.canShare({ files:[f] })) navigator.share({ files:[f] }).catch(() => {});
+    else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); } return; }
+  if(CD.busy[id]) return; CD.busy[id] = 1; CD.msg[id] = ""; f2Render();
+  try{ CD.files[id] = await cdBaja(id, b.dataset.dt, b.dataset.num || "documento"); }
+  catch(er){ CD.msg[id] = navigator.onLine === false || !(er && er.message) ? "Sin señal: este PDF no está guardado en el teléfono. Bájalo cuando tengas señal." : "No se pudo bajar el PDF: " + er.message; }
+  delete CD.busy[id]; if(VISTA === "clientes") f2Render();
+});
+document.addEventListener("click", e => { if(e.target.closest('[data-act="salir"]')){ try{ if(window.caches) caches.delete(CD_CACHE); }catch(_){} CD.cache = {}; CD.files = {}; } }, true);
+/*FIN-FASE4B*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

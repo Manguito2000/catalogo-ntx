@@ -42,6 +42,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'f3conv': F3['conv'] = 1; F4['desp'].insert(0, {'id': 'nt1' * 8, 'num': 'NE4300', 'cli': 'ELECTRIASIA', 'ven': 'Vendedor Prueba', 'tag': 'prueba', 'l': [['MT608', 2], ['EV1500', 4]], 'tot': 100, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'nota': 'NE4300', 'notaId': 'nt1' * 8, 'total': 100, 'dias': 30, 'bcv': True, 'cliente': 'ELECTRIASIA', 'avisos': []}
         elif a == 'f4dem': F4['av'][q['pc']] = {'q': int(q.get('q', 1)), 'cli': q.get('cli', '')}; F4['log'].append(['dem', q['pc']]); r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
         elif a == 'f4demx': F4['av'].pop(q['pc'], None); F4['log'].append(['demx', q['pc']]); r = {'estado': 'ok', 'dem': []}
+        elif a == 'f4pdf': r = {'estado': 'ok', 'pdf': base64.b64encode(b'%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF').decode()} if q.get('id', '').strip('d') or q.get('t') else {'estado': 'error', 'msg': 'x'}; F4['log'].append(['pdf', q.get('t'), q.get('id')])
         elif a == 'f4dems': r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
         elif a == 'f4dema': r = {'estado': 'ok', 'dem': f4dem()}
         elif a == 'f4demok': F4['av'].pop(q['pc'], None); r = {'estado': 'ok', 'dem': f4dem()}
