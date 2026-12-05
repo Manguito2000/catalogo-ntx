@@ -5,7 +5,7 @@ Arma un sitio de prueba con la estructura real (portada + `app/` + `sw.js` hecho
 
     pip install playwright --break-system-packages && python3 -m playwright install chromium   # si hace falta
     python3 herramientas/pruebas_e2e/armar_sitio.py
-    python3 herramientas/pruebas_e2e/servidores.py &        # sitio en localhost:8701, receptor de mentira en :8702
+    python3 herramientas/pruebas_e2e/servidores.py &        # (vuelve a correr armar_sitio.py después de cada cambio en fuente/) sitio en localhost:8701, receptor de mentira en :8702
     python3 herramientas/pruebas_e2e/prueba_e2e.py          # versión de prueba (/beta/); con --todos, la versión para todos
 
 Revisa: entrar con señal, que cada vendedor abra solo su paquete, cuentas de la empresa dentro de los datos, refresco de datos,

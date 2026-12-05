@@ -24,6 +24,8 @@ class Mock(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query)); a = q.get('a')
+        if 'c' in dict(urllib.parse.parse_qsl(urllib.parse.urlparse(self.path).query, keep_blank_values=True)):   # como Google: «c» es un nombre reservado y la petición falla
+            self.send_response(400); self.end_headers(); return
         if a == '_pend': PEND['v'] = int(q.get('v', 0)); r = {'estado': 'ok'}
         elif a == 'espera': r = {'estado': 'ok'}
         elif a == 'entrar':
@@ -38,11 +40,11 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'bandeja': r = {'estado': 'ok', 'ahora': int(time.time()), 'ped': [] if F3['conv'] else [{'id': 'so1' * 8, 'num': 'SO260200', 'tipo': 'pedido', 'fecha': int(time.time()) - 3600, 'cliente': 'ELECTRIASIA', 'clienteId': 'a' * 24, 'vend': 'Vendedor Prueba', 'total': 100, 'tarifa': 'bcv', 'contado': False, 'desc': 0, 'vence': 30, 'nota': '', 'nuevo': False, 'ff': False, 'ffc': '', 'lineas': [['MT1', 2, 50, 0]], 'dias': 0, 'portal': True}],
                                   'pre': [], 'cola': [], 'rev': [], 'hechos': [{'notaId': 'nt1' * 8, 'nota': 'NE4300', 'origen': 'SO260200', 'tipo': 'pedido', 'cliente': 'ELECTRIASIA', 'vend': 'Vendedor Prueba', 'total': 100, 'fecha': int(time.time()), 'envio': 'ok', 'venc': 'ok', 'desc': 'ok', 'notaV': 'n/a', 'avisos': '', 'visto': '', 'ok': True, 'primera': 0, 'bcv': True}] if F3['conv'] else [], 'cfg': {'hechosDias': 7, 'presVence': 15}}
         elif a == 'f3conv': F3['conv'] = 1; F4['desp'].insert(0, {'id': 'nt1' * 8, 'num': 'NE4300', 'cli': 'ELECTRIASIA', 'ven': 'Vendedor Prueba', 'tag': 'prueba', 'l': [['MT608', 2], ['EV1500', 4]], 'tot': 100, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'nota': 'NE4300', 'notaId': 'nt1' * 8, 'total': 100, 'dias': 30, 'bcv': True, 'cliente': 'ELECTRIASIA', 'avisos': []}
-        elif a == 'f4dem': F4['av'][q['c']] = {'q': int(q.get('q', 1)), 'cli': q.get('cli', '')}; F4['log'].append(['dem', q['c']]); r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
-        elif a == 'f4demx': F4['av'].pop(q['c'], None); F4['log'].append(['demx', q['c']]); r = {'estado': 'ok', 'dem': []}
+        elif a == 'f4dem': F4['av'][q['pc']] = {'q': int(q.get('q', 1)), 'cli': q.get('cli', '')}; F4['log'].append(['dem', q['pc']]); r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
+        elif a == 'f4demx': F4['av'].pop(q['pc'], None); F4['log'].append(['demx', q['pc']]); r = {'estado': 'ok', 'dem': []}
         elif a == 'f4dems': r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
         elif a == 'f4dema': r = {'estado': 'ok', 'dem': f4dem()}
-        elif a == 'f4demok': F4['av'].pop(q['c'], None); r = {'estado': 'ok', 'dem': f4dem()}
+        elif a == 'f4demok': F4['av'].pop(q['pc'], None); r = {'estado': 'ok', 'dem': f4dem()}
         elif a == 'f4desps': r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despok':
             for d in F4['desp']:
@@ -58,7 +60,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'dvadm': r = f5adm()
         elif a == 'dvres':
             for c in F5['casos']:
-                if c['id'] == q.get('id'): c.update(est=q['e'], com=q.get('c', ''), res=q.get('r', ''), tsr=int(time.time()))
+                if c['id'] == q.get('id'): c.update(est=q['e'], com=q.get('cm', ''), res=q.get('r', ''), tsr=int(time.time()))
             r = f5adm()
         elif a == 'dvrec':
             for c in F5['casos']:

@@ -52,7 +52,7 @@ function f4Quien(q) {
 function f4Cod(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9._\/-]/g, "").slice(0, 40); }
 function f4DemNueva(q) {
   var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
-  var c = f4Cod(q.c); if (!c) return { estado: "error", msg: "Falta el código" };
+  var c = f4Cod(q.pc || q.c); if (!c) return { estado: "error", msg: "Falta el código" };
   var cant = Math.max(1, Math.min(999, Math.round(Number(q.q) || 1))), cli = String(q.cli || "").slice(0, 80);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -67,7 +67,7 @@ function f4DemNueva(q) {
 }
 function f4DemCancela(q) {
   var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
-  var c = f4Cod(q.c), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var c = f4Cod(q.pc || q.c), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var h = pdHoja("Demanda", F4_DEM);
     pdFilas(h, F4_DEM).filter(function (f) { return String(f.tag) === tag && String(f["Código"]) === c && String(f.Estado) === "abierta"; })
@@ -97,7 +97,7 @@ function f4DemAdm() {
   return { estado: "ok", dem: lista };
 }
 function f4DemOk(q) {
-  var c = f4Cod(q.c), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var c = f4Cod(q.pc || q.c), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var h = pdHoja("Demanda", F4_DEM);
     pdFilas(h, F4_DEM).filter(function (f) { return String(f["Código"]) === c && String(f.Estado) === "abierta"; })

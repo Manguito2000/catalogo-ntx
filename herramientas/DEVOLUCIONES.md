@@ -43,3 +43,8 @@ En «error del pedido» solo después de «Recibí la pieza» (el stock sube cua
 - Probado contra Holded real (5 dic 2026) con documentos PRUEBA-… (DV_PRUEBA) que se borraron: editar (A), descontar garantía (B), reemplazo $0 (C), nota de crédito (D), cambio que quedaría negativo bloqueado (E); stock y series quedaron como antes.
   No probado: la numeración real (numSerieId) de una nota o nota de crédito nueva, para no gastar números de la serie; el primer caso real lo confirma (el resultado muestra el número).
 Formulario del vendedor: en «Error del pedido», «Lo que sí debía llevar» (opcional); el caso guarda el id de Holded del cliente (cid) cuando lo eligió de su lista.
+
+## Nombre reservado «c» (5 dic 2026)
+Apps Script reserva los parámetros `c` y `sid`: una petición que los lleva falla en el iPhone con «Load failed» y ni aparece en Ejecuciones.
+El comentario de `dvres` va ahora como `cm`, y el código de AVÍSAME (`f4dem`, `f4demx`, `f4demok`) como `pc` (`cod` ya es el código del vendedor).
+Los receptores aceptan los dos nombres. Nunca uses `c` ni `sid` como parámetro.

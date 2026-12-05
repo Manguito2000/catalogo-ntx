@@ -3695,8 +3695,8 @@ buyHtml = function(c){
 };
 async function f4Sync(){
   if(F4.busy || !F4.cola.length || !f4Ok() || navigator.onLine === false) return; F4.busy = true;
-  try{ while(F4.cola.length){ const o = F4.cola[0], r = await cbSrv(o.op, o.op === "f4dem" ? { c:o.c, q:o.q, cli:o.cli || "" } : { c:o.c });
-      if(r && r.estado === "no") break; if(!r || r.estado === "ok" || r.estado === "error"){ F4.cola.shift(); f4Save(); } else break; } }catch(e){}
+  try{ while(F4.cola.length){ const o = F4.cola[0], r = await cbSrv(o.op, o.op === "f4dem" ? { pc:o.c, q:o.q, cli:o.cli || "" } : { pc:o.c });   // «pc»: Apps Script reserva el nombre «c» (la petición ni llega); «cod» ya es el código del vendedor
+      if(r && r.estado === "no") break; if(r && r.estado === "error" && /Falta el código/.test(r.msg || "")) break; /* receptor viejo: se reintenta cuando esté al día */ if(!r || r.estado === "ok" || r.estado === "error"){ F4.cola.shift(); f4Save(); } else break; } }catch(e){}
   F4.busy = false;
 }
 const f4Pinta = c => { const b = $("buy-" + c); if(b) b.innerHTML = buyHtml(c); };
@@ -3796,7 +3796,7 @@ document.addEventListener("click", async e => {
   else if(k === "alcat") go("catalogo");
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
   else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }
-  else if(k === "demok"){ b.disabled = true; try{ const r = await admSrv("f4demok", { c:b.dataset.c }); if(r && r.estado === "ok") F4.dem = r.dem; }catch(_){} admRender(); }
+  else if(k === "demok"){ b.disabled = true; try{ const r = await admSrv("f4demok", { pc:b.dataset.c }); if(r && r.estado === "ok") F4.dem = r.dem; }catch(_){} admRender(); }
   else if(k === "sale"){ if(F4.busy || !f3Sure(b, "Toca otra vez: confirma que salió")) return; F4.busy = true; b.disabled = true; b.textContent = "Guardando…";
     try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; } else F4.msg = (r && r.msg) || "No se pudo guardar."; }
     catch(_){ F4.msg = "Sin conexión: no se guardó. Inténtalo con señal."; }
@@ -3878,7 +3878,7 @@ function f5NotasHtml(f){
   const V = f.mas ? L.slice(0, 10) : L.slice(0, 3), sel = L.find(n => n.num === String(f.nota).trim().toUpperCase());
   let h = `<p class="hint" style="margin:6px 0 4px">Toca la nota:</p><div class="f5pr">${V.map(n => `<button class="tg" data-f5="nota" data-n="${esc(n.num)}" aria-pressed="${sel && sel.num === n.num}">${esc(n.num)}${n.t ? " · " + esc(f2Fecha(n.t)) : ""}${n.tot != null ? " · " + esc(money(n.tot)) : ""}</button>`).join("")}</div>`;
   if(!f.mas && L.length > 3) h += `<button class="txt" data-f5="mas">Ver más notas (${Math.min(10, L.length) - 3})</button>`;
-  if(sel && sel.l && sel.l.length) h += `<p class="hint" style="margin:8px 0 4px">Esa nota llevaba. Toca la pieza para agregarla:</p><p class="f4l">${sel.l.map(x => `<button class="tg f5t" data-f5="addn" data-c="${esc(x[0])}">${esc(x[0])} × ${esc(x[1])}</button>`).join(" ")}</p>`;
+  if(sel && sel.l && sel.l.length) h += `<p class="hint" style="margin:8px 0 4px">Esa nota llevaba. Toca la pieza para agregarla:</p><p class="f4l">${sel.l.map(x => `<button class="tg f5np" data-f5="addn" data-c="${esc(x[0])}">${esc(x[0])} × ${esc(x[1])}</button>`).join(" ")}</p>`;
   return h;
 }
 const f5Cid = n => { const c = misClientes().find(x => String(x.n).trim().toLowerCase() === String(n || "").trim().toLowerCase()); return c ? c.id : ""; };
@@ -3957,7 +3957,7 @@ const f5Res0 = c => F5.res[c.id] || (["d", "c", "m"].indexOf(c.prop) >= 0 ? c.pr
 function f5AdmHtml(rep){
   let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` + (F5.admMsg ? `<div class="${F5.admOk ? "okb" : "msg"}">${esc(F5.admMsg)}</div>` : "");
   if(!F5.adm) return h + `<h2 class="bs">${rep ? "Garantías por modelo" : "Devoluciones y garantías"}</h2><div class="box"><p class="hint">Cargando…</p></div>`;
-  return h + (rep ? f5RepHtml() : f5DevHtml()) + (rep ? "" : `<div class="box"><button class="txt" data-f5="diag">Probar conexión (diagnóstico)</button>${F5.diag ? `<p class="hint" style="white-space:pre-line">${esc(F5.diag)}</p>` : ""}</div>`);
+  return h + (rep ? f5RepHtml() : f5DevHtml());
 }
 function f5CasoCab(c){ return `<div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b><span class="st ${c.tipo === "e" ? "az" : "low"}">${esc(f5Tipo(c.tipo))}</span></div>
   <p class="hint">${esc(c.ven)} · ${esc(f5Dia(c.t))}${c.nota ? " · nota " + esc(c.nota) : ""}</p><p class="f4l">${f5Lin(c.l)}</p>${(c.ok || []).length ? `<p class="hint">Debía llevar: ${f5Lin(c.ok)}</p>` : ""}<p>${esc(c.mot)}</p>`; }
@@ -4079,13 +4079,8 @@ document.addEventListener("click", async e => {
     const c = F5.adm && F5.adm.pend.find(x => x.id === id); if(!c) return; const r = f5Res0(c);
     if(k === "aprueba" && !r){ F5.admMsg = "Elige primero cómo se resuelve: descontar, cambiar o devolver el dinero."; admRender(); return; }
     if(!f3Sure(b, k === "aprueba" ? "Toca otra vez: aprueba" : "Toca otra vez: rechaza")) return; b.disabled = true;
-    try{ const x = await f5Srv("dvres", { id, e:k === "aprueba" ? "a" : "r", c:F5.com[id] || "", r:r || "" }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; delete F5.com[id]; delete F5.res[id]; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }
+    try{ const x = await f5Srv("dvres", { id, e:k === "aprueba" ? "a" : "r", cm:F5.com[id] || "", r:r || "" }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; delete F5.com[id]; delete F5.res[id]; } else F5.admMsg = (x && x.msg) || "No se pudo guardar."; }
     catch(_){ F5.admMsg = f5Err(_); } admBadge(); admRender(); }
-  else if(k === "diag"){ F5.diag = "Probando…"; admRender();
-    const T = [["lista (dvadm)", { a:"dvadm" }], ["con id", { a:"dvadm", id:"x" }], ["con e", { a:"dvadm", e:"a" }], ["con c vacío", { a:"dvadm", c:"" }], ["con r", { a:"dvadm", r:"d" }],
-      ["aprobar caso falso", { a:"dvres", id:"nada", e:"a", c:"", r:"d" }], ["rechazar caso falso", { a:"dvres", id:"nada", e:"r", c:"", r:"" }]]; let out = [];
-    for(const [n, q] of T){ const t0 = Date.now(); try{ const res = await fetch(SCRIPT_URL + "?" + new URLSearchParams(Object.assign({ k:S.adm }, q)).toString(), { cache:"no-store", redirect:"follow" }); const tx = await res.text(); let ok = ""; try{ const j = JSON.parse(tx); ok = j.estado === "ok" ? "ok" : "respondió: " + (j.msg || j.estado); }catch(_){ ok = "respuesta ilegible"; } out.push(n + ": " + ok + " (" + (Date.now() - t0) + " ms)"); }catch(e){ out.push(n + ": FALLÓ (" + String(e && e.message || e).slice(0, 40) + ")"); } F5.diag = out.join("\n") + "\n…"; admRender(); }
-    F5.diag = out.join("\n"); admRender(); }
   else if(k === "plan"){ f5Plan(id); }
   else if(k === "plcierra"){ delete F5.plan[id]; admRender(); }
   else if(k === "hacer"){ const P = F5.plan[id]; if(!P || P.busy || !f3Sure(b, "Toca otra vez: escribe en Holded")) return; P.busy = true; admRender();

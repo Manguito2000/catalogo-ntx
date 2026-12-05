@@ -10,7 +10,7 @@
 //   POST {a:"dvfoto", cod, d, x:{id, i}, tipo, b64}    foto del caso (hasta 3), la manda el teléfono ya reducida (doPost en cobranzas_apps_script.gs)
 // Administración (llave k = ADMIN):
 //   ?a=dvadm                             pendientes, resueltos de los últimos 60 días y el reporte «Garantías por modelo»
-//   ?a=dvres&id=<caso>&e=a|r&c=<comentario>&r=d|c|m     aprueba (a) o rechaza (r), con comentario y la resolución final
+//   ?a=dvres&id=<caso>&e=a|r&cm=<comentario>&r=d|c|m   (nunca «c»: Apps Script reserva ese nombre y la petición no llega)     aprueba (a) o rechaza (r), con comentario y la resolución final
 //   ?a=dvhol&id=<caso>&v=1|0             marca (o desmarca) «ya registrada en Holded»
 //   ?a=dvrec&id=<caso>&v=1|0             marca que la pieza volvió a la empresa (recibida en mano del vendedor); v=0 lo deshace
 //   ?a=dvfotov&id=<caso>&i=<n>           cualquier foto
@@ -168,7 +168,7 @@ function dvRes(q) {
     if (String(f.holded) === "1") return { estado: "error", msg: "Ya está registrada en Holded: no se puede cambiar" };
     var res = e === "aprobada" && ["d", "c", "m"].indexOf(String(q.r)) >= 0 ? String(q.r) : "";
     if (e === "aprobada" && !res) return { estado: "error", msg: "Elige cómo se resuelve: descontar, cambiar o devolver el dinero" };
-    pdPon(h, DV_COLS, f.fila, { "Estado": e, "Comentario": dvTxt(q.c, 300), "Resolución": res, tsr: dvAhora() });
+    pdPon(h, DV_COLS, f.fila, { "Estado": e, "Comentario": dvTxt(q.cm != null ? q.cm : q.c, 300), "Resolución": res, tsr: dvAhora() });
     return dvAdm();
   } finally { lock.releaseLock(); }
 }
