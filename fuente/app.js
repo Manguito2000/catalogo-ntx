@@ -3700,9 +3700,10 @@ async function f4Sync(){
 const f4Pinta = c => { const b = $("buy-" + c); if(b) b.innerHTML = buyHtml(c); };
 const f4Cant = c => { const i = $("f4q-" + c); return Math.max(1, Math.min(999, Math.round(Number(i && i.value) || F4.q || paso(c)))); };
 /* el vendedor pone cuánto le pidieron (en líneas de 4 en 4 se ajusta al múltiplo, como el pedido); AVISAR lo anota, «Quitar aviso» lo cancela */
-function f4Abre(c){ const o = F4.edit; F4.edit = c; F4.q = (F4.av[c] && F4.av[c].q) || paso(c); if(o && o !== c) f4Pinta(o); f4Pinta(c); const i = $("f4q-" + c); if(i){ i.focus(); i.select(); } }
+function f4Abre(c){ const o = F4.edit; F4.edit = c; F4.q = (F4.av[c] && F4.av[c].q) || paso(c); if(o && o !== c) f4Pinta(o); f4Pinta(c); }   // sin poner el cursor en la cantidad: en el iPhone abriría el teclado numérico; se ajusta con − y +
 function f4Mas(c, d){ const k = paso(c); F4.q = Math.max(k, Math.min(999, f4Cant(c) + d * k)); f4Pinta(c); }
 function f4Anota(c){
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const q = ajusta(c, f4Cant(c)); F4.av[c] = { q, cli:(S.cliente && S.cliente.nombre) || "", t:Date.now() }; F4.cola.push({ op:"f4dem", c, q, cli:F4.av[c].cli });
   F4.edit = null; f4Save(); f4Pinta(c); f4Ban(); f4Sync();
 }

@@ -169,6 +169,7 @@ with sync_playwright() as pw:
     ok('background' in ev(pg, 'JSON.stringify({background: getComputedStyle(document.querySelector("[data-f4=avi]")).backgroundColor})') and ev(pg, 'getComputedStyle(document.querySelector("[data-f4=avi]")).backgroundColor') != ev(pg, 'getComputedStyle(document.querySelector(".add:not([disabled]):not(.f4av)")).backgroundColor'), 'AVÍSAME no usa el rojo de AGREGAR')
     pg.click('[data-f4="avi"]'); pg.wait_for_selector('#f4q-' + cod, timeout=5000)
     ok(ev(pg, 'document.getElementById("f4q-' + cod + '").value') == str(ev(pg, 'paso(' + repr(cod) + ')')), 'primero pregunta la cantidad (empieza en el paso del producto)')
+    ok(ev(pg, 'document.activeElement && document.activeElement.id') != 'f4q-' + cod, 'no pone el cursor en la cantidad (en el iPhone no abre el teclado)')
     pg.fill('#f4q-' + cod, '7'); pg.click('[data-f4="avok"]'); pg.wait_for_timeout(600)
     qe = ev(pg, 'F4.av[' + repr(cod) + '].q'); ok(qe >= 7 and 'AVISARÉ' in pg.inner_text('#buy-' + cod) and str(qe) in pg.inner_text('#buy-' + cod) and ev(pg, 'F4.cola.length') == 0, 'AVISAR lo anota con la cantidad que le pidieron (' + str(qe) + ') y se envió al servidor')
     ok(ev(pg, 'fetch("http://localhost:8702/?a=_f4").then(r => r.json()).then(j => Object.keys(j.av))') == [cod], 'el servidor recibió el aviso de ' + cod)
