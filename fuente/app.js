@@ -1927,7 +1927,7 @@ function admCopia(txt){
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, viejo); else viejo();
 }
 const admTxt = q => "Factura fiscal " + q.nn + "\nCliente: " + q.cn + "\nVendedor: " + q.ven + (q.cm ? "\nInstrucciones del vendedor: " + q.cm : "\nSin instrucciones adicionales del vendedor.");
-const ADM_VEND = ["Elías", "Gabriel", "Natasha", "Nersi", "Randy"];
+const ADM_VEND = ["Elías", "Gabriel", "Natasha", "Nersi", "Randy", "Julián", "Lisandro"];
 const ADM_SVG = {
   ok:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   pr:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>',
@@ -2087,12 +2087,13 @@ function admHoy(){
   /* comisiones sobre la base del mes (regla de Mango, 4 dic 2026): 5 % de las notas emitidas en el mes; las que aún no se cobran van resaltadas.
      Con «Mes anterior» elegido se ven las del mes anterior; con los otros periodos, las de este mes. */
   const mA = p === 3 ? 1 : 0, mes = mA ? "mes anterior" : "este mes";
-  const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && Array.isArray(r[9]) && r[9].some(x => x[5] === mA));
+  const pc100 = r => r[10] == null ? 5 : r[10];                                       // % de comisión del vendedor (config.json › comisiones)
+  const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && pc100(r) > 0 && Array.isArray(r[9]) && r[9].some(x => x[5] === mA));
   const vend = r => { const L = r[9].filter(x => x[5] === mA), con = L.filter(x => !x[6]), b = con.reduce((s, x) => s + x[3], 0), pb = con.reduce((s, x) => s + Math.min(x[3], x[4]), 0), np = con.filter(x => x[4] >= 0.01).length, ab = !!AD.fold["com" + r[0]];
     const notas = L.map(x => { const pen = x[4] >= 0.01;
-      return `<div class="hcn${pen ? " pen" : ""}${x[6] ? " sc" : ""}"><span><b>${esc(x[0])}</b><small>${esc(x[1] || "")} · día ${x[2]}</small></span><span class="num"><b>${money(x[3])}</b><small>${x[6] ? "sin comisión" : pen ? "por cobrar " + money(x[4]) : "cobrada"}</small></span><span class="num">${x[6] ? "—" : money(x[3] * 0.05)}</span></div>`; }).join("");
-    return `<div class="hcv"><button class="hch" data-ad="fold" data-k="com${esc(r[0])}" aria-expanded="${ab}"><span><b>${esc(r[1])}</b><small>Base ${money(b)} · ${con.length} ${con.length === 1 ? "nota" : "notas"}${np ? ` · <em>${np} por cobrar</em>` : ""}</small></span><span class="num"><b class="bs">${money(b * 0.05)}</b><small>${pb >= 0.01 ? money(pb * 0.05) + " aún sin cobrar" : "todo cobrado"}</small></span></button>${ab ? `<div class="hcl"><div class="hcn hd"><span>Nota</span><span>Base</span><span>5 %</span></div>${notas}</div>` : ""}</div>`; };
-  const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (5 % de la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
+      return `<div class="hcn${pen ? " pen" : ""}${x[6] ? " sc" : ""}"><span><b>${esc(x[0])}</b><small>${esc(x[1] || "")} · día ${x[2]}</small></span><span class="num"><b>${money(x[3])}</b><small>${x[6] ? "sin comisión" : pen ? "por cobrar " + money(x[4]) : "cobrada"}</small></span><span class="num">${x[6] ? "—" : money(x[3] * pc100(r) / 100)}</span></div>`; }).join("");
+    return `<div class="hcv"><button class="hch" data-ad="fold" data-k="com${esc(r[0])}" aria-expanded="${ab}"><span><b>${esc(r[1])}</b><small>${pc100(r)} % · Base ${money(b)} · ${con.length} ${con.length === 1 ? "nota" : "notas"}${np ? ` · <em>${np} por cobrar</em>` : ""}</small></span><span class="num"><b class="bs">${money(b * pc100(r) / 100)}</b><small>${pb >= 0.01 ? money(pb * pc100(r) / 100) + " aún sin cobrar" : "todo cobrado"}</small></span></button>${ab ? `<div class="hcl"><div class="hcn hd"><span>Nota</span><span>Base</span><span>${pc100(r)} %</span></div>${notas}</div>` : ""}</div>`; };
+  const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (sobre la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
   return chips + tiles + tramos + tabla + com + `${typeof f4HoyBtns === "function" ? f4HoyBtns() : ""}<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;

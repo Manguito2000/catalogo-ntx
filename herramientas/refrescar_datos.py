@@ -181,7 +181,7 @@ except Exception as e: UC = {}; print('AVISO: no se armaron las últimas compras
 #   hoy = {d: 'AAAA-MM-DD' (día de corte en Caracas), v: [[tag, nombre, vd, nn, cb, pc, vc, np, com, ns], ...]}
 #     vd = vendido [hoy, 7 días, mes, mes anterior] en dólares reales (nota BCV sin el descuento todavía: total x factor BCV); nn = notas emitidas, mismos periodos
 #     cb = cobrado (pagos registrados en Holded), mismos periodos; pc = por cobrar (real); vc = vencido [1-30, 31-60, 61-90, más de 90 días]; np = notas por cobrar
-#     com = comisiones [mes, del cual retrasadas, mes anterior, del cual retrasadas]: 5 % de la base (total de la nota, que no lleva IVA) de las notas pagadas POR COMPLETO,
+#     com = comisiones [mes, del cual retrasadas, mes anterior, del cual retrasadas]: % del vendedor (config.json › comisiones; va al final de la fila) sobre la base (total de la nota, que no lleva IVA) de las notas pagadas POR COMPLETO,
 #           en el mes del pago que las completa; «retrasada» = nota emitida en un mes anterior al del pago. Clientes con etiqueta 'sincomision' no cuentan.
 #           Misma regla que la tarea «Reporte comisiones vendedores» (el Excel del día 1 sigue siendo el oficial).
 #     ns = notas del mes y del anterior del vendedor (comisión sobre la base del mes, regla de Mango 4 dic 2026):
@@ -192,7 +192,13 @@ def panel_hoy(notas, V):
     hoy = datetime.datetime.now(ZoneInfo('America/Caracas')).date(); m0 = hoy.replace(day=1); m1 = (m0 - datetime.timedelta(days=1)).replace(day=1)
     dia = lambda ts: datetime.datetime.fromtimestamp(float(ts) + 7200, datetime.timezone.utc).date()   # fechas de Holded: medianoche de España
     per = lambda d: [d == hoy, hoy - datetime.timedelta(days=6) <= d <= hoy, d >= m0 and d <= hoy, m1 <= d < m0]
-    tags = [v['tag'] for v in V]; nom = {v['tag']: v['nombre'] for v in V}; nom.setdefault('rm', 'Reinhard')
+    try: cfg = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config.json'), encoding='utf-8'))
+    except Exception: cfg = {}
+    grupos, COM = cfg.get('grupos_sin_acceso') or {}, cfg.get('comisiones') or {}
+    pct = lambda t: 0 if t in ('sin', 'rm') else float(COM.get(t, COM.get('_base', 5)))
+    tags = [v['tag'] for v in V] + list(grupos); nom = {v['tag']: v['nombre'] for v in V}; nom.update(grupos); nom.setdefault('rm', 'Reinhard')
+    def vendedor(L):   # primera etiqueta de vendedor; 'rm' solo si no hay otra
+        c = [x for x in L if x in tags]; return next((x for x in c if x != 'rm'), c[0] if c else None)
     ctag = {x['id']: [str(t).strip().lower() for t in (x.get('tags') or [])] for x in conts}
     R = {}
     def fila(t):
@@ -200,10 +206,11 @@ def panel_hoy(notas, V):
         return R[t]
     for n in notas:
         if n.get('draft') or not n.get('docNumber') or not n.get('date'): continue
-        ct = ctag.get(n.get('contact'), []); t = next((x for x in ct if x in tags), None) or next((str(x).strip().lower() for x in (n.get('tags') or []) if str(x).strip().lower() in tags), 'sin')
+        ct = ctag.get(n.get('contact'), []); t = vendedor(ct) or vendedor([str(x).strip().lower() for x in (n.get('tags') or [])]) or 'sin'
+        if t == 'rm': t = next((x for x in (str(y).strip().lower() for y in (n.get('tags') or [])) if x in tags and x != 'rm'), t)
         r = fila(t); tf, d = tarifa(n), float(n.get('discount') or 0); fac = FBCV if tf == 'b' and d == 0 else 1
         dn = dia(n['date']); tot = round(float(n.get('total') or 0) * fac, 2)
-        if dn >= m1 and dn <= hoy and t not in ('sin', 'rm'):   # notas del mes y del anterior, para las comisiones sobre la base del mes
+        if dn >= m1 and dn <= hoy and pct(t) > 0:   # notas del mes y del anterior, para las comisiones sobre la base del mes
             r[9].append([n['docNumber'], nomcl.get(n.get('contact'), ''), dn.day, tot, round(float(n.get('paymentsPending') or 0) * fac, 2), 0 if dn >= m0 else 1, 1 if 'sincomision' in ct else 0])
         for i, ok in enumerate(per(dn)):
             if ok: r[2][i] += tot; r[3][i] += 1
@@ -217,13 +224,13 @@ def panel_hoy(notas, V):
             real = pen * fac; r[5] += real; r[7] += 1
             atraso = (hoy - dia(n.get('dueDate') or n['date'])).days
             if atraso > 0: r[6][0 if atraso <= 30 else 1 if atraso <= 60 else 2 if atraso <= 90 else 3] += real
-        elif pag and t not in ('sin', 'rm') and 'sincomision' not in ct:
-            fin = dia(max(float(p.get('date') or 0) for p in pag)); base = float(n.get('total') or 0) * 0.05; tarde = (dn.year, dn.month) < (fin.year, fin.month)
+        elif pag and pct(t) > 0 and 'sincomision' not in ct:
+            fin = dia(max(float(p.get('date') or 0) for p in pag)); base = float(n.get('total') or 0) * pct(t) / 100; tarde = (dn.year, dn.month) < (fin.year, fin.month)
             # (las notas no llevan IVA: el total es la base)
             if m0 <= fin <= hoy: r[8][0] += base; r[8][1] += base if tarde else 0
             elif m1 <= fin < m0: r[8][2] += base; r[8][3] += base if tarde else 0
     rd = lambda L: [round(x, 2) for x in L]
-    filas = [[r[0], r[1], rd(r[2]), r[3], rd(r[4]), round(r[5], 2), rd(r[6]), r[7], rd(r[8]), sorted(r[9], key=lambda x: (x[5], x[2], x[0]))] for r in R.values()]
+    filas = [[r[0], r[1], rd(r[2]), r[3], rd(r[4]), round(r[5], 2), rd(r[6]), r[7], rd(r[8]), sorted(r[9], key=lambda x: (x[5], x[2], x[0])), pct(r[0])] for r in R.values()]
     filas.sort(key=lambda r: (r[0] == 'sin', r[0] == 'rm', -r[2][2], r[1]))
     return dict(d=hoy.isoformat(), v=filas)
 try: HOY = panel_hoy(notas, VJ['v'])

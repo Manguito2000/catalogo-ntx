@@ -30,7 +30,8 @@ var PD_FICHAS = {                 // sha256 de la ficha k de cada vendedor -> ta
   "48c7e8edfbaa2ce4928186312b11144fcff1bd198df9fef2cfaf5efef7cbf09d": "natasha",
   "9e3e47b609989a4926558c836c6bcbaf2dc247393770f4ea00fb28cf09d3495b": "nersi",
   "62319bf991661524d9ac33a5fb466e240f646210b8713bda5398617845f369c5": "randy", "95c14b7315e9da132bb239421c0f3399b5f61c13a3fe8d5388e4484dd77d0dff": "julian",
-  "be23f17e0b7a5bcd9a6f406532d51713d321fcd00dcd79315b82fb9b73b1e6e0": "emerson"
+  "be23f17e0b7a5bcd9a6f406532d51713d321fcd00dcd79315b82fb9b73b1e6e0": "emerson",
+  "6dbc8fef9acf7c70ea8efb9f9a02e88188250f579187a3b5058c2a5aef6f7125": "lisandro"
 };
 var PD = {
   nuevo: "6af59ce1fe2e564cd90b25b4",       // contacto CLIENTE NUEVO

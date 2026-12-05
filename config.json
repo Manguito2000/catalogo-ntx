@@ -5,6 +5,15 @@
     "emerson"
   ],
   "_nota_almacen": "Etiquetas (tag) de los vendedores que son del almacén (p. ej. Emerson): su teléfono abre directo en «Por despachar». Se llena cuando se da de alta su código.",
+  "comisiones": {
+    "_base": 5,
+    "lisandro": 7,
+    "2020": 0
+  },
+  "grupos_sin_acceso": {
+    "2020": "2020"
+  },
+  "_nota_comisiones": "Porcentaje de comisión por etiqueta de vendedor ('_base' para los demás; 0 = no genera comisión). 'grupos_sin_acceso': etiquetas que cuentan como vendedor sin código propio (2020 lo gestiona Mango: sus clientes llevan #rm y #2020).",
   "iva": 16,
   "descuento_contado": 15,
   "contado_dias_habiles": 4,
