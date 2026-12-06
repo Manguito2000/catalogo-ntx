@@ -10,6 +10,12 @@ fallas = []
 def ok(cond, txt):
     print(('   ✔ ' if cond else '   ✘ ') + txt)
     if not cond: fallas.append(txt)
+def prev_ok(pg, nombre=''):
+    """Todo lo que se comparte se ve primero en una vista previa; recién al tocar COMPARTIR sale la hoja de compartir."""
+    pg.wait_for_selector('#prev [data-pv="env"]', timeout=20000)
+    ok(pg.locator('#prev img, #prev iframe').count() == 1 and 'Vista previa' in pg.inner_text('#prev') and ev(pg, 'window.__c === null || window.__c === undefined || window.__f === null || window.__f === undefined'), 'vista previa antes de compartir' + (': ' + nombre if nombre else '') + ' (todavía no se envió nada)')
+    pg.click('#prev [data-pv="env"]'); pg.wait_for_timeout(150)
+
 def ev(pg, expr, t=15000):
     return pg.evaluate(f"Promise.race([Promise.resolve().then(() => ({expr})), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), {t}))])")
 def contexto(b, **k):
@@ -45,7 +51,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=OUT + 'e2e-2b-clientes.png')
     ok(pg.locator('[data-f2="cat"]').count() == 3, 'Clientes ofrece 3 catálogos PDF para compartir')
     pg.evaluate('(() => { window.__c = null; navigator.canShare = () => true; navigator.share = async d => { window.__c = [d.files[0].name, d.files[0].type, d.files[0].size]; }; })()')
-    pg.click('[data-f2="cat"][data-id="motores"]'); pg.wait_for_function('window.__c', timeout=20000)
+    pg.click('[data-f2="cat"][data-id="motores"]'); prev_ok(pg, 'catálogo'); pg.wait_for_function('window.__c', timeout=20000)
     cn = pg.evaluate('window.__c')
     ok(cn[1] == 'application/pdf' and cn[2] > 5000000 and cn[0] == 'Catálogo NTX Motores de electroventilador.pdf', 'compartir catálogo entrega el PDF completo: ' + str(cn))
     pg.fill('#f2q', 'zzzz'); pg.wait_for_timeout(150)
@@ -75,7 +81,7 @@ with sync_playwright() as pw:
     ok('NE4180' in txt and 'Total por pagar: $120,50' in txt, 'estado de cuenta por WhatsApp con la nota y el total')
     pg.screenshot(path=OUT + 'e2e-2c-cliente.png')
     pg.evaluate('window.__f = null; navigator.canShare = () => true; navigator.share = async d => { window.__f = d; }')
-    pg.click('[data-f2="eimg"]'); pg.wait_for_function('window.__f', timeout=8000)
+    pg.click('[data-f2="eimg"]'); prev_ok(pg, 'estado de cuenta'); pg.wait_for_function('window.__f', timeout=8000)
     nm, tp, dat = pg.evaluate('(async () => { const f = window.__f.files[0]; const b = await new Promise(r => { const k = new FileReader(); k.onload = () => r(k.result); k.readAsDataURL(f); }); return [f.name, f.type, b]; })()')
     import base64 as _b; png = _b.b64decode(dat.split(',')[1]); open(OUT + 'e2e-2c2-estado-cuenta.png', 'wb').write(png)
     ok(tp == 'image/png' and len(png) > 8000 and nm.startswith('Estado de cuenta'), 'estado de cuenta como imagen PNG listo para compartir: ' + nm + ' ' + str(len(png)) + ' bytes')
@@ -86,7 +92,7 @@ with sync_playwright() as pw:
     ok(ev(pg, 'document.querySelector("[data-f2=cotimg]").compareDocumentPosition(document.getElementById("sendA")) & 4') and ev(pg, 'document.getElementById("sendA").classList.contains("ghost")') and 'Solicitar presupuesto a administración' in pg.inner_text('#sendA'),
        'en Presupuesto la imagen va primero en grande y «Solicitar presupuesto a administración» queda como segunda opción')
     pg.screenshot(path=OUT + 'e2e-2c4-presupuesto.png'); pg.evaluate('window.__f = null')
-    pg.click('[data-f2="cotimg"]'); pg.wait_for_function('window.__f', timeout=8000)
+    pg.click('[data-f2="cotimg"]'); prev_ok(pg, 'cotización'); pg.wait_for_function('window.__f', timeout=8000)
     nm, tp, dat = pg.evaluate('(async () => { const f = window.__f.files[0]; const b = await new Promise(r => { const k = new FileReader(); k.onload = () => r(k.result); k.readAsDataURL(f); }); return [f.name, f.type, b]; })()')
     png = _b.b64decode(dat.split(',')[1]); open(OUT + 'e2e-2c3-cotizacion.png', 'wb').write(png)
     ok(tp == 'image/png' and len(png) > 8000 and nm.startswith('Cotización NTX'), 'cotización como imagen PNG lista para compartir: ' + nm + ' ' + str(len(png)) + ' bytes')
@@ -132,7 +138,7 @@ with sync_playwright() as pw:
     pg.click('[data-f3="entok"]'); pg.wait_for_selector('[data-f3="acta"]', timeout=8000)
     ok(pg.locator('[data-f3="entarma"]').count() == 0 and 'Esperando que administración la reciba' in pg.inner_text('#vCob'), 'la entrega queda registrada y ese efectivo ya no se ofrece otra vez')
     pg.evaluate('(() => { window.__f = null; navigator.canShare = () => true; navigator.share = async d => { window.__f = [d.files[0].name, d.files[0].type, d.files[0].size]; }; })()')
-    pg.click('[data-f3="acta"]'); pg.wait_for_function('window.__f', timeout=8000)
+    pg.click('[data-f3="acta"]'); prev_ok(pg, 'acta'); pg.wait_for_function('window.__f', timeout=8000)
     a_ = ev(pg, 'window.__f'); ok(a_[1] == 'image/png' and a_[0].startswith('Acta entrega') and a_[2] > 8000, 'el acta sale como imagen para compartir: ' + str(a_))
     pg.screenshot(path=OUT + 'e2e-2c2-entrega.png')
     pg.click('#navCli'); pg.wait_for_selector('#vCli [data-f2="pedido"], #vCli .clr'); pg.wait_for_timeout(200)
@@ -168,7 +174,7 @@ with sync_playwright() as pw:
     ok('Nota NE4300 creada' in pg.inner_text('.f3ok') and pg.locator('[data-f3="conv"]').count() == 0, 'convierte el pedido y el pedido sale de la lista: ' + pg.inner_text('.f3ok').replace('\n', ' ')[:120])
     pg.click('.f3ok [data-f3="pdf"]'); pg.wait_for_selector('.f3ok [data-f3="pdfya"]', timeout=8000)
     pg.evaluate('(() => { window.__f = null; navigator.share = async d => { window.__f = [d.files[0].name, d.files[0].type]; }; })()')
-    pg.click('.f3ok [data-f3="pdfya"]'); pg.wait_for_function('window.__f', timeout=5000)
+    pg.click('.f3ok [data-f3="pdfya"]'); prev_ok(pg, 'PDF de la nota'); pg.wait_for_function('window.__f', timeout=5000)
     ok(ev(pg, 'window.__f') == ['Nota NE4300.pdf', 'application/pdf'], 'el PDF de la nota sale para compartir o imprimir')
     pg.click('.f3ok [data-f3="bcv"]'); pg.click('.f3ok [data-f3="bcv"]'); pg.wait_for_timeout(800)
     ok('Descuento BCV aplicado en NE4300: $100,00 → $85,00' in pg.inner_text('#vCob') and pg.locator('[data-f3="bcv"]').count() == 0, 'aplica el descuento BCV y ya no lo ofrece otra vez')

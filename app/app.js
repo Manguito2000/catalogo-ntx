@@ -1748,7 +1748,7 @@ function cbImg(c){
 /* al compartir la imagen, el texto lleva solo el número de recibo y el de nota: basta para encontrarlo luego con el buscador de WhatsApp */
 async function cbShare(id){
   const c = cbCobros().find(x => x.id === id) || (CB.ok && CB.ok.cobro && CB.ok.cobro.id === id ? CB.ok.cobro : null); if(!c || !c.rec) return; const txt = cbReciboTxt(c);
-  try{ const blob = CB.img[c.id] || await cbImg(c); CB.img[c.id] = blob; await navigator.share({ files:[new File([blob], "Recibo " + c.rec + ".png", { type:"image/png" })], text:"Recibo " + c.rec + " · " + (c.gr ? String(c.gn || c.nn || "") : "Nota " + (c.nn || "")) }); }
+  try{ const blob = CB.img[c.id] || await cbImg(c); CB.img[c.id] = blob; await prevCompartir(new File([blob], "Recibo " + c.rec + ".png", { type:"image/png" }), "Recibo " + c.rec + " · " + (c.gr ? String(c.gn || c.nn || "") : "Nota " + (c.nn || ""))); }
   catch(e){ if(e && e.name === "AbortError") return; CB.avisos.push("Este teléfono no dejó compartir la imagen. Usa «Enviar solo el texto por WhatsApp»."); cobRender(); }
 }
 
@@ -3463,6 +3463,26 @@ function f2Lamina(o){
     const im = new Image(); im.onload = () => dibuja(im); im.onerror = () => dibuja(null); im.src = "img/logo.png";
   });
 }
+/* Vista previa antes de compartir (6 dic 2026, pedido de Mango): todo PDF o imagen que la app arma se ve primero en pantalla; recién al tocar COMPARTIR se elige la app y el contacto. */
+function prevCompartir(file, texto){
+  return new Promise(fin => {
+    let t = $("prev"); if(t) t.remove(); t = document.createElement("div"); t.id = "prev"; t.className = "prev"; t.setAttribute("role", "dialog"); t.setAttribute("aria-label", "Vista previa");
+    const u = URL.createObjectURL(file), pdf = /pdf/i.test(file.type);
+    t.innerHTML = `<div class="prevh"><b>Vista previa</b><span>${esc(file.name)}</span></div>
+      <div class="prevb">${pdf ? `<iframe src="${u}" title="Vista previa"></iframe>` : `<img src="${u}" alt="Vista previa">`}</div>
+      <div class="prevf">${pdf ? `<button class="mini" data-pv="ver">Ver todas las páginas</button>` : ""}<p class="hint">Revisa lo que vas a enviar. Al tocar COMPARTIR eliges la app y el contacto.</p><span class="prevm" hidden></span>
+        <button class="send" data-pv="env">COMPARTIR</button><button class="txt" data-pv="x">Cancelar</button></div>`;
+    document.body.appendChild(t); document.body.classList.add("prevab");
+    const cierra = ok => { t.remove(); document.body.classList.remove("prevab"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin(ok); };
+    t.onclick = async e => { const b = e.target.closest("[data-pv]"); if(!b) return; const k = b.dataset.pv, m = t.querySelector(".prevm");
+      if(k === "x") return cierra(false);
+      if(k === "ver"){ window.open(u, "_blank"); return; }
+      if(navigator.canShare && navigator.canShare({ files:[file] })){
+        try{ await navigator.share({ files:[file], text:texto || "" }); return cierra(true); }
+        catch(er){ if(er && er.name === "AbortError") return; m.textContent = "Este teléfono no dejó compartir el archivo. Usa «Ver todas las páginas» y compártelo desde ahí."; m.hidden = false; return; } }
+      window.open(u, "_blank"); m.textContent = "Este teléfono no comparte archivos desde aquí: se abrió el archivo para que lo envíes desde ahí."; m.hidden = false; };
+  });
+}
 function f2Listo(file, texto){
   let t = $("f2listo"); if(!t){ t = document.createElement("div"); t.id = "f2listo"; t.className = "f2listo"; document.body.appendChild(t); }
   t.innerHTML = `<span>${esc(file.name)} está listo</span><button class="send">COMPARTIR</button><button class="txt" aria-label="Cerrar">✕</button>`; t.hidden = false;
@@ -3470,10 +3490,7 @@ function f2Listo(file, texto){
   t.querySelector(".txt").onclick = () => { t.hidden = true; };
 }
 async function f2Compartir(blob, nombre, texto, tipo){
-  const file = new File([blob], nombre, { type:tipo || "image/png" });
-  try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], text:texto }); return true; } }
-  catch(e){ if(e && e.name === "AbortError") return true; if(e && e.name === "NotAllowedError"){ f2Listo(file, texto); return true; } }
-  const u = URL.createObjectURL(blob); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); return false;   // sin "compartir archivos": se abre la imagen para guardarla
+  await prevCompartir(new File([blob], nombre, { type:tipo || "image/png" }), texto); return true;
 }
 async function f2CotImg(){
   if(!S.precios) return; const L = cartLines(); if(!L.length) return; const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
@@ -3512,8 +3529,7 @@ async function f2CatComparte(k, btn){
   try{
     const r = await fetch(f2CatUrl(k)); if(!r.ok) throw new Error("http");
     const file = new File([await r.blob()], nombre, { type:"application/pdf" });
-    if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } if(e && e.name === "NotAllowedError"){ f2Listo(file, "Catálogo NTX · " + c[1]); fin(); return; } } }
-    const u = URL.createObjectURL(file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin("Este teléfono no dejó compartir el archivo: se abrió el catálogo para que lo envíes desde ahí.");
+    fin(); await prevCompartir(file, "Catálogo NTX · " + c[1]); return;
   }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
 }
 /* ---------- Últimas compras y «Repetir pedido» (Fase 2). Datos: S.uz = últimas compras de la cartera (refrescar_datos.py, campo uz:
@@ -3639,9 +3655,7 @@ async function f3Pdf(b){
   b.disabled = false; b.textContent = t0; admRender();
 }
 function f3PdfComparte(id){
-  const f = F3.pdf[id]; if(!f) return;
-  if(navigator.canShare && navigator.canShare({ files:[f] })) navigator.share({ files:[f] }).catch(() => {});
-  else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); }
+  const f = F3.pdf[id]; if(!f) return; prevCompartir(f, "");
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-f3]"); if(!b) return; const k = b.dataset.f3, id = b.dataset.id;
@@ -4190,8 +4204,7 @@ f2ComprasHtml = function(){ return f2ComprasHtml0() + cdHtml(); };
 document.addEventListener("click", async e => {
   const b = e.target.closest('[data-f4cd]'); if(!b) return; const k = b.dataset.f4cd, id = b.dataset.id;
   if(k === "comparte"){ const f = CD.files[id]; if(!f) return;
-    if(navigator.canShare && navigator.canShare({ files:[f] })) navigator.share({ files:[f] }).catch(() => {});
-    else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); } return; }
+    prevCompartir(f, ""); return; }
   if(k === "copia"){ const fila = CD.m && Object.values(CD.m).flat().find(r => r[1] === id && r[6]);
     try{ if(!fila) throw new Error("sin datos"); CD.files[id] = cdCopia(fila); CD.msg[id] = ""; }catch(er){ CD.msg[id] = "No se pudo preparar la copia: " + er.message; }
     if(VISTA === "clientes") f2Render(); return; }
