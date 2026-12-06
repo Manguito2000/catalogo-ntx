@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Catálogo NTX</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16161A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="NTX"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><div id="acceso">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NTX Central</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16161A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="NTX"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><div id="acceso">
 <style>
 @font-face{font-family:"BSD";src:url("fonts/BSD.ttf") format("truetype");font-weight:100 900;font-display:swap}
 html,body{background:#0E0E10}
@@ -8,11 +8,11 @@ html,body{background:#0E0E10}
   background:radial-gradient(120% 70% at 85% 0%,#2A0C0F 0%,rgba(14,14,16,0) 60%),radial-gradient(90% 60% at 0% 100%,#1C1D22 0%,rgba(14,14,16,0) 70%),#0E0E10}
 #acceso *{box-sizing:border-box}
 #acceso .lineas{position:absolute;inset:0;pointer-events:none;opacity:.9}
-#acceso .caja{position:relative;width:100%;max-width:400px;display:grid;gap:26px}
+#acceso .caja{min-width:0;position:relative;width:100%;max-width:400px;display:grid;gap:26px}
 #acceso .logo{width:150px;height:auto;display:block}
 #acceso .ceja{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.22em;color:var(--mut);text-transform:uppercase}
 #acceso .ceja::before{content:"";width:28px;height:3px;background:var(--red);border-radius:2px}
-#acceso h1{margin:10px 0 0;font-family:"BSD","Arial Narrow","Roboto Condensed",Impact,sans-serif;font-weight:700;font-size:clamp(46px,13vw,64px);line-height:.92;letter-spacing:.01em;text-transform:uppercase}
+#acceso h1{margin:12px 0 0;font-family:"BSD","Arial Narrow","Roboto Condensed",Impact,sans-serif;font-weight:700;font-size:clamp(46px,13vw,64px);line-height:.92;letter-spacing:.01em;text-transform:uppercase}
 #acceso h1 span{color:var(--red)}
 #acceso .sub{margin:14px 0 0;color:var(--mut);font-size:14px;line-height:1.5;max-width:34ch}
 #acceso form{display:grid;gap:12px;padding:20px;border:1px solid var(--line);border-radius:16px;background:rgba(27,28,32,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -28,13 +28,17 @@ html,body{background:#0E0E10}
 #acceso button:disabled{opacity:.6;cursor:wait}
 #acceso .err:empty{display:none}
 #acceso .err{margin:0;font-size:14px;color:#FF8A90}
-#acceso .nota{margin:0;font-size:14px;color:#7E818A;line-height:1.5}
-#acceso .pie{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:#7E818A}
+#acceso .nota{margin:-6px 0 0;padding:0 4px;font-size:13px;color:#9A9DA5;line-height:1.55}
+#acceso .ayuda{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:1.5px solid #3A3C43;border-radius:11px;color:var(--mut);font-size:14px;text-decoration:none;margin-top:-8px}
+#acceso .ayuda span{white-space:nowrap;font-size:13px}#acceso .ayuda b{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:13px;white-space:nowrap}
+#acceso .ayuda b::after{content:"›";font-size:20px;line-height:1;color:var(--red)}
+#acceso .ayuda:active{background:#1B1C20}
+#acceso .pie{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:#9A9DA5}
 #acceso .pie b{font-family:"BSD","Arial Narrow",Impact,sans-serif;font-weight:700;font-size:16px;letter-spacing:.04em;color:var(--ink)}
 #acceso.abriendo form{opacity:.55;pointer-events:none}
 @keyframes ntxEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #acceso .caja>*{animation:ntxEntra .5s ease both}
-#acceso .caja>*:nth-child(2){animation-delay:.06s}#acceso .caja>*:nth-child(3){animation-delay:.12s}#acceso .caja>*:nth-child(4){animation-delay:.18s}
+#acceso .caja>*:nth-child(2){animation-delay:.06s}#acceso .caja>*:nth-child(3){animation-delay:.12s}#acceso .caja>*:nth-child(4){animation-delay:.18s}#acceso .caja>*:nth-child(5){animation-delay:.24s}#acceso .caja>*:nth-child(6){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){#acceso .caja>*{animation:none}}
 #acceso .esp{display:grid;gap:10px;padding:16px;border-radius:12px;border:1px solid #5A4A1E;background:rgba(70,56,20,.35);color:#F5E7B8;font-size:14px;line-height:1.5}
 #acceso .esp b{font-size:14px;color:#FFF3CC}
@@ -56,18 +60,19 @@ html,body{background:#0E0E10}
 <div class="caja">
   <img class="logo" src="img/logo.png" alt="NTX Original Parts">
   <div>
-    <div class="ceja">Equipo de ventas</div>
-    <h1>Catálogo<br><span>NTX</span></h1>
-    <p class="sub">Precios, stock, clientes y pedidos en un solo lugar. Ingresa tu código de vendedor para entrar.</p>
+    <div class="ceja">Equipo NTX</div>
+    <h1>Central</h1>
+    <p class="sub">Todo el trabajo del equipo, en un solo lugar. Ingresa con tu código de acceso.</p>
   </div>
   <form id="accForm" autocomplete="off" novalidate onsubmit="if(!window.NTX_PORTADA){event.preventDefault();var e=document.getElementById('accErr');if(e)e.textContent='La página todavía no termina de cargar. Espera unos segundos; si sigue igual, revisa tu conexión (o cambia de wifi a datos móviles) y vuelve a abrir la app.';}">
-    <label for="accCod">Código de vendedor</label>
-    <input id="accCod" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Escribe tu código" aria-describedby="accErr">
+    <label for="accCod">Código de acceso</label>
+    <input id="accCod" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Tu código" aria-describedby="accErr">
     <button id="accBtn" type="submit">ENTRAR</button>
     <p class="err" id="accErr" role="alert"></p>
     <div class="esp" id="accEsp" hidden><b id="accEspT"></b><span id="accEspM"></span><button id="accAvi" type="button" hidden>AVISARME CUANDO ME APRUEBEN</button><small id="accAviM"></small><button id="accRe" type="button">REINTENTAR</button></div>
-    <p class="nota">Tu código queda vinculado a este dispositivo; para usarlo en otro, administración debe aprobarlo. ¿No tienes código? Pídelo a administración.</p>
   </form>
-  <div class="pie"><b>Respaldamos lo que vendemos.</b><span>NTX Original Parts</span></div>
+  <p class="nota">Tu código queda vinculado a este teléfono. Para usarlo en otro, administración debe aprobarlo.</p>
+  <a class="ayuda" id="accAyuda" href="https://wa.me/584122644055?text=Hola%2C%20necesito%20ayuda%20para%20entrar%20a%20NTX%20Central." target="_blank" rel="noopener"><span>¿Problemas para entrar?</span><b>Escribir por WhatsApp</b></a>
+  <div class="pie"><b>Respaldamos lo que vendemos.</b></div>
 </div>
 </div>

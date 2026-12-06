@@ -121,7 +121,7 @@
     if(r.estado === "ok"){
       const x = await entrar(c + norm(r.s), r);
       if(x === "ok") return "ok";
-      if(x === "red") return "No se pudo bajar el catálogo. Revisa tu internet (o cambia de wifi a datos móviles) e intenta de nuevo.";
+      if(x === "red") return "No se pudo abrir NTX Central. Revisa tu internet (o cambia de wifi a datos móviles) e intenta de nuevo.";
       return "Tus datos se están preparando. Intenta de nuevo en unos minutos.";
     }
     if(/^(rechazado|bloqueado|codigo)$/.test(r.estado)) paseBorra();
@@ -133,13 +133,13 @@
       return { t:"Este dispositivo espera aprobación", m:"Tu código ya se usa en otro dispositivo. Administración recibió el aviso." + pista + " Cuando lo apruebe, esta pantalla entra sola.", p:1, push:r.push || "" };
     }
     if(r.estado === "rechazado") return { t:"Este dispositivo no fue autorizado", m:"Si es tu nuevo teléfono, habla con administración para que lo habilite." };
-    if(r.estado === "bloqueado") return { t:"Acceso suspendido", m:"Tu acceso al catálogo está suspendido por ahora. Habla con administración." };
+    if(r.estado === "bloqueado") return { t:"Acceso suspendido", m:"Tu acceso a NTX Central está suspendido por ahora. Habla con administración." };
     try{ localStorage.removeItem(LSC); }catch(e){}
     if(r.estado === "codigo") return "Ese código no es válido. Revísalo e intenta de nuevo.";
     return r.msg || "No se pudo entrar. Intenta de nuevo.";
   }
   const f = $("accForm"), inp = $("accCod"), btn = $("accBtn"), err = $("accErr"), box = $("acceso"), esp = $("accEsp");
-  if(!(window.crypto && crypto.subtle && window.fetch)){ err.textContent = "Este navegador no puede abrir el catálogo. Usa Chrome o Safari actualizados."; btn.disabled = true; return; }
+  if(!(window.crypto && crypto.subtle && window.fetch)){ err.textContent = "Este navegador no puede abrir NTX Central. Usa Chrome o Safari actualizados."; btn.disabled = true; return; }
   const ocupado = si => { btn.disabled = si; btn.textContent = si ? "ABRIENDO…" : "ENTRAR"; box.classList.toggle("abriendo", si); $("accRe").disabled = si; };
   async function intento(code){
     err.textContent = ""; ocupado(true);
