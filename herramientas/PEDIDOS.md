@@ -21,7 +21,7 @@ Hecho (21 nov 2026): las pantallas de la bandeja en la pestaña ADMIN del portal
 - Notas creadas por API (Claude, skill facturar-ntx) no tienen enlace con el pedido: se enlazan con la etiqueta del número de origen en minúsculas (`so260025`, `e260009`). Esas no necesitan envío (la nota por API baja el stock).
 
 ## Pedidos que ya tienen nota se cancelan solos (7 dic 2026)
-- Causa (caso R903: stock real -6, virtual -22): una nota hecha por API (etiqueta `so######`, sin enlace de Holded) baja el stock sola, pero el pedido queda abierto y sigue reservando las mismas piezas en el stock virtual. Ese día se cancelaron a mano 34 pedidos en esa situación.
+- Causa (caso R903: stock real -6, virtual -22): una nota hecha por API (etiqueta `so######`, sin enlace de Holded) baja el stock sola, pero el pedido queda abierto y sigue reservando las mismas piezas en el stock virtual. Ese día se cancelaron a mano 35 pedidos en esa situación.
 - `pdCiclo` → `pdCancelarPedidosConNota` (cada 10 min): mira las notas de los últimos 10 días con etiqueta `so######`, sin enlace de Holded, no borrador y con total > 0, y cancela su pedido con la API v2 (`POST /api/v2/sales-orders/<id>/cancel`, clave `HOLDED_KEY_V2` con permiso de pedidos de venta). Máximo 20 por vuelta; no vuelve a cancelar lo ya cancelado (`status` -1).
 - No toca los pedidos convertidos en pantalla ni con la conversión del portal (`f3conv`): esos se «envían» (albarán) y dejan de reservar.
 - Si Holded no deja cancelar (401/403 por permisos u otro error), manda un correo a Mango como mucho una vez al día con la lista.
