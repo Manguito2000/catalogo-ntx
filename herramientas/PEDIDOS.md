@@ -20,6 +20,13 @@ Hecho (21 nov 2026): las pantallas de la bandeja en la pestaña ADMIN del portal
   - CLIENTE NUEVO que sigue como CLIENTE NUEVO en la nota → aviso.
 - Notas creadas por API (Claude, skill facturar-ntx) no tienen enlace con el pedido: se enlazan con la etiqueta del número de origen en minúsculas (`so260025`, `e260009`). Esas no necesitan envío (la nota por API baja el stock).
 
+## Pedidos que ya tienen nota se cancelan solos (7 dic 2026)
+- Causa (caso R903: stock real -6, virtual -22): una nota hecha por API (etiqueta `so######`, sin enlace de Holded) baja el stock sola, pero el pedido queda abierto y sigue reservando las mismas piezas en el stock virtual. Ese día se cancelaron a mano 34 pedidos en esa situación.
+- `pdCiclo` → `pdCancelarPedidosConNota` (cada 10 min): mira las notas de los últimos 10 días con etiqueta `so######`, sin enlace de Holded, no borrador y con total > 0, y cancela su pedido con la API v2 (`POST /api/v2/sales-orders/<id>/cancel`, clave `HOLDED_KEY_V2` con permiso de pedidos de venta). Máximo 20 por vuelta; no vuelve a cancelar lo ya cancelado (`status` -1).
+- No toca los pedidos convertidos en pantalla ni con la conversión del portal (`f3conv`): esos se «envían» (albarán) y dejan de reservar.
+- Si Holded no deja cancelar (401/403 por permisos u otro error), manda un correo a Mango como mucho una vez al día con la lista.
+- Una nota rechazada o en cero (p. ej. NE4270) no lleva etiqueta `so######`: su pedido se cancela a mano.
+
 ## Cliente nuevo: teléfono y foto del RIF (25 nov 2026)
 - Portal (`rif_pagina.js/.css` + `aplicar_rif.py`, después de `aplicar_jalar.py`): con «Cliente nuevo» pide nombre, **teléfono** (10+ dígitos) y **foto del RIF** (cámara o galería; también PDF). Los tres son obligatorios, salvo que el vendedor marque la casilla **«El cliente ya existe en el sistema»** (decisión de Mango, 25 nov 2026: la cartera en Holded puede tener errores de asignación de vendedor). Con la casilla, el pedido lleva `ye:1`, no pide teléfono ni foto, y las notas dicen «EL VENDEDOR DICE QUE EL CLIENTE YA EXISTE (revisar ficha y vendedor asignado)». La foto se reduce en el teléfono (1400 px, JPEG) y queda en `localStorage` (`ntx-rif`; los pedidos en espera guardan la suya).
 - El pedido (`?p=`) lleva `tl` (teléfono) y `rf:1`. Al tocar ENVIAR, la foto pasa a la cola `ntx-rif-cola` y sube por POST `{a:"rif", cod, d, x:{id del pedido, cn}, tipo, b64}`; sin señal se reintenta (al abrir la página y al volver la conexión; se descarta tras 8 fallos).

@@ -308,8 +308,43 @@ function pdCiclo() {
   try { res.push(pdRifPendientes()); } catch (e3) { res.push("rif: " + e3.message); }
   M("auto:ciclo facturas pedidas");
   try { res.push(pdFacturasPedidas()); } catch (e4) { res.push("facturas pedidas: " + e4.message); }
+  M("auto:ciclo cancelar pedidos con nota");
+  try { res.push(pdCancelarPedidosConNota()); } catch (e6) { res.push("cancelar pedidos: " + e6.message); }
   if (typeof medGuarda === "function") { medGuarda(); try { medCorreoSiToca(); } catch (e5) {} }
   return res.join(" · ");
+}
+// Cancela en Holded los pedidos cuya nota ya salió por API (nota con la etiqueta so######, sin enlace de Holded). Esas notas bajan el stock por sí solas,
+// y el pedido que queda abierto seguiría reservando las mismas piezas en el stock virtual (R903: real -6 y virtual -22, 7 dic 2026).
+// No toca los pedidos convertidos en pantalla ni con la conversión del portal (f3conv): esos se «envían» (albarán) y ya no reservan.
+// Usa la API v2 (POST sales-orders/<id>/cancel, clave HOLDED_KEY_V2 con permiso de pedidos de venta). Si Holded no deja, avisa por correo una vez al día.
+function pdCancelarPedidosConNota() {
+  var ahora = Math.floor(Date.now() / 1000), cancelados = [], fallos = [];
+  var notas = pdGet("documents/invoice?starttmp=" + (ahora - 10 * 86400) + "&endtmp=" + (ahora + 86400) + "&sort=created-desc").filter(function (n) {
+    return !(n.from || {}).id && !n.draft && Number(n.total) > 0 && (n.tags || []).some(function (t) { return /^so\d{6}$/.test(t); });
+  });
+  if (!notas.length) return "sin pedidos por cancelar";
+  var pedidos = {};
+  pdGet("documents/salesorder?starttmp=" + (ahora - 60 * 86400) + "&endtmp=" + (ahora + 86400)).forEach(function (x) { pedidos[String(x.docNumber || "").toLowerCase()] = x; });
+  var vistos = {};
+  notas.forEach(function (n) {
+    var t = (n.tags || []).filter(function (x) { return /^so\d{6}$/.test(x); })[0], ped = pedidos[t];
+    if (!ped || Number(ped.status) === -1 || vistos[ped.id] || cancelados.length + fallos.length >= 20) return;     // ya cancelado, repetido o tope por vuelta
+    vistos[ped.id] = 1;
+    var r = f3V2("post", "sales-orders/" + ped.id + "/cancel");
+    if (r && (r.codigo === 200 || r.codigo === 201)) cancelados.push(ped.docNumber + " (nota " + n.docNumber + ")");
+    else fallos.push(ped.docNumber + ": Holded respondió " + (r ? r.codigo : "nada") + (r && r.datos && r.datos.message ? " · " + r.datos.message : ""));
+  });
+  if (cancelados.length) { try { CacheService.getScriptCache().remove("PD_BANDEJA"); } catch (e) {} }
+  if (fallos.length) {
+    var P = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), "America/Caracas", "yyyyMMdd");
+    if (P.getProperty("PD_CANCEL_AVISO") !== hoy) {
+      P.setProperty("PD_CANCEL_AVISO", hoy);
+      MailApp.sendEmail(destinatarios(), "Portal NTX: no pude cancelar pedidos con nota (" + fallos.length + ")",
+        "Estos pedidos ya tienen su nota y siguen reservando stock en el stock virtual:\n\n" + fallos.join("\n") +
+        "\n\nSi dice 401 o 403, revisa que la propiedad HOLDED_KEY_V2 tenga permiso de pedidos de venta. Pídele a Claude que los cancele.");
+    }
+  }
+  return cancelados.length + " pedidos cancelados" + (fallos.length ? ", " + fallos.length + " con problema" : "");
 }
 function pdReintentar() {
   var h = pdHoja("Pedidos", PD_COLS), n = 0, ahora = Math.floor(Date.now() / 1000);
