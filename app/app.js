@@ -2108,12 +2108,18 @@ function admRender(){
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
   const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
   h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
-  h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>`;
+  h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
+    <div class="box"><button class="mini" data-ad="ciclo"${AD.revBusy ? " disabled" : ""}>${AD.revBusy ? "Revisando…" : "Revisar ahora"}</button>
+    <p class="hint" style="margin:6px 0 0">${AD.revMsg ? esc(AD.revMsg) : "Pedidos, notas y cobros se revisan solos de lunes a viernes, de 7 am a 7 pm (lunes desde las 5:30). Fuera de ese horario, toca aquí si necesitas que se revisen ya."}</p></div>`;
   el.innerHTML = h;
 }
 $("vCob").addEventListener("click", e => {
   const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id;
   if(k === "tab"){ AD.tab = a.dataset.k; if(AD.tab === "cob") admCobCarga(); admRender(); window.scrollTo(0, 0); }
+  else if(k === "ciclo"){ if(AD.revBusy) return; AD.revBusy = true; AD.revMsg = ""; admRender();
+    admSrv("ciclo").then(r => { AD.revMsg = r && r.estado === "ok" ? "Listo: " + String(r.msg || "revisión hecha").replace(/^Revisión hecha: /, "") + " (" + new Date().toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" }) + ")" : "No se pudo: " + ((r && r.msg) || "el receptor no respondió"); })
+      .catch(() => { AD.revMsg = "Sin conexión: no se hizo la revisión. Intenta de nuevo."; })
+      .then(() => { AD.revBusy = false; admRender(); admCarga(true); }); }
   else if(k === "sub"){ AD.sub = a.dataset.k; admRender(); }
   else if(k === "hp"){ AD.hp = Number(a.dataset.k) || 0; admRender(); }
   else if(k === "ven"){ AD.ven = a.dataset.k; admRender(); }

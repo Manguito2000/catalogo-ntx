@@ -301,7 +301,8 @@ function saldosVivos(ids) {
 }
 
 /* ---------- conciliación automática (reloj de cada hora) ---------- */
-function conciliarCobros() {
+function conciliarCobros(forzar) {   // el reloj lo llama con un objeto de evento: solo true lo fuerza (Admin › Revisar ahora)
+  if (forzar !== true && typeof pdEnHorario === "function" && !pdEnHorario()) return "fuera de horario";   // lunes a viernes 7:00-19:00 (lunes desde 5:30), hora de Caracas
   if (typeof medOrigen === "function") medOrigen("auto:conciliar cobros (cada hora)");
   try { return conciliarCobros0(); } finally { if (typeof medGuarda === "function") medGuarda(); }
 }

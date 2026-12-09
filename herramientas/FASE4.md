@@ -29,3 +29,6 @@ Solo en `/beta/` hasta que Mango la pruebe. No escribe en Holded: todo queda en 
 4. Dar de alta a Emerson como vendedor (código y etiqueta, p. ej. `emerson`) y poner esa etiqueta en `config.json › almacen` (lo hace Claude).
 
 Pruebas: `python3 herramientas/pruebas_e2e/prueba_e2e.py` (paso 2i).
+
+## Horario de las revisiones automáticas (9 dic 2026)
+Decisión de Mango para ahorrar llamadas a Holded: `pdCiclo` (cada 10 min) y `conciliarCobros` (cada hora) solo trabajan de lunes a viernes, 7:00–19:00 hora de Caracas (lunes desde las 5:30). Fuera de ese horario no llaman a Holded; el correo nocturno del medidor sigue saliendo. Admin tiene el botón «Revisar ahora» (`?a=ciclo&k=ADMIN`) que las corre a mano a cualquier hora. Función `pdEnHorario()` en pedidos_apps_script.gs.

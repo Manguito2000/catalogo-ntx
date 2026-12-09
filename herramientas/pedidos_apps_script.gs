@@ -20,6 +20,7 @@
 //  - ?a=misped&cod&d (3 dic 2026): pedidos de los últimos 30 días del vendedor, con su estado y la nota que salió de cada uno.
 //  - ?a=bandeja&k=ADMIN: datos de la bandeja de Mango (pedidos y presupuestos abiertos, en cola, por revisar, hechos 7 días).
 //  - ?a=bacc&k=ADMIN&...: acciones de la bandeja (ocultar / mostrar, marcar revisado).
+//  - ?a=ciclo&k=ADMIN: «Revisar ahora»: corre a mano la revisión de notas y la conciliación de cobros, aunque sea fuera del horario (lunes a viernes 7:00-19:00, lunes desde 5:30).
 //  - POST {a:"rif"} (25 nov 2026): foto del RIF de un cliente nuevo (o, en su lugar, la marca ye=1 «el cliente ya existe»). doPost (cobranzas) la pasa a pdRif: se guarda en Drive y se adjunta
 //    al pedido o presupuesto en Holded. El teléfono del cliente nuevo viaja en el pedido (tl) y queda en las notas y la descripción.
 
@@ -60,6 +61,12 @@ function pdRuta0(q) {
   if (typeof f4Ruta === "function") { var f4 = f4Ruta(q); if (f4) return f4; }                    // Fase 4: demanda sin stock y cola «Por despachar» (fase4_apps_script.gs, 4 dic 2026)
   if (/^av[a-z]+$/.test(String(q.a || "")) && typeof avRuta === "function") return avRuta(q);              // avisos al teléfono de Mango (avisos_apps_script.gs)
   if (typeof avPronto === "function" && ((!q.a && q.p) || q.a === "cobro" || q.a === "solfac" || q.a === "avisar")) avPronto();   // un vendedor acaba de hacer algo: revisar ya
+  if (q.a === "ciclo") return json(pdSeguro(function () {                                   // «Revisar ahora» de Admin: las dos revisiones automáticas, a mano y sin importar la hora
+    if (String(q.k || "") !== ADMIN) return { estado: "no", msg: "No autorizado" };
+    var r = pdCiclo(true), c = "";
+    try { if (typeof conciliarCobros === "function") { conciliarCobros(true); c = " · cobros al día"; } } catch (e) { c = " · cobros: " + e.message; }
+    return { estado: "ok", msg: "Revisión hecha: " + r + c };
+  }));
   if (q.a === "bandeja") return json(pdSeguro(function () { return pdBandeja(q); }));
   if (q.a === "bacc") return json(pdSeguro(function () { return pdAccion(q); }));
   if (q.a === "misped") return json(pdSeguro(function () {                                  // estado de los pedidos del vendedor (portal, Fase 1: 3 dic 2026)
@@ -296,7 +303,18 @@ function pdPagina(d, r) {
 }
 
 /* ---------- 2) ciclo cada 10 minutos: cola + revisión de notas ---------- */
-function pdCiclo() {
+/* Horario de las revisiones automáticas (decisión de Mango, 9 dic 2026): lunes a viernes de 7:00 a 19:00, hora de Caracas; los lunes desde las 5:30
+   por si hay que incluir algo del fin de semana. Fuera de ese horario el reloj no llama a Holded; el botón «Revisar ahora» de Admin (?a=ciclo) las hace cuando se necesite. */
+function pdEnHorario(d) {
+  var p = Utilities.formatDate(d || new Date(), "America/Caracas", "u HH mm").split(" "), dia = Number(p[0]), min = Number(p[1]) * 60 + Number(p[2]);
+  if (dia > 5) return false;                                   // 6 = sábado, 7 = domingo
+  return min >= (dia === 1 ? 330 : 420) && min < 1140;         // lunes 5:30 · martes a viernes 7:00 · hasta las 19:00
+}
+function pdCiclo(forzar) {   // el reloj lo llama con un objeto de evento: solo true lo fuerza
+  if (forzar !== true && !pdEnHorario()) {                     // fuera de horario: no toca Holded (solo el correo nocturno del medidor, que no gasta llamadas)
+    if (typeof medCorreoSiToca === "function") { try { medCorreoSiToca(); } catch (e0) {} }
+    return "fuera de horario";
+  }
   var res = [], lock = LockService.getScriptLock(), M = typeof medPaso === "function" ? medPaso : function () {};   // medidor: cada paso con su nombre
   M("auto:ciclo cola de pedidos");
   if (lock.tryLock(20000)) {
