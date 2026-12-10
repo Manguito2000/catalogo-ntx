@@ -126,13 +126,15 @@ function pdMisPedidos(tag) {
   if (c) { try { return JSON.parse(c); } catch (e0) {} }
   var ahora = Math.floor(Date.now() / 1000), notas = {};
   pdFilas(pdHoja("Revisión notas", PD_REV), PD_REV).forEach(function (f) { if (f.origenId) notas[String(f.origenId)] = String(f.Nota || ""); });
+  var desp = {};                                                                        // despacho de cada nota (hoja «Despachos», no gasta llamadas a Holded): 1 = por despachar · 2 = ya salió
+  try { if (typeof F4_DESP !== "undefined") pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).forEach(function (f) { desp[String(f.Nota)] = String(f.Estado) === "por despachar" ? 1 : 2; }); } catch (e1) {}
   var existen = null;                                                                   // pedidos o presupuestos que siguen en Holded; si ya no está y nunca fue nota, no se va a procesar
   var ped = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (x) { return String(x.tag) === tag && String(x.Estado) !== "quitado" && ahora - Number(x.ts) < 30 * 86400; }).map(function (x) {
     var nota = x.docId ? (notas[String(x.docId)] || "") : "", bor = 0;
     if (x.docId && !nota && String(x.Estado) === "holded" && ahora - Number(x.ts) > 1200) { if (existen === null) existen = pdExisten(ahora) || false; bor = existen && !existen[String(x.docId)] ? 1 : 0; }
     return { id: String(x.pid), ts: Number(x.ts) || 0, est: String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, cliente: String(x.Cliente || ""),
       tipo: String(x.Tipo || ""), tarifa: String(x.Tarifa || ""), lin: String(x["Líneas"] || ""), obs: String(x.Estado) === "revisar" ? String(x["Observación"] || "") : "",
-      nota: nota, bor: bor };
+      nota: nota, bor: bor, sal: nota && desp[nota] ? desp[nota] : 0 };
   }).sort(function (a, b) { return b.ts - a.ts; });
   var r = { estado: "ok", ahora: ahora, ped: ped };
   try { cache.put(k, JSON.stringify(r), 60); } catch (e) {}

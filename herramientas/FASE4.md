@@ -32,3 +32,11 @@ Pruebas: `python3 herramientas/pruebas_e2e/prueba_e2e.py` (paso 2i).
 
 ## Horario de las revisiones automáticas (9 dic 2026)
 Decisión de Mango para ahorrar llamadas a Holded: `pdCiclo` (cada 10 min) y `conciliarCobros` (cada hora) solo trabajan de lunes a viernes, 7:00–19:00 hora de Caracas (lunes desde las 5:30). Fuera de ese horario no llaman a Holded; el correo nocturno del medidor sigue saliendo. Admin tiene el botón «Revisar ahora» (`?a=ciclo&k=ADMIN`) que las corre a mano a cualquier hora. Función `pdEnHorario()` en pedidos_apps_script.gs.
+
+## Tandas de pulido 10 dic 2026 (botones, navegación, ayudas visuales)
+- `btOcupa(boton, verbo, hecho)` en app.js: componente único de botón con tres estados (trabajando con círculo → ✓ hecho → «no se pudo» con el motivo debajo). Lo usan Despachos, Devoluciones, Equipo, entregas de efectivo, cancelar solicitud de factura. Las bandejas (ocultar/revisado) avisan por qué volvió el elemento.
+- Línea fina `#ntxLoad` arriba: se ve cuando la app consulta al receptor más de 0,35 s.
+- Regreso común (`f1BackEl`): la ficha de Clientes y Devoluciones usan la flecha de la cabecera y el botón atrás del teléfono; cambiar de pestaña por la barra de abajo ya no cierra la ficha abierta.
+- Admin › Hoy: «Te esperan» (pedidos, presupuestos, cobros, facturas, devoluciones, por despachar); aviso de avisos solo en Hoy y con «Ahora no»; selector «Vendedor: Todos ▾».
+- Por despachar: franja y píldora por antigüedad (verde < 24 h, ámbar < 48 h, rojo más); «Quitar de la cola» aparte.
+- Mis pedidos: paso «Salió» (el receptor `pedidos` devuelve `sal`: 1 por despachar, 2 salió; si no hay dato no se muestra).
