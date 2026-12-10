@@ -142,14 +142,15 @@ function cobroNuevo(tag, q) {
     // Vendedor: se aplica solo si pagó dentro de los días hábiles de config.json; si no, queda por aprobar. Administración: aprobado de una vez.
     var dc = Math.round((Number(c.dc) || 0) * 100) / 100, dcm = 0, dce = "", dhab = "", numN = String(nota.docNumber || "");
     if (dc > 0) {
-      if (tb) return { estado: "error", msg: "Las notas BCV no llevan descuento de contado: si paga en divisas se usa el descuento por pago en divisas" };
+      // (10 dic 2026) nota BCV: solo administración, con el ajuste BCV ya en Holded y sin factura; el % se suma a ese descuento al registrar
+      if (tb && !(adm && dn > 0)) return { estado: "error", msg: adm ? "La nota " + numN + " aún no tiene el ajuste BCV en Holded: ponlo antes de dar un descuento" : "Las notas BCV no llevan descuento de contado: si paga en divisas se usa el descuento por pago en divisas" };
       if (gr) return { estado: "error", msg: "El descuento de contado no está disponible en un pago para varias notas: regístralo nota por nota" };
       if (fac0) return { estado: "error", msg: "La nota " + numN + " tiene factura: no lleva descuento de contado" };
-      if (dn > 0) return { estado: "error", msg: "La nota " + numN + " ya tiene " + dn + " % de descuento en Holded" };
+      if (dn > 0 && !tb) return { estado: "error", msg: "La nota " + numN + " ya tiene " + dn + " % de descuento en Holded" };
       if (dc > 50) return { estado: "error", msg: "El descuento no puede pasar del 50 %" };
       var otroDc = filas.filter(function (f) { return f.notaId === nid && f.estado !== "anulado" && f.dc > 0 && f.dce !== "rechazado"; })[0];
       if (otroDc) return { estado: "error", msg: "La nota " + numN + " ya tiene el descuento de contado pedido en el recibo " + otroDc.recibo };
-      dcm = Math.round(baseNota(nota) * dc) / 100;
+      dcm = tb ? Math.round((Number(nota.total) || 0) / fdNota(dn) * dc) / 100 : Math.round(baseNota(nota) * dc) / 100;   // nota BCV: en dólares BCV, sobre lo que ve el cliente
       if (adm) dce = "aprobado";
       else {
         var CC = contadoCfg(), dec = contadoDecide({ nota: diaHolded(nota.date), pago: c.fp, hoy: Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd"), limite: CC.limite, feriados: CC.feriados });
@@ -1116,6 +1117,8 @@ function lineaPuede(nota, dif, forzar) { return Math.abs(dif) >= 0.01 && (Math.a
 function lineaRedondeo(nid, nota, dif) {
   var num = String(nota.docNumber || ""), L = nota.products || [], prev = 0, base = [], desc = Number(nota.discount) || 0, fd = 1 - desc / 100;
   if (fd <= 0.0001) return { ok: false, msg: "La nota " + num + " tiene 100 % de descuento: no se puede cuadrar con una línea." };
+  var cambia = preciosQueCambian(L); if (cambia === null) return { ok: false, msg: "No pude revisar los precios de la nota " + num + " en Holded: no la toqué. Intenta de nuevo en un momento." };
+  if (cambia.length) return { ok: false, msg: "No cuadré la nota " + num + " para no cambiarle precios: " + cambia.join(", ") + (cambia.length > 1 ? " tienen" : " tiene") + " hoy otro precio en la tarifa y Holded se lo pondría al reescribir las líneas. Cuádrala a mano en Holded." };
   L.forEach(function (l) { if (!l.productId && String(l.name || "") === AJ_LINEA) prev = adRd(prev + Number(l.price) * (Number(l.units) || 1)); else base.push(l); });
   var meta = adRd(Number(nota.total) + dif), bruta = adRd(prev + dif / fd), K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId", "variantId", "account"];
   var cuerpo = function (its) { return { items: its, discount: desc, tags: (nota.tags || []).slice() }; };
@@ -1144,6 +1147,23 @@ function lineaRedondeo(nid, nota, dif) {
   var vuelta = rv.codigo === 200 && n3 && Math.abs(Number(n3.total) - Number(nota.total)) < 0.005 && (n3.products || []).length === L.length;
   aviso("revisar la nota " + num, "Al poner la línea de ajuste en la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "Se dejó como estaba." : "NO se pudo dejar como estaba: revísala en Holded YA.") + " No se registró el pago.");
   return { ok: false, msg: "Al poner la línea de ajuste en la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "La nota quedó como estaba" : "No pude dejar la nota como estaba: revísala en Holded") + " y no se registró el pago." };
+}
+/* (10 dic 2026, NE4279) Al reescribir las líneas, Holded le pone a cada producto el precio de HOY en la tarifa del cliente (el C135A pasó de $3,40 a $3,54).
+   Antes de tocar la nota se mira el precio actual de cada producto: la tarifa que aplica es la que coincide con la mayoría de las líneas; si alguna línea
+   no coincide con ella, la nota no se toca. Devuelve los códigos que cambiarían ([] si ninguno) o null si no se pudo consultar Holded. */
+function preciosQueCambian(L) {
+  var P = (L || []).filter(function (l) { return l.productId; }); if (!P.length) return [];
+  var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY"); if (!k) return null;
+  var ids = P.map(function (l) { return l.productId; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), prod = {};
+  try {
+    var R = UrlFetchApp.fetchAll(ids.map(function (id) { return { url: "https://api.holded.com/api/invoicing/v1/products/" + id, headers: { key: k, Accept: "application/json" }, muteHttpExceptions: true }; }));
+    for (var i = 0; i < R.length; i++) { if (R[i].getResponseCode() !== 200) return null; prod[ids[i]] = JSON.parse(R[i].getContentText()); }
+  } catch (e) { return null; }
+  var precios = function (p) { var o = { base: Number(p.price) || 0 }; (p.rates || []).forEach(function (r) { o[r.id] = Number(r.subtotal) || 0; }); return o; };
+  var votos = {}; P.forEach(function (l) { var o = precios(prod[l.productId]); Object.keys(o).forEach(function (t) { if (Math.abs(o[t] - Number(l.price)) < 0.005) votos[t] = (votos[t] || 0) + 1; }); });
+  var tar = Object.keys(votos).sort(function (a, b) { return votos[b] - votos[a]; })[0];
+  if (!tar) return P.map(function (l) { return String(l.sku || l.name); });
+  return P.filter(function (l) { var v = precios(prod[l.productId])[tar]; return !(Math.abs((v == null ? -1 : v) - Number(l.price)) < 0.005); }).map(function (l) { return String(l.sku || l.name); });
 }
 var AJ_COLS = ["Fecha", "Nota", "Cliente", "Ajuste $", "Recibo", "Vendedor", "ts", "notaId"];
 function fechaHolded(f) { return f.fp || Utilities.formatDate(new Date(f.ts * 1000), "America/Caracas", "yyyy-MM-dd"); }
@@ -1203,12 +1223,21 @@ function registrarFila(hoja, filas, f, cuadrar) {
   if (f.dc > 0 && f.dce !== "rechazado") {
     if (f.dce === "por aprobar") return { alto: true, dcp: true, msg: "El descuento de contado de " + f.dc + " % de " + f.recibo + " está por aprobar (pagó al día hábil " + f.dh + "). Apruébalo o recházalo antes de registrar." };
     var dnH = Number(nota.discount) || 0;
-    if (dnH > 0 && Math.abs(dnH - f.dc) > 0.009) return { alto: true, msg: "La nota " + f.nota + " ya tiene " + dnH + " % de descuento en Holded y el recibo " + f.recibo + " pide " + f.dc + " %. Revísala en Holded." };
-    if (!(dnH > 0)) {
-      var pd = descuentoEnHolded(f.notaId, f.dc, nota);
-      if (pd.alto) return pd;
-      nota = pd.nota; escribir(hoja, f.fila, { "Desc. en Holded": fecha(new Date().toISOString()) }); f.dch = "si"; dcPuesto = true;
-    } else if (!f.dch) { escribir(hoja, f.fila, { "Desc. en Holded": "ya estaba" }); f.dch = "ya estaba"; }
+    if (f.tarifa === "BCV") {                                                             // (10 dic 2026) nota BCV (solo administración): el % se combina con el ajuste BCV
+      if (!f.dch) {
+        if (!(dnH > 0)) return { alto: true, msg: "La nota " + f.nota + " aún no tiene el ajuste BCV en Holded: ponlo antes de registrar el descuento de " + f.recibo + "." };
+        var tC = Math.round((100 - (100 - dnH) * (100 - f.dc) / 100) * 100) / 100, pdB = descuentoEnHolded(f.notaId, tC, nota, true);
+        if (pdB.alto) return pdB;
+        nota = pdB.nota; escribir(hoja, f.fila, { "Desc. en Holded": fecha(new Date().toISOString()) + " · " + dnH + " → " + tC + " %" }); f.dch = "si"; dcPuesto = true;
+      }
+    } else {
+      if (dnH > 0 && Math.abs(dnH - f.dc) > 0.009) return { alto: true, msg: "La nota " + f.nota + " ya tiene " + dnH + " % de descuento en Holded y el recibo " + f.recibo + " pide " + f.dc + " %. Revísala en Holded." };
+      if (!(dnH > 0)) {
+        var pd = descuentoEnHolded(f.notaId, f.dc, nota);
+        if (pd.alto) return pd;
+        nota = pd.nota; escribir(hoja, f.fila, { "Desc. en Holded": fecha(new Date().toISOString()) }); f.dch = "si"; dcPuesto = true;
+      } else if (!f.dch) { escribir(hoja, f.fila, { "Desc. en Holded": "ya estaba" }); f.dch = "ya estaba"; }
+    }
   }
   // 2) pagos nuevos en Holded que no explica ni este cobro (un intento anterior a medias): mejor no registrar encima
   var fac = fcDeTags(nota.tags) || (f.fa ? [f.fa] : null), partes = partesHolded(f, !!fac), hechas = (f.reg || []).slice(), usados = {}, base = {};
@@ -1276,11 +1305,11 @@ function registrarFila(hoja, filas, f, cuadrar) {
 /* Pone el descuento de contado (%) en una nota de Holded que no tiene descuento, y verifica que no cambió nada más.
    PUT documents/invoice/<id> con { discount, tags } (así se probó en NE4244: un PUT sin discount lo pone en 0; las etiquetas se mandan iguales).
    Devuelve { nota } (la nota releída) o { alto, msg } si algo no cuadra (no se registra el pago). */
-function descuentoEnHolded(nid, pct, nota) {
+function descuentoEnHolded(nid, pct, nota, combina) {
   nota = nota || holded("documents/invoice/" + nid);
   var num = String(nota.docNumber || ""), antes = Number(nota.discount) || 0;
   if (Math.abs(antes - pct) < 0.01) return { nota: nota };
-  if (antes > 0) return { alto: true, msg: "La nota " + num + " ya tiene " + antes + " % de descuento en Holded." };
+  if (antes > 0 && !combina) return { alto: true, msg: "La nota " + num + " ya tiene " + antes + " % de descuento en Holded." };
   var base = baseNota(nota), lineas = (nota.products || []).length, tags = (nota.tags || []).slice();
   var r = cobHttp("put", "documents/invoice/" + nid, { discount: pct, tags: tags });
   if (!((r.codigo === 200 || r.codigo === 201) && !(r.datos && r.datos.status === 0)))

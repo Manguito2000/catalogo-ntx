@@ -30,7 +30,7 @@ function mundo(opts = {}) {
     DriveApp: { getFolderById: () => ({ createFile: b => ({ getUrl: () => "https://drive/archivo" }) }) },
     LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: n => n === "Cobros" ? sh : hojas[n] || null, insertSheet: n => hoja(n) }) },
-    UrlFetchApp: { fetch(url, op = {}) {
+    UrlFetchApp: { fetchAll(rs){ return rs.map(q => this.fetch(q.url, q)); }, fetch(url, op = {}) {
       if (/config\.json/.test(url)) return { getContentText: () => JSON.stringify(CFG), getResponseCode: () => 200 };
       const ruta = url.replace("https://api.holded.com/api/invoicing/v1/", ""), m = (op.method || "get").toLowerCase();
       let cod = 200, out;
@@ -48,6 +48,7 @@ function mundo(opts = {}) {
       else if (ruta === "treasury") out = opts.tesoreria || [];
       else if (/^contacts\//.test(ruta)) out = H.contactos[ruta.split("/")[1]];
       else if (/^documents\/invoice\?page=/.test(ruta)) { const pg = +/page=(\d+)$/.exec(ruta)[1]; out = H.paginas ? (H.paginas[pg - 1] || []) : (pg === 1 ? Object.values(H.notas) : []); }
+      else if (/^products\/[A-Za-z0-9]+$/.test(ruta)) { const id = ruta.split("/")[1], l = Object.values(H.notas).flatMap(n => n.products || []).find(x => x.productId === id); if(l) out = { id, price: l.price, rates: [] }; else { cod = 404; out = {}; } }   // precio de hoy = el de la nota
       else { cod = 404; out = {}; }
       return { getResponseCode: () => cod, getContentText: () => JSON.stringify(out) };
     } },

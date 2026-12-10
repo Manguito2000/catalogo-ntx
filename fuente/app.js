@@ -689,7 +689,9 @@ const cbDcTxt = c => !c || !(Number(c.dc) > 0) ? "" : c.dce === "rechazado" ? "D
   : "Descuento de contado " + c.dc + " % (−" + money(c.dcm) + ") · " + (c.dce === "por aprobar" ? "por aprobar" + (c.dh != null ? " (pagó al día hábil " + c.dh + ")" : "") : c.dce === "aprobado" ? "aprobado" : "aplicado solo" + (c.dh != null ? " (día hábil " + c.dh + " de " + DCL + ")" : ""));
 /* ¿esta nota admite el descuento de contado? Solo notas en dólares, sin descuento ni factura, y sin otro cobro que ya lo pidió. */
 function cbDcOk(n, ed){
-  if(!n || esB(n) || n.fac || n.desc > 0 || CB.multi || !(DCP > 0)) return false;
+  if(!n || n.fac || CB.multi || !(DCP > 0)) return false;
+  /* (10 dic 2026) nota BCV: solo administración, con el ajuste BCV ya puesto en el sistema; el % se suma a ese descuento */
+  if(esB(n) ? !(n.desc > 0 && CB.adNota && CB.adNota[0] === n.id && VISTA === "admin") : n.desc > 0) return false;
   return !cbCobros().some(c => c.n === n.id && !(ed && c.id === ed.id) && cbDcCont(c));
 }
 /* el descuento que el vendedor está escribiendo ahora (CB.f.dc = % o "" si no lo marcó): { pct, dcm, dec } o null */
@@ -1318,7 +1320,7 @@ function cbSaldoNota(){
 function cbDcHtml(n, x){
   if(!cbDcOk(n, x.ed)) return "";
   const on = CB.f.dc !== "" && CB.f.dc != null, adm = !!(CB.adNota && CB.adNota[0] === n.id && VISTA === "admin");
-  return `<div class="cbdc w2${on ? " on" : ""}" id="cbDc"><label class="cbdck"><input type="checkbox" data-cb="dcon"${on ? " checked" : ""}><span><b>Descuento manual</b><small>${adm ? "El cliente pagó casi de contado: se descuenta de lo que falta" : "Se lo diste al cliente porque pagó casi de contado"}</small></span></label>
+  return `<div class="cbdc w2${on ? " on" : ""}" id="cbDc"><label class="cbdck"><input type="checkbox" data-cb="dcon"${on ? " checked" : ""}><span><b>Descuento manual</b><small>${adm ? (esB(n) ? "Pronto pago sobre la nota a tasa BCV: se descuenta de lo que falta y en el sistema se suma al ajuste BCV" : "El cliente pagó casi de contado: se descuenta de lo que falta") : "Se lo diste al cliente porque pagó casi de contado"}</small></span></label>
     ${on ? `<label class="cbdcp"><span>Descuento</span><span class="pct"><input class="fld num" id="cb_dc" data-cb-in="dc" type="text" inputmode="decimal" autocomplete="off" value="${esc(CB.f.dc)}"><b>%</b></span></label><div class="cbdci" id="cbDcI"></div>` : ""}</div>`;
 }
 function cbFormHtml(){
@@ -1610,7 +1612,7 @@ function cbSum(){
   const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), mu = x.multi ? 0 : cbMunBv(n, c.bv), resto = r2(x.saldo - c.bv - mu);
   const di = $("cbDcI"); if(di){
     const dr = x.dr; di.className = "cbdci" + (dr && !dr.dec.auto ? " pa" : "");
-    di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${money(dr.dcm)}</b> · la nota queda en <b class="num">${money(r2(cbNeto(n) - dr.dcm))}</b></span>` +
+    di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${cbM(dr.dcm, n)}</b> · la nota queda en <b class="num">${cbM(r2(cbNeto(n) - dr.dcm), n)}</b></span>` +
       (dr.adm ? `<span>Como es un cobro de administración, queda aprobado y se registra en el sistema al guardar.</span>`
         : dr.dec.auto ? `<span class="ok">Se aplica solo: el pago cae en el día hábil ${dr.dec.dh} de ${DCL}. Administración recibe el aviso.</span>`
         : `<span class="pa">El pago cae en el día hábil ${dr.dec.dh} (el límite es ${DCL}): el descuento queda por aprobar por administración.</span>`) +

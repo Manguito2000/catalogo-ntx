@@ -27,7 +27,7 @@ function mundo(opts = {}) {
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: n => n === "Cobros" ? sh : hojas[n] || null, insertSheet: n => hoja(n) }) },
-    UrlFetchApp: { fetch(url, op = {}) {
+    UrlFetchApp: { fetchAll(rs){ return rs.map(q => this.fetch(q.url, q)); }, fetch(url, op = {}) {
       if (/config\.json/.test(url)) return { getContentText: () => JSON.stringify(CFG), getResponseCode: () => 200 };
       const ruta = url.replace("https://api.holded.com/api/invoicing/v1/", ""), m = (op.method || "get").toLowerCase();
       let cod = 200, out;
@@ -45,6 +45,7 @@ function mundo(opts = {}) {
       else if (ruta === "treasury") out = opts.tesoreria || [];
       else if (/^contacts\//.test(ruta)) out = H.contactos[ruta.split("/")[1]];
       else if (/^documents\/invoice\?page=/.test(ruta)) out = /page=1$/.test(ruta) ? Object.values(H.notas) : [];
+      else if (/^products\/[A-Za-z0-9]+$/.test(ruta)) { const id = ruta.split("/")[1], l = Object.values(H.notas).flatMap(n => n.products || []).find(x => x.productId === id); const ph = (H.precioHoy || {})[id]; if(l) out = { id, price: ph != null ? ph : l.price, rates: [] }; else { cod = 404; out = {}; } }   // precio de hoy = el de la nota
       else { cod = 404; out = {}; }
       return { getResponseCode: () => cod, getContentText: () => JSON.stringify(out) };
     } },
@@ -102,4 +103,16 @@ const NM = "5".repeat(24);
 { const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 900);
   W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m008", n: NM, us: 860, ab: 860 }) }); W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m008", aj: "f" });
   eq("H 40 de diferencia: no se cuadra", W.H.notas[NM].paymentsPending, 40); }
+// I) (10 dic 2026, NE4279) el producto tiene hoy otro precio en la tarifa: Holded se lo pondría al reescribir las líneas → no se toca la nota
+{ const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 870.58); W.H.precioHoy = { p1: 900 };
+  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m009", n: NM, us: 869.57, ab: 869.57 }) }); const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m009", aj: "1" });
+  eq("I sin PUT", W.H.puts.length, 0); eq("I total intacto", W.H.notas[NM].total, 870.58); si("I dice por qué", /para no cambiarle precios: A/.test(JSON.stringify(g))); }
+// J) (10 dic 2026) ADMIN: descuento de pronto pago en nota BCV pagada en Bs: el % se combina con el ajuste BCV (15 % y 10 % → 23,5 %)
+{ const W = mundo(); W.H.notas[NM] = nota(NM, "NE9001", "2026-12-08", 1000, { discount: 15, total: 850, paymentsPending: 850 });
+  const r = W.ctx.cobranzas({ a: "cobro", k: "ADM", ...V, x: x({ id: "uid-0000m010", n: NM, bs: 900, ab: 765, tb: "b", dc: 10 }) }); eq("J cobro ok", r.estado, "ok");
+  const g = r.reg || W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m010" }).reg;
+  eq("J descuento combinado", W.H.notas[NM].discount, 23.5); eq("J saldada", W.H.notas[NM].paymentsPending, 0); eq("J pago", W.H.pays.map(p => p.amount), [765]); }
+// K) vendedor: en nota BCV sigue sin descuento de contado
+{ const W = mundo(); W.H.notas[NM] = nota(NM, "NE9002", "2026-12-08", 1000, { discount: 15, total: 850, paymentsPending: 850 });
+  const r = W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m011", n: NM, bs: 900, ab: 765, tb: "b", dc: 10 }) }); eq("K rechazado", r.estado, "error"); }
 console.log(ok + " bien, " + mal + " mal"); process.exit(mal ? 1 : 0);
