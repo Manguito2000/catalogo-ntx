@@ -78,11 +78,13 @@ assert len(precios) > 50 and len(cl) > 50, 'Holded devolvió muy pocos datos; no
 #   dólares de la nota, None si no vino), o None. El portal muestra la nota con su factura y el IVA aparte del neto.
 #   tarifa: 'u' USD, 'l' Lista, 'b' BCV, '?' no se pudo determinar (se deduce comparando los precios de la nota con las tarifas actuales).
 #   saldoReal = lo que falta en dólares reales (lo que cuenta Holded una vez puesto el descuento BCV). En una nota BCV sin el descuento todavía: pendiente x (1 - descuento_bcv).
-#   saldoBs   = solo notas BCV: lo que falta en dólares a tasa BCV (lo que ve y cobra el vendedor): pendiente / (1 - desc% de la nota), o el pendiente si aún no tiene descuento. En las demás va null.
+#   saldoBs   = solo notas BCV: lo que falta en dólares a tasa BCV (lo que ve y cobra el vendedor): pendiente / factor BCV de la nota (el desc% si es solo el ajuste; si pasa del % BCV, solo el ajuste BCV), o el pendiente si aún no tiene descuento. En las demás va null.
 #   Los pagos (id de Holded) permiten a la página confirmar los cobros anotados por el vendedor sin depender del saldo.
 # Descuento BCV: un solo número para todo el sistema, en config.json (raíz del repositorio)
 try: FBCV = 1 - float(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config.json'), encoding='utf-8'))['descuento_bcv']) / 100
 except Exception: FBCV = 0.85
+# (10 dic 2026, NE4279) parte del descuento global de una nota BCV que es ajuste interno: si pasa del % BCV, el resto es descuento real del cliente
+fdn = lambda d: 1 if d <= 0 else FBCV if d > (1 - FBCV) * 100 + 0.01 else 1 - d / 100
 tar = {}
 for x in prods:
     sku = (x.get('sku') or '').strip(); r = {y['id']: y.get('subtotal') for y in (x.get('rates') or [])}
@@ -116,7 +118,7 @@ for n in notas:
     if pen < 0.01 and not (pag and max(y[2] or 0 for y in pag) >= (corteFac if factura(n.get('tags')) else corte)): continue
     t, d = tarifa(n), float(n.get('discount') or 0)
     real = round(pen * FBCV, 2) if t == 'b' and d == 0 else pen
-    bcv = (round(pen / (1 - d / 100), 2) if d > 0 else pen) if t == 'b' else None   # lo que falta en dólares a tasa BCV
+    bcv = (round(pen / fdn(d), 2) if d > 0 else pen) if t == 'b' else None   # lo que falta en dólares a tasa BCV
     fila = ([n['id'], n['docNumber'], n.get('contact'), n.get('date'), n.get('dueDate') or None,
         round(float(n.get('total') or 0), 2), round(float(n.get('paymentsTotal') or 0), 2), pen, t, d, real, bcv, pag, factura(n.get('tags')), nomcl.get(n.get('contact'), '')])
     for tg in tagcl.get(n.get('contact'), set()) | tagsde(n.get('tags')): nt.setdefault(tg, []).append(fila)
@@ -158,7 +160,7 @@ def carpeta(notas, presup):
             if d.get('draft') or not d.get('docNumber') or not d.get('id') or float(d.get('date') or 0) < corte: continue
             tot, dc, tf = float(d.get('total') or 0), float(d.get('discount') or 0), tarifa(d) if t == 'n' else 'u'
             sin = 1 if t == 'n' and dc > 0 and tf in ('b', '?') else 0
-            if sin and tf == 'b' and dc < 90: tot = tot / (1 - dc / 100)
+            if sin and tf == 'b' and dc < 90: tot = tot / fdn(dc)
             fila = [t, d['id'], d['docNumber'], int(float(d.get('date') or 0)), round(tot, 2), sin]
             if sin and tf == 'b' and dc < 90:   # copia propia de la nota (sin el ajuste interno): líneas [código, nombre, unidades, precio, desc. de línea %]
                 L = [[(l.get('sku') or '').strip(), (l.get('name') or '').strip()[:80], float(l.get('units') or 0), float(l.get('price') or 0), float(l.get('discount') or 0)] for l in d.get('products') or [] if float(l.get('units') or 0) > 0]

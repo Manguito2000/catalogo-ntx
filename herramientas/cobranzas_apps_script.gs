@@ -48,6 +48,8 @@ function cfgPortal() {
 /* Retención de impuesto municipal (Municipio Libertador), % del neto de la nota: config.json → retencion_municipal (10 dic 2026, 1,25 %) */
 function retMunPct() { var v = Number(cfgPortal().retencion_municipal); return v > 0 && v < 20 ? v : 1.25; }
 function descuentoBcv() { var v = Number(cfgPortal().descuento_bcv); return v > 0 && v < 90 ? v : 15; }
+// (10 dic 2026, NE4279) parte del descuento global de una nota BCV que es ajuste interno: si pasa del % BCV, el resto es descuento real del cliente
+function fdNota(d) { d = Number(d) || 0; var D = descuentoBcv(); return d <= 0 ? 1 : d > D + 0.01 ? 1 - D / 100 : 1 - d / 100; }
 /* Descuento de contado: % normal, días hábiles para que se aplique solo, y feriados */
 function contadoCfg() {
   var o = cfgPortal(), d = Number(o.descuento_contado), l = Number(o.contado_dias_habiles);
@@ -133,7 +135,7 @@ function cobroNuevo(tag, q) {
     if (iv > 0 && !fac0) return { estado: "error", msg: "Esta nota no tiene factura: el pago no puede llevar IVA" };
     // Todo se compara en dólares de la nota: en una nota BCV, lo que falta en Holded (reales) se lleva a dólares BCV con el descuento de la nota
     var pend = Number(nota.paymentsPending) || 0, dn = Number(nota.discount) || 0;
-    var pendN = tb ? (dn > 0 ? pend / (1 - dn / 100) : pend) : pend;
+    var pendN = tb ? (dn > 0 ? pend / fdNota(dn) : pend) : pend;
     var mios = filas.filter(function (f) { return f.notaId === nid && (f.estado === "cobrado" || f.estado === "revisar"); })
       .reduce(function (s, f) { return s + (f.bv || (f.tarifa === "BCV" ? f.abono / F : f.abono)); }, 0);
     // Descuento de contado (23 nov 2026): solo notas en dólares (no BCV), sin descuento en Holded, sin factura y no en un pago para varias notas.
@@ -962,7 +964,7 @@ function ivaPorConfirmar(notas, filas, tags, ret, retC, ahora) {
     if (ult < ahora - 120 * 86400) return;
     var iva = 0, rec = 0, rt = 0;
     L.forEach(function (n) {
-      var t = n.fac[1] != null ? n.fac[1] : adRd((n.d > 0 && n.d < 100 ? n.tot / (1 - n.d / 100) : n.tot) * 0.16); iva += t;
+      var t = n.fac[1] != null ? n.fac[1] : adRd((n.d > 0 && n.d < 100 ? n.tot / fdNota(n.d) : n.tot) * 0.16); iva += t;
       rec += filas.filter(function (f) { return f.notaId === n.id && f.estado !== "anulado" && f.estado !== "rechazo"; }).reduce(function (s, f) { return s + (f.iv || 0); }, 0);
       rt += t * (ret[n.id] || 0) / 100;
     });

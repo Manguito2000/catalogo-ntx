@@ -567,6 +567,9 @@ const LSK = "ntx-cobros", LSQ = "ntx-cobros-cola", CAPLS = "ntx-cap-cola";
 /* Descuento BCV (%): sale de config.json del repositorio (un solo número para todo el sistema). Mientras carga, el último conocido o 15. */
 let DBCV = 15; try{ DBCV = Number(localStorage.getItem("ntx-dbcv")) || 15; }catch(e){}
 const FBCV = () => 1 - DBCV / 100;          // dólares reales por cada dólar BCV
+/* (10 dic 2026, NE4279) Factor del descuento global de una nota BCV que es AJUSTE INTERNO. Si el descuento pasa del % BCV, la nota trae además
+   descuentos reales del cliente (p. ej. 15 % BCV y 10 % por compra mayor: 23,5 %): solo se quita el ajuste BCV, el resto se le dio al cliente. */
+const FDN = d => !(d > 0) ? 1 : d > DBCV + 0.01 ? FBCV() : 1 - d / 100;
 fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { const rm = Number(j && j.retencion_municipal); if(rm > 0 && rm < 20 && rm !== RETMUN){ RETMUN = rm; try{ localStorage.setItem("ntx-retmun", String(rm)); }catch(e){} } const iv = Number(j && j.iva); if(iv > 0 && iv < 50 && iv !== IVAP){ IVAP = iv; try{ localStorage.setItem("ntx-iva", String(iv)); }catch(e){} if(VISTA === "cobros") cobRender(); }
   cbCfgContado(j); const v = Number(j && j.descuento_bcv);
   if(v > 0 && v < 90 && v !== DBCV){ DBCV = v; try{ localStorage.setItem("ntx-dbcv", String(v)); }catch(e){} if(VISTA === "cobros") cobRender(); } }).catch(() => {});
@@ -586,7 +589,7 @@ const cbM = (v, n) => money(v) + (esB(n) ? " BCV" : "");
 const cbBv = (c, n) => c.bv != null && c.bv !== "" ? Number(c.bv) : esB(n) ? r2(c.ab / FBCV()) : c.ab;
 /* ---------- facturas AdriMan: neto, IVA, retención y solicitud ---------- */
 /* La nota facturada se cobra en NETO; el IVA lo paga el cliente aparte. n.fac = [número de factura, IVA en dólares de la nota | null]. */
-const cbNeto = n => esB(n) ? (n.desc > 0 ? r2(n.total / (1 - n.desc / 100)) : n.total) : n.total;       // total de la nota en sus dólares
+const cbNeto = n => esB(n) ? (n.desc > 0 ? r2(n.total / FDN(n.desc)) : n.total) : n.total;       // total de la nota en sus dólares
 const cbIvaT = n => !n || !n.fac ? 0 : n.fac[1] != null ? r2(n.fac[1]) : r2(cbNeto(n) * IVAP / 100);       // IVA total de la factura
 const cbIvaR = n => { const t = n && n.fac ? cbNeto(n) : 0; return t > 0 ? cbIvaT(n) / t : IVAP / 100; };  // IVA por cada dólar neto
 const cbRet = n => (CB.ret && CB.ret[n.id]) || null;
@@ -1386,7 +1389,11 @@ function cbCalc(n, f, saldo){
   if(!esB(n)){ const iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, nom - saldo))) : 0;   // (10 dic 2026) nota facturada en USD: lo que pasa del neto, en bolívares, es IVA
     return { ef, us, ze, mp, bs, div, nom, dd:0, bv:r2(nom - iv), ab:r2(nom - iv), iv }; }
   const dt = String(f.dd == null ? "" : f.dd).trim(), dd = div > 0 ? (dt === "" ? DBCV : Math.max(0, Math.min(50, Number(dt.replace(",", ".")) || 0))) : 0;
-  const bruto = r2(bs + div / (1 - dd / 100)), iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, bruto - saldo))) : 0;
+  const bruto = r2(bs + div / (1 - dd / 100)), ivE = n.fac && saldo != null && (cbRet(n) || {}).rt > 0 ? cbIvaFalta(n) : 0;   // IVA que le toca pagar al cliente que retiene
+  /* (10 dic 2026) Si el cliente retiene y el pago llega a neto + su parte del IVA (o casi: hasta un ajuste autorizado menos), su IVA sale primero
+     y la diferencia queda en el neto, que es donde el cliente la descontó (p. ej. retención municipal). Si no, el neto se cubre primero. */
+  const ivF = ivE > 0 && bruto >= saldo + ivE - AJ_FORZADO ? Math.min(ivE, bruto) : 0;
+  const iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, bruto - saldo, ivF))) : 0;
   return { ef, us, ze, mp, bs, div, nom, dd, iv, bv:r2(bruto - iv), ab:r2((bs - iv) * FBCV() + div) };
 }
 /*REPARTO*/
@@ -1728,7 +1735,7 @@ function cbVivo(m){
     if(v === null){ if(r[7] >= 0.01){ r[6] = r[5]; r[7] = 0; r[10] = 0; r[11] = r[8] === "b" ? 0 : null; } return; }   // Holded ya no la tiene pendiente
     r[5] = v[0]; r[6] = v[1]; r[7] = v[2]; r[9] = v[3]; r[12] = v[4] || []; if(v.length > 5) r[13] = v[5] || null;
     r[10] = r[8] === "b" && !v[3] ? r2(v[2] * FBCV()) : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
-    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / (1 - v[3] / 100)) : v[2]) : null; });            // dólares BCV de lo que falta
+    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : v[2]) : null; });            // dólares BCV de lo que falta
   CB.vivo = Date.now();
 }
 function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota = null; CB.edit = null; CB.rec = null; CB.ok = null; CB.del = null; CB.tab = CB.tab || "pend"; CB.rc.ficha = null; cobRender(); cobBadge(); cbRefresca(); if(CB.tab === "rc") rcCarga(true); }
@@ -2431,7 +2438,7 @@ function admTarifa(ln){
   const q = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; return m && v[q] * 2 > m ? q : "";
 }
 function admFilaNota(x, tar){
-  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / (1 - d / 100)) : pen) : null;
+  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / FDN(d)) : pen) : null;
   return [x.id, x.num, x.c, x.f, x.v, x.tot, x.pag, pen, tar, d, real, bcv, x.pg || [], x.fac || null];
 }
 function admNotaAbre(id){
@@ -3994,7 +4001,7 @@ async function f5Trae(){ if(!f5Ok() || navigator.onLine === false) return; await
 /* notas recientes del cliente para elegir con un toque: S.nt (total, últimos 90 días) + últimas compras con piezas (S.uz, 120 días) */
 function f5NotasDe(cli){
   const c = String(cli || "").trim().toLowerCase(); if(!c) return []; const m = {};
-  (S.nt || []).forEach(r => { if(String(r[14] || "").toLowerCase() === c && r[1]) m[r[1]] = { num:r[1], t:Number(r[3]) || 0, tot:r[8] === "b" && r[9] > 0 && r[9] < 90 ? r2(r[5] / (1 - r[9] / 100)) : r[5], l:null }; });   // nota BCV: el total que vio el cliente, sin el ajuste interno
+  (S.nt || []).forEach(r => { if(String(r[14] || "").toLowerCase() === c && r[1]) m[r[1]] = { num:r[1], t:Number(r[3]) || 0, tot:r[8] === "b" && r[9] > 0 && r[9] < 90 ? r2(r[5] / FDN(r[9])) : r[5], l:null }; });   // nota BCV: el total que vio el cliente, sin el ajuste interno
   const id = f5Cid(cli), u = F2.uc && id && F2.uc[id] ? F2.uc[id][0] || [] : [];
   u.forEach(n => { const x = m[n[0]] || (m[n[0]] = { num:n[0], t:0, tot:null, l:null }); x.t = x.t || Number(n[1]) || 0; x.l = n[3]; });
   return Object.values(m).sort((p, q) => q.t - p.t);
