@@ -203,3 +203,8 @@ Caso: 2020 AUTO ELECTRIC pagó de una vez las notas NE3965, NE3966, NE3989 y NE4
   Para los vendedores no hace falta: deben registrar siempre sus cobros por la app (regla de Mango).
 - Pruebas: `pruebas_pagina/prueba_factura_multi.js` (página, 33) y `pruebas_pagina/receptor_factura_multi.js` (receptor con Google y Holded simulados, 20).
 - **Para publicar**: primero pegar `cobranzas_apps_script.gs` en Apps Script y hacer una versión nueva; la hoja agrega sola la columna «IVA cobrado».
+- (10 dic 2026, después) **Facturas históricas**: las 000001–000019 (antes de «IVA por confirmar») se marcan solas cuando su neto queda pagado en Holded, sin tarjeta
+  (`IVA_HISTORICO`): todas «completo» menos 000003 y 000007 (AUTOMAX ALTAMIRA, retención 75 %, comprobantes en Escaneos NOV2026, quedan como recibidos).
+  Las facturas nuevas siguen saliendo en la tarjeta cuando el pago se registra directo en Holded.
+- **Botones de la tarjeta**: al tocar, el botón pasa a «MARCANDO…» con un círculo que gira, los otros se apagan, la tarjeta dice «Recibido… no hace falta tocar de nuevo»
+  y los toques repetidos no hacen nada.

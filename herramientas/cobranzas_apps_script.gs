@@ -912,6 +912,8 @@ function ivaPorConfirmar(notas, filas, tags, ret, retC, ahora) {
   Object.keys(g).forEach(function (fa) {
     var L = g[fa]; if (L.some(function (n) { return n.pen >= 0.01; })) return;                               // aún falta neto: se cobra por el camino normal
     if (L.every(function (n) { return retC[n.id]; })) return;                                                 // ya marcada
+    var hist = IVA_HISTORICO[String(fa).replace(/^0+/, "")];
+    if (hist) { try { ivaMarcar(L, hist, tags, "factura histórica", true); return; } catch (eH) {} }         // factura de antes: se marca sola (ver IVA_HISTORICO)
     var ult = Math.max.apply(null, L.map(function (n) { return Math.max.apply(null, [0].concat(n.pg.map(function (p) { return p[2]; }))); }));
     if (ult < ahora - 120 * 86400) return;
     var iva = 0, rec = 0, rt = 0;
@@ -929,6 +931,27 @@ function ivaPorConfirmar(notas, filas, tags, ret, retC, ahora) {
   });
   return out.sort(function (a, b) { return b.ult - a.ult; });
 }
+/* escribe en «Retenciones» la marca de IVA de las notas L (sin tomar el candado: quien llama ya lo tiene). Devuelve {notaId: vista} de esas notas.
+   compRec = el comprobante de retención ya está en administración (facturas históricas con el comprobante archivado). */
+function ivaMarcar(L, e, tags, quien, compRec) {
+  var h = fcRetHoja(), filasR = fcFilas(h, FC_RET), ahora = new Date(), hoy = fecha(ahora.toISOString()), rtN = { completo: 0, r75: 75, r100: 100 }[e], out = {};
+  L.forEach(function (n) {
+    var o = filasR.filter(function (x) { return x.notaId === n.id; })[0], v;
+    if (e === "pendiente") { if (o) fcPon(h, FC_RET, o.fila, { "IVA cobrado": "" }); return; }
+    v = { "IVA cobrado": hoy + " · " + quien, "Retención %": rtN, "Factura": n.fac[0] };
+    if (!rtN) v["Comprobante"] = "";
+    if (rtN && compRec) { v["Comprobante"] = "fisico"; v["Recibido en administración"] = hoy + " · archivado en Facturación fiscal"; }
+    if (o) fcPon(h, FC_RET, o.fila, v);
+    else { var tg = tags[n.c] || ""; h.appendRow(fcFila(FC_RET, Object.assign({ "Fecha": hoy, "Vendedor": carNombre(tg), "Cliente": fcTxt(n.cn, 120), "Nota": n.num, "Comprobante": "", "ts": Math.floor(ahora.getTime() / 1000), "tag": tg, "notaId": n.id }, v))); }
+  });
+  fcFilas(h, FC_RET).forEach(function (o) { if (L.some(function (n) { return n.id === o.notaId; })) out[o.notaId] = fcRetVista(o); });
+  return out;
+}
+/* (10 dic 2026, regla de Mango) Facturas fiscales emitidas ANTES de que existiera «IVA por confirmar» (000001 a 000019): su IVA ya lo había revisado Claude
+   al emitirlas y archivar los pagos. Según el registro y los comprobantes archivados en Facturación fiscal, solo AUTOMAX ALTAMIRA retuvo (75 %: facturas
+   000003 y 000007, comprobantes en Escaneos NOV2026); las demás entraron con el IVA completo. Cuando su neto queda pagado en Holded se marcan solas, sin tarjeta. */
+var IVA_HISTORICO = { "1": "completo", "2": "completo", "3": "r75", "4": "completo", "5": "completo", "6": "completo", "7": "r75", "8": "completo", "9": "completo", "10": "completo",
+  "11": "completo", "12": "completo", "13": "completo", "14": "completo", "15": "completo", "16": "completo", "17": "completo", "18": "completo", "19": "completo" };
 /* ?a=adiva&k=ADMIN&f=<factura>&e=completo|r75|r100|pendiente  → marca (o desmarca) en «Retenciones» el IVA de TODAS las notas de esa factura.
    completo = entró todo el IVA (no retuvo) · r75 = entró el 25 % y retuvo el 75 % · r100 = retuvo todo. Con retención, el comprobante sigue pendiente en la bandeja. */
 function adIva(q) {
@@ -941,18 +964,7 @@ function adIva(q) {
   if (e !== "pendiente" && debe.length) return { estado: "error", msg: "La factura " + fa + " aún tiene neto por cobrar (" + debe.map(function (n) { return n.num; }).join(", ") + "): regístralo primero." };
   var tags = contactosTags(), lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
-    var h = fcRetHoja(), filasR = fcFilas(h, FC_RET), ahora = new Date(), hoy = fecha(ahora.toISOString()), rtN = { completo: 0, r75: 75, r100: 100 }[e], out = {};
-    L.forEach(function (n) {
-      var o = filasR.filter(function (x) { return x.notaId === n.id; })[0], v;
-      if (e === "pendiente") { if (o) fcPon(h, FC_RET, o.fila, { "IVA cobrado": "" }); }
-      else {
-        v = { "IVA cobrado": hoy + " · administración", "Retención %": rtN, "Factura": n.fac[0] };
-        if (!rtN) v["Comprobante"] = "";
-        if (o) fcPon(h, FC_RET, o.fila, v);
-        else { var tg = tags[n.c] || ""; h.appendRow(fcFila(FC_RET, Object.assign({ "Fecha": hoy, "Vendedor": carNombre(tg), "Cliente": fcTxt(n.cn, 120), "Nota": n.num, "Comprobante": "", "ts": Math.floor(ahora.getTime() / 1000), "tag": tg, "notaId": n.id }, v))); }
-      }
-    });
-    fcFilas(h, FC_RET).forEach(function (o) { if (L.some(function (n) { return n.id === o.notaId; })) out[o.notaId] = fcRetVista(o); });
+    var out = ivaMarcar(L, e, tags, "administración", false);
     return { estado: "ok", ret: out, msg: e === "pendiente" ? "Factura " + fa + ": el IVA vuelve a quedar pendiente." : "Factura " + fa + ": IVA marcado como " + ({ completo: "cobrado completo", r75: "cobrado con retención del 75 %", r100: "retenido al 100 %" }[e]) + " en " + L.length + (L.length === 1 ? " nota." : " notas.") };
   } finally { lock.releaseLock(); }
 }

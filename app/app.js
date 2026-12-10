@@ -2461,17 +2461,19 @@ const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span>
     <div class="adbt"><button class="send dk" data-ad="ajnota" data-id="${esc(n.id)}"${AD.cb.busy === n.id ? " disabled" : ""}>CUADRAR A CERO</button></div></article></div>`;
 /* (10 dic 2026) IVA por confirmar: una tarjeta por factura con el neto pagado en Holded y el IVA sin resolver en la app */
 function admIvaCard(f){
-  const b = AD.cb.busy === "iva" + f.fa, dis = b ? " disabled" : "";
-  return `<div class="adw"><span class="rct am">IVA · FACTURA ${esc(f.fa)}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(f.nts.map(x => x[1]).join(" + "))} · ${esc(admVenTxt(f.ven))}</span><b class="adcn">${esc(f.cn || "Cliente")}</b>
+  const b = AD.cb.busy === "iva" + f.fa, otra = !b && String(AD.cb.busy || "").indexOf("iva") === 0, dis = b || otra ? " disabled" : "", k = AD.cb.ivaK;
+  const bt = (kk, cls, txt) => `<button class="${cls}${b && k === kk ? " adivon" : ""}" data-ad="ivaok" data-k="${kk}" data-id="${esc(f.fa)}"${dis}>${b && k === kk ? `<span class="adspin" aria-hidden="true"></span>MARCANDO…` : txt}</button>`;
+  return `<div class="adw${b ? " adivb" : ""}" aria-busy="${b}"><span class="rct am">IVA · FACTURA ${esc(f.fa)}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(f.nts.map(x => x[1]).join(" + "))} · ${esc(admVenTxt(f.ven))}</span><b class="adcn">${esc(f.cn || "Cliente")}</b>
     <span class="adcs">Neto pagado en Holded${f.rec >= 0.01 ? " · IVA anotado en la app " + money(f.rec) : ""}${f.rt ? " · marcada retención " + f.rt + " %" : ""}</span></span><span class="adcr"><b class="bs num">${money(f.iva)}</b><small>IVA DE LA FACTURA</small></span></div>
-    <p class="hint">¿Qué pasó con el IVA?</p>
-    <div class="adbt"><button class="send dk" data-ad="ivaok" data-k="completo" data-id="${esc(f.fa)}"${dis}>ENTRÓ COMPLETO</button><button class="ghost" data-ad="ivaok" data-k="r75" data-id="${esc(f.fa)}"${dis}>Retuvo 75 %</button><button class="ghost" data-ad="ivaok" data-k="r100" data-id="${esc(f.fa)}"${dis}>Retuvo 100 %</button></div>
+    <p class="hint">${b ? `<b>Recibido. Marcando el IVA en ${f.nts.length === 1 ? "la nota" : "las " + f.nts.length + " notas"}… no hace falta tocar de nuevo.</b>` : "¿Qué pasó con el IVA?"}</p>
+    <div class="adbt">${bt("completo", "send dk", "ENTRÓ COMPLETO")}${bt("r75", "ghost", "Retuvo 75 %")}${bt("r100", "ghost", "Retuvo 100 %")}</div>
     <p class="hint">Con retención, el comprobante queda pendiente en la bandeja de retenciones.</p></article></div>`;
 }
 async function admIvaMarca(fa, e){
-  AD.cb.busy = "iva" + fa; admRender();
+  if(String(AD.cb.busy || "").indexOf("iva") === 0) return;                 // ya hay una marcando: los toques repetidos no hacen nada
+  AD.cb.busy = "iva" + fa; AD.cb.ivaK = e; admRender();
   let r = null; try{ r = await admSrv("adiva", { f:fa, e }); }catch(x){}
-  AD.cb.busy = "";
+  AD.cb.busy = ""; AD.cb.ivaK = "";
   if(r && r.estado === "ok"){ if(r.ret){ CB.ret = Object.assign({}, CB.ret || {}, r.ret); cbSave(); } admToast(r.msg || "Listo"); if(AD.cb.d && AD.cb.d.ivp) AD.cb.d.ivp = AD.cb.d.ivp.filter(f => f.fa !== fa); }
   else AD.cb.msg.push((r && r.msg) || (r ? "No se pudo." : "Sin conexión: no se hizo. Intenta de nuevo."));
   admRender(); if(typeof cobBadge === "function") cobBadge();

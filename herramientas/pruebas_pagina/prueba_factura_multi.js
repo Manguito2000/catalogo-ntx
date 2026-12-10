@@ -46,6 +46,8 @@ let pend = 1; function fin(){ if(--pend) return;
     const m = W.X.cbMultiCalc(); eq("BCV saldo", m.x.saldo, 1500); eq("BCV IVA", m.R.iv, 240); eq("BCV neto", m.R.filas.map(f => f.bv), [1000, 500]); eq("BCV IVA notas", m.R.ivs, [160, 80]); }
   // 4) ADMIN: la tarjeta de IVA por confirmar
   { const W = cargar(); const h = W.X.admIvaCard({ fa: "000015", cn: "2020 AUTO ELECTRIC C.A.", ven: "Reinhard", iva: 210.82, rec: 0, rt: 0, nts: [["a", "NE3965"], ["b", "NE3966"], ["c", "NE3989"], ["d", "NE4015"]] });
-    si("tarjeta", /FACTURA 000015/.test(h) && /NE3965 \+ NE3966 \+ NE3989 \+ NE4015/.test(h) && /\$210,82/.test(h) && /data-k="completo"/.test(h) && /data-k="r75"/.test(h)); }
+    si("tarjeta", /FACTURA 000015/.test(h) && /NE3965 \+ NE3966 \+ NE3989 \+ NE4015/.test(h) && /\$210,82/.test(h) && /data-k="completo"/.test(h) && /data-k="r75"/.test(h));
+    W.X.AD.cb.busy = "iva000015"; W.X.AD.cb.ivaK = "completo"; const h2 = W.X.admIvaCard({ fa: "000015", cn: "X", ven: "R", iva: 1, rec: 0, rt: 0, nts: [["a", "NE1"], ["b", "NE2"]] });
+    si("marcando visible", /MARCANDO…/.test(h2) && /no hace falta tocar de nuevo/.test(h2) && /aria-busy="true"/.test(h2) && (h2.match(/disabled/g) || []).length === 3); }
   console.log(ok + " bien, " + mal + " mal"); if(mal) process.exit(1);
 }

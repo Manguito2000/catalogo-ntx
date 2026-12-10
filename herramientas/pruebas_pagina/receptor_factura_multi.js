@@ -80,20 +80,27 @@ const NA = "1".repeat(24), NB = "2".repeat(24), NC = "3".repeat(24), ND = "4".re
 { const W = mundo(); W.H.notas[NA] = fac(NA, "NE3965", 433.70, "000015", 69.39);
   eq("2 nota USD con IVA", W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000f010", n: NA, bs: 503.09, iv: 69.39, ab: 433.70, ta: 400 }) }).estado, "ok"); }
 // 3) IVA por confirmar: neto pagado en Holded sin cobros en la app → tarjeta; «entró completo» marca las notas y la tarjeta se va
-{ const W = mundo(); const pag = t => ({ paymentsTotal: t, paymentsPending: 0, paymentsDetail: [{ id: "p" + t, amount: t, date: Math.floor(Date.now() / 1000) - 86400, bankId: "b1" }] });
-  W.H.notas[NA] = fac(NA, "NE3965", 433.70, "000015", 69.39, pag(433.70)); W.H.notas[NB] = fac(NB, "NE3966", 480.50, "000015", 76.88, pag(480.50));
-  W.H.notas[ND] = fac(ND, "NE4400", 200, "000020", 32, { paymentsTotal: 100, paymentsPending: 100 });   // aún debe neto: no sale
-  const v = W.ctx.cobranzas({ a: "adcob", k: "ADM" }); eq("3 una tarjeta", v.ivp.map(f => [f.fa, f.iva, f.nts.length]), [["000015", 146.27, 2]]);
-  si("3 con neto pendiente no", /aún tiene neto/.test(W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "000020", e: "completo" }).msg));
-  const m = W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "15", e: "completo" }); eq("3 ok", m.estado, "ok"); si("3 msg", /2 notas/.test(m.msg)); si("3 ret con ivc", m.ret[NA] && m.ret[NA].ivc && m.ret[NB].rt === 0);
+const pag = t => ({ paymentsTotal: t, paymentsPending: 0, paymentsDetail: [{ id: "p" + t, amount: t, date: Math.floor(Date.now() / 1000) - 86400, bankId: "b1" }] });
+{ const W = mundo();
+  W.H.notas[NA] = fac(NA, "NE5100", 433.70, "000025", 69.39, pag(433.70)); W.H.notas[NB] = fac(NB, "NE5101", 480.50, "000025", 76.88, pag(480.50));
+  W.H.notas[ND] = fac(ND, "NE5200", 200, "000030", 32, { paymentsTotal: 100, paymentsPending: 100 });   // aún debe neto: no sale
+  const v = W.ctx.cobranzas({ a: "adcob", k: "ADM" }); eq("3 una tarjeta", v.ivp.map(f => [f.fa, f.iva, f.nts.length]), [["000025", 146.27, 2]]);
+  si("3 con neto pendiente no", /aún tiene neto/.test(W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "000030", e: "completo" }).msg));
+  const m = W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "25", e: "completo" }); eq("3 ok", m.estado, "ok"); si("3 msg", /2 notas/.test(m.msg)); si("3 ret con ivc", m.ret[NA] && m.ret[NA].ivc && m.ret[NB].rt === 0);
   W.ctx.CacheService.getScriptCache().remove("COB_TODAS");
   eq("3 ya no sale", W.ctx.cobranzas({ a: "adcob", k: "ADM" }).ivp.length, 0);
-  // el vendedor lo ve resuelto
   const c = W.ctx.cobranzas({ a: "cobros", ...V, ids: NA }); si("3 vendedor ve ivc", c.ret[NA] && c.ret[NA].ivc);
-  // retuvo 75 %: queda la retención para la bandeja
-  W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "000015", e: "r75" }); const b = W.ctx.cobranzas({ a: "adm", k: "ADM" }); eq("3 bandeja retención", b.ret.map(r => r.rt), [75, 75]);
-  // deshacer
-  W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "000015", e: "pendiente" }); W.ctx.CacheService.getScriptCache().remove("COB_TODAS");
+  W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "000025", e: "r75" }); const b = W.ctx.cobranzas({ a: "adm", k: "ADM" }); eq("3 bandeja retención", b.ret.map(r => r.rt), [75, 75]);
+  W.ctx.cobranzas({ a: "adiva", k: "ADM", f: "000025", e: "pendiente" }); W.ctx.CacheService.getScriptCache().remove("COB_TODAS");
   eq("3 vuelve a salir", W.ctx.cobranzas({ a: "adcob", k: "ADM" }).ivp.length, 1);
-  eq("3 sin llave", W.ctx.cobranzas({ a: "adiva", k: "x", f: "15", e: "completo" }).estado, "no"); }
+  eq("3 sin llave", W.ctx.cobranzas({ a: "adiva", k: "x", f: "25", e: "completo" }).estado, "no"); }
+// 4) Facturas históricas (000001–000019): se marcan solas al estar pagadas; 000003 y 000007 con retención 75 % y comprobante ya recibido
+{ const W = mundo();
+  W.H.notas[NA] = fac(NA, "NE3965", 433.70, "000015", 69.39, pag(433.70)); W.H.notas[NB] = fac(NB, "NE4244", 75.78, "000003", 12.12, pag(75.78));
+  W.H.notas[NC] = fac(NC, "NE4279", 1024.21, "000019", 163.87, { paymentsTotal: 0, paymentsPending: 1024.21 });
+  eq("4 sin tarjetas", W.ctx.cobranzas({ a: "adcob", k: "ADM" }).ivp.length, 0);
+  const r = W.ctx.cobranzas({ a: "cobros", ...V, ids: NA }).ret;
+  si("4 000015 completo", r[NA] && r[NA].ivc && r[NA].rt === 0); si("4 000003 retuvo 75 con comprobante recibido", r[NB] && r[NB].rt === 75 && r[NB].rec);
+  eq("4 000019 sin pagar: sin marca", !!r[NC], false);
+  eq("4 bandeja de retenciones vacía", W.ctx.cobranzas({ a: "adm", k: "ADM" }).ret.filter(x => !x.rec).length, 0); }
 console.log(ok + " bien, " + mal + " mal"); if(mal) process.exit(1);
