@@ -595,12 +595,13 @@ const cbNotas = () => { const L = (S.nt || []).map(NT); if(CB.adNota && VISTA ==
 const cbCliente = id => { const c = (S.clientes || []).find(x => x.id === id); return c ? c.n : (CB.adCli && CB.adCli[id]) || ((S.nt || []).find(r => r[2] === id && r[14]) || [])[14] || "Cliente"; };   // r[14]: nombre del cliente que manda refrescar_datos.py (notas de clientes fuera de la cartera, por etiqueta de la nota o del cliente)
 /* IVA ya cobrado de una nota facturada (cobros no anulados) y lo que falta: el IVA no va a Holded, solo se lleva aquí */
 const cbIvaRec = n => CB.adX && n && n.id === CB.adX.id && VISTA === "admin" ? r2(CB.adX.ivr || 0) : r2(cbCobros().filter(c => c.n === n.id && c.est !== "anulado" && c.est !== "rechazo").reduce((s, c) => s + (Number(c.iv) || 0), 0));
-const cbIvaPend = n => !n || !n.fac ? 0 : Math.max(0, r2(cbIvaT(n) - cbIvaRec(n)));
+const cbIvaOk = n => !!(n && n.fac && (cbRet(n) || {}).ivc);   // (10 dic 2026) administración marcó el IVA de la factura como cobrado (pago registrado directo en el sistema)
+const cbIvaPend = n => !n || !n.fac || cbIvaOk(n) ? 0 : Math.max(0, r2(cbIvaT(n) - cbIvaRec(n)));
 /* IVA de una nota facturada. El neto se cubre primero; lo que entra después (en bolívares) es IVA. Mientras el IVA no esté resuelto
    (completo, o lo recibido + la retención marcada = IVA de la factura) la nota sigue abierta para más pagos, aunque Holded ya tenga el neto. */
 const cbIvaTol = n => Math.max(0.5, r2(cbIvaT(n) * 0.03));
 function cbIvaFalta(n){
-  if(!n || !n.fac) return 0; const t = cbIvaT(n), rt = (cbRet(n) || {}).rt || 0;
+  if(!n || !n.fac || cbIvaOk(n)) return 0; const t = cbIvaT(n), rt = (cbRet(n) || {}).rt || 0;
   return Math.max(0, r2(t - cbIvaRec(n) - t * rt / 100));
 }
 /* ¿qué pasó con el IVA tras este cobro? Solo se concluye cuando lo recibido cuadra con un caso claro; si no, el IVA queda "parcial" y la nota abierta.
@@ -1207,7 +1208,7 @@ function cbPendHtml(){
   const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
   ids.forEach(id => {
     const rows = g[id].sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0));
-    const nm = cbMultiCand(id).length;
+    const nm = cbMultiHay(id);
     h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b><span class="bs num">${money(sum(rows))}</span></div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
       const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
       return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
@@ -1254,7 +1255,7 @@ function cbEntHtml(){
 function cbSaldoNota(){
   if(CB.multi && CB.multi.paso !== "notas"){   // un pago para varias notas: el saldo es la suma; la primera nota hace de representante (tarifa, formulario)
     const L = cbMultiSel(); if(!L.length) return null; CB.nota = L[0].n.id;
-    return { n:L[0].n, pc:0, saldo:r2(L.reduce((s, q) => s + q.saldo, 0)), multi:L };
+    return { n:L[0].n, pc:0, saldo:r2(L.reduce((s, q) => s + q.saldo, 0)), multi:L, ivaP:r2(L.reduce((s, q) => s + cbMultiIva(q), 0)) };
   }
   const n = cbNotas().find(x => x.id === CB.nota); if(!n) return null; const x = Object.assign({ n }, cbVisible(n));
   const ed = CB.edit ? cbCobros().find(c => c.id === CB.edit && c.n === n.id && pendiente(c)) : null;
@@ -1282,7 +1283,7 @@ function cbFormHtml(){
   : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
     <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
       ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
-  if(!MU && !ed && !adm && x.saldo >= 0.01 && cbMultiOk(n) && cbMultiCand(n.cid).length >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
+  if(!MU && !ed && !adm && (x.saldo >= 0.01 || (n.fac && cbIvaFalta(n) >= cbIvaTol(n))) && cbMultiOk(n) && cbMultiHay(n.cid, cbMk(n)) >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
   if(MU){}
   else if(adm){ const pc = (CB.adX && CB.adX.pc) || [];
     h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en el sistema de una vez.</p>` +
@@ -1339,7 +1340,8 @@ function cbFormHtml(){
    Nota facturada (siempre BCV): si con el saldo dado entra más que el neto, el excedente en bolívares es IVA (iv): no abona a la nota ni va a Holded. */
 function cbCalc(n, f, saldo){
   const ef = cbNum(f.ef), us = cbNum(f.us), ze = cbNum(f.ze), mp = cbNum(f.mp), bs = cbNum(f.bs), div = r2(ef + us + ze + mp), nom = r2(div + bs);
-  if(!esB(n)) return { ef, us, ze, mp, bs, div, nom, dd:0, bv:nom, ab:nom, iv:0 };
+  if(!esB(n)){ const iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, nom - saldo))) : 0;   // (10 dic 2026) nota facturada en USD: lo que pasa del neto, en bolívares, es IVA
+    return { ef, us, ze, mp, bs, div, nom, dd:0, bv:r2(nom - iv), ab:r2(nom - iv), iv }; }
   const dt = String(f.dd == null ? "" : f.dd).trim(), dd = div > 0 ? (dt === "" ? DBCV : Math.max(0, Math.min(50, Number(dt.replace(",", ".")) || 0))) : 0;
   const bruto = r2(bs + div / (1 - dd / 100)), iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, bruto - saldo))) : 0;
   return { ef, us, ze, mp, bs, div, nom, dd, iv, bv:r2(bruto - iv), ab:r2((bs - iv) * FBCV() + div) };
@@ -1383,8 +1385,13 @@ function cbReparto(notas, p, bcv, aplica){
 /* ---------- un pago para varias notas ----------
    CB.multi = { cid, ids:[notas marcadas], paso:"notas"|"pago"|"reparto", bcv:null|true|false, man:false, ap:[lo que abona a cada nota, si lo cambió a mano] }
    El teléfono manda UNA FILA POR NOTA con el mismo grupo (gr) y el mismo número de recibo; lo que sobra del pago va como saldo a favor (sf) en la primera fila. */
-const cbMultiOk = n => !!n && !n.fac && !cbSolDe(n);                      // primera versión: las notas con factura AdriMan se cobran una por una
-function cbMultiCand(cid){ return cbRows().filter(x => x.n.cid === cid && x.saldo >= 0.01 && cbMultiOk(x.n)).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
+/* (10 dic 2026) también notas con factura AdriMan, pero solo con las de la MISMA factura (no se mezclan con notas sin factura ni con otra factura).
+   La nota con factura pedida (aún sin número) sigue cobrándose sola. Una nota facturada con el neto ya cobrado pero con IVA pendiente también entra (solo IVA). */
+const cbMultiOk = n => !!n && !cbSolDe(n);
+const cbMk = n => n.fac ? "f" + String(n.fac[0]).replace(/^0+/, "") : esB(n) ? "b" : "u";      // grupo que se puede cobrar junto
+const cbMultiIva = x => x.n.fac ? cbIvaFalta(x.n) : 0;                                         // IVA que aún espera esa nota (con la retención marcada)
+function cbMultiCand(cid){ return cbRows().filter(x => x.n.cid === cid && cbMultiOk(x.n) && (x.saldo >= 0.01 || (x.n.fac && cbMultiIva(x) >= cbIvaTol(x.n)))).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
+function cbMultiHay(cid, k){ const c = {}; cbMultiCand(cid).forEach(x => { const q = cbMk(x.n); c[q] = (c[q] || 0) + 1; }); return k ? c[k] || 0 : Math.max(0, ...Object.values(c)); }
 function cbMultiSel(){ const M = CB.multi; return M ? cbMultiCand(M.cid).filter(x => M.ids.indexOf(x.n.id) >= 0) : []; }
 function cbMultiAbre(cid, pre, conservar){
   CB.msgOk = ""; CB.edit = null; CB.del = null; CB.err = "";
@@ -1416,21 +1423,23 @@ function cbPasosHtml(p){
   return `<ol class="cbpasos" aria-label="Pasos del cobro">${L.map((x, j) => `<li class="${j < i ? "hecho" : j === i ? "ahora" : ""}"${j === i ? ` aria-current="step"` : ""}>${j < i ? CB_CHK + x[1].slice(4) : esc(x[1])}</li>`).join("")}</ol>`;
 }
 function cbMultiNotasHtml(){
-  const M = CB.multi, cand = cbMultiCand(M.cid), sel = cand.filter(x => M.ids.indexOf(x.n.id) >= 0), tipo = sel.length ? esB(sel[0].n) : null, tot = r2(sel.reduce((s, x) => s + x.saldo, 0));
-  const fila = x => { const on = M.ids.indexOf(x.n.id) >= 0, off = !on && tipo !== null && esB(x.n) !== tipo, vc = x.d != null && x.d < 0;
-    return `<label class="mrn${on ? " on" : ""}${off ? " off" : ""}"><input type="checkbox" data-cb-m="${esc(x.n.id)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span class="mrt"><span class="n bs">${esc(x.n.num)}${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}</span><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : ""}">${esc(cbVTxt(x.d))}</span>${off ? " · otra tarifa" : ""}</small></span><b class="bs num">${esc(cbM(x.saldo, x.n))}</b></label>`; };
+  const M = CB.multi, cand = cbMultiCand(M.cid), sel = cand.filter(x => M.ids.indexOf(x.n.id) >= 0), tipo = sel.length ? cbMk(sel[0].n) : null, tot = r2(sel.reduce((s, x) => s + x.saldo, 0)), ivT = r2(sel.reduce((s, x) => s + cbMultiIva(x), 0));
+  const fila = x => { const on = M.ids.indexOf(x.n.id) >= 0, k = cbMk(x.n), off = !on && tipo !== null && k !== tipo, vc = x.d != null && x.d < 0, iv = cbMultiIva(x);
+    const por = !off ? "" : x.n.fac ? (tipo.charAt(0) === "f" ? " · otra factura" : " · tiene factura") : tipo.charAt(0) === "f" ? " · sin factura" : " · otra tarifa";
+    return `<label class="mrn${on ? " on" : ""}${off ? " off" : ""}"><input type="checkbox" data-cb-m="${esc(x.n.id)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span class="mrt"><span class="n bs">${esc(x.n.num)}${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}</span><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : ""}">${esc(cbVTxt(x.d))}</span>${por}</small></span><span style="text-align:right"><b class="bs num">${esc(cbM(x.saldo, x.n))}</b>${x.n.fac && iv >= 0.01 ? `<br><small class="num">${x.saldo < 0.01 ? "solo IVA " : "+ IVA "}${esc(cbM(iv, x.n))}</small>` : ""}</span></label>`; };
   const conFac = cbRows().some(x => x.n.cid === M.cid && x.saldo >= 0.01 && !cbMultiOk(x.n));
+  const hayFac = cand.some(x => x.n.fac);
   return `<button class="txt" data-cb="multix" style="justify-self:start">‹ Volver a pendientes</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("notas")}
     <div class="box"><b>${esc(cbCliente(M.cid))}</b><p class="hint">¿Qué notas paga este cobro? Marca todas las que cubre el mismo pago.</p></div>
     <div class="box mrl">${cand.map(fila).join("")}</div>
-    ${tipo !== null && cand.some(x => esB(x.n) !== tipo) ? `<p class="hint">Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado.</p>` : ""}${conFac ? `<p class="hint">Las notas con factura AdriMan (o con factura pedida) no entran aquí: se cobran una por una.</p>` : ""}
-    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) : ""}</b></div>
+    ${tipo !== null && cand.some(x => cbMk(x.n) !== tipo) ? `<p class="hint">${hayFac ? "Las notas con factura solo se cobran juntas si son de la misma factura, y no se mezclan con notas sin factura. Las notas BCV y las de USD tampoco se mezclan." : "Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado."}</p>` : ""}${conFac ? `<p class="hint">Las notas con factura pedida (aún sin número) no entran aquí: se cobran una por una.</p>` : ""}
+    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
     <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>CONTINUAR</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
 }
 function cbMultiSigue(){
-  const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n);
-  if(M.bcv !== null && M.bcv !== b){ CB.f = cbF0(); cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; }
-  M.bcv = b; M.ids = sel.map(x => x.n.id); M.paso = "pago"; M.man = false; M.ap = []; CB.nota = sel[0].n.id; CB.err = "";
+  const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n), k = cbMk(sel[0].n);
+  if(M.bcv !== null && (M.bcv !== b || (M.k && M.k !== k))){ CB.f = cbF0(); cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; }
+  M.bcv = b; M.k = k; M.ids = sel.map(x => x.n.id); M.paso = "pago"; M.man = false; M.ap = []; CB.nota = sel[0].n.id; CB.err = "";
   if((CB.caps || []).some(k => k.lec)) cbCapRecalc(sel[0].n);       // capturas leídas mientras se elegían las notas
   cobRender(); window.scrollTo(0, 0);
 }
@@ -1441,9 +1450,17 @@ function cbMultiVa(){
 }
 function cbMultiCalc(){
   const x = cbSaldoNota(); if(!x || !x.multi) return null; const n = x.n, c = cbCalc(n, CB.f, x.saldo), M = CB.multi;
-  const notas = x.multi.map(q => ({ id:q.n.id, num:q.n.num, saldo:q.saldo, n:q.n }));
-  const R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:c.bs, dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
-  return { x, n, c, notas, R };
+  const notas = x.multi.map(q => ({ id:q.n.id, num:q.n.num, saldo:q.saldo, n:q.n, ivp:cbMultiIva(q) }));
+  /* notas de una factura: lo que pasa del neto total, en bolívares, es IVA (hasta el IVA que falta; lo demás es saldo a favor). No abona a las notas ni va al sistema:
+     se reparte entre las notas según el IVA que espera cada una, y cada fila lo lleva aparte (iv). */
+  const iv = n.fac ? r2(Math.min(c.iv || 0, x.ivaP || 0)) : 0, R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:r2(c.bs - iv), dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
+  R.iv = iv; R.ivs = cbIvaReparte(notas, iv); return { x, n, c, notas, R };
+}
+/* IVA de un pago a varias notas de una factura: en proporción al IVA que espera cada nota, al centavo (la diferencia va a la última que espera IVA) */
+function cbIvaReparte(notas, iv){
+  const w = notas.map(q => Math.max(0, q.ivp || 0)), tw = w.reduce((s, v) => s + v, 0); if(!(iv > 0) || !(tw > 0)) return notas.map(() => 0);
+  const out = w.map(v => Math.floor(Math.min(v, iv * v / tw) * 100) / 100), ult = w.map(v => v > 0).lastIndexOf(true);
+  out[ult] = r2(out[ult] + r2(iv - out.reduce((s, v) => s + v, 0))); return out;
 }
 /* menos de $0,50 que sobran de un pago para varias notas son centavos, no saldo a favor: se suman a la última nota que recibe pago
    (queda pagada de más por centavos y administración la cuadra al registrar) */
@@ -1452,15 +1469,15 @@ function cbCentavos(R){
   const K = ["ef", "us", "ze", "mp", "bs"], i = R.filas.map(f => K.some(k => f[k] > 0.004)).lastIndexOf(true); if(i < 0) return R;
   const f = R.filas[i]; K.forEach(k => { if(R.sobra[k] > 0){ f[k] = r2(f[k] + R.sobra[k]); R.sobra[k] = 0; } }); f.bv = r2(f.bv + R.sobraV); R.sobraV = 0; R.cent = true; return R;
 }
-const cbMrOk = m => !!m && !m.R.err && m.R.filas.some(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004) && !CB.busy;
+const cbMrOk = m => !!m && !m.R.err && (m.R.filas.some(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004) || m.R.iv > 0.004) && !CB.busy;
 function cbMrEstado(f, nt, n){
   const queda = r2(nt.saldo - f.bv);
-  return f.bv < 0.005 ? `<small>No recibe pago</small>` : queda <= -0.01 ? `<small>${esc(cbM(-queda, n))} de más · centavos</small><span class="st ok">SALDADA</span>` : queda < 0.01 ? `<span class="st ok">SALDADA</span>`
+  return f.bv < 0.005 ? (nt.saldo < 0.01 && nt.ivp > 0 ? `<small>Neto ya cobrado</small>` : `<small>No recibe pago</small>`) : queda <= -0.01 ? `<small>${esc(cbM(-queda, n))} de más · centavos</small><span class="st ok">SALDADA</span>` : queda < 0.01 ? `<span class="st ok">SALDADA</span>`
     : queda < CENT ? `<small>centavos ${esc(cbM(queda, n))} · los cuadra administración</small><span class="st ok">SALDADA</span>` : `<small>queda ${esc(cbM(queda, n))}</small><span class="st az">ABONO</span>`;
 }
 function cbMrSumHtml(m){
   const R = m.R, aplicado = r2(R.filas.reduce((s, f) => s + f.bv, 0)), sl = ["ef", "us", "ze", "mp", "bs"].filter(k => R.sobra[k] > 0.004);
-  return `<div class="mrtot"><span>Va a las notas</span><b class="bs num">${esc(cbM(aplicado, m.n))}</b></div>` +
+  return `<div class="mrtot"><span>Va a las notas</span><b class="bs num">${esc(cbM(aplicado, m.n))}</b></div>` + (R.iv > 0.004 ? `<div class="mrtot"><span>IVA de la factura ${esc(m.n.fac[0])} (no va al sistema)</span><b class="bs num">${esc(cbM(R.iv, m.n))}</b></div>` + (m.x.ivaP - R.iv >= cbIvaTol(m.n) ? `<p class="hint">Faltan ${esc(cbM(r2(m.x.ivaP - R.iv), m.n))} de IVA. Si el cliente retuvo, márcalo después en cada nota.</p>` : "") : "") +
     (sl.length ? `<div class="msg mrsb"><b>Sobran ${esc(sl.map(k => MT_NOM[k] + " " + money(R.sobra[k])).join(" + "))}.</b> No se aplican a ninguna nota: le llegan a administración como saldo a favor del cliente.</div>` : "") +
     (R.err || CB.err ? `<div class="cbe">${esc(R.err || CB.err)}</div>` : "");
 }
@@ -1474,7 +1491,7 @@ function cbRepartoHtml(){
   const filas = R.filas.map((f, i) => { const nt = notas[i];
     return `<div class="mrr" id="mrR${i}"><span class="mrt"><span class="n bs">${esc(nt.num)}</span><small>Debía ${esc(cbM(nt.saldo, n))}</small></span><span class="mrd">${M.man
       ? `<label class="mra"><span class="mrsr">Abona a ${esc(nt.num)}</span><input class="fld num" data-ap="${i}" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(M.ap[i] == null ? "" : M.ap[i])}"></label>`
-      : `<b class="bs num mrv">${esc(cbM(f.bv, n))}</b>`}<span class="mrs">${cbMrEstado(f, nt, n)}</span></span></div>`; }).join("");
+      : `<b class="bs num mrv">${esc(cbM(f.bv, n))}</b>`}<span class="mrs">${cbMrEstado(f, nt, n)}</span>${R.ivs[i] > 0.004 ? `<small class="num">+ IVA ${esc(cbM(R.ivs[i], n))}</small>` : ""}</span></div>`; }).join("");
   return `<button class="txt" data-cb="multipago" style="justify-self:start">‹ Cambiar el pago</button><h2 class="bs">Así se aplica el pago</h2>${cbPasosHtml("reparto")}
     <div class="box"><span class="lbl">${esc(cbCliente(n.cid))} · ${esc(notas.map(q => q.num).join(" + "))}</span><div class="mrpago">${cbMetHtml(c)}<b class="bs num">${esc(money(c.nom))}</b></div></div>
     <div class="mrh"><span class="lbl">${M.man ? "Reparto a mano" : "Primero la nota más vieja"}</span><button type="button" class="txt" data-cb="${M.man ? "multiauto" : "multiman"}">${M.man ? "Volver al reparto automático" : "Cambiar reparto"}</button></div>
@@ -1485,21 +1502,23 @@ function cbRepartoHtml(){
 async function cbMultiGuarda(){
   const m = cbMultiCalc(); if(!m || CB.busy || !cbMrOk(m)) return; const { n, c, R } = m, bcv = esB(n);
   if(!bcv && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0)) return;
-  const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004); if(!filas.length) return;
+  const ivs = R.ivs || R.filas.map(() => 0); R.filas.forEach((f, i) => { f.iv = r2(ivs[i] || 0); f.rb = r2(f.bs + f.iv); });   // rb = bolívares de la fila con su IVA
+  const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs + f.iv > 0.004); if(!filas.length) return;
   CB.err = ""; CB.busy = true; cbMrRefresca();
   const gr = cbUid(), gn = filas.map(f => f.num).join(" + "), rec = cbSigRec(false), t = Math.floor(Date.now() / 1000), bsbT = cbNumBs(CB.f.bsb), tbc = bcv && bsbT > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0;
   const sf = {}; ["ef", "us", "ze", "mp", "bs"].forEach(k => { if(R.sobra[k] > 0.004) sf[k] = r2(R.sobra[k]); });
-  const fp = /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", rf = (CB.f.rf || "").trim().slice(0, 120), conBs = filas.filter(f => f.bs > 0), sinSobraBs = !(R.sobra.bs > 0.004);
+  const fp = /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", rf = (CB.f.rf || "").trim().slice(0, 120), conBs = filas.filter(f => f.rb > 0), sinSobraBs = !(R.sobra.bs > 0.004);
   const lx = (lecs.map(l => [l.met, l.mon, l.monto, l.fecha + (l.fechaDe === "imagen" ? "(img)" : ""), l.hora, l.ref, l.ms ? "⏱" + (l.ms / 1000).toFixed(1) + "s/" + l.pas + "p" : ""].join(" ").trim())
     .concat(caps.filter(k => k.est === "error").map(k => "ERR " + (k.err || ""))).join(" | ") + (caps.length && OCR.t.baja ? " | lector bajado en " + Math.round(OCR.t.baja / 1000) + "s" : "") + (caps.length && OCR.t.red ? " | lector por red" : "")).slice(0, 300);
   let bsAsig = 0;
   const rows = filas.map((f, i) => {
-    const div = r2(f.ef + f.us + f.ze + f.mp), nom = r2(div + f.bs), ultimoBs = conBs.length && conBs[conBs.length - 1] === f;
-    let bsb = 0; if(f.bs > 0 && bsbT > 0){ bsb = ultimoBs && sinSobraBs ? r2(bsbT - bsAsig) : r2(bsbT * f.bs / c.bs); bsAsig = r2(bsAsig + bsb); }
+    const div = r2(f.ef + f.us + f.ze + f.mp), nom = r2(div + f.rb), ultimoBs = conBs.length && conBs[conBs.length - 1] === f;
+    let bsb = 0; if(f.rb > 0 && bsbT > 0){ bsb = ultimoBs && sinSobraBs ? r2(bsbT - bsAsig) : r2(bsbT * f.rb / c.bs); bsAsig = r2(bsAsig + bsb); }
     const lm = lecs.filter(l => l.met && l.met !== "ef" && f[l.met] > 0);
-    const o = { id:cbUid(), n:f.id, nn:f.num, cn:cbCliente(n.cid), t, nom, ab:bcv ? r2(f.bs * FBCV() + div) : nom, bv:f.bv, iv:0, dd:div > 0 ? c.dd : 0, tb:bcv ? "b" : "", ef:f.ef, us:f.us, ze:f.ze, mp:f.mp, bs:f.bs,
-      ta:f.bs > 0 && !bcv ? cbNum(CB.f.ta) : 0, bsb, tbc:f.bs > 0 ? tbc : 0, fp, ct:lm.map(l => l.ct || "?").join(","), cd:lm.filter(l => !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
-      lx:i === 0 ? lx : "", rf, est:"cola", rec, fa:"", cap:caps.length, gr, gn };
+    const nf = cbNotas().find(q => q.id === f.id) || n;
+    const o = { id:cbUid(), n:f.id, nn:f.num, cn:cbCliente(n.cid), t, nom, ab:bcv ? r2(f.bs * FBCV() + div) : r2(f.bs + div), bv:f.bv, iv:f.iv, dd:div > 0 ? c.dd : 0, tb:bcv ? "b" : "", ef:f.ef, us:f.us, ze:f.ze, mp:f.mp, bs:f.rb,
+      ta:f.rb > 0 && !bcv ? cbNum(CB.f.ta) : 0, bsb, tbc:f.rb > 0 ? tbc : 0, fp, ct:lm.map(l => l.ct || "?").join(","), cd:lm.filter(l => !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
+      lx:i === 0 ? lx : "", rf, est:"cola", rec, fa:nf.fac ? nf.fac[0] : "", cap:caps.length, gr, gn };
     if(i === 0 && Object.keys(sf).length) o.sf = sf; return o; });
   const out = []; let aCola = false;
   for(let i = 0; i < rows.length; i++){
@@ -1528,7 +1547,7 @@ function cbUnirFilas(L){
   const S = k => r2(L.reduce((s, x) => s + (Number(x[k]) || 0), 0) + (Number(sf[k]) || 0));
   const partes = L.map(x => ({ nn:x.nn, n:x.n, nom:Number(x.nom) || 0, bv:cbBv(x, cbNotas().find(q => q.id === x.n)) }));
   return Object.assign({}, p, { unido:true, ef:S("ef"), us:S("us"), ze:S("ze"), mp:S("mp"), bs:S("bs"), bsb:r2(L.reduce((s, x) => s + (Number(x.bsb) || 0), 0)), nom:r2(L.reduce((s, x) => s + (Number(x.nom) || 0), 0) + sfT),
-    nn:L.map(x => x.nn).join(" + "), partes, sfT, cap:Math.max.apply(null, L.map(x => Number(x.cap) || 0)), iv:0, ab:r2(L.reduce((s, x) => s + (Number(x.ab) || 0), 0)),
+    nn:L.map(x => x.nn).join(" + "), partes, sfT, cap:Math.max.apply(null, L.map(x => Number(x.cap) || 0)), iv:r2(L.reduce((s, x) => s + (Number(x.iv) || 0), 0)), ab:r2(L.reduce((s, x) => s + (Number(x.ab) || 0), 0)),
     est:L.some(x => x.est === "revisar") ? "revisar" : L.some(x => x.est === "cola") ? "cola" : L.every(x => x.est === "confirmado") ? "confirmado" : L.some(x => x.est === "rechazo") ? "rechazo" : "cobrado", obs:(L.find(x => x.obs) || {}).obs || "" });
 }
 function cbColapsa(list){ const vistos = new Set(); return list.map(c => { if(!c.gr) return c; if(vistos.has(c.gr)) return null; vistos.add(c.gr); return cbUnido(c); }).filter(Boolean); }
@@ -1560,9 +1579,11 @@ function cbSum(){
     : `<div><span>Cobrado</span><b class="num">${money(c.nom)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${money(Math.max(0, resto))}</b></div>`;
   if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
     s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
-  if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
+  if(n.fac && c.iv > 0 && x.multi){ const ivm = r2(Math.min(c.iv, x.ivaP || 0));
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(ivm, n)}</b></div><div><span>IVA que falta de las notas</span><b class="num">${cbM(x.ivaP || 0, n)}</b></div><div class="big">`); }
+  else if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
     s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
-  else if(n.fac && c.bv > 0){ const iv = cbIvaDe(n, c.bv);
+  else if(n.fac && c.bv > 0 && !x.multi){ const iv = cbIvaDe(n, c.bv);
     s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA ${IVAP} % aparte</span><b class="num">${cbM(iv.iva, n)}</b></div>` + (iv.rt ? `<div><span>Retención ${iv.rt} % del IVA</span><b class="num">−${cbM(iv.ret, n)}</b></div>` : "") +
       `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
   const fpF = cbFpFalta(), fpX = cbFpFutura(); const fx = $("cb_fpx"); if(fx && fx.closest){ const w = fx.closest(".cbfpx"); if(w) w.classList.toggle("ok", !fpF); }
@@ -1757,7 +1778,7 @@ async function cbShare(id){
 function cbFilaAcc(n, saldo){
   const s = cbSolDe(n);
   if(n.fac){ const ip = cbIvaDe(n, saldo), rt = ip.rt, f = saldo < 0.01 ? cbIvaFalta(n) : 0;
-    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
+    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en Administración › Cobros › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
     return `<div class="cbx"><small>IVA aparte: <b class="num">${cbM(ip.iva, n)}</b>${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
   if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
   if(!esB(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
@@ -2336,7 +2357,7 @@ function admAgrupa(regs){
   out.forEach(g => { if(g.length > 1){ const o = String(g[0].gn || "").split(" + "); g.sort((a, b) => o.indexOf(a.nn) - o.indexOf(b.nn)); } });
   return out;
 }
-const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length : 0; };
+const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
 async function admCobCarga(forzar){
   if(!S.adm || AD.cb.cargando || (!forzar && AD.cb.t && Date.now() - AD.cb.t < 25000)) return; AD.cb.cargando = true;
   try{ const r = await admSrv("adcob");
@@ -2438,6 +2459,23 @@ const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span>
     <span class="adcs">Pagado ${money(n.pag)} de ${money(n.tot)}</span></span><span class="adcr"><b class="bs num">${money(n.pen)}</b><small>PENDIENTE</small></span></div>
     <p class="hint">Quedaron centavos en la nota. Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
     <div class="adbt"><button class="send dk" data-ad="ajnota" data-id="${esc(n.id)}"${AD.cb.busy === n.id ? " disabled" : ""}>CUADRAR A CERO</button></div></article></div>`;
+/* (10 dic 2026) IVA por confirmar: una tarjeta por factura con el neto pagado en Holded y el IVA sin resolver en la app */
+function admIvaCard(f){
+  const b = AD.cb.busy === "iva" + f.fa, dis = b ? " disabled" : "";
+  return `<div class="adw"><span class="rct am">IVA · FACTURA ${esc(f.fa)}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(f.nts.map(x => x[1]).join(" + "))} · ${esc(admVenTxt(f.ven))}</span><b class="adcn">${esc(f.cn || "Cliente")}</b>
+    <span class="adcs">Neto pagado en Holded${f.rec >= 0.01 ? " · IVA anotado en la app " + money(f.rec) : ""}${f.rt ? " · marcada retención " + f.rt + " %" : ""}</span></span><span class="adcr"><b class="bs num">${money(f.iva)}</b><small>IVA DE LA FACTURA</small></span></div>
+    <p class="hint">¿Qué pasó con el IVA?</p>
+    <div class="adbt"><button class="send dk" data-ad="ivaok" data-k="completo" data-id="${esc(f.fa)}"${dis}>ENTRÓ COMPLETO</button><button class="ghost" data-ad="ivaok" data-k="r75" data-id="${esc(f.fa)}"${dis}>Retuvo 75 %</button><button class="ghost" data-ad="ivaok" data-k="r100" data-id="${esc(f.fa)}"${dis}>Retuvo 100 %</button></div>
+    <p class="hint">Con retención, el comprobante queda pendiente en la bandeja de retenciones.</p></article></div>`;
+}
+async function admIvaMarca(fa, e){
+  AD.cb.busy = "iva" + fa; admRender();
+  let r = null; try{ r = await admSrv("adiva", { f:fa, e }); }catch(x){}
+  AD.cb.busy = "";
+  if(r && r.estado === "ok"){ if(r.ret){ CB.ret = Object.assign({}, CB.ret || {}, r.ret); cbSave(); } admToast(r.msg || "Listo"); if(AD.cb.d && AD.cb.d.ivp) AD.cb.d.ivp = AD.cb.d.ivp.filter(f => f.fa !== fa); }
+  else AD.cb.msg.push((r && r.msg) || (r ? "No se pudo." : "Sin conexión: no se hizo. Intenta de nuevo."));
+  admRender(); if(typeof cobBadge === "function") cobBadge();
+}
 /* (2 dic 2026, pedido de Mango) fecha del pago en Holded escrita a mano al registrar: un campo de fecha en la tarjeta (antes solo se veía la fecha
    y había que dejarla en una nota). Si no se toca, todo sigue como antes (captura = su fecha; efectivo = hoy). Si se cambia, va a TODO el cobro
    (y en un pago para varias notas, a todas) con ?a=adreg&fp=aaaa-mm-dd. */
@@ -2579,8 +2617,8 @@ function admCobros(){
       <input type="search" id="admQ" aria-label="Buscar nota o cliente" placeholder="Nota o cliente" autocomplete="off" value="${esc(AD.cb.q)}"></label>${msgs}<div id="admPk" class="adpkl">${admPicker()}</div>`;
   if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
   const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
-  const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size;
-  let h = admTasaHtml() + `<div class="achips" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
+  const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
+  let h = admTasaHtml() + `<div class="achips" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"]].concat(ivp.length || AD.cb.sub === "iva" ? [["iva", "IVA", ivp.length, "am"]] : []).map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
   if(AD.cb.sub === "reg"){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
@@ -2589,6 +2627,9 @@ function admCobros(){
   } else if(AD.cb.sub === "dif"){
     h += `<div class="adhd"><h2 class="bs">CON DIFERENCIA</h2><p class="hint">Cobros cuya cuenta o monto en Holded no coincide con el recibo, pagos que quedaron en una cuenta archivada y notas que quedaron con centavos.</p></div>`;
     h += difs.length || arch.length || cent.length ? difs.map(admDifCard).join("") + arch.map(admArchCard).join("") + cent.map(admCentCard).join("") : `<div class="adok">Nada con diferencia.</div>`;
+  } else if(AD.cb.sub === "iva"){
+    h += `<div class="adhd"><h2 class="bs">IVA POR CONFIRMAR</h2><p class="hint">Facturas cuyo neto ya está pagado en Holded, pero la app no sabe si entró el IVA (por ejemplo, un pago global registrado directo en Holded). Dime qué pasó y la factura sale de los pendientes, con todas sus notas.</p></div>`;
+    h += ivp.length ? ivp.map(admIvaCard).join("") : `<div class="adok">No hay IVA por confirmar.</div>`;
   } else {
     h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN CARPETA</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
   }
@@ -2651,6 +2692,7 @@ async function admVerCap(id){ capVisor(i => admSrv("adcap", { id, i })); }
 $("vCob").addEventListener("click", e => {
   const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id, d = AD.cb.d;
   if(k === "cbsub"){ AD.cb.sub = a.dataset.k; AD.cb.conf = ""; admRender(); }
+  else if(k === "ivaok"){ if(id) admIvaMarca(id, a.dataset.k); }
   else if(k === "cbreg"){ AD.cb.conf = id; AD.cb.anular = ""; admRender(); }
   else if(k === "cbno"){ AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = ""; admRender(); }
   else if(k === "cbcorr"){ AD.cb.corr = id; AD.cb.conf = ""; AD.cb.anular = ""; admRender(); }

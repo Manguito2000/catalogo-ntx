@@ -186,3 +186,20 @@ Caso: NE4265 (ELÍAS ISTANBOULIE, #elias y #rm) debía $191,82 y el cliente pag�
 - **ADMIN › Por registrar**: la línea «Fecha del pago en Holded» ahora es un campo de fecha (`admFpHtml`). Sin tocarlo, todo sigue igual (captura = su fecha; efectivo = hoy). Si se cambia, esa fecha va a TODAS las partes del cobro (también el efectivo) y, en un pago para varias notas, a todas las notas. La confirmación dice «con fecha …». No acepta fechas futuras.
 - **Receptor**: `?a=adreg&id=…&fp=aaaa-mm-dd` (`fechaManual`, `f.fpm` en `fechaParte`). La fecha queda también en la columna «Fecha del pago», así «Por anotar en carpeta» muestra la misma. En la carpeta, el efectivo ahora toma la fecha con que quedó en Holded (antes: el día en que se registró, que es lo mismo si no se cambió).
 - **Para publicar**: 1) pegar el `cobranzas_apps_script.gs` nuevo en Apps Script y hacer versión nueva (el receptor viejo ignora `fp`: registraría con la fecha de siempre); 2) `portal.py abrir` → `aplicar_cobranzas.py` → `aplicar_jalar.py` → `portal.py armar`. Prueba: `node herramientas/pruebas_pagina/prueba_fecha_manual.js`.
+
+## Facturas en «Un pago, varias notas» e «IVA cobrado» de ADMIN (10 dic 2026, pedido de Mango)
+Caso: 2020 AUTO ELECTRIC pagó de una vez las notas NE3965, NE3966, NE3989 y NE4015 (factura 000015) con todo el IVA. El menú de varias notas no las mostraba
+(v1 dejaba fuera las notas con factura) y, como el pago se registró directo en Holded, la app seguía mostrando «Falta IVA».
+- **Varias notas con factura**: entran en «Un pago, varias notas», pero **solo con las de la misma factura** (`cbMk`: `f<número>` · `b` BCV · `u` USD; no se mezclan grupos).
+  La nota con factura *pedida* (sin número) sigue sola. Una nota facturada con el neto ya cobrado y el IVA pendiente también entra (solo IVA).
+  Lo que pasa del neto total, en bolívares, es IVA (hasta el IVA que falta; lo demás, saldo a favor). `cbIvaReparte` lo reparte según el IVA que espera cada nota;
+  cada fila lleva su `iv` (y `bs` incluye ese IVA), `fa` = la factura. El reparto del paso 3 muestra el IVA por nota y el total «no va al sistema».
+- **Receptor**: el IVA (`iv`) ya no se bota en notas USD facturadas (antes solo contaba en notas BCV y el cobro daba «mayor que lo que falta»); en USD `bv = ab = cobrado − iv`.
+  En un grupo, todas las filas deben ser de la misma factura (o todas sin factura).
+- **IVA por confirmar** (ADMIN › Cobros › «IVA», solo aparece si hay): facturas con TODAS sus notas en $0 en Holded, algún pago en 120 días, y el IVA sin resolver en la app
+  (IVA de cobros + retención marcada < IVA de la factura). Botones «Entró completo» · «Retuvo 75 %» · «Retuvo 100 %» → `?a=adiva&k=ADMIN&f=<factura>&e=completo|r75|r100|pendiente`:
+  escribe en la hoja «Retenciones», en TODAS las notas de esa factura, la retención y la columna nueva **«IVA cobrado»** (fecha · administración). Con esa marca (`ret.ivc`)
+  la nota deja de salir con «Falta IVA» para el vendedor y para Mango (`cbIvaOk`). Con retención, el comprobante sigue pendiente en la bandeja de retenciones.
+  Para los vendedores no hace falta: deben registrar siempre sus cobros por la app (regla de Mango).
+- Pruebas: `pruebas_pagina/prueba_factura_multi.js` (página, 33) y `pruebas_pagina/receptor_factura_multi.js` (receptor con Google y Holded simulados, 20).
+- **Para publicar**: primero pegar `cobranzas_apps_script.gs` en Apps Script y hacer una versión nueva; la hoja agrega sola la columna «IVA cobrado».

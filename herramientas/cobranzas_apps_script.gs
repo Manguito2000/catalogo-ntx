@@ -58,7 +58,7 @@ function baseNota(nota) { var t = Number(nota.subtotal); if (!(t > 0)) { t = Num
 var COB = {}; COB_COLS.forEach(function (c, i) { COB[c] = i; });
 
 // Rutas de cobranzas y facturas. En el receptor, doGet las enruta con: if (esCobranzas(q.a)) return json(cobranzas(q));
-var COB_ACC = { cobro: 1, cobros: 1, anular: 1, solfac: 1, solcancel: 1, ret: 1, adm: 1, admacc: 1, recibos: 1, captura: 1, avisar: 1, adcob: 1, adreg: 1, adrev: 1, adcap: 1, adaj: 1 };
+var COB_ACC = { cobro: 1, cobros: 1, anular: 1, solfac: 1, solcancel: 1, ret: 1, adm: 1, admacc: 1, recibos: 1, captura: 1, avisar: 1, adcob: 1, adreg: 1, adrev: 1, adcap: 1, adaj: 1, adiva: 1 };
 function esCobranzas(a) { return COB_ACC.hasOwnProperty(String(a || "")); }
 function cobranzas(q) {   // medidor de llamadas a Holded (medidor_apps_script.gs)
   if (typeof medOrigen === "function") medOrigen("web:" + (q.a || "cobros"));
@@ -67,7 +67,7 @@ function cobranzas(q) {   // medidor de llamadas a Holded (medidor_apps_script.g
 function cobranzas0(q) {
   try {
     if (q.a === "adm" || q.a === "admacc") return fcAdmin(q);           // bandeja de Mango (Pedidos NTX), con la llave ADMIN
-    if (/^ad(cob|reg|rev|cap|aj)$/.test(q.a)) return adCobros(q);           // ADMIN › Cobros (parte 3), con la llave ADMIN
+    if (/^ad(cob|reg|rev|cap|aj|iva)$/.test(q.a)) return adCobros(q);           // ADMIN › Cobros (parte 3), con la llave ADMIN
     var tag = vendedorDe(q);
     if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
     if (q.a === "cobro") return cobroNuevo(tag, q);
@@ -114,9 +114,9 @@ function cobroNuevo(tag, q) {
   if (nom <= 0) return { estado: "error", msg: "El monto debe ser mayor que cero" };
   // El abono real solo puede ser menor que lo cobrado por la parte en bolívares de una nota BCV (x 0,85).
   var F = 1 - descuentoBcv() / 100, tb = c.tb === "b", dd = tb ? Math.max(0, Math.min(50, Number(c.dd) || 0)) : 0;
-  var iv = tb ? Math.min(bs, num(c.iv)) : 0;                                            // IVA que vino con el pago (solo notas facturadas, sale de los bolívares)
-  var bv = tb ? Math.round((bs - iv + div / (1 - dd / 100)) * 100) / 100 : nom;          // abono en dólares de la nota (BCV o USD), sin el IVA
-  if (ab > nom + 0.01 || ab < div + (bs - iv) * (tb ? F : 1) - 0.02) return { estado: "error", msg: "El abono no cuadra con lo cobrado" };
+  var iv = Math.min(bs, num(c.iv));                                                      // IVA que vino con el pago (solo notas facturadas, sale de los bolívares; BCV o USD, 10 dic 2026)
+  var bv = Math.round((tb ? bs - iv + div / (1 - dd / 100) : nom - iv) * 100) / 100;     // abono en dólares de la nota (BCV o USD), sin el IVA
+  if (ab > nom - iv + 0.01 || ab < div + (bs - iv) * (tb ? F : 1) - 0.02) return { estado: "error", msg: "El abono no cuadra con lo cobrado" };
   // Administración (llave ADMIN): cobra cualquier nota; el recibo sale con la serie A- y el cobro se registra en Holded en el mismo momento.
   var adm = !!ADMIN && String(q.k || "") === ADMIN;
   var lock = LockService.getScriptLock(); lock.waitLock(25000);
@@ -167,6 +167,8 @@ function cobroNuevo(tag, q) {
       if (hermanos.some(function (f) { return f.notaId === nid; })) return { estado: "error", msg: "La nota " + String(nota.docNumber || "") + " ya está en este cobro" };
       var cli = function (s) { return String(s || "").trim().toLowerCase(); };
       if (cli(hermanos[0].cliente) !== cli(String(nota.contactName || c.cn || "").slice(0, 120))) return { estado: "error", msg: "Las notas de un mismo cobro deben ser del mismo cliente" };
+      var faN = function (x) { return String(x || "").replace(/^'/, "").replace(/^0+/, ""); };   // (10 dic 2026) notas con factura: solo con las de la MISMA factura; sin factura: solo sin factura
+      if (faN(hermanos[0].fa) !== faN(fac0 ? fac0[0] : "")) return { estado: "error", msg: "Las notas con factura solo se cobran juntas si son de la misma factura, y no se mezclan con notas sin factura" };
       rec = hermanos[0].recibo; n = 0;                                                    // el contador no se mueve: es el mismo recibo
     } else {
       var prop = /^([A-Z]+)-(\d{4,6})$/.exec(String(c.rec || ""));
@@ -608,7 +610,9 @@ function contadoCuadre(pendiente, recibido, base) {
      desde el teléfono a Google Drive, carpeta "Retenciones NTX"), WhatsApp o físico. Hoja "Retenciones" (una fila por nota).
    ===================================================================================================================== */
 var FC_SOL = ["Fecha", "Vendedor", "Cliente", "Nota", "Comentarios", "Estado", "Factura", "Atendida el", "ts", "tag", "notaId", "uid"];
-var FC_RET = ["Fecha", "Vendedor", "Cliente", "Nota", "Factura", "Retención %", "Comprobante", "Archivo", "Recibido en administración", "ts", "tag", "notaId"];
+var FC_RET = ["Fecha", "Vendedor", "Cliente", "Nota", "Factura", "Retención %", "Comprobante", "Archivo", "Recibido en administración", "ts", "tag", "notaId", "IVA cobrado"];
+// (10 dic 2026) «IVA cobrado» = administración marcó que el IVA de la factura ya entró (p. ej. un pago global registrado directo en Holded): la nota deja de
+// salir con «Falta IVA». Lo pone ADMIN › Cobros › IVA por confirmar (?a=adiva), por factura: todas las notas de esa factura a la vez.
 var FC_CP = { "": "", adjunto: "adjunto", whatsapp: "whatsapp", fisico: "fisico" };
 
 /* etiquetas de la nota → [número de factura, IVA en dólares de la nota | null], o null si no está facturada */
@@ -650,6 +654,11 @@ function fcHoja(nombre, cols) {
   }
   return h;
 }
+function fcRetHoja() {                                                  // la hoja Retenciones con la columna «IVA cobrado» (hojas creadas antes del 10 dic 2026)
+  var h = fcHoja("Retenciones", FC_RET), k = FC_RET.indexOf("IVA cobrado") + 1;
+  if (String(h.getRange(1, k).getValue()) !== "IVA cobrado") { h.getRange(1, k).setValue("IVA cobrado").setFontWeight("bold"); h.showColumns(k); }
+  return h;
+}
 function fcFilas(h, cols) {
   var v = h.getDataRange().getValues(), out = [];
   for (var i = 1; i < v.length; i++) { var o = { fila: i + 1 }; cols.forEach(function (c, k) { o[c] = v[i][k]; }); if (o.notaId) out.push(o); }
@@ -659,7 +668,7 @@ function fcPon(h, cols, fila, vals) { for (var k in vals) h.getRange(fila, cols.
 function fcFila(cols, vals) { return cols.map(function (c) { return vals.hasOwnProperty(c) ? vals[c] : ""; }); }
 var fcTxt = function (s, n) { return String(s || "").replace(/^[=+@-]+/, "").replace(/[\u0000-\u0008\u000B-\u001F]/g, "").slice(0, n); };
 function fcSolVista(o) { return { id: String(o.uid), n: String(o.notaId), nn: String(o.Nota), cn: String(o.Cliente), t: Number(o.ts) || 0, cm: String(o.Comentarios), est: String(o.Estado).trim().toLowerCase(), fa: String(o.Factura || ""), ven: String(o.Vendedor), at: String(o["Atendida el"] || "") }; }
-function fcRetVista(o) { return { n: String(o.notaId), nn: String(o.Nota), cn: String(o.Cliente), fa: String(o.Factura || ""), rt: Number(o["Retención %"]) || 0, cp: String(o.Comprobante || ""), url: String(o.Archivo || ""), rec: String(o["Recibido en administración"] || ""), t: Number(o.ts) || 0, ven: String(o.Vendedor) }; }
+function fcRetVista(o) { return { n: String(o.notaId), nn: String(o.Nota), cn: String(o.Cliente), fa: String(o.Factura || ""), rt: Number(o["Retención %"]) || 0, cp: String(o.Comprobante || ""), url: String(o.Archivo || ""), rec: String(o["Recibido en administración"] || ""), t: Number(o.ts) || 0, ven: String(o.Vendedor), ivc: String(o["IVA cobrado"] || "") }; }
 
 /* ---- vendedor ---- */
 function fcSolicitar(tag, q) {
@@ -871,6 +880,7 @@ function adRd(x) { return Math.round((Number(x) || 0) * 100) / 100; }
 function adCobros(q) {
   if (!ADMIN || String(q.k || "") !== ADMIN) return { estado: "no", msg: "No autorizado" };
   if (q.a === "adcap") return capturaVer(null, q);
+  if (q.a === "adiva") return adIva(q);
   var notas = q.a === "adcob" ? notasTodas() : null, tags = q.a === "adcob" ? contactosTags() : null;   // lo lento (Holded) antes de tomar la hoja
   var lock = LockService.getScriptLock(); lock.waitLock(28000);
   try {
@@ -889,6 +899,61 @@ function adCobros(q) {
     }
     if (q.a === "adrev") return adRevisar(hoja, filas, f, String(q.e || ""), q);
     return adVista(hoja, filas, notas, tags);
+  } finally { lock.releaseLock(); }
+}
+/* ---------- IVA por confirmar (10 dic 2026, pedido de Mango) ----------
+   Facturas AdriMan cuyo NETO ya está pagado en Holded (todas sus notas en $0) pero cuyo IVA la app no tiene como recibido: el IVA nunca va a Holded,
+   así que si el pago se registró directo en Holded (p. ej. un pago global de varias notas con su IVA) la app seguía mostrando «Falta IVA».
+   Una tarjeta por factura; administración dice qué pasó con el IVA y se marca en todas sus notas. Solo facturas con un pago en los últimos 120 días. */
+function ivaPorConfirmar(notas, filas, tags, ret, retC, ahora) {
+  var g = {};
+  notas.forEach(function (n) { if (n.fac) (g[n.fac[0]] = g[n.fac[0]] || []).push(n); });
+  var out = [];
+  Object.keys(g).forEach(function (fa) {
+    var L = g[fa]; if (L.some(function (n) { return n.pen >= 0.01; })) return;                               // aún falta neto: se cobra por el camino normal
+    if (L.every(function (n) { return retC[n.id]; })) return;                                                 // ya marcada
+    var ult = Math.max.apply(null, L.map(function (n) { return Math.max.apply(null, [0].concat(n.pg.map(function (p) { return p[2]; }))); }));
+    if (ult < ahora - 120 * 86400) return;
+    var iva = 0, rec = 0, rt = 0;
+    L.forEach(function (n) {
+      var t = n.fac[1] != null ? n.fac[1] : adRd((n.d > 0 && n.d < 100 ? n.tot / (1 - n.d / 100) : n.tot) * 0.16); iva += t;
+      rec += filas.filter(function (f) { return f.notaId === n.id && f.estado !== "anulado" && f.estado !== "rechazo"; }).reduce(function (s, f) { return s + (f.iv || 0); }, 0);
+      rt += t * (ret[n.id] || 0) / 100;
+    });
+    iva = adRd(iva); rec = adRd(rec); rt = adRd(rt);
+    if (rec + rt >= iva - Math.max(0.5, iva * 0.03)) return;                                                   // la app ya lo tiene resuelto
+    L.sort(function (a, b) { return a.f - b.f; });
+    var tag = tags[L[0].c] || "";
+    out.push({ fa: fa, cn: L[0].cn, ven: carNombre(tag), iva: iva, rec: rec, rt: L.map(function (n) { return ret[n.id] || 0; }).reduce(function (a, b) { return Math.max(a, b); }, 0),
+      ult: ult, nts: L.map(function (n) { return [n.id, n.num, n.tot, n.fac[1] != null ? n.fac[1] : null]; }) });
+  });
+  return out.sort(function (a, b) { return b.ult - a.ult; });
+}
+/* ?a=adiva&k=ADMIN&f=<factura>&e=completo|r75|r100|pendiente  → marca (o desmarca) en «Retenciones» el IVA de TODAS las notas de esa factura.
+   completo = entró todo el IVA (no retuvo) · r75 = entró el 25 % y retuvo el 75 % · r100 = retuvo todo. Con retención, el comprobante sigue pendiente en la bandeja. */
+function adIva(q) {
+  var e = String(q.e || ""), fa = String(q.f || "").replace(/[^0-9]/g, "");
+  if (["completo", "r75", "r100", "pendiente"].indexOf(e) < 0 || !fa) return { estado: "error", msg: "Factura o acción no válida" };
+  var faN = function (x) { return String(x || "").replace(/^0+/, ""); };
+  var L = notasTodas().filter(function (n) { return n.fac && faN(n.fac[0]) === faN(fa); });
+  if (!L.length) return { estado: "error", msg: "No encontré notas con la factura " + fa };
+  var debe = L.filter(function (n) { return n.pen >= 0.01; });
+  if (e !== "pendiente" && debe.length) return { estado: "error", msg: "La factura " + fa + " aún tiene neto por cobrar (" + debe.map(function (n) { return n.num; }).join(", ") + "): regístralo primero." };
+  var tags = contactosTags(), lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var h = fcRetHoja(), filasR = fcFilas(h, FC_RET), ahora = new Date(), hoy = fecha(ahora.toISOString()), rtN = { completo: 0, r75: 75, r100: 100 }[e], out = {};
+    L.forEach(function (n) {
+      var o = filasR.filter(function (x) { return x.notaId === n.id; })[0], v;
+      if (e === "pendiente") { if (o) fcPon(h, FC_RET, o.fila, { "IVA cobrado": "" }); }
+      else {
+        v = { "IVA cobrado": hoy + " · administración", "Retención %": rtN, "Factura": n.fac[0] };
+        if (!rtN) v["Comprobante"] = "";
+        if (o) fcPon(h, FC_RET, o.fila, v);
+        else { var tg = tags[n.c] || ""; h.appendRow(fcFila(FC_RET, Object.assign({ "Fecha": hoy, "Vendedor": carNombre(tg), "Cliente": fcTxt(n.cn, 120), "Nota": n.num, "Comprobante": "", "ts": Math.floor(ahora.getTime() / 1000), "tag": tg, "notaId": n.id }, v))); }
+      }
+    });
+    fcFilas(h, FC_RET).forEach(function (o) { if (L.some(function (n) { return n.id === o.notaId; })) out[o.notaId] = fcRetVista(o); });
+    return { estado: "ok", ret: out, msg: e === "pendiente" ? "Factura " + fa + ": el IVA vuelve a quedar pendiente." : "Factura " + fa + ": IVA marcado como " + ({ completo: "cobrado completo", r75: "cobrado con retención del 75 %", r100: "retenido al 100 %" }[e]) + " en " + L.length + (L.length === 1 ? " nota." : " notas.") };
   } finally { lock.releaseLock(); }
 }
 /* nombre de la carpeta física (una por vendedor) y prefijo de los recibos: la A- es de administración */
@@ -1269,7 +1334,7 @@ function adVista(hoja, filas, notas, tags) {
   var arch = [];
   notas.forEach(function (n) { n.pg.forEach(function (p) { var c = ctas[p[3]]; if (p[2] >= ahora - 90 * 86400 && (!c || c[1]) && !recl[p[0]] && !esAjuste(p[3])) arch.push({ p: p[0], n: n.id, nn: n.num, cn: n.cn, ven: carNombre(tags[n.c] || ""), m: p[1], f: p[2], cta: c ? c[0] : "cuenta desconocida" }); }); });
   // 4) retenciones (para el formulario del cobro de administración en notas facturadas)
-  var ret = {}; try { var hr = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA")).getSheetByName("Retenciones"); if (hr) fcFilas(hr, FC_RET).forEach(function (o) { ret[o.notaId] = Number(o["Retención %"]) || 0; }); } catch (e) {}
+  var ret = {}, retC = {}; try { var hr = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA")).getSheetByName("Retenciones"); if (hr) fcFilas(hr, FC_RET).forEach(function (o) { ret[o.notaId] = Number(o["Retención %"]) || 0; if (o["IVA cobrado"]) retC[o.notaId] = String(o["IVA cobrado"]); }); } catch (e) {}
   // 5) notas pendientes de todos los vendedores (para registrar un cobro desde administración)
   var np = notas.filter(function (n) { return n.pen >= 0.01; }).map(function (n) {
     var tag = tags[n.c] || "", mis = filas.filter(function (f) { return f.notaId === n.id && f.estado !== "anulado"; });
@@ -1279,5 +1344,5 @@ function adVista(hoja, filas, notas, tags) {
       ivr: n.fac ? adRd(mis.reduce(function (s, f) { return s + (f.iv || 0); }, 0)) : 0, rt: ret[n.id] || 0 };
   });
   var tasas = []; try { tasas = tasasRecientes(); } catch (e2) {}
-  return { estado: "ok", ahora: ahora, cob: cob, arch: arch, car: carpetaLista(notas, filas, tags, ctas, ahora), np: np, tasas: tasas.slice(-15), dbcv: descuentoBcv(), aj: 1, ajc: 1 };   // aj: este receptor sabe cuadrar decimales · ajc: la cuenta existe en Holded
+  return { estado: "ok", ahora: ahora, cob: cob, arch: arch, car: carpetaLista(notas, filas, tags, ctas, ahora), np: np, ivp: ivaPorConfirmar(notas, filas, tags, ret, retC, ahora), tasas: tasas.slice(-15), dbcv: descuentoBcv(), aj: 1, ajc: 1 };   // aj: este receptor sabe cuadrar decimales · ajc: la cuenta existe en Holded
 }
