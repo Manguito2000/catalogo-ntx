@@ -79,9 +79,9 @@ function cobranzas0(q) {
     if (q.a === "captura") return capturaVer(tag, q);
     if (q.a === "avisar") return cobroAvisar(tag, q);
     var vivo = null; try { vivo = saldosVivos(q.ids); } catch (e2) {}          // si Holded falla, los cobros se devuelven igual
-    var fx = { sol: [], ret: {} }; try { fx = fcDelVendedor(tag); } catch (e3) {}
+    var fx = { sol: [], ret: {}, otras: {} }; try { fx = fcDelVendedor(tag); } catch (e3) {}
     var tasas = []; try { tasas = tasasRecientes(); } catch (e4) {}
-    return { estado: "ok", cobros: cobrosDe(tag), nt: vivo, sol: fx.sol, ret: fx.ret, tasas: tasas };
+    return { estado: "ok", cobros: cobrosDe(tag), nt: vivo, sol: fx.sol, ret: fx.ret, otras: fx.otras, tasas: tasas };
   } catch (err) { return { estado: "error", msg: String(err && err.message || err) }; }
 }
 /* cuenta de Holded donde administración debe registrar cada parte del cobro (cuentas ACTIVAS; los bolívares de notas con factura van a la jurídica) */
@@ -616,6 +616,10 @@ var FC_RET = ["Fecha", "Vendedor", "Cliente", "Nota", "Factura", "Retención %",
 // (10 dic 2026) «IVA cobrado» = administración marcó que el IVA de la factura ya entró (p. ej. un pago global registrado directo en Holded): la nota deja de
 // salir con «Falta IVA». Lo pone ADMIN › Cobros › IVA por confirmar (?a=adiva), por factura: todas las notas de esa factura a la vez.
 var FC_CP = { "": "", adjunto: "adjunto", whatsapp: "whatsapp", fisico: "fisico" };
+// (10 dic 2026) una nota puede tener varias retenciones: la de IVA (hoja «Retenciones», con su 75/100 %, como siempre) y otras (municipal, etc.) que se suben
+// como comprobantes sueltos a la hoja «Retenciones otras». Cada comprobante que llega se guarda en Drive, se anota y se manda por correo adjunto.
+var FC_RETX = ["Fecha", "Vendedor", "Cliente", "Nota", "Factura", "Tipo", "Archivo", "ts", "tag", "notaId"];
+var FC_TIPOS = { iva: "IVA", mun: "MUNICIPAL", otra: "OTRA" };
 
 /* etiquetas de la nota → [número de factura, IVA en dólares de la nota | null], o null si no está facturada */
 function fcDeTags(tags) {
@@ -718,10 +722,22 @@ function fcRetencion(tag, r, url, adm) {
     return { estado: "ok", ret: fcDelVendedor(tag).ret };
   } finally { lock.releaseLock(); }
 }
+function fcRetencionExtra(tag, r, url, adm) {
+  var tp = String((r && r.tp) || ""); if (tp === "iva" || !FC_TIPOS.hasOwnProperty(tp)) return { estado: "error", msg: "Tipo de retención no válido" };
+  var nota = fcNota(tag, r.n, adm), fac = fcDeTags(nota.tags), lock = LockService.getScriptLock(); lock.waitLock(25000);
+  if (adm) tag = nota._tag;
+  try {
+    var h = fcHoja("Retenciones otras", FC_RETX), ahora = new Date();
+    h.appendRow(fcFila(FC_RETX, { "Fecha": fecha(ahora.toISOString()), "Vendedor": (VENDEDORES[tag] || {}).nombre || tag, "Cliente": fcTxt(nota.contactName, 120), "Nota": String(nota.docNumber || ""),
+      "Factura": fac ? fac[0] : "", "Tipo": tp, "Archivo": url || "", "ts": Math.floor(ahora.getTime() / 1000), "tag": tag, "notaId": nota.id }));
+    var fx = fcDelVendedor(tag); return { estado: "ok", ret: fx.ret, otras: fx.otras };
+  } finally { lock.releaseLock(); }
+}
 /* lo que ve el vendedor: sus solicitudes (pendientes y las de los últimos 30 días) y la retención de sus notas */
 function fcDelVendedor(tag) {
-  var lib = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA") || ""), corte = Date.now() / 1000 - 30 * 86400, out = { sol: [], ret: {} };
-  var hs = lib.getSheetByName("Solicitudes factura"), hr = lib.getSheetByName("Retenciones");
+  var lib = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA") || ""), corte = Date.now() / 1000 - 30 * 86400, out = { sol: [], ret: {}, otras: {} };
+  var hs = lib.getSheetByName("Solicitudes factura"), hr = lib.getSheetByName("Retenciones"), hx = lib.getSheetByName("Retenciones otras");
+  if (hx) fcFilas(hx, FC_RETX).forEach(function (o) { if (o.tag === tag) (out.otras[o.notaId] = out.otras[o.notaId] || []).push({ tp: String(o.Tipo), url: String(o.Archivo || ""), t: Number(o.ts) || 0 }); });
   if (hs) out.sol = fcFilas(hs, FC_SOL).filter(function (o) { return o.tag === tag && (String(o.Estado).trim().toLowerCase() === "pendiente" || Number(o.ts) >= corte); }).map(fcSolVista);
   if (hr) fcFilas(hr, FC_RET).forEach(function (o) { if (o.tag === tag) out.ret[o.notaId] = fcRetVista(o); });
   return out;
@@ -746,25 +762,26 @@ function doPost0(e) {
     if (!ext) return json({ estado: "error", msg: "Solo se aceptan fotos o PDF" });
     var bytes = Utilities.base64Decode(String(b.b64 || ""));
     if (bytes.length < 200 || bytes.length > 9 * 1024 * 1024) return json({ estado: "error", msg: "El archivo está vacío o pesa más de 9 MB" });
-    var adm = esAdmin(b), x = b.x || {}, nota = fcNota(tag, x.n, adm), fac = fcDeTags(nota.tags);
-    var nombre = "Retencion_" + (fac ? "F" + fac[0] + "_" : "") + String(nota.docNumber || "") + "_" + fcTxt(nota.contactName, 40).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") +
+    var adm = esAdmin(b), x = b.x || {}, nota = fcNota(tag, x.n, adm), fac = fcDeTags(nota.tags), tp = String(x.tp || "iva");
+    if (!FC_TIPOS.hasOwnProperty(tp)) return json({ estado: "error", msg: "Tipo de retención no válido" });
+    var nombre = "Retencion" + (tp === "iva" ? "" : "-" + FC_TIPOS[tp]) + "_" + (fac ? "F" + fac[0] + "_" : "") + String(nota.docNumber || "") + "_" + fcTxt(nota.contactName, 40).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") +
       "_" + Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd_HHmm") + "." + ext;
     var f = fcCarpeta().createFile(Utilities.newBlob(bytes, tipo, nombre));
-    var res = fcRetencion(tag, { n: nota.id, rt: x.rt, cp: "adjunto" }, f.getUrl(), adm);
-    if (res.estado === "ok") fcCorreoRetencion(nota, fac, Number(x.rt), f.getUrl(), Utilities.newBlob(bytes, tipo, nombre), adm ? "administración" : ((VENDEDORES[tag] || {}).nombre || tag));
+    var res = tp === "iva" ? fcRetencion(tag, { n: nota.id, rt: x.rt, cp: "adjunto" }, f.getUrl(), adm) : fcRetencionExtra(tag, { n: nota.id, tp: tp }, f.getUrl(), adm);
+    if (res.estado === "ok") fcCorreoRetencion(nota, fac, tp === "iva" ? Number(x.rt) : null, tp, f.getUrl(), Utilities.newBlob(bytes, tipo, nombre), adm ? "administración" : ((VENDEDORES[tag] || {}).nombre || tag));
     return json(res);
   } catch (err) { return json({ estado: "error", msg: String(err && err.message || err) }); }
 }
 /* (10 dic 2026) cada comprobante de retención subido llega también por correo, adjunto y con el asunto ordenado: así se archiva en la carpeta Escaneos del mes en que se recibió
    (Facturación fiscal\\Emitidas\\AAAA-MM\\Escaneos MESAAAA) sin ir a buscarlo a Drive. Si el correo falla, la retención igual queda guardada. */
-function fcCorreoRetencion(nota, fac, rt, url, blob, quien) {
+function fcCorreoRetencion(nota, fac, rt, tp, url, blob, quien) {
   try {
     if (typeof destinatarios !== "function") return;
     var hoy = Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd");
     MailApp.sendEmail({ to: destinatarios(), name: "Portal de ventas NTX", attachments: [blob],
-      subject: "RETENCIÓN IVA · " + String(nota.docNumber || "") + " · factura " + (fac ? fac[0] : "sin factura") + " · " + rt + " % · recibida " + hoy,
-      body: ["Comprobante de retención de IVA recibido.", "", "Cliente: " + fcTxt(nota.contactName, 120), "Nota: " + String(nota.docNumber || ""), "Factura: " + (fac ? fac[0] : "—"),
-        "Retención: " + rt + " %", "Subido por: " + quien, "Recibido: " + hoy, "", "Va en la carpeta Escaneos del mes " + hoy.slice(0, 7) + " (Facturación fiscal › Emitidas).", "Copia en Drive: " + url].join("\n") });
+      subject: "RETENCIÓN " + FC_TIPOS[tp] + " · " + String(nota.docNumber || "") + " · factura " + (fac ? fac[0] : "sin factura") + (rt ? " · " + rt + " %" : "") + " · recibida " + hoy,
+      body: ["Comprobante de retención (" + FC_TIPOS[tp].toLowerCase() + ") recibido.", "", "Cliente: " + fcTxt(nota.contactName, 120), "Nota: " + String(nota.docNumber || ""), "Factura: " + (fac ? fac[0] : "—"),
+        (rt ? "Retención: " + rt + " %" : "Tipo: " + FC_TIPOS[tp].toLowerCase()), "Subido por: " + quien, "Recibido: " + hoy, "", "Va en la carpeta Escaneos del mes " + hoy.slice(0, 7) + " (Facturación fiscal › Emitidas).", "Copia en Drive: " + url].join("\n") });
   } catch (err) { /* sin correo no se pierde nada: el archivo está en Drive */ }
 }
 function fcCarpeta() {
@@ -878,10 +895,11 @@ function fcAdmin(q) {
       } else return { estado: "error", msg: "Falta qué atender" };
     } finally { lock.releaseLock(); }
   }
-  var corte = Date.now() / 1000 - 21 * 86400, hs2 = lib.getSheetByName("Solicitudes factura"), hr2 = lib.getSheetByName("Retenciones");
+  var corte = Date.now() / 1000 - 21 * 86400, hs2 = lib.getSheetByName("Solicitudes factura"), hr2 = lib.getSheetByName("Retenciones"), hx2 = lib.getSheetByName("Retenciones otras");
   return { estado: "ok",
     sol: hs2 ? fcFilas(hs2, FC_SOL).filter(function (o) { return String(o.Estado).trim().toLowerCase() === "pendiente" || Number(o.ts) >= corte; }).map(fcSolVista).sort(function (a, b) { return b.t - a.t; }) : [],
-    ret: hr2 ? fcFilas(hr2, FC_RET).map(fcRetVista).filter(function (r) { return r.rt > 0 && (!r.rec || r.t >= corte); }).sort(function (a, b) { return b.t - a.t; }) : [] };
+    ret: hr2 ? fcFilas(hr2, FC_RET).map(fcRetVista).filter(function (r) { return r.rt > 0 && (!r.rec || r.t >= corte); }).sort(function (a, b) { return b.t - a.t; }) : [],
+    retx: hx2 ? fcFilas(hx2, FC_RETX).filter(function (o) { return Number(o.ts) >= corte; }).map(function (o) { return { n: String(o.notaId), nn: String(o.Nota), cn: String(o.Cliente), fa: String(o.Factura || ""), ven: String(o.Vendedor), tp: String(o.Tipo), url: String(o.Archivo || ""), t: Number(o.ts) || 0 }; }).sort(function (a, b) { return b.t - a.t; }) : [] };
 }
 
 /* =====================================================================================================================

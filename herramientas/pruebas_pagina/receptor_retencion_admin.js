@@ -88,4 +88,17 @@ const ADM = { cod: "RM", d: "dispositivo123456", k: "ADM" }, RM = { cod: "RM", d
   si("4 aparece NE4279 con su factura", v.np.some(n => n.num === "NE4279" && n.fac && n.fac[0] === "000019")); eq("4 notas leídas", v.nn, 6); eq("4 más reciente", v.nf, "2026-11-27");
   // una página que se repite no cicla
   const W2 = mundo(); const pg = [nota(N(1), "NE1", "2026-06-10", 10)]; W2.H.paginas = Array(60).fill(pg); eq("4b repetida", W2.ctx.cobranzas({ a: "adcob", k: "ADM" }).nn, 1); }
+
+// 5) varias retenciones por nota: municipal y otra, subidas por administración y por el vendedor; la de IVA sigue aparte
+{ const W = mundo(); W.H.notas[NA] = nota(NA, "NE4279", "2026-11-27", 870.58, { tags: ["fac000019", "iva16387"] }); globalThis.__correos = [];
+  const png = Buffer.alloc(400, 3).toString("base64"), sube = (c, x) => JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify({ a: "ret", ...c, x, nombre: "m.jpg", tipo: "image/jpeg", b64: png }) } }).getContent());
+  const a = sube(ADM, { n: NA, tp: "mun" }); eq("5 municipal admin ok", a.estado, "ok"); eq("5 aparece en otras", (a.otras[NA] || []).map(o => o.tp), ["mun"]); si("5 no toca la de IVA", !a.ret[NA]);
+  const g = sube({ cod: "GAB", d: "dispositivo123456" }, { n: NA, tp: "mun" }); eq("5 el vendedor sube otra municipal", [g.estado, g.otras[NA].length], ["ok", 2]);
+  const o = sube(ADM, { n: NA, tp: "otra" }); eq("5 y una «otra»", o.otras[NA].map(x => x.tp), ["mun", "mun", "otra"]);
+  const iv = sube(ADM, { n: NA, rt: 75 }); eq("5 y la de IVA aparte", [iv.estado, iv.ret[NA].rt, iv.otras ? 1 : 0], ["ok", 75, 0]);
+  eq("5 filas en la hoja", W.hojas["Retenciones otras"].v.length - 1, 3);
+  eq("5 asuntos de los correos", globalThis.__correos.map(m => m.subject.replace(/ · recibida.*/, "")), ["RETENCIÓN MUNICIPAL · NE4279 · factura 000019", "RETENCIÓN MUNICIPAL · NE4279 · factura 000019", "RETENCIÓN OTRA · NE4279 · factura 000019", "RETENCIÓN IVA · NE4279 · factura 000019 · 75 %"]);
+  si("5 tipo inválido", sube(ADM, { n: NA, tp: "xx" }).estado === "error");
+  const c = W.ctx.cobranzas({ a: "cobros", cod: "GAB", d: "dispositivo123456", ids: NA }); eq("5 el vendedor ve todas las de su nota (también las que subió administración)", (c.otras[NA] || []).length, 3);
+  const m = W.ctx.cobranzas({ a: "adm", k: "ADM" }); eq("5 admin ve las otras", m.retx.map(r => r.tp).sort(), ["mun", "mun", "otra"]); eq("5 con nota y factura", [m.retx[0].nn, m.retx[0].fa], ["NE4279", "000019"]); eq("5 admin: 3 en total", m.retx.length, 3); }
 console.log(ok + " bien, " + mal + " mal"); process.exit(mal ? 1 : 0);

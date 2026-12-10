@@ -21,6 +21,7 @@ const sec = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) /
   // formulario: nota con factura de otra vendedora
   W.ctx.VISTA = "admin"; W.X.admNotaAbre("n4"); const f = W.X.cbFormHtml();
   si("5 formulario trae retención", /Retención de IVA/.test(f) && /No retiene/.test(f) && /Factura AdriMan 000019/.test(f));
+  si("5b otras retenciones en el formulario", /Otras retenciones/.test(f) && /data-tp="mun"/.test(f));
   si("5 llave de administración", W.X.cbK().k === "ADM");
   await W.X.cbRetSet("n4", 75, "whatsapp"); const u = urls.find(u => /a=ret/.test(u)); si("6 envía ret con k", u && new URL(u, "http://x").searchParams.get("k") === "ADM");
   si("6 conserva el resto de retenciones", W.X.CB.ret && W.X.CB.ret.n4 && W.X.CB.ret.n4.rt === 75);
