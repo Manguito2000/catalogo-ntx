@@ -684,7 +684,8 @@ const cbDiaTxt = ts => { const d = new Date((ts + 7200) * 1000); return d.getUTC
 /* ¿este cobro pidió el descuento de contado y no se lo rechazaron? */
 const cbDcCont = c => !!c && Number(c.dc) > 0 && c.est !== "anulado" && c.est !== "rechazo" && c.dce !== "rechazado";
 /* lo que ese descuento le quita a lo que falta de la nota: solo si ya está aceptado y Holded todavía no lo tiene (nota sin descuento en los datos) */
-const cbDcPc = (c, n) => cbDcCont(c) && (c.dce === "automático" || c.dce === "aprobado") && !(n.desc > 0) ? Number(c.dcm) || 0 : 0;
+/* nota BCV (descuento de ADMIN, 10 dic 2026): ya tiene el ajuste BCV, así que el descuento solo deja de contarse cuando el sistema lo sumó (el cobro lo marca en dch y la nota pasa del % BCV) */
+const cbDcPc = (c, n) => cbDcCont(c) && (c.dce === "automático" || c.dce === "aprobado") && (esB(n) ? !(c.dch === "si" && n.desc > DBCV + 0.01) : !(n.desc > 0)) ? Number(c.dcm) || 0 : 0;
 const cbDcTxt = c => !c || !(Number(c.dc) > 0) ? "" : c.dce === "rechazado" ? "Descuento de " + c.dc + " % no aprobado: la nota sigue debiendo " + money(c.dcm)
   : "Descuento de contado " + c.dc + " % (−" + money(c.dcm) + ") · " + (c.dce === "por aprobar" ? "por aprobar" + (c.dh != null ? " (pagó al día hábil " + c.dh + ")" : "") : c.dce === "aprobado" ? "aprobado" : "aplicado solo" + (c.dh != null ? " (día hábil " + c.dh + " de " + DCL + ")" : ""));
 /* ¿esta nota admite el descuento de contado? Solo notas en dólares, sin descuento ni factura, y sin otro cobro que ya lo pidió. */

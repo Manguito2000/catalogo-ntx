@@ -21,4 +21,11 @@ console.log(mal ? mal + " mal, " + ok + " bien" : ok + " bien, 0 mal");
   eq("saldo tras el cobro", Y.cbVisible(m).saldo, 1.18);
   const f3 = f2.slice(); f3[12] = [["p1", 858.7, 1, "BOLIVARES"], ["p2", 10.87, 1, "Retenciones municipales a favor"]]; f3[7] = 1.01; f3[11] = null;
   const m3 = Y.NT(f3); eq("ya en el sistema: no se cuenta dos veces", Y.cbMunBv(m3, 100), 0); }
+// descuento de ADMIN en nota BCV (NE4321): $340,12 BCV, cobró $289,10 BCV en Bs + 15 % (−$51,02) → el recibo dice saldo 0, no $51,02
+{ const W3 = cargar(), Z = W3.X; const f4 = ["n4", "NE4321", "c1", 1795215600, 1795474800, 289.1, 0, 289.1, "b", 15, 289.1, 340.12, [], null, "LUZ MARINA"]; W3.ctx.S.nt = [f4]; W3.ctx.S.clientes = [];
+  const nb = Z.NT(f4); Z.CB.cobros = [{ id: "k4", n: "n4", est: "cobrado", ab: 245.74, bv: 289.1, nom: 289.1, t: 1, dc: 15, dcm: 51.02, dce: "aprobado" }]; Z.CB.cargado = true;
+  eq("BCV: saldo del recibo con descuento", Z.cbSaldoRec({ n: "n4" }).saldo, 0);
+  Z.CB.cobros[0].dch = "si"; f4[9] = 27.75; f4[7] = 245.74; f4[10] = 245.74; f4[11] = 289.1 / 0.85 * 0.85; const nb2 = Z.NT(f4);   // el sistema ya sumó el descuento y la nota ya lo trae
+  Z.CB.cobros[0].est = "confirmado"; Z.CB.cobros[0].pg = [["p9", 245.74]]; f4[12] = [["p9", 245.74, 1, "BOLIVARES"]]; f4[7] = 0; f4[10] = 0; f4[11] = 0;
+  eq("BCV: con el descuento ya en el sistema no se cuenta dos veces", Z.cbSaldoRec({ n: "n4" }).saldo, 0); }
 console.log("municipal:", mal ? mal + " mal" : "bien");
