@@ -750,8 +750,22 @@ function doPost0(e) {
     var nombre = "Retencion_" + (fac ? "F" + fac[0] + "_" : "") + String(nota.docNumber || "") + "_" + fcTxt(nota.contactName, 40).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") +
       "_" + Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd_HHmm") + "." + ext;
     var f = fcCarpeta().createFile(Utilities.newBlob(bytes, tipo, nombre));
-    return json(fcRetencion(tag, { n: nota.id, rt: x.rt, cp: "adjunto" }, f.getUrl(), adm));
+    var res = fcRetencion(tag, { n: nota.id, rt: x.rt, cp: "adjunto" }, f.getUrl(), adm);
+    if (res.estado === "ok") fcCorreoRetencion(nota, fac, Number(x.rt), f.getUrl(), Utilities.newBlob(bytes, tipo, nombre), adm ? "administración" : ((VENDEDORES[tag] || {}).nombre || tag));
+    return json(res);
   } catch (err) { return json({ estado: "error", msg: String(err && err.message || err) }); }
+}
+/* (10 dic 2026) cada comprobante de retención subido llega también por correo, adjunto y con el asunto ordenado: así se archiva en la carpeta Escaneos del mes en que se recibió
+   (Facturación fiscal\\Emitidas\\AAAA-MM\\Escaneos MESAAAA) sin ir a buscarlo a Drive. Si el correo falla, la retención igual queda guardada. */
+function fcCorreoRetencion(nota, fac, rt, url, blob, quien) {
+  try {
+    if (typeof destinatarios !== "function") return;
+    var hoy = Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd");
+    MailApp.sendEmail({ to: destinatarios(), name: "Portal de ventas NTX", attachments: [blob],
+      subject: "RETENCIÓN IVA · " + String(nota.docNumber || "") + " · factura " + (fac ? fac[0] : "sin factura") + " · " + rt + " % · recibida " + hoy,
+      body: ["Comprobante de retención de IVA recibido.", "", "Cliente: " + fcTxt(nota.contactName, 120), "Nota: " + String(nota.docNumber || ""), "Factura: " + (fac ? fac[0] : "—"),
+        "Retención: " + rt + " %", "Subido por: " + quien, "Recibido: " + hoy, "", "Va en la carpeta Escaneos del mes " + hoy.slice(0, 7) + " (Facturación fiscal › Emitidas).", "Copia en Drive: " + url].join("\n") });
+  } catch (err) { /* sin correo no se pierde nada: el archivo está en Drive */ }
 }
 function fcCarpeta() {
   var props = PropertiesService.getScriptProperties(), id = props.getProperty("COB_RET_DIR");

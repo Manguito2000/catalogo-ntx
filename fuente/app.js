@@ -766,7 +766,18 @@ function lxLee(textos, fechaImg){
   }
   const f = lxFecha(t, fechaImg), h = /\b(\d{1,2}:\d{2}(?::\d{2})?\s?[ap]\.?\s?m\.?)/i.exec(t);
   return { met, mon:met === "bs" ? "Bs" : met ? "USD" : "", monto:met ? lxMonto(t, met === "bs") : 0, fecha:f || fechaImg || "", fechaDe:f ? "captura" : fechaImg ? "imagen" : "",
-    hora:h ? h[1].replace(/\s/g, "").toUpperCase() : "", ref:lxRef(t), ct:cta ? cta.id : "", dest:cta ? cta.nombre : lxDestino(t) };
+    hora:h ? h[1].replace(/\s/g, "").toUpperCase() : "", ref:lxRef(t), ct:cta ? cta.id : "", dest:cta ? cta.nombre : lxDestino(t), ret:lxRetencion(t) };
+}
+/* (10 dic 2026) ¿la imagen es un comprobante de retención de IVA (el que emite el agente de retención al cliente)? Se pide el rótulo «comprobante de retención»
+   más otra marca propia del formato (impuesto al valor agregado, agente de retención, providencia SNAT/2005/0056, período fiscal…), o tres marcas sin el rótulo
+   (el OCR a veces lo parte). El 75 % o 100 % solo se toma si el texto trae uno de los dos cerca de «retención» o con el signo %; si trae los dos o ninguno, se pregunta. */
+function lxRetencion(t){
+  const x = lxSin(t).toLowerCase().replace(/\s+/g, " ");
+  const M = [/comprobante\s+(de\s+)?retenc/, /impuesto\s+al\s+valor\s+agregado/, /agente\s+de\s+retenc/, /snat\W{0,3}2005\W{0,3}0056/, /(iva|impuesto)\s+retenid/, /sujeto\s+(pasivo\s+)?retenido/, /periodo\s+fiscal/, /(numero|nro\.?|no\.?)\s*(de\s+)?comprobante/];
+  const pts = M.filter(r => r.test(x)).length, es = (M[0].test(x) && pts >= 2) || pts >= 3, v = new Set();
+  if(es){ let m; const A = /(?:retenc\w*|alicuota|porcentaje)\D{0,40}?\b(75|100)(?:[.,]0{1,2})?\s*%?/g, B = /\b(75|100)(?:[.,]0{1,2})?\s*%/g;
+    while((m = A.exec(x))) v.add(+m[1]); while((m = B.exec(x))) v.add(+m[1]); }
+  return { es, pts, pct:v.size === 1 ? Array.from(v)[0] : 0, x:es ? x.slice(0, 3000) : "" };
 }
 const lxCompleto = r => !!(r.met && r.monto > 0 && r.ref && r.fechaDe === "captura");
 /*FIN-LECTOR*/
@@ -928,7 +939,7 @@ async function ocrLee(f, fechaImg){
     for(const [prep, psm] of [[true, "3"], [true, "11"], [false, "3"]]){
       k++; await w.setParameters({ tessedit_pageseg_mode:psm });
       textos.push((await w.recognize(ocrLienzo(im, prep))).data.text);
-      r = lxLee(textos, fechaImg); if(lxCompleto(r)) break;
+      r = lxLee(textos, fechaImg); if(lxCompleto(r) || r.ret.es) break;
     }
   } finally { URL.revokeObjectURL(im.src); }
   r.ms = Date.now() - t0; r.pas = k; return r;
@@ -1026,9 +1037,26 @@ async function cbCapElegida(files){
     /* sin límite mientras se baja el lector (se ve el %); la lectura en sí tiene 90 s, y si no hay lector, nada se pierde: se llena a mano */
     try{ await ocrListo(); const r = await Promise.race([ocrLee(cap.f, fi), new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo")), 90000))]); cap.lec = r; cap.est = "listo"; }
     catch(e){ cap.est = "error"; cap.err = OCR.fase === "error" ? "lector" : String(e && e.message || "error"); }
+    if(cap.est === "listo" && cap.lec.ret && cap.lec.ret.es && CB.caps.indexOf(cap) >= 0 && CB.nota === n.id && await cbCapRet(cap, n)) continue;
     if(CB.caps.indexOf(cap) < 0 || CB.nota !== n.id) continue;
     cbCapRecalc(n); if((VISTA === "cobros" || VISTA === "admin") && CB.nota === n.id) cobRender();
   }
+}
+/* (10 dic 2026) la imagen era el comprobante de retención del cliente: no es una captura de pago (no llena montos ni se sube como pago), se sube como comprobante de la nota */
+async function cbCapRet(cap, n){
+  if(!n.fac){ cap.av.push("Parece un comprobante de retención de IVA, pero esta nota no tiene factura. Si lo es, avisa a administración."); return false; }
+  const k = CB.caps.indexOf(cap); if(k < 0) return true; CB.caps.splice(k, 1);
+  const d = cap.lec.ret, f6 = String(n.fac[0]);
+  CB.retDet = { nid:n.id, f:cap.f, url:cap.url, pct:d.pct, fa:f6, fac:d.x.indexOf(f6) >= 0 || new RegExp("factura\\D{0,20}0*" + f6.replace(/^0+/, "") + "\\b").test(d.x), est:d.pct ? "sube" : "pide" };
+  if(d.pct) await cbRetDetSube(d.pct); else cobRender();
+  return true;
+}
+async function cbRetDetSube(p){
+  const R = CB.retDet, n = R && cbNotas().find(x => x.id === R.nid); if(!R || !n || !(p === 75 || p === 100)) return;
+  CB.ret = Object.assign({}, CB.ret, { [n.id]: Object.assign({}, cbRet(n) || {}, { n:n.id, nn:n.num, cn:cbCliente(n.cid), fa:R.fa, rt:p, cp:"adjunto" }) });
+  R.pct = p; R.est = "sube"; cobRender();
+  const antes = CB.avisos.length; await cbSubir(R.f);
+  R.est = CB.avisos.length > antes ? "falla" : "ok"; cobRender();
 }
 function cbCapQuita(i){
   const n = cbNotas().find(x => x.id === CB.nota), c = (CB.caps || [])[i]; if(!c) return;
@@ -1062,7 +1090,13 @@ function cbCapHtml(){
       st = `<div class="cblx"><b>${mtChip(r.met)}${esc(M[r.met] || "No reconocí la forma de pago")}${r.monto > 0 ? " · " + (r.mon === "Bs" ? "Bs " + nVE(r.monto) : money(r.monto)) : ""}</b>
         <small>${[r.fecha ? cbFecha2(r.fecha) : "", r.ref ? "ref. " + esc(r.ref) : "", r.dest ? "a " + esc(r.dest) : ""].filter(Boolean).join(" · ")}</small></div>` + c.av.map(a => `<div class="msg">${esc(a)}</div>`).join(""); }
     return `<div class="cbcap"><img class="cbth" src="${esc(c.url)}" alt="Captura del pago ${i + 1}"><div class="cbcapt">${st}<button type="button" class="txt" data-cb="capdel" data-i="${i}" style="justify-self:start">Quitar esta captura</button></div></div>`; };
-  return `<div class="cbcaps">${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
+  const R = CB.retDet && CB.retDet.nid === CB.nota ? CB.retDet : null;
+  const ban = R ? `<div class="cbcap"><img class="cbth" src="${esc(R.url)}" alt="Comprobante de retención"><div class="cbcapt"><div class="cblx"><b>Comprobante de retención de IVA</b>
+    <small>${R.est === "ok" ? "Subido a administración · el cliente retiene " + R.pct + " %" : R.est === "sube" ? "Subiendo…" : R.est === "falla" ? "No se pudo subir. Toca el porcentaje para intentarlo otra vez." : "No es un pago: lo aparté. ¿Cuánto retuvo el cliente?"}</small></div>
+    ${R.fac ? "" : `<div class="msg">No vi el número de la factura ${esc(R.fa)} en la foto. Revisa que sea de esta nota.</div>`}
+    ${R.est === "pide" || R.est === "falla" ? `<div class="achips"><button type="button" class="ghost" data-cb="retdet" data-p="75">75 %</button><button type="button" class="ghost" data-cb="retdet" data-p="100">100 %</button></div>` : ""}
+    <button type="button" class="txt" data-cb="retdetq" style="justify-self:start">Ocultar este aviso</button></div></div>` : "";
+  return `<div class="cbcaps">${ban}${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
     <input type="file" id="cbCapF" accept="image/*" multiple hidden>${L.length < CAPMAX ? `<button type="button" class="ghost" data-cb="capsel">${L.length ? "+ ADJUNTAR OTRA CAPTURA" : "ADJUNTAR CAPTURAS DEL PAGO"}</button>` : ""}</div>`;
 }
 const cbFecha2 = f => { const d = new Date(f + "T12:00:00"); return isNaN(d) ? f : d.toLocaleDateString("es-VE", { day:"numeric", month:"short", year:"numeric" }); };
@@ -2772,6 +2806,8 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "bson"){ CB.bsOn = true; cobRender(); const i = $("cb_bsb"); if(i) i.focus(); }
   else if(k === "bsoff"){ const n = cbNotas().find(x => x.id === CB.nota); CB.bsOn = false; CB.f.bsb = ""; if(!(n && esB(n))){ CB.f.bs = ""; CB.f.ta = ""; } cobRender(); }
   else if(k === "capdel") cbCapQuita(Number(a.dataset.i));
+  else if(k === "retdet") cbRetDetSube(Number(a.dataset.p));
+  else if(k === "retdetq"){ CB.retDet = null; cobRender(); }
   else if(k === "capok"){ CB.capOk = true; cbSum(); }
   else if(k === "bsfull"){
     const x = cbSaldoNota(); if(!x || esB(x.n)) return; const v = cbResto(x, "bs");

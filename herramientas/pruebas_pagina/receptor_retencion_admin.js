@@ -26,6 +26,7 @@ function mundo(opts = {}) {
     Utilities: { base64Decode: s => Array.from(Buffer.from(s, "base64")), formatDate: fmt, newBlob: b => ({ getDataAsString: () => Buffer.from(b).toString("utf8") }), base64DecodeWebSafe: s => Buffer.from(s, "base64url") },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
+    MailApp: { sendEmail: o => { if(globalThis.__mailRompe) throw new Error("sin cupo"); (globalThis.__correos = globalThis.__correos || []).push(o); } }, destinatarios: () => "a@b.c",
     DriveApp: { getFolderById: () => ({ createFile: b => ({ getUrl: () => "https://drive/archivo" }) }) },
     LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: n => n === "Cobros" ? sh : hojas[n] || null, insertSheet: n => hoja(n) }) },
@@ -74,7 +75,10 @@ const ADM = { cod: "RM", d: "dispositivo123456", k: "ADM" }, RM = { cod: "RM", d
   const bad = JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify({ a: "ret", ...RM, x: { n: NA, rt: 75 }, nombre: "a.jpg", tipo: "image/jpeg", b64: png }) } }).getContent());
   si("2 POST sin llave rechazado", bad.estado === "error");
   const ok = W.ctx.doPost({ postData: { contents: JSON.stringify({ a: "ret", ...ADM, x: { n: NA, rt: 75 }, nombre: "a.jpg", tipo: "image/jpeg", b64: png }) } });
-  const j = JSON.parse(ok.getContent()); eq("2 POST con llave", j.estado, "ok"); si("2 archivo guardado", j.ret[NA].url === "https://drive/archivo" && j.ret[NA].cp === "adjunto"); }
+  const j = JSON.parse(ok.getContent()); eq("2 POST con llave", j.estado, "ok"); si("2 archivo guardado", j.ret[NA].url === "https://drive/archivo" && j.ret[NA].cp === "adjunto");
+  const m = (globalThis.__correos || [])[0]; si("2b correo con asunto ordenado", m && /^RETENCIÓN IVA · NE4279 · factura 000019 · 75 % · recibida \d{4}-\d{2}-\d{2}$/.test(m.subject)); si("2b adjunto", m && m.attachments.length === 1); si("2b dice quién y a qué mes", m && /Subido por: administración/.test(m.body) && /Escaneos del mes \d{4}-\d{2}/.test(m.body));
+  globalThis.__mailRompe = true; const png2 = Buffer.alloc(400, 2).toString("base64");
+  const ok2 = JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify({ a: "ret", ...ADM, x: { n: NA, rt: 100 }, nombre: "b.jpg", tipo: "image/jpeg", b64: png2 }) } }).getContent()); eq("2c sin correo igual queda subido", [ok2.estado, ok2.ret[NA].rt], ["ok", 100]); globalThis.__mailRompe = false; }
 // 3) nota de un cliente sin vendedor: queda a nombre de quien la marca (rm)
 { const W = mundo(); W.H.notas[NB] = nota(NB, "NE4300", "2026-12-01", 100, { contact: "c2", tags: ["fac000020", "iva1600"] });
   const r = W.ctx.cobranzas({ a: "ret", ...ADM, x: x({ n: NB, rt: 100, cp: "fisico" }) }); eq("3 ok", r.estado, "ok"); eq("3 fila rm", W.hojas["Retenciones"].v[1][10], "rm"); }
