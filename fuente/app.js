@@ -567,9 +567,10 @@ const LSK = "ntx-cobros", LSQ = "ntx-cobros-cola", CAPLS = "ntx-cap-cola";
 /* Descuento BCV (%): sale de config.json del repositorio (un solo número para todo el sistema). Mientras carga, el último conocido o 15. */
 let DBCV = 15; try{ DBCV = Number(localStorage.getItem("ntx-dbcv")) || 15; }catch(e){}
 const FBCV = () => 1 - DBCV / 100;          // dólares reales por cada dólar BCV
-fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { const iv = Number(j && j.iva); if(iv > 0 && iv < 50 && iv !== IVAP){ IVAP = iv; try{ localStorage.setItem("ntx-iva", String(iv)); }catch(e){} if(VISTA === "cobros") cobRender(); }
+fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { const rm = Number(j && j.retencion_municipal); if(rm > 0 && rm < 20 && rm !== RETMUN){ RETMUN = rm; try{ localStorage.setItem("ntx-retmun", String(rm)); }catch(e){} } const iv = Number(j && j.iva); if(iv > 0 && iv < 50 && iv !== IVAP){ IVAP = iv; try{ localStorage.setItem("ntx-iva", String(iv)); }catch(e){} if(VISTA === "cobros") cobRender(); }
   cbCfgContado(j); const v = Number(j && j.descuento_bcv);
   if(v > 0 && v < 90 && v !== DBCV){ DBCV = v; try{ localStorage.setItem("ntx-dbcv", String(v)); }catch(e){} if(VISTA === "cobros") cobRender(); } }).catch(() => {});
+let RETMUN = 1.25; try{ RETMUN = Number(localStorage.getItem("ntx-retmun")) || 1.25; }catch(e){}   // retención municipal (%, Municipio Libertador): un solo número, en config.json (retencion_municipal)
 let IVAP = 16; try{ IVAP = Number(localStorage.getItem("ntx-iva")) || 16; }catch(e){}   // IVA (%): un solo número, en config.json (iva)
 const r2 = n => Math.round(n * 100) / 100;
 const cbNum = v => { const t = String(v == null ? "" : v).trim(), x = /\d[.,]\d{3}[.,]\d/.test(t) || (/,/.test(t) && /\./.test(t)) ? Number(t.replace(/[.,](?=\d{3}(?:[.,]|$))/g, "").replace(",", ".")) : Number(t.replace(",", ".")); return isFinite(x) && x > 0 ? r2(x) : 0; };
@@ -1827,9 +1828,10 @@ function cbFilaAcc(n, saldo){
 }
 /* en la pantalla de la nota: pedir la factura, o (ya facturada) IVA aparte, retención y comprobante */
 /* (10 dic 2026) otras retenciones de la nota (municipal, etc.): comprobantes sueltos, todos los que haga falta; la de IVA tiene su propio bloque con el 75 / 100 % */
-function cbOtrasHtml(n){
+function cbOtrasHtml(n, x){
   const L = (CB.otras || {})[n.id] || [], T = { mun:"Municipal", otra:"Otra", iva:"IVA (adicional)" };
-  return `<span class="lbl">Otras retenciones</span>` + (L.length ? L.map(o => `<div class="okb"><b>${esc(T[o.tp] || "Otra")} · comprobante subido</b>${o.t ? esc(cbHora(o.t)) : "Administración lo verá en su bandeja."}</div>`).join("")
+  const mun = L.some(o => o.tp === "mun") && x && x.saldo >= 0.01 ? r2(x.saldo * RETMUN / 100) : 0;   // se calcula sobre el NETO de la nota (no sobre el IVA) y es aparte de la retención de IVA
+  return `<span class="lbl">Otras retenciones</span>` + (mun ? `<div class="cbsum"><div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % del neto</span><b class="num">−${cbM(mun, n)}</b></div><div class="big"><span>Neto que paga el cliente</span><b class="bs num">${cbM(r2(x.saldo - mun), n)}</b></div></div>` : "") + (L.length ? L.map(o => `<div class="okb"><b>${esc(T[o.tp] || "Otra")} · comprobante subido</b>${o.t ? esc(cbHora(o.t)) : "Administración lo verá en su bandeja."}</div>`).join("")
     : `<p class="hint">Si el cliente también retuvo impuesto municipal u otro impuesto, sube aquí cada comprobante. Se pueden agregar varios.</p>`)
     + `<input type="file" id="cbFileX" accept="image/*,application/pdf" hidden><div class="f"><button type="button" class="ghost" data-cb="xsubir" data-tp="mun">+ RETENCIÓN MUNICIPAL</button><button type="button" class="ghost" data-cb="xsubir" data-tp="otra">+ OTRA RETENCIÓN</button></div>`;
 }
@@ -1856,7 +1858,7 @@ function cbFacBox(n, x){
       (cp === "adjunto" ? `<input type="file" id="cbFile" accept="image/*,application/pdf" hidden><button class="ghost" data-cb="subir">${rr.url ? "SUBIR OTRO ARCHIVO" : "ELEGIR FOTO O PDF"}</button>
         <p class="hint">Elige la foto o el PDF desde la galería o los archivos del teléfono (por ejemplo, lo que te mandaron por WhatsApp).</p>` : "") +
       (CB.up ? `<div class="msg">${esc(CB.up)}</div>` : "") +
-      (rr.rec ? `<div class="okb"><b>Recibido en administración</b>${esc(rr.rec)}</div>` : rr.url ? `<div class="okb"><b>Comprobante subido</b>Administración lo verá en su bandeja.</div>` : cp === "whatsapp" ? `<p class="hint">Mándalo por WhatsApp a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : cp === "fisico" ? `<p class="hint">Llévalo a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : "") : "") + cbOtrasHtml(n) + `</div>`;
+      (rr.rec ? `<div class="okb"><b>Recibido en administración</b>${esc(rr.rec)}</div>` : rr.url ? `<div class="okb"><b>Comprobante subido</b>Administración lo verá en su bandeja.</div>` : cp === "whatsapp" ? `<p class="hint">Mándalo por WhatsApp a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : cp === "fisico" ? `<p class="hint">Llévalo a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : "") : "") + cbOtrasHtml(n, x) + `</div>`;
 }
 function cbFacHtml(){
   const n = cbNotas().find(x => x.id === CB.fac); if(!n){ CB.fac = null; return ""; }

@@ -15,6 +15,8 @@
   },
   "_nota_comisiones": "Porcentaje de comisión por etiqueta de vendedor ('_base' para los demás; 0 = no genera comisión). 'grupos_sin_acceso': etiquetas que cuentan como vendedor sin código propio (2020 lo gestiona Mango: sus clientes llevan #rm y #2020).",
   "iva": 16,
+  "retencion_municipal": 1.25,
+  "_nota_retencion_municipal": "Retención de impuesto municipal (Municipio Libertador), en %: la practica el cliente sobre el NETO de la nota, aparte del IVA y de su retención. Si cambia, se cambia SOLO este número.",
   "descuento_contado": 15,
   "contado_dias_habiles": 4,
   "_nota_contado": "Descuento de contado en notas a crédito en dólares (no BCV): si el cliente paga dentro de 'contado_dias_habiles' días hábiles desde la nota (el día de la nota no cuenta; lunes a viernes sin feriados), el descuento se aplica solo y administración recibe el aviso; si paga después, queda por aprobar. Lo leen el portal y el receptor.",

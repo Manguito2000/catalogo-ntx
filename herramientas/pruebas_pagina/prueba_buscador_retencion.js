@@ -25,6 +25,9 @@ const sec = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) /
   si("5 llave de administración", W.X.cbK().k === "ADM");
   await W.X.cbRetSet("n4", 75, "whatsapp"); const u = urls.find(u => /a=ret/.test(u)); si("6 envía ret con k", u && new URL(u, "http://x").searchParams.get("k") === "ADM");
   si("6 conserva el resto de retenciones", W.X.CB.ret && W.X.CB.ret.n4 && W.X.CB.ret.n4.rt === 75);
+  // retención municipal: 1,25 % del neto, aparte del IVA, cuando hay comprobante municipal subido
+  W.X.CB.otras = { n4: [{ tp: "mun", url: "u", t: 1 }] }; W.X.admNotaAbre("n4"); const fm = W.X.cbFormHtml(); si("8 muestra retención municipal 1,25 %", /Retención municipal 1,25 % del neto/.test(fm) && /−\$10,88/.test(fm) && /\$859,70/.test(fm));
+  W.X.CB.otras = {}; W.X.admNotaAbre("n4"); si("8 sin comprobante municipal no muestra el cálculo", !/Retención municipal 1,25/.test(W.X.cbFormHtml()));
   W.X.admNotaAbre("n5"); const f2 = W.X.cbFormHtml(); si("7 nota sin factura no muestra retención", !/Retención de IVA/.test(f2) && !/Solicitar factura/.test(f2));
   console.log(ok + " bien, " + mal + " mal"); if(mal) process.exit(1);
 })();
