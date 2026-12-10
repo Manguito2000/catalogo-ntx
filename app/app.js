@@ -1288,7 +1288,7 @@ function cbFormHtml(){
   else if(adm){ const pc = (CB.adX && CB.adX.pc) || [];
     h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en el sistema de una vez.</p>` +
       (pc.length ? `<div class="msg">${pc.map(p => esc(p[2]) + " tiene por registrar el recibo " + esc(p[1]) + " (" + money(p[3]) + ")").join("<br>")}. Ya se descontó de lo que falta.</div>` : "") +
-      (AD.cb.d && AD.cb.d.aj && !pc.length ? `<label class="adaj" id="cbAjL" hidden><input type="checkbox" id="cbAj" data-cb="ajon"><span><b>Cuadrar decimales</b><small id="cbAjT"></small></span></label>` : "") + `</div>`; }
+      (AD.cb.d && AD.cb.d.aj && !pc.length ? `<label class="adaj" id="cbAjL" hidden><input type="checkbox" id="cbAj" data-cb="ajon"><span><b>Cuadrar decimales</b><small id="cbAjT"></small></span></label>` : "") + `</div>`; if(n.fac) h += cbFacBox(n, x); }   // (10 dic 2026) administración también marca la retención y sube el comprobante
   else if(!ed) h += cbFacBox(n, x);
   if(mios.length && !ed) h += `<div class="box"><span class="lbl">Abonos que anotaste</span>` + mios.map(c => `<div class="cba"><div class="h"><b class="bs num">${money(c.nom)}</b>${cbSt(c)}</div>
       <div class="i num">${esc(c.rec || "Sin número")} · ${esc(cbHora(c.t))}${Math.abs(cbBv(c, n) - c.nom) >= 0.01 ? " · abona " + cbM(cbBv(c, n), n) : ""}</div><div class="i num">${cbMetHtml(c)}</div>${c.dc > 0 ? `<div class="i" style="color:var(--${c.dce === "por aprobar" || c.dce === "rechazado" ? "warn" : "ok"})">${esc(cbDcTxt(c))}</div>` : ""}${c.nv ? `<div class="i">Tu nota: ${esc(c.nv)}</div>` : ""}${(c.est === "revisar" || c.est === "rechazo") && c.obs ? `<div class="i" style="color:var(--warn)">${esc(c.obs)}</div>` : ""}
@@ -1837,13 +1837,14 @@ async function cbFacCancelar(id){
   cobRender();
 }
 /* retención: se ve al instante y se manda al receptor. rt = 0 | 75 | 100 (o null si solo cambia el comprobante); cp = adjunto | whatsapp | fisico (o null) */
+const cbK = () => VISTA === "admin" && CB.adX && S.adm ? { k:S.adm } : {};   // administración sube/marca la retención de notas de cualquier vendedor
 async function cbRetSet(nid, rt, cp){
   const n = cbNotas().find(x => x.id === nid); if(!n) return; const cur = cbRet(n) || { rt:0, cp:"", url:"", rec:"" };
   const nuevo = Object.assign({}, cur, { n:nid, nn:n.num, cn:cbCliente(n.cid), fa:n.fac ? n.fac[0] : "", rt:rt != null ? rt : cur.rt, cp:(rt === 0 ? "" : cp != null ? cp : cur.cp) || "" });
   CB.ret = Object.assign({}, CB.ret, { [nid]: nuevo }); CB.up = ""; cbSave(); cobRender();
   try{
-    const r = await cbSrv("ret", { x:cbB64({ n:nid, rt:nuevo.rt, cp:nuevo.cp === "adjunto" && !nuevo.url ? "" : nuevo.cp }) });
-    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, r.ret, { [nid]: Object.assign({}, r.ret[nid] || nuevo, nuevo.cp === "adjunto" && !(r.ret[nid] || {}).url ? { cp:"adjunto" } : {}) }); cbSave(); }
+    const r = await cbSrv("ret", Object.assign({ x:cbB64({ n:nid, rt:nuevo.rt, cp:nuevo.cp === "adjunto" && !nuevo.url ? "" : nuevo.cp }) }, cbK()));
+    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, CB.ret, r.ret, { [nid]: Object.assign({}, r.ret[nid] || nuevo, nuevo.cp === "adjunto" && !(r.ret[nid] || {}).url ? { cp:"adjunto" } : {}) }); cbSave(); }
     else CB.avisos.push((r && r.msg) || "No se pudo guardar la retención.");
   }catch(e){ CB.avisos.push("Sin conexión: la retención quedó marcada en este teléfono pero no llegó a administración. Vuelve a marcarla cuando tengas señal."); }
   cobRender();
@@ -1871,9 +1872,9 @@ async function cbSubir(f){
   let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
   try{
     const a = await cbArchivo(f);
-    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"ret", cod, d, x:{ n:n.id, rt }, nombre:f.name, tipo:a.tipo, b64:a.b64 }) });
+    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"ret", cod, d, k:cbK().k || "", x:{ n:n.id, rt }, nombre:f.name, tipo:a.tipo, b64:a.b64 }) });
     const r = JSON.parse(await res.text());
-    if(r && r.estado === "ok" && r.ret){ CB.ret = r.ret; cbSave(); CB.up = ""; }
+    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, CB.ret, r.ret); cbSave(); CB.up = ""; }
     else { CB.up = ""; CB.avisos.push(r && r.estado === "no" ? "Este dispositivo ya no está autorizado. Habla con administración." : (r && r.msg) || "No se pudo subir el comprobante."); }
   }catch(e){ CB.up = ""; CB.avisos.push(e && e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : "Sin conexión: el comprobante no se subió. Inténtalo de nuevo con señal, o mándalo por WhatsApp."); }
   cobRender();
@@ -2384,7 +2385,7 @@ function admNotaAbre(id){
   const tar = (S.ntar && S.ntar[id]) || admTarifa(x.ln) || "?";
   CB.adCli = CB.adCli || {}; CB.adCli[x.c] = x.cn; CB.adX = x; CB.adNota = admFilaNota(x, tar === "l" ? "u" : tar);
   if(x.fac && !(CB.ret && CB.ret[id])){ CB.ret = CB.ret || {}; CB.ret[id] = { rt:x.rt || 0 }; }
-  CB.nota = id; CB.f = cbF0(); cbCapLimpia(); CB.edit = null; CB.ok = null; CB.err = ""; CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.del = null;
+  AD.cb.q2 = ""; CB.nota = id; CB.f = cbF0(); cbCapLimpia(); CB.edit = null; CB.ok = null; CB.err = ""; CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.del = null;
   admRender(); window.scrollTo(0, 0);
 }
 const admNotaCierra = () => { CB.nota = null; CB.adNota = null; CB.adX = null; CB.edit = null; cbCapLimpia(); };
@@ -2605,11 +2606,11 @@ async function admCarHecho(ps, txt){
   admToast(txt, deshaz);
   if(!(await admCarMarca(ps, "anotado"))){ ps.forEach(p => { delete AD.cb.hechos[p.p]; }); admRender(); }
 }
-function admPicker(){
-  const np = (AD.cb.d && AD.cb.d.np) || [], q = admNorm(AD.cb.q);
-  const L = np.filter(n => admVenOk(n.ven) && (!q || admNorm(n.num + " " + n.cn + " " + n.ven).indexOf(q) >= 0)).sort((a, b) => b.f - a.f).slice(0, 40);
+function admPicker(qq){
+  const np = (AD.cb.d && AD.cb.d.np) || [], q = admNorm(qq == null ? AD.cb.q : qq);
+  const L = np.filter(n => (q ? true : admVenOk(n.ven)) && (!q || admNorm(n.num + " " + n.cn + " " + n.ven).indexOf(q) >= 0)).sort((a, b) => b.f - a.f).slice(0, 40);
   return L.length ? L.map(n => { const tar = (S.ntar && S.ntar[n.id]) || admTarifa(n.ln); return `<button class="adpk" data-ad="cbnota" data-id="${esc(n.id)}"><span><b class="bs">${esc(n.num)}</b> ${tar === "b" ? `<span class="tg">BCV</span>` : ""}${n.fac ? ` <span class="tg fa">FACTURA ${esc(n.fac[0])}</span>` : ""}<br><span>${esc(n.cn)}</span><small>${esc(admVenTxt(n.ven))}${n.pc.length ? " · " + n.pc.length + " por registrar" : ""}</small></span>
-      <span class="num">${money(n.pen)}<small>pendiente en Holded</small></span></button>`; }).join("") : `<div class="box"><p class="hint">${np.length ? "No hay notas pendientes con esa búsqueda." : "Cargando notas…"}</p></div>`;
+      <span class="num">${money(n.pen)}<small>pendiente en Holded</small></span></button>`; }).join("") : `<div class="box"><p class="hint">${np.length ? "No hay notas pendientes con esa búsqueda (se busca entre todas, de cualquier vendedor)." : AD.cb.d ? "No hay notas pendientes." : "Cargando notas…"}${(AD.cb.d && AD.cb.d.nn) ? ` Revisé ${AD.cb.d.nn} notas del sistema${AD.cb.d.nf ? "; la más reciente es del " + esc(cbFecha2(AD.cb.d.nf)) : ""}. Si la nota que buscas es más nueva que esa fecha, avísame.` : ""}</p></div>`;
 }
 function admCobros(){
   const d = AD.cb.d, msgs = AD.cb.msg.map((m, i) => `<div class="msg">${esc(m)} <button class="txt" data-ad="cbmsg" data-i="${i}">Entendido</button></div>`).join("");
@@ -2620,7 +2621,9 @@ function admCobros(){
   if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
   const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
   const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
-  let h = admTasaHtml() + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"], ["iva", "IVA", ivp.length, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
+  let h = admTasaHtml() + `<div class="box adbus"><label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input type="search" id="admQ2" aria-label="Anotar un cobro: número de nota o cliente" placeholder="Anotar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
+      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"], ["iva", "IVA", ivp.length, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
   if(AD.cb.sub === "reg"){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
@@ -2635,7 +2638,7 @@ function admCobros(){
   } else {
     h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN CARPETA</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
   }
-  return h;
+  return h + `</div>`;   // cierra #admResto
 }
 /* el formulario del cobro de administración (y su pantalla de «guardado») se pinta dentro de ADMIN */
 function admCobForm(el){
@@ -2732,6 +2735,7 @@ $("vCob").addEventListener("input", e => { const nv = e.target.dataset && e.targ
 /* limpia datos de clientes nuevos de más de 30 días */
 (() => { const lim = Date.now() - 30 * 86400000; let c = false; Object.keys(ADNV).forEach(k => { if((ADNV[k].t || 0) < lim){ delete ADNV[k]; c = true; } }); if(c) admNvGuarda(); })();
 $("vCob").addEventListener("input", e => { if(e.target.id === "admQ"){ AD.cb.q = e.target.value; const L = $("admPk"); if(L) L.innerHTML = admPicker(); }
+  if(e.target.id === "admQ2"){ AD.cb.q2 = e.target.value; const on = !!AD.cb.q2.trim(), L = $("admPk2"), R = $("admResto"); if(L){ L.hidden = !on; L.innerHTML = on ? admPicker(AD.cb.q2) : ""; } if(R) R.hidden = on; }
   if(e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; }
   if(e.target.dataset && e.target.dataset.adDcp){ (AD.cb.dcp = AD.cb.dcp || {})[e.target.dataset.adDcp] = e.target.value; } });   // «Otro %» del descuento: se guarda sin redibujar para no perder el foco
 

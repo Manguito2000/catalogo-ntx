@@ -74,7 +74,7 @@ function cobranzas0(q) {
     if (q.a === "anular") return cobroAnular(tag, q);
     if (q.a === "solfac") return fcSolicitar(tag, q);
     if (q.a === "solcancel") return fcCancelar(tag, q);
-    if (q.a === "ret") return fcRetencion(tag, fcLee(q.x), "");
+    if (q.a === "ret") return fcRetencion(tag, fcLee(q.x), "", esAdmin(q));
     if (q.a === "recibos") return { estado: "ok", cobros: recibosDe(tag) };       // archivo de 3 meses («Mis recibos»)
     if (q.a === "captura") return capturaVer(tag, q);
     if (q.a === "avisar") return cobroAvisar(tag, q);
@@ -286,14 +286,16 @@ function saldosVivos(ids) {
   if (raw) mapa = JSON.parse(raw);
   else {
     mapa = {}; var ctas = cuentasHolded();
-    for (var p = 1; p <= 6; p++) {
+    var vistos = {};
+    for (var p = 1; p <= 40; p++) {
       var docs = holded("documents/invoice?page=" + p); if (!docs.length) break;
+      docs = docs.filter(function (d) { if (vistos[d.id]) return false; vistos[d.id] = 1; return true; });
+      if (!docs.length) break;
       docs.forEach(function (d) {
         var pagos = (d.paymentsDetail || []).map(function (y) { var c = ctas[y.bankId]; return [y.id, Math.round(Number(y.amount) * 100) / 100, y.date, c ? c[0] : "", c && c[1] ? 1 : 0]; });   // [id, monto, fecha, cuenta, archivada]
         var hace = Date.now() / 1000 - 30 * 86400, reciente = pagos.some(function (y) { return y[2] >= hace; });
         if ((Number(d.paymentsPending) || 0) >= 0.01 || reciente) mapa[d.id] = [Number(d.total) || 0, Number(d.paymentsTotal) || 0, Number(d.paymentsPending) || 0, Number(d.discount) || 0, pagos, fcDeTags(d.tags)];
       });
-      if (docs.length < 500) break;
     }
     try { cache.put("COB_NT", JSON.stringify(mapa), 60); } catch (e) {}
   }
@@ -632,12 +634,17 @@ function fcLee(x) {
   try { return JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(b64)).getDataAsString("UTF-8")); } catch (e) { return null; }
 }
 /* la nota, solo si es de un cliente del vendedor */
-function fcNota(tag, nid) {
+function esAdmin(q) { return !!ADMIN && String(q.k || "") === ADMIN; }   // la llave de Mango viaja solo desde su sesión de administración
+function fcNota(tag, nid, adm) {
   nid = String(nid || "").replace(/[^a-f0-9]/g, "");
   if (nid.length !== 24) throw new Error("Nota no válida");
   var nota = holded("documents/invoice/" + nid), cont = holded("contacts/" + nota.contact);
+  if (adm) {                                                                  // administración: la retención queda a nombre del vendedor de la nota (el primero de sus etiquetas que sea vendedor), o de quien la marca
+    var dueno = [].concat(cont.tags || [], nota.tags || []).map(function (x) { return String(x || "").trim().toLowerCase(); }).filter(function (x) { return VENDEDORES.hasOwnProperty(x); })[0];
+    nota._tag = dueno || tag; return nota;
+  }
   if (!notaDeVendedor(nota, cont, tag)) throw new Error("Esa nota no es de un cliente de tu cartera");
-  return nota;
+  nota._tag = tag; return nota;
 }
 /* (24 nov 2026, regla de Mango) la nota es del vendedor si su etiqueta está en el cliente (cualquiera, no solo la primera) o en la nota.
    Es la misma regla con que refrescar_datos.py reparte las notas en las bandejas. */
@@ -696,14 +703,15 @@ function fcCancelar(tag, q) {
   } finally { lock.releaseLock(); }
 }
 /* r = {n, rt (0|75|100), cp ("", adjunto, whatsapp, fisico)}; url = enlace del archivo subido (si lo hay) */
-function fcRetencion(tag, r, url) {
+function fcRetencion(tag, r, url, adm) {
   if (!r) return { estado: "error", msg: "Datos incompletos" };
   var rt = [0, 75, 100].indexOf(Number(r.rt)) >= 0 ? Number(r.rt) : -1, cp = FC_CP.hasOwnProperty(String(r.cp || "")) ? String(r.cp || "") : null;
   if (rt < 0 || cp === null) return { estado: "error", msg: "Datos de retención no válidos" };
-  var nota = fcNota(tag, r.n), fac = fcDeTags(nota.tags), lock = LockService.getScriptLock(); lock.waitLock(25000);
+  var nota = fcNota(tag, r.n, adm), fac = fcDeTags(nota.tags), lock = LockService.getScriptLock(); lock.waitLock(25000);
+  if (adm) tag = nota._tag;                                               // la fila queda con la etiqueta del vendedor de la nota: él la ve en su nota
   try {
     var h = fcHoja("Retenciones", FC_RET), o = fcFilas(h, FC_RET).filter(function (x) { return x.notaId === nota.id; })[0], ahora = new Date();
-    var v = { "Fecha": fecha(ahora.toISOString()), "Vendedor": VENDEDORES[tag].nombre, "Cliente": fcTxt(nota.contactName, 120), "Nota": String(nota.docNumber || ""),
+    var v = { "Fecha": fecha(ahora.toISOString()), "Vendedor": (VENDEDORES[tag] || {}).nombre || tag, "Cliente": fcTxt(nota.contactName, 120), "Nota": String(nota.docNumber || ""),
       "Factura": fac ? fac[0] : "", "Retención %": rt, "Comprobante": rt ? cp : "", "ts": Math.floor(ahora.getTime() / 1000), "tag": tag, "notaId": nota.id };
     if (url) v["Archivo"] = url;                                          // sin archivo nuevo, se conserva el que ya hubiera
     if (o) fcPon(h, FC_RET, o.fila, v); else h.appendRow(fcFila(FC_RET, v));
@@ -738,11 +746,11 @@ function doPost0(e) {
     if (!ext) return json({ estado: "error", msg: "Solo se aceptan fotos o PDF" });
     var bytes = Utilities.base64Decode(String(b.b64 || ""));
     if (bytes.length < 200 || bytes.length > 9 * 1024 * 1024) return json({ estado: "error", msg: "El archivo está vacío o pesa más de 9 MB" });
-    var x = b.x || {}, nota = fcNota(tag, x.n), fac = fcDeTags(nota.tags);
+    var adm = esAdmin(b), x = b.x || {}, nota = fcNota(tag, x.n, adm), fac = fcDeTags(nota.tags);
     var nombre = "Retencion_" + (fac ? "F" + fac[0] + "_" : "") + String(nota.docNumber || "") + "_" + fcTxt(nota.contactName, 40).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") +
       "_" + Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd_HHmm") + "." + ext;
     var f = fcCarpeta().createFile(Utilities.newBlob(bytes, tipo, nombre));
-    return json(fcRetencion(tag, { n: nota.id, rt: x.rt, cp: "adjunto" }, f.getUrl()));
+    return json(fcRetencion(tag, { n: nota.id, rt: x.rt, cp: "adjunto" }, f.getUrl(), adm));
   } catch (err) { return json({ estado: "error", msg: String(err && err.message || err) }); }
 }
 function fcCarpeta() {
@@ -979,8 +987,11 @@ function prefijoRecibo(tag) { var v = VENDEDORES[tag] || {}; if (v.pre) return v
 function notasTodas() {
   var cache = CacheService.getScriptCache(), c = cache.get("COB_TODAS"); if (c) return JSON.parse(c);
   var out = [], hace3 = Date.now() / 1000 - 3 * 86400;
-  for (var p = 1; p <= 10; p++) {
+  var vistos = {};
+  for (var p = 1; p <= 40; p++) {
     var docs = holded("documents/invoice?page=" + p); if (!docs.length) break;
+    docs = docs.filter(function (d) { if (vistos[d.id]) return false; vistos[d.id] = 1; return true; });
+    if (!docs.length) break;                                                   // la página repetía las anteriores: no hay más
     docs.forEach(function (d) {
       if (d.draft || !d.docNumber) return;
       out.push({ id: d.id, num: String(d.docNumber), c: d.contact || "", cn: String(d.contactName || ""), f: Number(d.date) || 0, v: Number(d.dueDate) || 0,
@@ -988,7 +999,6 @@ function notasTodas() {
         pg: (d.paymentsDetail || []).map(function (y) { return [y.id, adRd(y.amount), Number(y.date) || 0, y.bankId || ""]; }),
         ln: (Number(d.date) || 0) >= hace3 ? (d.products || []).filter(function (l) { return l.sku; }).slice(0, 60).map(function (l) { return [String(l.sku), Number(l.price) || 0]; }) : null });
     });
-    if (docs.length < 500) break;
   }
   try { cache.put("COB_TODAS", JSON.stringify(out), 45); } catch (e) {}
   return out;
@@ -1356,5 +1366,5 @@ function adVista(hoja, filas, notas, tags) {
       ivr: n.fac ? adRd(mis.reduce(function (s, f) { return s + (f.iv || 0); }, 0)) : 0, rt: ret[n.id] || 0 };
   });
   var tasas = []; try { tasas = tasasRecientes(); } catch (e2) {}
-  return { estado: "ok", ahora: ahora, cob: cob, arch: arch, car: carpetaLista(notas, filas, tags, ctas, ahora), np: np, ivp: ivaPorConfirmar(notas, filas, tags, ret, retC, ahora), tasas: tasas.slice(-15), dbcv: descuentoBcv(), aj: 1, ajc: 1 };   // aj: este receptor sabe cuadrar decimales · ajc: la cuenta existe en Holded
+  return { estado: "ok", ahora: ahora, cob: cob, arch: arch, car: carpetaLista(notas, filas, tags, ctas, ahora), np: np, ivp: ivaPorConfirmar(notas, filas, tags, ret, retC, ahora), tasas: tasas.slice(-15), dbcv: descuentoBcv(), aj: 1, ajc: 1, nn: notas.length, nf: (function (m) { return m ? diaHolded(m) : ""; })(notas.reduce(function (m, n) { return n.f > m ? n.f : m; }, 0)) };   // aj: este receptor sabe cuadrar decimales · ajc: la cuenta existe en Holded
 }
