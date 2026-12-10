@@ -39,8 +39,8 @@ const fila = (id, num, total, pagado, extra = []) => [id, num, "c1", 1795215600,
   const g8 = Object.assign({}, c, { npen: 300 }); W.X.AD.cb.aj = { u1: true }; const h8 = W.X.admRegCard(g8); si("5 más de $3: sin casilla ni cuenta", !/data-ad="ajt"/.test(h8) && !/Ajustes por redondeo/.test(h8) && /pasa de \$3/.test(h8));
   const hd = W.X.admRegCard(Object.assign({}, c, { nd: 15 })); si("5 nota con descuento: línea", /data-ad="ajt"/.test(hd) && /línea «Ajuste por redondeo»/.test(hd) && !/Ajustes por redondeo/.test(hd)); }
 // 6) ADMIN: notas con centavos (pagadas, sin cobro por registrar)
-{ const W = cargar(); W.X.AD.cb.d = { aj: 1, np: [{ id: "a", num: "NE1", pag: 100, pen: 0.4, tot: 100.4, ven: "Elías", pc: [] }, { id: "b", num: "NE2", pag: 0, pen: 0.4, tot: 0.4, pc: [] }, { id: "c", num: "NE3", pag: 50, pen: 0.4, pc: [["x"]] }, { id: "d", num: "NE4", pag: 50, pen: 3, pc: [] }] };
-  eq("6 lista", W.X.admCent(W.X.AD.cb.d).map(n => n.num), ["NE1"]); }
+{ const W = cargar(); W.X.AD.cb.d = { aj: 1, np: [{ id: "a", num: "NE1", pag: 100, pen: 0.4, tot: 100.4, ven: "Elías", pc: [] }, { id: "b", num: "NE2", pag: 0, pen: 0.4, tot: 0.4, pc: [] }, { id: "c", num: "NE3", pag: 50, pen: 0.4, pc: [["x"]] }, { id: "d", num: "NE4", pag: 50, pen: 3.5, pc: [] }, { id: "e", num: "NE5", pag: 869.57, pen: 1.01, tot: 870.58, ven: "Elías", pc: [] }] };
+  eq("6 lista", W.X.admCent(W.X.AD.cb.d).map(n => n.num), ["NE1", "NE5"]); }   // (10 dic 2026) hasta $3, como el receptor
 
 // 8) captura sin fecha: no se usa la de la imagen ni la de hoy; el vendedor la escribe y sin ella no se guarda
 { const W = cargar(); W.ctx.S.nt = [fila("n1", "NE4265", 191.82, 0)]; W.ctx.S.clientes = []; W.X.CB.cobros = []; W.X.CB.cargado = true; W.X.CB.nota = "n1";
