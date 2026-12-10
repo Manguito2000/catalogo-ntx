@@ -28,12 +28,15 @@ const fila = (id, num, total, pagado, extra = []) => [id, num, "c1", 1795215600,
   const a = W.X.admAjInfo(c); eq("5 info", [a.dif, a.puede, a.on], [-0.18, true, true]);
   const h = W.X.admRegCard(c); si("5 casilla", /data-ad="ajt"[^>]*checked/.test(h) && /La nota pasa a \$192,00 con una línea «Ajuste por redondeo» de \+\$0,18/.test(h)); eq("5 por línea", W.X.admAjInfo(c).linea, true); si("5 sin aviso de tope", !/solo tiene/.test(h));
   W.X.AD.cb.aj = { u1: false }; eq("5 desmarcada", W.X.admAjInfo(c).on, false);
-  W.X.AD.cb.aj = {}; const big = Object.assign({}, c, { npen: 200 }); eq("5 más de $3: no se cuadra", [W.X.admAjInfo(big).puede, W.X.admAjInfo(big).on, W.X.admAjInfo(big).grande], [false, false, true]);
+  W.X.AD.cb.aj = {}; const big = Object.assign({}, c, { npen: 300 }); eq("5 más de $3 y más de $25: no se cuadra", [W.X.admAjInfo(big).puede, W.X.admAjInfo(big).on, W.X.admAjInfo(big).grande], [false, false, true]);
+  const fz = Object.assign({}, c, { npen: 202.88 }), afz = W.X.admAjInfo(fz); eq("5 $10,88: ajuste autorizado, desmarcado", [afz.dif, afz.puede, afz.on, afz.forz, afz.grande], [10.88, true, false, true, false]);
+  W.X.AD.cb.aj = { u1: true }; eq("5 $10,88 marcado manda aj f", W.X.admAjEx(fz), { aj: "f" }); W.X.AD.cb.aj = {}; eq("5 $10,88 sin marcar no manda nada", W.X.admAjEx(fz), {});
+  const fz2 = Object.assign({}, c, { npen: 217.5 }); eq("5 $25,50: pasa del autorizado", [W.X.admAjInfo(fz2).puede, W.X.admAjInfo(fz2).forz], [false, false]);
   W.X.AD.cb.d = { cob: [c, { id: "u2", n: "n1", est: "cobrado", rec: "E-0002" }], aj: 1 }; const o = W.X.admAjInfo(c); eq("5 con otro cobro no", [o.puede, !!o.otro], [false, true]);
   W.X.AD.cb.d = { cob: [c] }; eq("5 receptor viejo no", W.X.admAjInfo(c).puede, false);
   W.X.AD.cb.d = { cob: [c], aj: 1 }; eq("5 BCV sin descuento no", W.X.admAjInfo(Object.assign({}, c, { tb: "b", nd: 0 })).puede, false);
   si("5 con línea no pide la cuenta", !/falta crear esa cuenta/.test(W.X.admRegCard(c)));
-  const g8 = Object.assign({}, c, { npen: 200 }); W.X.AD.cb.aj = { u1: true }; const h8 = W.X.admRegCard(g8); si("5 más de $3: sin casilla ni cuenta", !/data-ad="ajt"/.test(h8) && !/Ajustes por redondeo/.test(h8) && /pasa de \$3/.test(h8));
+  const g8 = Object.assign({}, c, { npen: 300 }); W.X.AD.cb.aj = { u1: true }; const h8 = W.X.admRegCard(g8); si("5 más de $3: sin casilla ni cuenta", !/data-ad="ajt"/.test(h8) && !/Ajustes por redondeo/.test(h8) && /pasa de \$3/.test(h8));
   const hd = W.X.admRegCard(Object.assign({}, c, { nd: 15 })); si("5 nota con descuento: línea", /data-ad="ajt"/.test(hd) && /línea «Ajuste por redondeo»/.test(hd) && !/Ajustes por redondeo/.test(hd)); }
 // 6) ADMIN: notas con centavos (pagadas, sin cobro por registrar)
 { const W = cargar(); W.X.AD.cb.d = { aj: 1, np: [{ id: "a", num: "NE1", pag: 100, pen: 0.4, tot: 100.4, ven: "Elías", pc: [] }, { id: "b", num: "NE2", pag: 0, pen: 0.4, tot: 0.4, pc: [] }, { id: "c", num: "NE3", pag: 50, pen: 0.4, pc: [["x"]] }, { id: "d", num: "NE4", pag: 50, pen: 3, pc: [] }] };
@@ -59,7 +62,7 @@ const fila = (id, num, total, pagado, extra = []) => [id, num, "c1", 1795215600,
   W.ctx.localStorage.setItem("ntx-cod", "RM"); W.ctx.localStorage.setItem("ntx-disp", "dispositivo123456"); W.ctx.S.adm = "ADM";
   const r = ["n9", "NE4271", "c1", 1795215600, 1795474800, 98.3, 0, 98.3, "u", 0, 98.3, null, [], null];
   W.X.AD.cb.d = { aj: 1, ajc: 1, cob: [] }; W.X.CB.adNota = r; W.X.CB.adX = { id: "n9", pc: [] }; W.X.CB.cobros = []; W.X.CB.cargado = true; W.X.CB.nota = "n9";
-  const x = W.X.cbSaldoNota(); eq("7 centavos: sola", W.X.cbAjAdm(x, -0.2), true); eq("7 grande: no", W.X.cbAjAdm(x, -1.7), false);
+  const x = W.X.cbSaldoNota(); eq("7 centavos: sola", W.X.cbAjAdm(x, -0.2), true); eq("7 grande: no", W.X.cbAjAdm(x, -1.7), false); eq("7 $10: autorizado, desmarcado", W.X.cbAjAdm(x, 10), false); W.X.CB.f.aj = "f"; eq("7 $10 marcado → f", W.X.cbAjAdm(x, 10), "f"); eq("7 $40 no", W.X.cbAjAdm(x, 40), false); W.X.CB.f.aj = "";
   W.X.CB.f = { ef: "100", us: "", ze: "", mp: "", bs: "", bsb: "", tb: "", ta: "", fp: "", rf: "", dd: "", dc: "", nv: "", aj: "" };
   await W.X.cbGuardar(); eq("7 sin marcar no guarda", urls.filter(u => /a=cobro/.test(u)).length, 0);
   W.X.CB.f.aj = "1"; W.X.CB.busy = false; await W.X.cbGuardar();

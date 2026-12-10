@@ -1183,13 +1183,14 @@ const cbF0 = () => ({ ef:"", us:"", ze:"", mp:"", bs:"", bsb:"", tb:"", ta:"", f
 /* ---------- decimales (24 nov 2026, regla de Mango) ----------
    Menos de $0,50 de diferencia entre la nota y lo que entró son centavos: el vendedor no los cobra ni los devuelve, y el recibo dice saldo $0,00.
    Administración decide al registrar si «cuadra»: la nota se lleva a lo cobrado con una línea «Ajuste por redondeo» y el pago entra completo a su cuenta (ya no hay cuenta de ajustes). Hasta $3. */
-const CENT = 0.5, AJ_LINEA_MAX = 3;   // hasta $3 se cuadra con una línea en la nota (también con descuento general); más de $3 no se cuadra
+const CENT = 0.5, AJ_LINEA_MAX = 3, AJ_FORZADO = 25;   // hasta $3 se cuadra con una línea en la nota (también con descuento general); más de $3 no se cuadra
 const cbEsAjuste = cta => /ajustes?\s+por\s+redondeo/i.test(String(cta || ""));   // pagos de la cuenta «Ajustes por redondeo» de Holded
 /* cobro de administración (serie A-): ¿cuadra los decimales al registrar? null = no aplica (vendedor, receptor viejo, otro cobro de la nota por
    registrar o nota BCV sin su descuento en Holded) · si no la tocó, se marca sola cuando la diferencia es de centavos */
 function cbAjAdm(x, dif){
   if(!x || x.multi || VISTA !== "admin" || !(AD.cb && AD.cb.d && AD.cb.d.aj) || !(CB.adNota && CB.adNota[0] === x.n.id) || ((CB.adX && CB.adX.pc) || []).length || (esB(x.n) && !(x.n.desc > 0))) return null;
-  if(Math.abs(dif) < 0.01 || Math.abs(dif) > AJ_LINEA_MAX + 0.001) return false;
+  if(Math.abs(dif) < 0.01) return false;
+  if(Math.abs(dif) > AJ_LINEA_MAX + 0.001) return dif > 0 && dif <= AJ_FORZADO + 0.001 && CB.f.aj === "f" ? "f" : false;   // ajuste autorizado: solo si administración lo marca
   return CB.f.aj === "" || CB.f.aj == null ? Math.abs(dif) < CENT : CB.f.aj === "1";
 }
 const cbDifTxt = (d, n) => d >= 0.01 ? (d < CENT ? "Quedan " + cbM(d, n) + " de centavos" : "Quedan " + cbM(d, n) + " por cobrar") : d <= -0.01 ? "Pagó " + cbM(-d, n) + " de más" : "Cubre la nota exacta";
@@ -1611,8 +1612,8 @@ function cbSum(){
   const br = $("cbBsRow"); if(br && !esB(n)) br.hidden = !(c.bs > 0 || cbNumBs(CB.f.bsb) > 0 || CB.bsOn); const dl = $("cbDd"); if(dl) dl.hidden = !(c.div > 0);
   const dif = r2(x.saldo - c.bv), ajA = cbAjAdm(x, dif), tl = $("cbTopL");
   const aL = $("cbAjL"); if(aL) aL.hidden = true;
-  if(aL && ajA != null){ aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01; const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
-    const tx = $("cbAjT"); if(tx) tx.textContent = "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
+  if(aL && ajA != null){ const forz = dif > AJ_LINEA_MAX + 0.001 && dif <= AJ_FORZADO + 0.001; aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01 || (Math.abs(dif) > AJ_LINEA_MAX + 0.001 && !forz); const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
+    const tx = $("cbAjT"); if(tx) tx.textContent = (forz ? "Ajuste autorizado (pasa del tope normal de " + money(AJ_LINEA_MAX) + "): la nota baja " + money(dif) + ". " : "") + "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
   if(tl){ tl.hidden = !(c.nom > 0); tl.innerHTML = c.nom > 0 ? `<span>Este cobro abona <b>${cbM(c.bv, n)}</b></span><span class="${dif >= CENT ? "" : "ok"}">${esc(cbDifTxt(dif, n))}</span>` : ""; }
   const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + 0.5), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
   s.innerHTML = esB(n)
@@ -1757,7 +1758,7 @@ async function cbGuardar(){
     rf:(CB.f.rf || "").trim().slice(0, 120), est:"cola", rec:"", fa:x.n.fac ? x.n.fac[0] : "", cap:caps.length };
   const nv = String(CB.f.nv || "").trim().slice(0, 300); if(nv) o.nv = nv;
   if(x.dr){ o.dc = x.dr.pct; o.dcm = x.dr.dcm; o.dce = x.dr.adm ? "aprobado" : x.dr.dec.auto ? "automático" : "por aprobar"; o.dh = x.dr.dec.dh; }   // el servidor lo vuelve a decidir; esto es lo que se ve si no hay conexión
-  if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = "1"; }
+  if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = ajG === "f" ? "f" : "1"; }
   o.rec = cbSigRec(!!o.ad);
   const r = await cbEnviar(o); CB.busy = false;
   if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
@@ -2496,17 +2497,17 @@ function admAjInfo(c){
   const suma = r2((c.partes || []).filter(p => (c.reg || []).indexOf(p.k) < 0).reduce((s, p) => s + p.m, 0));
   const dcPend = c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch && !(c.nd > 0) ? (Number(c.dcm) || 0) : 0;   // el descuento de contado se pone antes del pago
   const dif = r2(c.npen - dcPend - suma), otro = (d.cob || []).find(y => y.n === c.n && y.id !== c.id && (y.est === "cobrado" || y.est === "revisar")) || null, bcvSin = c.tb === "b" && !(c.nd > 0);
-  const grande = Math.abs(dif) > AJ_LINEA_MAX + 0.001, puede = !!d.aj && Math.abs(dif) >= 0.01 && !grande && !otro && !bcvSin, k = AD.cb.aj || (AD.cb.aj = {});
-  return { dif, puede, otro, bcvSin, grande, linea:true, on:puede && (c.id in k ? !!k[c.id] : Math.abs(dif) < CENT) };
+  const grande = Math.abs(dif) > AJ_LINEA_MAX + 0.001, forz = grande && dif > 0 && dif <= AJ_FORZADO + 0.001, puede = !!d.aj && Math.abs(dif) >= 0.01 && (!grande || forz) && !otro && !bcvSin, k = AD.cb.aj || (AD.cb.aj = {});
+  return { dif, puede, otro, bcvSin, grande: grande && !forz, forz, linea:true, on:puede && (c.id in k ? !!k[c.id] : !grande && Math.abs(dif) < CENT) };
 }
 function admAjHtml(c, a, grupo){
   if(!a || (grupo && Math.abs(a.dif) < 0.01)) return "";
   const nh = `<div class="adnh">${grupo ? esc(c.nn) + " · " : ""}En Holded debe <b class="num">${money(c.npen)}</b> · ${a.dif >= 0.01 ? `al registrar quedarían <b class="num">${money(a.dif)}</b>` : a.dif <= -0.01 ? `el cobro se pasa por <b class="num">${money(-a.dif)}</b>` : `queda en <b class="num">${money(0)}</b>`}</div>`;
   if(!a.puede) return nh + (a.otro && Math.abs(a.dif) >= 0.01 ? `<small class="hint">Para cuadrar los decimales, registra primero ${esc(a.otro.rec || "el otro cobro")}.</small>` : a.grande ? `<small class="hint">La diferencia pasa de ${money(AJ_LINEA_MAX)}: no se cuadra. ${a.dif > 0 ? "El pago se registra tal cual y la nota queda con saldo pendiente." : "Corrige el monto del cobro: no se puede registrar de más."}</small>` : "");
-  return nh + `<label class="adaj"><input type="checkbox" data-ad="ajt" data-id="${esc(c.id)}"${a.on ? " checked" : ""}><span><b>Cuadrar decimales${grupo ? " de " + esc(c.nn) : ""}</b><small>La nota pasa a ${money(r2(c.npen - a.dif))} con una línea «Ajuste por redondeo» de ${a.dif > 0 ? "−" : "+"}${money(Math.abs(a.dif))}; el pago entra completo a su cuenta</small></span></label>`;
+  return nh + `<label class="adaj"><input type="checkbox" data-ad="ajt" data-id="${esc(c.id)}"${a.on ? " checked" : ""}><span><b>${a.forz ? "Ajuste autorizado" : "Cuadrar decimales"}${grupo ? " de " + esc(c.nn) : ""}</b><small>${a.forz ? "Pasa del tope normal de " + money(AJ_LINEA_MAX) + ". " : ""}La nota pasa a ${money(r2(c.npen - a.dif))} con una línea «Ajuste por redondeo» de ${a.dif > 0 ? "−" : "+"}${money(Math.abs(a.dif))}; el pago entra completo a su cuenta</small></span></label>`;
 }
 const admAjTxt = a => !a || !a.on ? "" : " · línea de ajuste " + (a.dif > 0 ? "−" : "+") + money(Math.abs(a.dif)) + " en la nota";
-const admAjEx = c => { const a = admAjInfo(c); return a && a.on ? { aj:"1" } : {}; };
+const admAjEx = c => { const a = admAjInfo(c); return a && a.on ? { aj:a.forz ? "f" : "1" } : {}; };
 /* notas pagadas que quedaron con centavos (sin cobro por registrar): se cuadran a $0,00 con un toque */
 const admCent = d => !d || !d.aj ? [] : (d.np || []).filter(n => n.pag > 0 && n.pen >= 0.01 && n.pen < 1 && !(n.pc || []).length && admVenOk(n.ven));
 const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(n.num)} · ${esc(admVenTxt(n.ven))}</span><b class="adcn">${esc(n.cn || "Cliente")}</b>
@@ -2817,7 +2818,7 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "multiauto"){ if(CB.multi){ CB.multi.man = false; CB.multi.ap = []; cobRender(); } }
   else if(k === "multiguarda") cbMultiGuarda();
   else if(k === "capsel"){ const f = $("cbCapF"); if(f) f.click(); }
-  else if(k === "ajon"){ CB.f.aj = a.checked ? "1" : "0"; cbSum(); }
+  else if(k === "ajon"){ const xs = cbSaldoNota(), dd = xs ? r2(xs.saldo - cbCalc(xs.n, CB.f, xs.saldo).bv) : 0; CB.f.aj = a.checked ? (dd > AJ_LINEA_MAX + 0.001 ? "f" : "1") : "0"; cbSum(); }
   else if(k === "dcon"){ CB.f.dc = a.checked ? String(DCP).replace(".", ",") : ""; cobRender(); const i = $("cb_dc"); if(i) i.focus(); }
   else if(k === "mpon"){ CB.mpOn = true; cobRender(); }
   else if(k === "mon"){ const f = a.dataset.k; CB.on[f] = true; cobRender(); const i = $("cb_" + f); if(i) i.focus(); }

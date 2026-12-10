@@ -90,4 +90,16 @@ const NM = "5".repeat(24);
 { const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 870.58); conMun(W, NM);
   W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m005", n: NM, us: 870.58, ab: 870.58 }) }); const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m005" });
   eq("E solo lo cobrado", W.H.pays.map(p => [p.treasury, p.amount]), [[IDU, 870.58]]); si("E avisa", /retención municipal/.test(String(g.reg.aviso))); }
+// F) ajuste de $10,88 (más del tope de $3): con aj "1" NO se cuadra; con aj "f" (autorizado) la nota baja con la línea y queda saldada
+{ const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 870.58);
+  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m006", n: NM, us: 859.70, ab: 859.70 }) }); const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m006", aj: "1" });
+  eq("F tope normal: queda pendiente", W.H.notas[NM].paymentsPending, 10.88); si("F avisa", /pasa de \$3/.test(String(g.reg.aviso))); eq("F sin PUT", W.H.puts.length, 0); }
+{ const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 870.58);
+  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m007", n: NM, us: 859.70, ab: 859.70 }) }); const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m007", aj: "f" });
+  si("G registrado", g.reg && g.reg.ok); eq("G saldada", W.H.notas[NM].paymentsPending, 0); eq("G total de la nota", W.H.notas[NM].total, 859.70); eq("G pagos", W.H.pays.map(p => [p.treasury, p.amount]), [[IDU, 859.70]]);
+  si("G línea de ajuste", W.H.notas[NM].products.some(l => l.name === "Ajuste por redondeo" && Math.abs(l.price + 10.88) < 0.005)); }
+// H) el ajuste autorizado nunca SUBE la nota ni pasa de $25
+{ const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 900);
+  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m008", n: NM, us: 860, ab: 860 }) }); W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m008", aj: "f" });
+  eq("H 40 de diferencia: no se cuadra", W.H.notas[NM].paymentsPending, 40); }
 console.log(ok + " bien, " + mal + " mal"); process.exit(mal ? 1 : 0);

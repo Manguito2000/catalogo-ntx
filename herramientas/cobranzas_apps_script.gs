@@ -158,7 +158,7 @@ function cobroNuevo(tag, q) {
     var descOtros = dn > 0 ? 0 : filas.filter(function (f) { return f.notaId === nid && f.estado !== "anulado" && f.dc > 0 && (f.dce === "automático" || f.dce === "aprobado"); })
       .reduce(function (s, f) { return s + f.dcm; }, 0);
     var falta = pendN - dcm - descOtros - mios;
-    var cuadrar = adm && String(c.aj || "") === "1";                                          // administración cuadra los decimales al registrar: sin tope
+    var cuadrar = adm ? ({ "1": "1", "f": "f" })[String(c.aj || "")] || false : false;   // "f" = ajuste autorizado (más de $3, hasta $25, solo bajando la nota)                                          // administración cuadra los decimales al registrar: sin tope
     if (bv > falta + 0.5 && !cuadrar) return { estado: "error", msg: "El abono ($" + bv.toFixed(2) + (tb ? " BCV" : "") + ") es mayor que lo que falta de la nota ($" + Math.max(0, falta).toFixed(2) + (tb ? " BCV" : "") + (dcm ? ", ya con el descuento de " + dc + " %" : "") + ")" };
     var props = PropertiesService.getScriptProperties(), n = Number(props.getProperty(ckey) || 0) + 1, ahora = new Date();
     var pre = adm ? "A" : prefijoRecibo(tag), rec = pre + "-" + ("000" + n).slice(-4);
@@ -933,7 +933,7 @@ function adCobros(q) {
       if (!f) return { estado: "error", msg: "No encontré ese cobro" };
       var fpm = fechaManual(q.fp); if (fpm.error) return { estado: "error", msg: fpm.error };
       if (fpm.f) { f.fpm = fpm.f; if (fpm.f !== f.fp && f.estado !== "confirmado") { escribir(hoja, f.fila, { "Fecha del pago": "'" + fpm.f }); f.fp = fpm.f; } }
-      return { estado: "ok", reg: registrarFila(hoja, filas, f, String(q.aj || "") === "1"), cobro: adFila(f, null) };
+      return { estado: "ok", reg: registrarFila(hoja, filas, f, ({ "1": "1", "f": "f" })[String(q.aj || "")] || false), cobro: adFila(f, null) };
     }
     if (q.a === "adaj") {
       var pend = filas.filter(function (x) { return x.notaId === String(q.n || "") && (x.estado === "cobrado" || x.estado === "revisar"); })[0];
@@ -1108,7 +1108,8 @@ function itemDe(l) {
   return { name: l.name, desc: l.desc || "", units: l.units, subtotal: l.price, discount: l.discount || 0, tax: l.tax || 0, taxes: l.taxes || [], sku: l.sku || "",
     productId: l.productId || null, variantId: l.variantId || null, account: l.account || null, accountingAccountId: l.account || null, costPrice: l.costPrice || 0, tags: l.tags || [] };
 }
-function lineaPuede(nota, dif) { return Math.abs(dif) >= 0.01 && Math.abs(dif) <= AJ_LINEA_MAX + 0.001; }
+var AJ_FORZADO = 25;   // (10 dic 2026) ajuste autorizado a propósito por administración: solo bajando la nota (dif < 0), hasta este monto
+function lineaPuede(nota, dif, forzar) { return Math.abs(dif) >= 0.01 && (Math.abs(dif) <= AJ_LINEA_MAX + 0.001 || (!!forzar && dif < 0 && -dif <= AJ_FORZADO + 0.001)); }
 /* Lleva el total de la nota a total + dif con la línea de ajuste (si ya tiene una, la suma ahí). Devuelve { ok, nota (releída), msg }. */
 function lineaRedondeo(nid, nota, dif) {
   var num = String(nota.docNumber || ""), L = nota.products || [], prev = 0, base = [], desc = Number(nota.discount) || 0, fd = 1 - desc / 100;
@@ -1221,14 +1222,14 @@ function registrarFila(hoja, filas, f, cuadrar) {
   if (mun && mun.m > adRd(pend - porPagar) + 0.02) { avMun = "No registré la retención municipal de $" + mun.m.toFixed(2).replace(".", ",") + " en la nota " + f.nota + ": no cabe en lo que le queda pendiente."; mun = null; }
   var munM = mun ? mun.m : 0;
   var otroPend = filas.filter(function (x) { return x.notaId === f.notaId && x.uid !== f.uid && (x.estado === "cobrado" || x.estado === "revisar"); })[0], difL = adRd(porPagar + munM - pend);
-  var puedeLinea = !!cuadrar && !otroPend && lineaPuede(nota, difL);
+  var forzar = cuadrar === "f", puedeLinea = !!cuadrar && !otroPend && lineaPuede(nota, difL, forzar);
   if (porPagar + munM > pend + 0.5 && !puedeLinea) return { alto: true, msg: "En Holded la nota " + f.nota + " solo tiene $" + pend.toFixed(2) + " pendientes y este cobro registra $" + (porPagar + munM).toFixed(2) + (cuadrar && otroPend ? ". Para cuadrar, registra primero el recibo " + otroPend.recibo : cuadrar && Math.abs(difL) > AJ_LINEA_MAX ? ". La diferencia pasa de $" + AJ_LINEA_MAX + ": no se cuadra" : "") + ". Revisa la nota en Holded." };
   var linea = null;                                                                       // diferencia de hasta $3: la nota se lleva al monto cobrado con la línea de ajuste
   if (puedeLinea) {
     linea = lineaRedondeo(f.notaId, nota, difL); if (!linea.ok) return { alto: true, msg: linea.msg };
     nota = linea.nota; pend = Number(nota.paymentsPending) || 0;
     escribir(hoja, f.fila, { "Ajuste redondeo $": difL }); f.aj = difL;   // en la hoja «Ajustes» dice que fue con línea en la nota
-    try { fcHoja("Ajustes", AJ_COLS).appendRow([fecha(new Date().toISOString()), f.nota, f.cliente, difL, f.recibo, f.vendedor + " · línea en la nota", Math.floor(Date.now() / 1000), f.notaId]); } catch (e8) {}
+    try { fcHoja("Ajustes", AJ_COLS).appendRow([fecha(new Date().toISOString()), f.nota, f.cliente, difL, f.recibo, f.vendedor + " · línea en la nota" + (forzar && Math.abs(difL) > AJ_LINEA_MAX + 0.001 ? " (ajuste autorizado)" : ""), Math.floor(Date.now() / 1000), f.notaId]); } catch (e8) {}
   }
   var desc = ("Recibo " + f.recibo + " · " + f.vendedor + (f.gn ? " · " + f.gn : "") + (f.ref ? " · ref. " + f.ref : "")).slice(0, 140);   // pago para varias notas: la misma referencia en cada nota
   for (var i = 0; i < faltan.length; i++) {
