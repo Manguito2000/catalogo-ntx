@@ -45,6 +45,8 @@ function cfgPortal() {
   return o;
 }
 /* Descuento BCV (%): un solo número para todo el sistema. Si config.json no responde, 15. */
+/* Retención de impuesto municipal (Municipio Libertador), % del neto de la nota: config.json → retencion_municipal (10 dic 2026, 1,25 %) */
+function retMunPct() { var v = Number(cfgPortal().retencion_municipal); return v > 0 && v < 20 ? v : 1.25; }
 function descuentoBcv() { var v = Number(cfgPortal().descuento_bcv); return v > 0 && v < 90 ? v : 15; }
 /* Descuento de contado: % normal, días hábiles para que se aplique solo, y feriados */
 function contadoCfg() {
@@ -914,7 +916,9 @@ function fcAdmin(q) {
    ?a=cobro&k=…            cobro de administración (serie A-): lo guarda cobroNuevo y lo registra en Holded en el mismo momento
    ===================================================================================================================== */
 var CUENTA_ID = { "CAJA CHICA": "6a21f48b02f61e3fdd0793bc", "USDT": "6a21f1483e0218208d0617fc", "NUEVO ZELLE": "6a21f411a4a649295b04885a", "MERCANTIL PANAMÁ": "6a21f70ee03e72b64706c44b",
-  "Caja para Operaciones en Tránsito": "6a21eaccb7dfd73add017db7", "Bolivares Cuenta Juridica": "6af785d7818ea0e4e008b81a" };
+  "Caja para Operaciones en Tránsito": "6a21eaccb7dfd73add017db7", "Bolivares Cuenta Juridica": "6af785d7818ea0e4e008b81a",
+  "Retenciones municipales a favor": "6b1af47a42441f0bf3016792" };
+var CUENTA_MUN = "Retenciones municipales a favor";
 var CAR_COLS = ["Pago", "Estado", "Marcado el", "Nota", "Monto $", "ts"];
 function adRd(x) { return Math.round((Number(x) || 0) * 100) / 100; }
 function adCobros(q) {
@@ -1062,7 +1066,26 @@ function cuentaAjusteId() {
   return id;
 }
 var AJ_ID = null;
-function esAjuste(bankId) { if (AJ_ID === null) { try { AJ_ID = cuentaAjusteId(); } catch (e) { AJ_ID = ""; } } return !!AJ_ID && bankId === AJ_ID; }
+function esAjuste(bankId) {
+  if (bankId === CUENTA_ID[CUENTA_MUN]) return true;     // la retención municipal (crédito a favor en Chacao) tampoco es dinero cobrado: no se concilia ni va a la carpeta
+  if (AJ_ID === null) { try { AJ_ID = cuentaAjusteId(); } catch (e) { AJ_ID = ""; } } return !!AJ_ID && bankId === AJ_ID;
+}
+/* ¿Esta nota tiene un comprobante de retención municipal cargado (hoja «Retenciones otras», tipo mun)? */
+function munComprobante(nid) {
+  try {
+    var h = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA") || "").getSheetByName("Retenciones otras");
+    return !!h && fcFilas(h, FC_RETX).some(function (o) { return String(o.notaId) === String(nid) && String(o.Tipo) === "mun"; });
+  } catch (e) { return false; }
+}
+/* La retención municipal de este cobro: un pago más en «Retenciones municipales a favor». Se calcula sobre lo que el cobro salda
+   (abono + retención): retención = abono × % / (100 − %). Cobro completo de $859,70 con 1,25 % → $10,88 y la nota queda en $870,58. */
+function munParte(f, nota, hechas) {
+  if (hechas.indexOf("mun") >= 0) return null;
+  var idm = CUENTA_ID[CUENTA_MUN]; if ((nota.paymentsDetail || []).some(function (p) { return p.bankId === idm; })) return null;   // ya está en la nota (a mano o de un cobro anterior)
+  if (!munComprobante(f.notaId)) return null;
+  var pc = retMunPct(), m = adRd(f.abono * pc / (100 - pc));
+  return m >= 0.01 ? { k: "mun", cta: CUENTA_MUN, m: m } : null;
+}
 /* Cuadra una nota PAGADA que quedó con centavos (sin cobro por registrar): la nota se lleva a lo pagado con la línea de ajuste. Devuelve { ok, m, msg }. */
 function cuadrarNota(nid, recibo, vendedor, nota) {
   nid = String(nid || "").replace(/[^a-f0-9]/g, ""); if (nid.length !== 24) return { ok: false, msg: "Nota no válida" };
@@ -1194,9 +1217,12 @@ function registrarFila(hoja, filas, f, cuadrar) {
   if (raros >= 0.5) return { alto: true, msg: "En Holded hay un pago nuevo de $" + raros.toFixed(2) + " en la nota " + f.nota + " que no corresponde a ningún recibo. Revísalo en Holded antes de registrar " + f.recibo + "." };
   var faltan = partes.filter(function (p) { return hechas.indexOf(p.k) < 0; }), porPagar = adRd(faltan.reduce(function (s, p) { return s + p.m; }, 0)), pend = Number(nota.paymentsPending) || 0;
   if (!partes.length) throw new Error("Este cobro no tiene montos para registrar en Holded.");
-  var otroPend = filas.filter(function (x) { return x.notaId === f.notaId && x.uid !== f.uid && (x.estado === "cobrado" || x.estado === "revisar"); })[0], difL = adRd(porPagar - pend);
+  var mun = munParte(f, nota, hechas), avMun = "";
+  if (mun && mun.m > adRd(pend - porPagar) + 0.02) { avMun = "No registré la retención municipal de $" + mun.m.toFixed(2).replace(".", ",") + " en la nota " + f.nota + ": no cabe en lo que le queda pendiente."; mun = null; }
+  var munM = mun ? mun.m : 0;
+  var otroPend = filas.filter(function (x) { return x.notaId === f.notaId && x.uid !== f.uid && (x.estado === "cobrado" || x.estado === "revisar"); })[0], difL = adRd(porPagar + munM - pend);
   var puedeLinea = !!cuadrar && !otroPend && lineaPuede(nota, difL);
-  if (porPagar > pend + 0.5 && !puedeLinea) return { alto: true, msg: "En Holded la nota " + f.nota + " solo tiene $" + pend.toFixed(2) + " pendientes y este cobro registra $" + porPagar.toFixed(2) + (cuadrar && otroPend ? ". Para cuadrar, registra primero el recibo " + otroPend.recibo : cuadrar && Math.abs(difL) > AJ_LINEA_MAX ? ". La diferencia pasa de $" + AJ_LINEA_MAX + ": no se cuadra" : "") + ". Revisa la nota en Holded." };
+  if (porPagar + munM > pend + 0.5 && !puedeLinea) return { alto: true, msg: "En Holded la nota " + f.nota + " solo tiene $" + pend.toFixed(2) + " pendientes y este cobro registra $" + (porPagar + munM).toFixed(2) + (cuadrar && otroPend ? ". Para cuadrar, registra primero el recibo " + otroPend.recibo : cuadrar && Math.abs(difL) > AJ_LINEA_MAX ? ". La diferencia pasa de $" + AJ_LINEA_MAX + ": no se cuadra" : "") + ". Revisa la nota en Holded." };
   var linea = null;                                                                       // diferencia de hasta $3: la nota se lleva al monto cobrado con la línea de ajuste
   if (puedeLinea) {
     linea = lineaRedondeo(f.notaId, nota, difL); if (!linea.ok) return { alto: true, msg: linea.msg };
@@ -1214,6 +1240,14 @@ function registrarFila(hoja, filas, f, cuadrar) {
     }
     hechas.push(p.k);
   }
+  if (mun) {                                                                             // retención municipal: va aparte, a su cuenta, después de lo cobrado
+    var rm = cobHttp("post", "documents/invoice/" + f.notaId + "/pay", { date: tsHolded(fechaParte(f, partes[0].k)), amount: mun.m, treasury: CUENTA_ID[CUENTA_MUN], desc: ("Retención municipal " + retMunPct() + " % · " + desc).slice(0, 140) });
+    if (!((rm.codigo === 200 || rm.codigo === 201) && !(rm.datos && rm.datos.status === 0))) {
+      escribir(hoja, f.fila, { "Registro Holded": JSON.stringify(hechas) }); f.reg = hechas;
+      throw new Error("Holded no aceptó la retención municipal de $" + mun.m.toFixed(2) + (rm.datos && rm.datos.info ? " (" + rm.datos.info + ")" : " (respuesta " + rm.codigo + ")") + ". Lo cobrado ya quedó en Holded; al tocar Registrar otra vez solo se registra la retención.");
+    }
+    hechas.push("mun");
+  }
   escribir(hoja, f.fila, { "Registro Holded": JSON.stringify(hechas) }); f.reg = hechas;
   try { var cache = CacheService.getScriptCache(); cache.remove("COB_TODAS"); cache.remove("COB_NT"); } catch (e) {}
   // 3) se confirma con los pagos que acaba de crear (por cuenta y monto): sin adivinar entre cobros parecidos de la misma nota
@@ -1225,6 +1259,8 @@ function registrarFila(hoja, filas, f, cuadrar) {
   var out = { ok: true, msg: partes.map(function (x) { return "$" + x.m.toFixed(2).replace(".", ",") + " en " + x.cta; }).join(" + "), pend: Number(nota2.paymentsPending) || 0 }, av = [];
   if (!mios.completo) av.push("Holded aceptó el pago pero no lo encontré al releer la nota " + f.nota + ". Revísala en Holded.");
   if (f.tarifa === "BCV" && !(Number(nota2.discount) > 0) && out.pend >= 0.01) av.push("La nota " + f.nota + " aún no tiene el " + descuentoBcv() + " % en Holded: le quedan $" + out.pend.toFixed(2) + " pendientes hasta que le pongas el descuento.");
+  if (mun) out.msg += " + $" + mun.m.toFixed(2).replace(".", ",") + " en " + CUENTA_MUN;
+  if (avMun) av.push(avMun);
   if (linea && linea.ok) out.msg = linea.msg + " · " + out.msg;
   if (cuadrar && !(linea && linea.ok)) {                                                 // no se cuadró: se dice por qué (el pago ya quedó registrado tal cual)
     if (otroPend) av.push("No cuadré los decimales: la nota " + f.nota + " tiene otro cobro por registrar (" + otroPend.recibo + "). Regístralo primero.");
