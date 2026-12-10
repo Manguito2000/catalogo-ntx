@@ -1144,12 +1144,16 @@ const cbSave = () => { try{ localStorage.setItem(LSK, JSON.stringify(CB.cobros |
   try{ localStorage.setItem(CAPLS, JSON.stringify(CB.capCola || [])); }catch(e){} };   // las capturas van aparte: si no caben, se quedan en memoria hasta subir
 const cbCobros = () => { cbLoad(); const ids = new Set((CB.cobros || []).map(c => c.id)); return (CB.cobros || []).concat(CB.cola.filter(c => !ids.has(c.id))); };
 const pendiente = c => c.est === "cobrado" || c.est === "revisar" || c.est === "cola";
+/* (10 dic 2026, NE4279) Retención municipal: con el comprobante subido, al registrar un cobro el sistema pone además un pago en «Retenciones municipales a favor»
+   de abono × % / (100 − %) (igual que munParte del receptor). Lo que falta de la nota cuenta con él; una sola vez por nota (si ya está en el sistema, no). */
+const cbMunOn = n => !!n && ((CB.otras || {})[n.id] || []).some(o => o.tp === "mun") && !(n.pagos || []).some(p => /retenciones\s+municipales/i.test(String(p[3] || "")));
+const cbMunBv = (n, bv) => cbMunOn(n) && bv > 0 ? r2(bv * RETMUN / (100 - RETMUN)) : 0;
 function cbVisible(n){
   let pc = 0; const tengo = new Set(n.pagos.map(p => p[0]));
   cbCobros().forEach(c => {
     if(c.n !== n.id) return;
-    if(pendiente(c)) pc += cbBv(c, n) + cbDcPc(c, n);
-    else if(c.est === "confirmado" && (c.pg || []).some(p => !tengo.has(p[0]))) pc += cbBv(c, n) + cbDcPc(c, n);   // confirmado, pero los datos de Holded que tiene el teléfono aún no traen ese pago
+    if(pendiente(c)) pc += cbBv(c, n) + cbMunBv(n, cbBv(c, n)) + cbDcPc(c, n);
+    else if(c.est === "confirmado" && (c.pg || []).some(p => !tengo.has(p[0]))) pc += cbBv(c, n) + cbMunBv(n, cbBv(c, n)) + cbDcPc(c, n);   // confirmado, pero los datos de Holded que tiene el teléfono aún no traen ese pago
     else if(c.est === "confirmado") pc += cbDcPc(c, n);                                                           // pago ya en Holded; el descuento aceptado aún no (administración lo pone)
   });
   if(CB.adX && n.id === CB.adX.id && VISTA === "admin") (CB.adX.pc || []).forEach(p => { if(!cbCobros().some(c => c.id === p[0])) pc += Number(p[4]) || 0; });   // cobros de los vendedores aún sin registrar
@@ -1603,7 +1607,7 @@ function cbUnirFilas(L){
 function cbColapsa(list){ const vistos = new Set(); return list.map(c => { if(!c.gr) return c; if(vistos.has(c.gr)) return null; vistos.add(c.gr); return cbUnido(c); }).filter(Boolean); }
 /*FIN MULTI*/
 function cbSum(){
-  const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), resto = r2(x.saldo - c.bv);
+  const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), mu = x.multi ? 0 : cbMunBv(n, c.bv), resto = r2(x.saldo - c.bv - mu);
   const di = $("cbDcI"); if(di){
     const dr = x.dr; di.className = "cbdci" + (dr && !dr.dec.auto ? " pa" : "");
     di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${money(dr.dcm)}</b> · la nota queda en <b class="num">${money(r2(cbNeto(n) - dr.dcm))}</b></span>` +
@@ -1617,7 +1621,7 @@ function cbSum(){
       : !(bsb > 0) && d > 0 ? `<b>Falta el monto en Bs.</b> Escribe arriba los bolívares que pagó el cliente (el monto de la captura) y la tasa sale sola.`
       : "Si el pago cubre la nota, toca «Cubre la nota completa»: la tasa sale sola y solo verificas que sea la acordada. Si no, escribe la tasa acordada."; }
   const br = $("cbBsRow"); if(br && !esB(n)) br.hidden = !(c.bs > 0 || cbNumBs(CB.f.bsb) > 0 || CB.bsOn); const dl = $("cbDd"); if(dl) dl.hidden = !(c.div > 0);
-  const dif = r2(x.saldo - c.bv), ajA = cbAjAdm(x, dif), tl = $("cbTopL");
+  const dif = r2(x.saldo - c.bv - mu), ajA = cbAjAdm(x, dif), tl = $("cbTopL");   // con la retención municipal que se registrará junto con el cobro
   const aL = $("cbAjL"); if(aL) aL.hidden = true;
   if(aL && ajA != null){ const forz = dif > AJ_LINEA_MAX + 0.001 && dif <= AJ_FORZADO + 0.001; aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01 || (Math.abs(dif) > AJ_LINEA_MAX + 0.001 && !forz); const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
     const tx = $("cbAjT"); if(tx) tx.textContent = (forz ? "Ajuste autorizado (pasa del tope normal de " + money(AJ_LINEA_MAX) + "): la nota baja " + money(dif) + ". " : "") + "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
@@ -1625,7 +1629,7 @@ function cbSum(){
   const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + 0.5), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
   s.innerHTML = esB(n)
     ? (c.bs > 0 ? `<div><span>Bolívares</span><b class="num">${cbM(c.bs, n)}</b></div>` : "") + (c.div > 0 ? `<div><span>Divisas${c.dd ? " (−" + c.dd + " %)" : ""}</span><b class="num">${money(c.div)} → ${cbM(r2(c.bv - c.bs), n)}</b></div>` : "") +
-      `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
+      `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
     : `<div><span>Cobrado</span><b class="num">${money(c.nom)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${money(Math.max(0, resto))}</b></div>`;
   if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
     s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
@@ -2516,10 +2520,10 @@ function admAjHtml(c, a, grupo){
 const admAjTxt = a => !a || !a.on ? "" : " · línea de ajuste " + (a.dif > 0 ? "−" : "+") + money(Math.abs(a.dif)) + " en la nota";
 const admAjEx = c => { const a = admAjInfo(c); return a && a.on ? { aj:a.forz ? "f" : "1" } : {}; };
 /* notas pagadas que quedaron con centavos (sin cobro por registrar): se cuadran a $0,00 con un toque */
-const admCent = d => !d || !d.aj ? [] : (d.np || []).filter(n => n.pag > 0 && n.pen >= 0.01 && n.pen < 1 && !(n.pc || []).length && admVenOk(n.ven));
+const admCent = d => !d || !d.aj ? [] : (d.np || []).filter(n => n.pag > 0 && n.pen >= 0.01 && n.pen <= AJ_LINEA_MAX + 0.001 && !(n.pc || []).length && admVenOk(n.ven));
 const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(n.num)} · ${esc(admVenTxt(n.ven))}</span><b class="adcn">${esc(n.cn || "Cliente")}</b>
     <span class="adcs">Pagado ${money(n.pag)} de ${money(n.tot)}</span></span><span class="adcr"><b class="bs num">${money(n.pen)}</b><small>PENDIENTE</small></span></div>
-    <p class="hint">Quedaron centavos en la nota. Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
+    <p class="hint">${n.pen < 1 ? "Quedaron centavos en la nota." : "Quedó una diferencia pequeña en la nota (hasta " + money(AJ_LINEA_MAX) + ", p. ej. por la tasa del día)."} Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
     <div class="adbt"><button class="send dk" data-ad="ajnota" data-id="${esc(n.id)}"${AD.cb.busy === n.id ? " disabled" : ""}>CUADRAR A CERO</button></div></article></div>`;
 /* (10 dic 2026) IVA por confirmar: una tarjeta por factura con el neto pagado en Holded y el IVA sin resolver en la app */
 function admIvaCard(f){

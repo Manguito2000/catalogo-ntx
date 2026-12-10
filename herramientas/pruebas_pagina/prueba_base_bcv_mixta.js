@@ -13,3 +13,12 @@ const c2 = X.cbCalc(n, { bs: "500" }, 1024.21); eq("abono parcial: todo al neto"
 const c3 = X.cbCalc(n, { bs: "1100" }, 1024.21); eq("pago de más: lo que pasa del neto es IVA", [c3.iv, c3.bv], [75.79, 1024.21]);
 X.CB.ret = {}; const c4 = X.cbCalc(n, { bs: "1051,21" }, 1024.21); eq("sin retención: neto primero", [c4.iv, c4.bv], [27, 1024.21]);
 console.log(mal ? mal + " mal, " + ok + " bien" : ok + " bien, 0 mal");
+// retención municipal (comprobante subido): el cobro de $1.010,24 BCV salda además $12,79 BCV de retención → quedan $1,18 BCV (los $1,01 de la tasa)
+{ const W2 = cargar(), Y = W2.X; const f2 = fila.slice(); W2.ctx.S.nt = [f2]; W2.ctx.S.clientes = [];
+  Y.CB.otras = { n1: [{ tp: "mun" }] }; const m = Y.NT(f2);
+  eq("municipal del abono", Y.cbMunBv(m, 1010.24), 12.79);
+  Y.CB.cobros = [{ id: "k1", n: "n1", est: "confirmado", ab: 858.7, bv: 1010.24, iv: 40.97, nom: 1051.21, t: 1, pg: [["p1", 858.7]] }]; Y.CB.cargado = true;
+  eq("saldo tras el cobro", Y.cbVisible(m).saldo, 1.18);
+  const f3 = f2.slice(); f3[12] = [["p1", 858.7, 1, "BOLIVARES"], ["p2", 10.87, 1, "Retenciones municipales a favor"]]; f3[7] = 1.01; f3[11] = null;
+  const m3 = Y.NT(f3); eq("ya en el sistema: no se cuenta dos veces", Y.cbMunBv(m3, 100), 0); }
+console.log("municipal:", mal ? mal + " mal" : "bien");

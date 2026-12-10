@@ -86,7 +86,7 @@ html,body{background:#0E0E10}
 (function(){
   /* si este script no llega completo (conexión que se corta), el formulario no recarga la página: avisa (ver onsubmit en portada_cabeza.html) */
   window.NTX_PORTADA = true;
-  const APP = {"h": "app/app.html?v=66d67cac39", "j": "app/app.js?v=2804f0f1f8"}, LSC = "ntx-codigo", LSD = "ntx-disp", LSV = "ntx-vi", NTX_CACHE = "ntx-app-v2";
+  const APP = {"h": "app/app.html?v=66d67cac39", "j": "app/app.js?v=9637aa76f1"}, LSC = "ntx-codigo", LSD = "ntx-disp", LSV = "ntx-vi", NTX_CACHE = "ntx-app-v2";
   const SRV = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
   const $ = id => document.getElementById(id), b = s => Uint8Array.from(atob(s), x => x.charCodeAt(0));
   const norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
