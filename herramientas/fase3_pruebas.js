@@ -26,6 +26,7 @@ const fetch = (url, o) => {
   if (v2) {
     if ((o.headers.Authorization || "key " + o.headers.key) !== H.auth && o.headers.key !== H.auth) return resp(401, { message: "no" });
     if (v2[1] === "contacts" && o.method === "post") { if (H.contactoMal) return resp(422, { message: "invalid" }); const b = JSON.parse(o.payload), c = { id: "c9".repeat(12), ...b }; H.contactos.push(c); H.ultimoContacto = b; return resp(201, { id: c.id }); }
+    if (/^invoices\/[a-z0-9]+$/.test(v2[1])) { if (o.method === "put") { H.cuerpoV2 = JSON.parse(o.payload).body; return resp(200, {}); } return resp(200, { data: { body: H.cuerpoV2 || "" } }); }
     if (v2[1].startsWith("invoices")) return resp(200, []);
     if (v2[1] === "documents/convert") {
       if (H.v2 !== 201) return resp(H.v2, { message: "conversion not supported" });
