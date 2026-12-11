@@ -313,7 +313,7 @@ header.top,.nav,.bar{will-change:transform}
 .afold .cv{flex:none;color:var(--mut);transition:transform .15s}
 .afold[aria-expanded="true"] .cv{transform:rotate(180deg)}
 .ahg{background:var(--surface);border-radius:12px;overflow:hidden}
-.ahh{display:grid;gap:5px;padding:12px 14px;border-top:1px solid var(--line)}
+.ahh{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:12px 14px;border-top:1px solid var(--line)}
 .ahh:first-child{border-top:0}
 .ahl{display:flex;gap:10px;align-items:flex-start}
 .ahi{flex:none;width:20px;height:20px;margin-top:1px}
@@ -324,7 +324,7 @@ header.top,.nav,.bar{will-change:transform}
 .ahp{margin:0 0 0 30px;padding:0;list-style:none;display:grid;gap:3px;font-size:var(--f14);font-weight:600;color:var(--warn)}
 .ahp li.rojo{color:var(--red-tx)}
 .ahp li.esp{color:var(--mut)}
-.ahh>.f{margin-left:30px;display:flex;gap:12px}
+.ahh>.f{margin-left:30px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.ahp li{overflow-wrap:anywhere}
 #admToast{position:fixed;left:50%;width:max-content;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100vw - 28px);display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 14px;font-weight:700;font-size:var(--f14);box-shadow:0 6px 22px rgba(0,0,0,.28);opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
 #admToast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #admToast button{color:var(--bg);font-weight:800;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
