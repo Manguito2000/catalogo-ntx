@@ -1988,7 +1988,8 @@ function admBadge(){
 function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.retx = r.retx || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
 function admAplicaB(r){
   if(r && r.estado === "ok"){
-    AD.ped = r.ped || []; AD.pre = r.pre || []; AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = r.hechos || []; AD.cfg = r.cfg || AD.cfg;
+    const admNum = x => parseInt(String(x.nota || x.num || x.origen || "").replace(/\D/g, ""), 10) || 0, porNum = L => (L || []).slice().sort((p, q) => admNum(q) - admNum(p));   // más nuevo (número mayor) primero
+    AD.ped = porNum(r.ped); AD.pre = porNum(r.pre); AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = porNum(r.hechos); AD.cfg = r.cfg || AD.cfg;
     AD.ahora = r.ahora || Math.floor(Date.now() / 1000); AD.recv = Date.now(); AD.errB = ""; AD.cargB = true; return true;
   }
   AD.errB = (r && r.estado === "no") ? "Esta llave de administración ya no es válida." : (r && r.msg) || "No se pudo leer la bandeja de pedidos."; return false;
