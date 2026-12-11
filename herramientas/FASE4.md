@@ -40,3 +40,6 @@ Decisión de Mango para ahorrar llamadas a Holded: `pdCiclo` (cada 10 min) y `co
 - Admin › Hoy: «Te esperan» (pedidos, presupuestos, cobros, facturas, devoluciones, por despachar); aviso de avisos solo en Hoy y con «Ahora no»; selector «Vendedor: Todos ▾».
 - Por despachar: franja y píldora por antigüedad (verde < 24 h, ámbar < 48 h, rojo más); «Quitar de la cola» aparte.
 - Mis pedidos: paso «Salió» (el receptor `pedidos` devuelve `sal`: 1 por despachar, 2 salió; si no hay dato no se muestra).
+
+## Avisos de devoluciones (11 dic 2026)
+`avisos_apps_script.gs` suma una fuente: devolución o garantía nueva en estado «pendiente» (no las del propio Mango ni las ya resueltas) llega como aviso al teléfono de administración («Garantía por aprobar · Elías», con cliente, nota y motivo). Antes solo llegaba por correo. Para activarlo basta pegar el archivo `avisos` nuevo y hacer versión nueva; lo que ya estaba pendiente no se avisa dos veces.

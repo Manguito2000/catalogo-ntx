@@ -9,7 +9,7 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   const ctx = { console, JSON, Math, Date, Number, String, Array, Object, RegExp, Promise, setTimeout:() => 0, clearTimeout(){}, setInterval:() => 0, encodeURIComponent, unescape, btoa:s => Buffer.from(s, "binary").toString("base64"), atob:s => Buffer.from(s, "base64").toString("binary"), Uint8Array,
     document:{ addEventListener(){}, hidden:false, createElement:() => mk("nuevo"), body:{ appendChild(e){ els.avBan = e; } } }, navigator:{ userAgent:"Android", platform:"Linux" }, window:{}, location:{ hash:"" },
     localStorage:{ getItem:k => k in store ? store[k] : null, setItem:(k, v) => { store[k] = String(v); } },
-    S:{ adm:"K" }, NI: new Proxy({}, { get: () => "" }), VISTA:"admin", SCRIPT_URL:"https://x/exec", $:mk, esc:x => String(x),
+    S:{ adm:"K" }, AD:{ tab:"hoy" }, NI: new Proxy({}, { get: () => "" }), VISTA:"admin", SCRIPT_URL:"https://x/exec", $:mk, esc:x => String(x),
     admSrv:async (a, ex) => { llamadas.push([a, ex]); return resp; }, admCarga:f => llamadas.push(["carga", f]),
     admRender(){ mk("vCob").innerHTML = '<div><button data-ad="tab"></button></div>'; } };
   ctx.globalThis = ctx; vm.createContext(ctx);
@@ -33,7 +33,8 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
               { Vendedor:"Gabriel", Cliente:"Z", Tipo:"presupuesto", Estado:"revisar", Documento:"", Total:"", "Observación":"sin stock", ts:now - 30, tag:"gabriel", pid:"p3" }],
     "Revisión notas": [{ Nota:"NE4262", Cliente:"Q", Avisos:"STOCK: A612 no bajó", Revisado:"", visto:"", notaId:"n9" }],
     "Solicitudes factura": [{ Vendedor:"Natasha", Cliente:"W", Nota:"NE4270", Comentarios:"", Estado:"pendiente", ts:now - 10, tag:"natasha", notaId:"n1", uid:"s1" }],
-    Retenciones: [] };
+    Retenciones: [],
+    Devoluciones: [{ Vendedor:"Gabriel", Cliente:"VIEJA", Tipo:"g", Estado:"pendiente", Nota:"NE1", Motivo:"vieja", ts:now - 60, tag:"gabriel", id:"d0" }] };
   let cobros = [{ ts:now - 20, org:"", tag:"gabriel", vendedor:"Gabriel", estado:"cobrado", uid:"c1", gr:"g1", cliente:"TALLER X", nota:"NE1", nominal:100, recibo:"G-1", dce:"", avv:"" },
                 { ts:now - 20, org:"", tag:"gabriel", vendedor:"Gabriel", estado:"cobrado", uid:"c2", gr:"g1", cliente:"TALLER X", nota:"NE2", nominal:50, recibo:"G-1", dce:"por aprobar", dc:15, avv:"" },
                 { ts:now - 20, org:"admin", tag:"rm", vendedor:"Mango", estado:"cobrado", uid:"c3", gr:"", cliente:"A", nota:"NE3", nominal:5, recibo:"A-1", dce:"", avv:"" }];
@@ -47,11 +48,11 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
     ScriptApp:{ getProjectTriggers:() => [], newTrigger:f => ({ timeBased:() => ({ after:() => ({ create:() => trig.push(f) }), everyMinutes:() => ({ create:() => trig.push(f) }) }) }) },
     UrlFetchApp:{ fetchAll:r => { fetches.push(...r); return r.map((x, i) => ({ getResponseCode:() => i === 1 ? 410 : 201, getContentText:() => "" })); } },
     MailApp:{ sendEmail:(...a) => mails.push(a) }, Session:{ getEffectiveUser:() => ({ getEmail:() => "m@x" }) }, Logger:{ log(){} },
-    ADMIN:"K", VENDEDORES:{ elias:{ nombre:"Elías" } }, PD_COLS:[], PD_REV:[], FC_SOL:[], FC_RET:[],
+    ADMIN:"K", VENDEDORES:{ elias:{ nombre:"Elías" } }, PD_COLS:[], PD_REV:[], FC_SOL:[], FC_RET:[], DV_COLS:[], dvHoja:() => "Devoluciones",
     pdHoja:n => n, pdFilas:n => hojas[n], fcHoja:n => n, fcFilas:n => hojas[n], hojaCobros:() => 0, leerCobros:() => cobros,
     din:n => "$" + Number(n).toFixed(2), json:o => o, sha:s => crypto.createHash("sha256").update(s).digest("hex") };
   G.globalThis = G; vm.createContext(G); vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "avisos_apps_script.gs"), "utf8"), G);
-  G.avInstalar(); si("instalar: disparador y correo", trig.includes("avRevisar") && mails.length === 1 && /pendiente \(7\)/.test(mails[0][2]));
+  G.avInstalar(); si("instalar: disparador y correo", trig.includes("avRevisar") && mails.length === 1 && /pendiente \(8\)/.test(mails[0][2]));
   si("instalar: no avisa lo viejo", !props.AV_LOG);
   // teléfono suscrito
   const s1 = Buffer.from(JSON.stringify({ endpoint:"https://fcm.googleapis.com/fcm/send/abc", ua:"Linux" })).toString("base64url");
@@ -62,15 +63,18 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   props.REQ_abc = JSON.stringify({ tag:"elias", et:"Samsung A54" });
   hojas.Pedidos.push({ Vendedor:"Randy", Cliente:"NUEVO SA", Tipo:"pedido", Estado:"holded", Documento:"SO260050", Total:80, ts:now, tag:"randy", pid:"p9" });
   cobros.push({ ts:now, org:"", tag:"nersi", vendedor:"Nersi", estado:"cobrado", uid:"c9", gr:"", cliente:"K", nota:"NE9", nominal:20, recibo:"N-3", dce:"", avv:"" });
+  hojas.Devoluciones.push({ Vendedor:"Elías", Cliente:"TALLER Q", Tipo:"g", Estado:"pendiente", Nota:"NE4180", Motivo:"El motor no gira", ts:now, tag:"elias", id:"d1" },
+    { Vendedor:"Mango (prueba)", Cliente:"YO", Tipo:"g", Estado:"pendiente", Nota:"NE1", Motivo:"mío", ts:now, tag:"rm", id:"d2" },
+    { Vendedor:"Gabriel", Cliente:"APROB", Tipo:"e", Estado:"aprobada", Nota:"NE2", Motivo:"x", ts:now, tag:"gabriel", id:"d3" });
   const n = G.avRevisar(); const L = JSON.parse(props.AV_LOG);
-  si("solo lo nuevo", n === 3 && L.length === 3); si("textos", L.some(a => a.ti === "Pedido nuevo · Randy" && /NUEVO SA · \$80.00 · SO260050/.test(a.tx)) && L.some(a => /Elías pide entrar/.test(a.ti)) && L.some(a => a.ti === "Cobro de Nersi"));
+  si("solo lo nuevo", n === 4 && L.length === 4); si("devolución por aprobar avisa (no la mía, no la aprobada)", L.filter(a => /por aprobar/.test(a.ti)).length === 1 && L.some(a => a.ti === "Garantía por aprobar · Elías" && /TALLER Q · nota NE4180 · El motor no gira/.test(a.tx))); si("textos", L.some(a => a.ti === "Pedido nuevo · Randy" && /NUEVO SA · \$80.00 · SO260050/.test(a.tx)) && L.some(a => /Elías pide entrar/.test(a.ti)) && L.some(a => a.ti === "Cobro de Nersi"));
   si("push a los dos", fetches.length === 2 && /^vapid t=[^.]+\.[^.]+\.[A-Za-z0-9_-]{86}, k=/.test(fetches[0].headers.Authorization));
   si("410 borra el teléfono", JSON.parse(props.AV_SUBS).length === 1);
   si("segunda vuelta sin novedades", G.avRevisar() === 0 && fetches.length === 2);
   // el service worker lee lo suyo una sola vez
   const e = r1.e, a1 = G.avRuta({ a:"avlist", e }), a2 = G.avRuta({ a:"avlist", e });
-  si("sw lee", a1.estado === "ok" && a1.av.length === 3 && a2.av.length === 0); si("sw desconocido", G.avRuta({ a:"avlist", e:"zzz" }).estado === "no");
-  si("página lee desde d", G.avRuta({ a:"avlist", k:"K", d:0 }).av.length === 3);
+  si("sw lee", a1.estado === "ok" && a1.av.length === 4 && a2.av.length === 0); si("sw desconocido", G.avRuta({ a:"avlist", e:"zzz" }).estado === "no");
+  si("página lee desde d", G.avRuta({ a:"avlist", k:"K", d:0 }).av.length === 4);
   si("prueba", G.avRuta({ a:"avprueba", k:"K" }).n === 1 && fetches.length === 3);
   G.avPronto(); si("pronto crea disparador", trig.includes("avProntoCorre"));
   console.log(mal ? "FALLAS: " + mal : "todo bien", "(" + ok + " comprobaciones)"); process.exit(mal ? 1 : 0);

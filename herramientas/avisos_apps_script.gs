@@ -2,7 +2,7 @@
 // y que antes solo veía abriendo la pestaña ADMIN del portal. Archivo aparte en el mismo proyecto de Apps Script del receptor (sin secretos).
 //
 // Qué avisa (lo mismo que cuenta la insignia de ADMIN, más los dispositivos nuevos). Nunca avisa lo que hizo Mango mismo:
-//   pedido o presupuesto nuevo de un vendedor · pedido que quedó «por revisar» · cobro anotado por un vendedor (y si trae descuento de contado
+//   pedido o presupuesto nuevo de un vendedor · devolución o garantía por aprobar · pedido que quedó «por revisar» · cobro anotado por un vendedor (y si trae descuento de contado
 //   por aprobar) · vendedor que avisa una diferencia en un cobro · solicitud de factura fiscal · comprobante de retención · stock por corregir
 //   en una nota · vendedor que pide entrar desde otro dispositivo.
 // Cómo:
@@ -125,6 +125,15 @@ function avFuentes(desde, mira) {
     pdFilas(pdHoja("Revisión notas", PD_REV), PD_REV).forEach(function (f) {
       if (f.visto || f.Revisado || !/STOCK:/.test(String(f.Avisos || ""))) return;
       mira("s:" + f.notaId, { ti: "Stock por corregir · " + String(f.Nota), tx: String(f.Cliente) + " · " + String(f.Avisos).replace(/^.*?STOCK:\s*/, "").slice(0, 100) });
+    });
+  });
+  // 4b) devolución o garantía nueva por aprobar (11 dic 2026; antes solo llegaba por correo)
+  prueba(function () {
+    if (typeof dvHoja !== "function" || typeof DV_COLS === "undefined") return;
+    pdFilas(dvHoja(), DV_COLS).forEach(function (f) {
+      if (String(f.Estado) !== "pendiente" || (Number(f.ts) || 0) < desde || avEsYo(f.tag, f.Vendedor)) return;
+      var ga = String(f.Tipo) !== "e";
+      mira("v:" + f.id, { ti: (ga ? "Garantía" : "Devolución") + " por aprobar · " + avPrim(f.Vendedor), tx: [String(f.Cliente || "Cliente"), f.Nota ? "nota " + f.Nota : "", String(f.Motivo || "").slice(0, 80)].filter(String).join(" · ") });
     });
   });
   // 5) vendedor que pide entrar desde otro dispositivo (la aprobación sigue siendo por el correo)
