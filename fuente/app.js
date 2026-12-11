@@ -1155,6 +1155,7 @@ function cbVisible(n){
   let pc = 0; const tengo = new Set(n.pagos.map(p => p[0]));
   cbCobros().forEach(c => {
     if(c.n !== n.id) return;
+    if(c.gr && CB.multi && CB.multi.ed && c.gr === CB.multi.ed.gr) return;   // corrigiendo ese pago: su monto vuelve a estar disponible
     if(pendiente(c)) pc += cbBv(c, n) + cbMunBv(n, cbBv(c, n)) + cbDcPc(c, n);
     else if(c.est === "confirmado" && (c.pg || []).some(p => !tengo.has(p[0]))) pc += cbBv(c, n) + cbMunBv(n, cbBv(c, n)) + cbDcPc(c, n);   // confirmado, pero los datos de Holded que tiene el teléfono aún no traen ese pago
     else if(c.est === "confirmado") pc += cbDcPc(c, n);                                                           // pago ya en Holded; el descuento aceptado aún no (administración lo pone)
@@ -1213,7 +1214,7 @@ function cbAcc(c){
   const pe = pendiente(c), sure = CB.del === c.id, hay = cbNotas().some(n => n.id === c.n);
   return (c.rec ? `<button class="txt" data-cb="rec" data-id="${esc(c.id)}">Recibo</button>` : "") +
     (c.est === "rechazo" ? `<button class="txt" data-cb="delok" data-id="${esc(c.id)}">Quitar de la lista</button>` : !pe ? "" : sure ? `<button class="txt" data-cb="delok" data-id="${esc(c.id)}">Sí, anular</button><button class="txt" data-cb="delno" style="color:var(--mut)">No</button>`
-      : (hay && !c.gr ? `<button class="txt" data-cb="edit" data-id="${esc(c.id)}">Corregir</button>` : "") + `<button class="txt" data-cb="delask" data-id="${esc(c.id)}">${c.est === "cola" ? "Descartar" : "Anular"}</button>`);
+      : ((c.gr ? c.unido && (c.partes || []).every(q => cbNotas().some(n => n.id === q.n)) : hay) ? `<button class="txt" data-cb="edit" data-id="${esc(c.id)}">Corregir</button>` : "") + `<button class="txt" data-cb="delask" data-id="${esc(c.id)}">${c.est === "cola" ? "Descartar" : "Anular"}</button>`);
 }
 
 /* ---------- pantallas ---------- */
@@ -1379,6 +1380,7 @@ function cbFormHtml(){
   if(!MU && !ed && !adm) return h + f2CobroPasos(n, x, bcv, campos, soloIva, mios);   // Fase 2: el cobro de una nota, en tres pasos
   return h + `<div class="box"><span class="lbl">${ed ? "Montos corregidos" : mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
       ${ed ? `<p class="hint">Al guardar se anula el recibo ${esc(ed.rec || "anterior")} y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
+      ${MU && CB.multi && CB.multi.ed ? `<p class="hint">Al guardar se anula el recibo ${esc(CB.multi.ed.rec || "anterior")} (todas sus notas) y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
       ${ed ? "" : `<p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, escríbelo tú${bcv ? " en dólares BCV. Si paga en divisas, se aplica el descuento" : " en dólares"}.</p>`}
       ${ed && bcv ? `<p class="hint">Nota a tasa BCV: los montos van en dólares BCV.</p>` : ""}
       ${n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : ""}
@@ -1457,6 +1459,13 @@ function cbMultiAbre(cid, pre, conservar){
   const n = pre ? cbNotas().find(x => x.id === pre) : null;
   CB.multi = { cid, ids:pre ? [pre] : [], paso:"notas", bcv:conservar && n ? esB(n) : null, man:false, ap:[] }; CB.nota = null;
   cobRender(); window.scrollTo(0, 0);
+}
+function cbMultiEdita(c0){
+  const L = cbGrupoDe(c0), c = cbUnido(c0), notas = L.map(q => cbNotas().find(n => n.id === q.n)).filter(Boolean); if(!notas.length || notas.length !== L.length) return;
+  cbCapLimpia(); CB.msgOk = ""; CB.edit = null; CB.del = null; CB.err = ""; cbFDe(c);
+  CB.multi = { cid:notas[0].cid, ids:notas.map(n => n.id), paso:"pago", bcv:esB(notas[0]), k:cbMk(notas[0]), man:false, ap:[], ed:{ gr:c0.gr, rec:c0.rec } }; CB.nota = notas[0].id;
+  cobRender(); window.scrollTo(0, 0);
+  if(Number(c.cap) > 0 && c0.rec) cbCapTrae(i => cbSrv("captura", { r:c0.rec, i }), notas[0].id);
 }
 const cbMultiCierra = () => { CB.multi = null; CB.nota = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; };
 const CB_CHK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -1563,6 +1572,17 @@ async function cbMultiGuarda(){
   const ivs = R.ivs || R.filas.map(() => 0); R.filas.forEach((f, i) => { f.iv = r2(ivs[i] || 0); f.rb = r2(f.bs + f.iv); });   // rb = bolívares de la fila con su IVA
   const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs + f.iv > 0.004); if(!filas.length) return;
   CB.err = ""; CB.busy = true; cbMrRefresca();
+  const ED = CB.multi && CB.multi.ed;
+  if(ED){   // corrección: primero se anula el pago anterior completo; el nuevo sale con recibo nuevo
+    const viejos = cbCobros().filter(x => x.gr === ED.gr && x.est !== "anulado");
+    if(viejos.length && viejos.every(x => x.est === "cola")){ CB.cola = CB.cola.filter(k => k.gr !== ED.gr); cbSave(); }
+    else {
+      let r = null; try{ r = await cbSrv("anular", { r:ED.rec }); }catch(e){}
+      if(!(r && r.estado === "ok" && Array.isArray(r.cobros))){ CB.busy = false; CB.err = (r && r.msg) || "Sin conexión: no se pudo corregir. Intenta de nuevo."; cbMrRefresca(); return; }
+      CB.cobros = r.cobros; cbSave();
+    }
+    CB.multi.ed = null;
+  }
   const gr = cbUid(), gn = filas.map(f => f.num).join(" + "), rec = cbSigRec(false), t = Math.floor(Date.now() / 1000), bsbT = cbNumBs(CB.f.bsb), tbc = bcv && bsbT > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0;
   const sf = {}; ["ef", "us", "ze", "mp", "bs"].forEach(k => { if(R.sobra[k] > 0.004) sf[k] = r2(R.sobra[k]); });
   const fp = /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", rf = (CB.f.rf || "").trim().slice(0, 120), conBs = filas.filter(f => f.rb > 0), sinSobraBs = !(R.sobra.bs > 0.004);
@@ -2926,6 +2946,7 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "share") cbShare(a.dataset.id);
   else if(k === "edit"){
     const c = cbCobros().find(x => x.id === a.dataset.id); if(!c) return;
+    if(c.gr){ cbMultiEdita(c); return; }   // pago de varias notas: se vuelve a abrir el formulario compartido
     CB.nota = c.n; CB.edit = c.id; CB.del = null; CB.err = ""; cbCapLimpia(); cbFDe(c); cobRender(); top();
     if(Number(c.cap) > 0 && c.rec) cbCapTrae(i => cbSrv("captura", { r:c.rec, i }), c.n);
   }
@@ -3766,7 +3787,7 @@ function f2Repetir(num){
 /*FASE3*/
 /* ---------- Fase 3: convertir pedido en nota, imprimirla, descuento BCV, equipo y entregas de efectivo con acta.
    Receptor: herramientas/fase3_apps_script.gs (acciones f3…). Los botones usan data-f3 para no cruzarse con los de cobranzas y ADMIN. ---------- */
-const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false };
+const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false, sin:null };
 const f3Sure = (b, txt) => { if(b.dataset.sure) return true; b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
 function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="txt" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
 /* estado del descuento BCV de una nota: "si" puesto, "no" falta, "" no se sabe (el descuento real viene de la bandeja; F3.bcvOk recuerda lo aplicado en esta sesión) */
@@ -3779,7 +3800,7 @@ function f3NotaBtns(id, num, bcv, est){
 function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv, f3BcvEst(x))}</div>` : ""; }
 function f3ArribaHtml(){
   if(AD.tab !== "ped" && AD.tab !== "pre") return "";
-  let h = (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
+  let h = (F3.sin ? `<div class="msg"><b>${esc(F3.sin.msg)}</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="txt" data-f3="consin" data-id="${esc(F3.sin.id)}">Convertir sin lo que falta</button><button class="txt" data-f3="conens" data-id="${esc(F3.sin.id)}">Probar primero (ensayo)</button><button class="txt" data-f3="sinx" style="color:var(--mut)">Esperar</button></div><small class="hint">La nota sale sin esas líneas y lo que faltó queda en «Avísame» del vendedor.</small></div>` : "") + (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
   const u = F3.ult; if(u) h += `<div class="okb f3ok"><b>Nota ${esc(u.nota)} creada</b> · ${esc(u.cliente || "")} · ${money(u.total || 0)}${u.dias ? " · vence a " + u.dias + " días" : ""}
     ${(u.avisos || []).map(a => `<div class="mot">${esc(a)}</div>`).join("")}<div class="f">${f3NotaBtns(u.notaId, u.nota, !!u.bcv)}<button class="txt" data-f3="cerrar">Listo</button></div></div>`;
   return h;
@@ -3854,8 +3875,19 @@ function f3PdfComparte(id){
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-f3]"); if(!b) return; const k = b.dataset.f3, id = b.dataset.id;
   if(k === "conv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: crea la nota en Holded")) return; F3.busy = true; b.textContent = "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
-    try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else F3.msg = r.msg || "No se pudo convertir."; }
+    F3.sin = null;
+    try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else if(r.estado === "stock" && r.puede) F3.sin = { id, msg:r.msg }; else F3.msg = r.msg || "No se pudo convertir."; }
     catch(_){ F3.msg = "Sin conexión: no se convirtió. Inténtalo otra vez."; }
+    F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
+  else if(k === "sinx"){ F3.sin = null; admRender(); }
+  else if(k === "conens" || k === "consin"){
+    const ens = k === "conens"; if(F3.busy || (!ens && !f3Sure(b, "Toca otra vez: crea la nota SIN las líneas sin stock"))) return;
+    F3.busy = true; b.textContent = ens ? "Probando…" : "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
+    try{ const r = await admSrv("f3conv", { id, sin:ens ? "ens" : "1" });
+      if(r.estado === "ok"){ F3.sin = null; F3.ult = r; }
+      else if(r.estado === "ensayo"){ F3.ok = r.msg; }
+      else { F3.sin = null; F3.msg = r.msg || "No se pudo convertir."; } }
+    catch(_){ F3.msg = "Sin conexión: no se sabe si se convirtió. Mira la lista antes de intentarlo otra vez."; }
     F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
   else if(k === "pdf") f3Pdf(b);
   else if(k === "pdfya") f3PdfComparte(id);

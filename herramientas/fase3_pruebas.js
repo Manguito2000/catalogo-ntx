@@ -29,7 +29,7 @@ const fetch = (url, o) => {
     if (v2[1].startsWith("invoices")) return resp(200, []);
     if (v2[1] === "documents/convert") {
       if (H.v2 !== 201) return resp(H.v2, { message: "conversion not supported" });
-      const b = JSON.parse(o.payload), n = { id: "b2".repeat(12), docNumber: "NE4300", contact: H.so.contact, contactName: H.so.contactName, date: 1796100000, dueDate: 1796100000 + 30 * 86400,
+      const b = JSON.parse(o.payload); H.ultimoDraft = b.draft; const n = { id: "b2".repeat(12), docNumber: "NE4300", contact: H.so.contact, contactName: H.so.contactName, date: 1796100000, dueDate: 1796100000 + 30 * 86400,
         total: H.so.total, discount: 0, tags: [], desc: "", paymentsTotal: 0, products: H.so.products.map(p => ({ ...p })), from: { id: b.source_id, docType: "salesorder" } };
       H.inv.push(n); H.ultimoConvert = b; return resp(201, { id: n.id });
     }
@@ -45,6 +45,10 @@ const fetch = (url, o) => {
   const mi = r.match(/^documents\/invoice\/([a-z0-9]+)(\/pdf|\/shippeditems)?$/);
   if (mi) { const n = H.inv.find(x => x.id === mi[1]); if (!n) return resp(404, {});
     if (mi[2] === "/pdf") return resp(200, { status: 1, data: "JVBERi0xLjQK" });
+    if (m === "delete") { H.inv.splice(H.inv.indexOf(n), 1); H.borrados = (H.borrados || 0) + 1; return resp(200, { status: 1 }); }
+    if (m === "put" && JSON.parse(o.payload).items) { const b = JSON.parse(o.payload); if (H.itemsRechaza && !H.yaRevierte) { H.yaRevierte = true; return resp(500, {}); }
+      n.products = b.items.map(i => ({ name: i.name, desc: i.desc, sku: i.sku, units: i.units, price: H.itemsPrecio && b.items.length < 2 ? i.subtotal + 1 : i.subtotal, discount: i.discount, tax: i.tax, productId: i.productId }));
+      ["date", "dueDate", "desc", "tags", "discount"].forEach(k => { if (k in b) n[k] = b[k]; }); n.total = Math.round(n.products.reduce((t, l) => t + l.units * l.price * (1 - l.discount / 100), 0) * (1 - (n.discount || 0) / 100) * 100) / 100; return resp(200, { status: 1 }); }
     if (m === "put") { const b = JSON.parse(o.payload); if (H.putMal) b.discount = 0; Object.assign(n, b); if ("discount" in b) n.total = Math.round(H.so.total * (1 - (b.discount || 0) / 100) * 100) / 100; return resp(200, { status: 1 }); }
     return resp(200, n); }
   if (/shippeditems/.test(r)) return resp(200, H.so.products.map(p => ({ sku: p.sku, sent: 0 })));
@@ -75,7 +79,7 @@ vm.createContext(ctx);
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
 const V = { elias: { nombre: "Elías", h: sha("ELIASAAAABBBBCCCC"), s: "S1" } };
 const lee = f => fs.readFileSync(path.join(__dirname, f), "utf8");
-vm.runInContext([lee("receptor_apps_script.gs").replace("__VENDEDORES__", JSON.stringify(V)).replace('"__ADMIN__"', '"ADM"'), lee("cobranzas_apps_script.gs"), lee("pedidos_apps_script.gs"), lee("acceso_apps_script.gs"), lee("fase3_apps_script.gs")].join("\n"), ctx, { filename: "receptor" });
+vm.runInContext([lee("receptor_apps_script.gs").replace("__VENDEDORES__", JSON.stringify(V)).replace('"__ADMIN__"', '"ADM"'), lee("cobranzas_apps_script.gs"), lee("pedidos_apps_script.gs"), lee("acceso_apps_script.gs"), lee("fase4_apps_script.gs"), lee("fase3_apps_script.gs")].join("\n"), ctx, { filename: "receptor" });
 let bien = 0, mal = 0;
 const ok = (c, t) => { c ? bien++ : (mal++, console.log("MAL:", t)); };
 const R = q => JSON.parse(ctx.pdRuta(q).s);
@@ -117,6 +121,29 @@ ok(Math.round((Date.parse(H.ultimoConvert.due_date) - Date.parse(H.ultimoConvert
 H.inv.length = 0; H.so.contact = "6af59ce1fe2e564cd90b25b4"; ok(/CLIENTE NUEVO/.test(R({ a: "f3conv", k: "ADM", id: H.so.id }).msg), "pedido de CLIENTE NUEVO no se convierte");
 H.so.contact = "c1"; H.so.products = [{ sku: "C100", units: 4, price: 2 }]; r = R({ a: "f3conv", k: "ADM", id: H.so.id });
 ok(r.estado === "stock" && /C100: quedan 8/.test(r.msg), "conector con 8 o menos cuenta como sin stock");
+
+
+// --- (11 dic) convertir sin lo que falta ---
+{
+  const SO0 = JSON.stringify(H.so), ln = (name, sku, units, price, pid) => ({ name, desc: "", sku, units, price, discount: 0, tax: 0, productId: pid });
+  const prep = () => { H.so = JSON.parse(SO0); H.so.tags = ["elias", "so260200"]; H.so.notes = "Pedido desde Pedidos NTX"; H.so.products = [ln("Motor", "MT1", 2, 50, "p1"), ln("Conector", "C100", 4, 2, "p2")]; H.so.total = 108; H.inv.length = 0; H.itemsRechaza = H.itemsPrecio = H.yaRevierte = false; H.borrados = 0; delete hojas["Demanda"]; H.prods[0].stock = 5; H.prods[1].stock = 3; };
+  prep(); r = R({ a: "f3conv", k: "ADM", id: H.so.id });
+  ok(r.estado === "stock" && r.puede === true && !H.inv.length, "sin stock en una línea: avisa y ofrece convertir lo que hay: " + r.msg);
+  prep(); r = R({ a: "f3conv", k: "ADM", id: H.so.id, sin: "ens" });
+  ok(r.estado === "ensayo" && /C100/.test(r.msg) && r.total === 100 && H.ultimoDraft === true && !H.inv.length && H.borrados === 1 && !hojas["Demanda"], "ensayo: convierte en borrador, quita la línea, lo verifica y borra el borrador sin anotar nada: " + JSON.stringify(r));
+  prep(); r = R({ a: "f3conv", k: "ADM", id: H.so.id, sin: "1" });
+  const inv = H.inv[0];
+  ok(r.estado === "ok" && r.total === 100 && H.ultimoDraft === false && inv.products.length === 1 && inv.products[0].sku === "MT1" && inv.discount === 0 && Array.isArray(inv.tags), "convierte sin lo que falta: la nota queda con la línea que sí hay: " + JSON.stringify(r));
+  ok((r.avisos || []).some(a => /SIN C100/.test(a)), "avisa que la nota salió sin esa línea");
+  const dem = hojas["Demanda"] && hojas["Demanda"].filas.slice(1); ok(dem && dem.length === 1 && dem[0].indexOf("C100") >= 0 && dem[0].indexOf("elias") >= 0 && dem[0].indexOf("abierta") >= 0, "lo que faltó queda en «Avísame» del vendedor del pedido: " + JSON.stringify(dem) + JSON.stringify(r.avisos));
+  prep(); H.itemsPrecio = true; r = R({ a: "f3conv", k: "ADM", id: H.so.id, sin: "1" });
+  ok(r.estado === "error" && /cambió price/.test(r.msg) && /quedó completa/.test(r.msg) && H.inv[0].products.length === 2 && !hojas["Demanda"], "si Holded cambia un precio al reescribir, deja la nota completa y no anota nada: " + r.msg);
+  prep(); H.itemsRechaza = true; r = R({ a: "f3conv", k: "ADM", id: H.so.id, sin: "1" });
+  ok(r.estado === "error" && /no aceptó/.test(r.msg) && !hojas["Demanda"], "si Holded rechaza el cambio, lo dice: " + r.msg);
+  prep(); H.prods[0].stock = 0; r = R({ a: "f3conv", k: "ADM", id: H.so.id, sin: "1" }); ok(r.estado === "stock" && r.puede === false && !H.inv.length, "si todo está sin stock no hay nada que convertir");
+  prep(); H.so.products.push(ln("Raro", "ZZ9", 1, 5, "p9")); r = R({ a: "f3conv", k: "ADM", id: H.so.id, sin: "1" }); ok(r.estado === "stock" && r.puede === false, "una línea que no existe en Holded no se quita sola");
+  H.so = JSON.parse(SO0); H.inv.length = 0; H.prods[0].stock = 5; H.prods[1].stock = 8;
+}
 
 // --- crear cliente nuevo desde ADMIN ---
 const NUEVO = "6af59ce1fe2e564cd90b25b4", pedNuevo = () => { H.so.contact = NUEVO; H.so.tags = ["elias", "so260200"]; H.so.notes = "Pedido desde Pedidos NTX · Cliente nuevo: TALLER X · TARIFA BCV"; H.so.status = 0; H.so.products = [{ sku: "MT1", units: 2, price: 50, discount: 0 }]; H.so.total = 100; H.soMal = false; H.soIgnora = false; H.contactoMal = false; H.contactos.length = 0; };

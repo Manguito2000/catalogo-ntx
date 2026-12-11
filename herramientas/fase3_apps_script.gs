@@ -60,6 +60,48 @@ function f3Hoy(dias) { return Utilities.formatDate(new Date(Date.now() + (dias |
 function f3Id(s) { return String(s || "").replace(/[^a-f0-9]/g, ""); }
 
 /* ---------- convertir pedido en nota ---------- */
+/* (11 dic 2026) Quita de una nota las líneas sin stock. Se envían las líneas que se quedan MÁS los datos de la nota (fecha, vencimiento, descripción, etiquetas, descuento general):
+   un PUT sin «discount» lo pone en 0 (NE4244). Se relee y se compara cada línea que queda, el contacto, las etiquetas, el descuento y el total;
+   si algo no cuadra se vuelven a poner las líneas originales (y si tampoco eso se puede, se dice claro que la nota hay que revisarla YA). */
+function f3ItemDe(l) {
+  return { name: l.name, desc: l.desc || "", units: l.units, subtotal: l.price, discount: l.discount || 0, tax: l.tax || 0, taxes: l.taxes || [], sku: l.sku || "",
+    productId: l.productId || null, variantId: l.variantId || null, account: l.account || null, accountingAccountId: l.account || null, costPrice: l.costPrice || 0, tags: l.tags || [] };
+}
+function f3QuitaLineas(nid, nota, quitan, ens) {
+  var num = String(nota.docNumber || (ens ? "(borrador)" : "")), L = nota.products || [], K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId"];
+  var quedan = L.filter(function (l) { return !quitan[pdSku(l)]; }), fuera = L.length - quedan.length;
+  if (!fuera) return { ok: false, msg: "No encontré en la nota " + num + " las líneas sin stock: no toqué nada." };
+  if (!quedan.length) return { ok: false, msg: "No queda ninguna línea en la nota: no toqué nada." };
+  var desc = Number(nota.discount) || 0, due = Number(nota.dueDate) || 0, d = String(nota.desc || "");
+  var cuerpo = function (its) { var o = { date: Number(nota.date), discount: desc, tags: (nota.tags || []).slice(), items: its }; if (due) o.dueDate = due; if (d) o.desc = d; return o; };
+  var esperado = 0; quedan.forEach(function (l) { esperado += (Number(l.units) || 0) * (Number(l.price) || 0) * (1 - (Number(l.discount) || 0) / 100) * (1 + (Number(l.tax) || 0) / 100); });
+  esperado = Math.round(esperado * (1 - desc / 100) * 100) / 100;
+  var r = pdHttp("put", "documents/invoice/" + nid, cuerpo(quedan.map(f3ItemDe))), n2 = null, mal = [];
+  if (r.codigo === 200 || r.codigo === 201) {
+    n2 = pdGet("documents/invoice/" + nid); var L2 = n2.products || [];
+    if (L2.length !== quedan.length) mal.push("quedaron " + L2.length + " líneas (se esperaban " + quedan.length + ")");
+    else quedan.forEach(function (a, i) { var b = L2[i]; K.forEach(function (k) { if (String(a[k] == null ? "" : a[k]) !== String(b[k] == null ? "" : b[k])) mal.push(String(a.name) + ": cambió " + k); }); });
+    if (String(n2.contact) !== String(nota.contact)) mal.push("cambió el cliente");
+    if ((n2.tags || []).slice().sort().join(",") !== (nota.tags || []).slice().sort().join(",")) mal.push("cambiaron las etiquetas");
+    if (Math.abs((Number(n2.discount) || 0) - desc) > 0.009) mal.push("cambió el descuento general");
+    if (Math.abs(Number(n2.total) - esperado) > 0.05) mal.push("el total quedó en " + din(n2.total) + " y debía ser " + din(esperado));
+    if (!mal.length) return { ok: true, nota: n2 };
+  } else mal.push("Holded no aceptó el cambio (respondió " + r.codigo + ")");
+  var rv = pdHttp("put", "documents/invoice/" + nid, cuerpo(L.map(f3ItemDe))), n3 = null; try { n3 = pdGet("documents/invoice/" + nid); } catch (e) {}
+  var vuelta = rv.codigo === 200 && n3 && (n3.products || []).length === L.length && Math.abs(Number(n3.total) - Number(nota.total)) < 0.02;
+  return { ok: false, msg: "No pude quitar las líneas sin stock de la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "La nota quedó completa, como se convirtió" : "NO pude dejarla como estaba: revísala en Holded YA") + (ens ? " (era un ensayo: borra el borrador en Holded)." : ".") };
+}
+/* lo que faltó queda anotado en «Avísame» (hoja Demanda) del vendedor del pedido, como si él lo hubiera pedido */
+function f3DemandaDe(so, cortas) {
+  var tag = (so.tags || []).map(function (t) { return String(t).toLowerCase(); }).filter(function (t) { return !!VENDEDORES[t]; })[0];
+  if (!tag) throw new Error("el pedido no tiene etiqueta de vendedor");
+  var h = pdHoja("Demanda", F4_DEM), F = pdFilas(h, F4_DEM), ts = f4Ahora(), cli = String(so.contactName || "").slice(0, 80);
+  cortas.forEach(function (c) {
+    var ya = F.filter(function (f) { return String(f.tag) === tag && String(f["Código"]) === c.s && String(f.Estado) === "abierta"; })[0];
+    if (ya) { pdPon(h, F4_DEM, ya.fila, { "Cantidad": Math.max(Number(ya.Cantidad) || 0, c.pide), "Cliente": cli || ya.Cliente }); return; }
+    h.appendRow(pdFila(F4_DEM, { "Fecha": fecha(new Date(ts * 1000).toISOString()), "Vendedor": f4Nombre(tag), "Código": c.s, "Cantidad": Math.max(1, Math.min(999, c.pide)), "Cliente": cli, "Estado": "abierta", ts: ts, id: Utilities.getUuid().slice(0, 8), tag: tag, tsa: "" }));
+  });
+}
 function f3Convertir(q) {
   var id = f3Id(q.id); if (!id) return { estado: "error", msg: "Falta el pedido" };
   var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return { estado: "error", msg: "Hay otra operación en curso. Intenta de nuevo en unos segundos." };
@@ -72,24 +114,42 @@ function f3Convertir(q) {
       return (n.from || {}).id === id || (n.tags || []).indexOf(num) >= 0; })[0];
     if (ya) return { estado: "ya", msg: "El pedido " + so.docNumber + " ya tiene la nota " + ya.docNumber + ".", nota: ya.docNumber, notaId: ya.id };
     if (so.contact === PD.nuevo) return { estado: "error", msg: "Es de CLIENTE NUEVO: crea su ficha y cámbiala en el pedido antes de convertirlo." };
-    var P = pdProductos(), u = {}, falta = [];
+    var P = pdProductos(), u = {}, falta = [], cortas = [], sinFicha = false;
     (so.products || []).forEach(function (p) { var s = pdSku(p); if (s) u[s] = (u[s] || 0) + (Number(p.units) || 0); });
     Object.keys(u).forEach(function (s) {
-      var p = P[s]; if (!p) { falta.push(s + ": no está en Holded"); return; }
-      if (p.con && p.stock <= 8) falta.push(s + ": quedan " + p.stock + ", no alcanza para vender");       // conectores: 8 o menos cuenta como sin stock
-      else if (p.stock < u[s]) falta.push(s + ": pide " + u[s] + " y hay " + p.stock);
+      var p = P[s]; if (!p) { falta.push(s + ": no está en Holded"); sinFicha = true; return; }
+      if (p.con && p.stock <= 8) { falta.push(s + ": quedan " + p.stock + ", no alcanza para vender"); cortas.push({ s: s, pide: u[s], hay: p.stock }); }       // conectores: 8 o menos cuenta como sin stock
+      else if (p.stock < u[s]) { falta.push(s + ": pide " + u[s] + " y hay " + p.stock); cortas.push({ s: s, pide: u[s], hay: p.stock }); }
     });
-    if (falta.length) return { estado: "stock", msg: "Falta stock: " + falta.join(" · ") + ". Ajusta el pedido en Holded y vuelve a intentarlo." };
+    // (11 dic 2026) «Convertir sin lo que falta»: q.sin = "1" convierte el pedido y le quita a la nota las líneas sin stock; q.sin = "ens" lo ensaya con un borrador y lo borra
+    var sin = q.sin === "1" || q.sin === "ens";
+    var quitan = {}; cortas.forEach(function (c) { quitan[c.s] = c; });
+    var quedan = (so.products || []).filter(function (p) { return !quitan[pdSku(p)]; });
+    var puede = cortas.length > 0 && !sinFicha && quedan.length > 0;
+    if (falta.length && !(sin && puede)) return { estado: "stock", puede: puede, msg: "Falta stock: " + falta.join(" · ") + ". " + (puede ? "Puedes convertir lo que sí hay (la nota sale sin esas líneas) o esperar." : "Ajusta el pedido en Holded y vuelve a intentarlo.") };
+    if (falta.length && sin && quedan.length === 0) return { estado: "stock", puede: false, msg: "No queda nada que convertir: todo lo del pedido está sin stock." };
     var notes = String(so.notes || ""), hayDesc = (Number(so.discount) || 0) > 0 || (so.products || []).some(function (p) { return (Number(p.discount) || 0) > 0; });
     var contado = /Pago de contado/i.test(notes) || (hayDesc && !/cr[eé]dito/i.test(notes + " " + String(so.desc || "")));
     if (!hayDesc && so.dueDate && Number(so.dueDate) - Number(so.date) >= 20 * 86400) contado = false;
     var dias = contado ? PD.contado : PD.credito;
+    var ens = q.sin === "ens" && cortas.length > 0;
     var r = f3V2("post", "documents/convert", { source_type: "salesorder", source_id: id, target_type: "invoice", date: f3Hoy(0), due_date: f3Hoy(dias),
-      description: so.desc ? String(so.desc) : null, draft: false });
+      description: so.desc ? String(so.desc) : null, draft: ens });
     var nid = r.datos && (r.datos.id || (r.datos.data || {}).id);
     if (!(r.codigo === 200 || r.codigo === 201) || !nid) return { estado: "error", msg: "Holded no convirtió el pedido (respondió " + r.codigo + (r.datos && r.datos.message ? ": " + r.datos.message : "") + "). Conviértelo en Holded." };
-    var n = pdGet("documents/invoice/" + nid), avisos = [];
-    if (Math.abs(Number(n.total) - Number(so.total)) >= 0.02) avisos.push("El total de la nota (" + din(n.total) + ") no coincide con el del pedido (" + din(so.total) + "): revísala en Holded.");
+    var n = pdGet("documents/invoice/" + nid), avisos = [], quitadas = [];
+    if (cortas.length && sin) {                                                      // quita de la nota las líneas sin stock (con relectura y marcha atrás)
+      var rq = f3QuitaLineas(nid, n, quitan, ens);
+      if (!rq.ok) return { estado: "error", msg: rq.msg };
+      n = rq.nota; quitadas = cortas.map(function (c) { return c.s + " ×" + c.pide; });
+      if (ens) {
+        var rb = pdHttp("delete", "documents/invoice/" + nid);
+        return { estado: "ensayo", msg: "ENSAYO BIEN: la nota habría quedado en " + din(n.total) + " sin " + quitadas.join(", ") + " (pedido " + so.docNumber + ")." + (rb.codigo === 200 ? " El borrador de prueba ya se borró." : " OJO: no pude borrar el borrador de prueba (respuesta " + rb.codigo + "): bórralo en Holded."), total: Math.round(Number(n.total) * 100) / 100, quitadas: quitadas };
+      }
+      var anotado = true; try { f3DemandaDe(so, cortas); } catch (e) { anotado = false; avisos.push("No pude anotar lo que faltó en «Avísame»: " + e.message); }
+      avisos.push("La nota salió SIN " + quitadas.join(", ") + " (sin stock)." + (anotado ? " Quedó anotado en «Avísame» del vendedor." : "") + "");
+    }
+    if (!quitadas.length && Math.abs(Number(n.total) - Number(so.total)) >= 0.02) avisos.push("El total de la nota (" + din(n.total) + ") no coincide con el del pedido (" + din(so.total) + "): revísala en Holded.");
     if ((n.from || {}).id !== id) avisos.push("La nota no quedó enlazada al pedido.");
     try { pdRevisarNotas(false); } catch (e) { avisos.push("La revisión de la nota quedó para la próxima vuelta (" + e.message + ")."); }
     CacheService.getScriptCache().remove("PD_BANDEJA");
