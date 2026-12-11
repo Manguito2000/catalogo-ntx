@@ -102,6 +102,20 @@ function f3DemandaDe(so, cortas) {
     h.appendRow(pdFila(F4_DEM, { "Fecha": fecha(new Date(ts * 1000).toISOString()), "Vendedor": f4Nombre(tag), "Código": c.s, "Cantidad": Math.max(1, Math.min(999, c.pide)), "Cliente": cli, "Estado": "abierta", ts: ts, id: Utilities.getUuid().slice(0, 8), tag: tag, tsa: "" }));
   });
 }
+/* (11 dic 2026) «Convertir» de Holded no copia el texto del documento: la NE4330 (SO260086, TARIFA BCV) salió sin el «BCV» en negrita debajo del cliente.
+   Después de convertir se pone por API v2 (campo body, el «Añadir texto en el documento») y se relee para comprobarlo.
+   BCV: el pedido dice «TARIFA BCV» o usa la tarifa BCV. Electriasia lleva «TASA EUROS» en negrita y resaltado amarillo en vez de «BCV». Devuelve un aviso si no quedó. */
+var F3_TARIFA_BCV = "6a230ac4aac0c5474e02901d";
+function f3TextoTarifa(nid, n, so) {
+  var notes = String(so.notes || ""), esBcv = /TARIFA BCV/i.test(notes) || String(so.rate || so.priceListId || "") === F3_TARIFA_BCV;
+  var euros = /ELECTRIASIA/i.test(String(n.contactName || so.contactName || ""));
+  if (!esBcv && !euros) return "";
+  var html = euros ? '<p><strong><span style="background-color: rgb(255, 255, 0);">TASA EUROS</span></strong></p>' : "<p><strong>BCV</strong></p>", txt = euros ? "TASA EUROS" : "BCV";
+  var r = null, ok = false;
+  try { r = f3V2("put", "invoices/" + nid, { body: html }); } catch (e) { r = { codigo: 0 }; }
+  try { var g = f3V2("get", "invoices/" + nid), d = g.datos && (g.datos.data || g.datos); ok = !!d && String(d.body || "").indexOf(txt) >= 0; } catch (e2) { ok = r && r.codigo === 200; }
+  return ok ? "" : "La nota " + (n.docNumber || "") + " quedó SIN el texto «" + txt + "» debajo del cliente (Holded respondió " + (r ? r.codigo : 0) + "). Ponlo en Holded antes de imprimirla: Añadir texto en el documento, en negrita.";
+}
 function f3Convertir(q) {
   var id = f3Id(q.id); if (!id) return { estado: "error", msg: "Falta el pedido" };
   var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return { estado: "error", msg: "Hay otra operación en curso. Intenta de nuevo en unos segundos." };
@@ -149,6 +163,7 @@ function f3Convertir(q) {
       var anotado = true; try { f3DemandaDe(so, cortas); } catch (e) { anotado = false; avisos.push("No pude anotar lo que faltó en «Avísame»: " + e.message); }
       avisos.push("La nota salió SIN " + quitadas.join(", ") + " (sin stock)." + (anotado ? " Quedó anotado en «Avísame» del vendedor." : "") + "");
     }
+    var rt = f3TextoTarifa(nid, n, so); if (rt) avisos.push(rt);                       // (11 dic 2026) texto «BCV» / «TASA EUROS» debajo del cliente
     if (!quitadas.length && Math.abs(Number(n.total) - Number(so.total)) >= 0.02) avisos.push("El total de la nota (" + din(n.total) + ") no coincide con el del pedido (" + din(so.total) + "): revísala en Holded.");
     if ((n.from || {}).id !== id) avisos.push("La nota no quedó enlazada al pedido.");
     try { pdRevisarNotas(false); } catch (e) { avisos.push("La revisión de la nota quedó para la próxima vuelta (" + e.message + ")."); }
