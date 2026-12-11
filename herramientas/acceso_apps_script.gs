@@ -40,7 +40,6 @@ function acEntrar(q) {
   var etiqueta = String(q.e || "").replace(/[<>&"]/g, "").slice(0, 120) || "Dispositivo sin nombre";
   if (!cod || disp.length < 12) return { estado: "error", msg: "Solicitud incompleta" };
   var cache = CacheService.getScriptCache(), ck = "int_" + disp, n = Number(cache.get(ck) || 0);
-  if (n >= MAX_INTENTOS) return { estado: "espera", msg: "Demasiados intentos. Prueba de nuevo en una hora." };
   var h = sha(cod), tag = null;
   for (var t in VENDEDORES) if (VENDEDORES[t].h === h) tag = t;
   if (!tag) { cache.put(ck, String(n + 1), 3600); return { estado: "codigo" }; }
