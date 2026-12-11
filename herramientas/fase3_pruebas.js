@@ -14,7 +14,7 @@ const hoja = nombre => { const filas = []; const h = {
 const H = {
   so: { id: "a1".repeat(12), docNumber: "SO260200", status: 0, contact: "c1", contactName: "ELECTRIASIA", date: 1796000000, dueDate: 1796000000 + 30 * 86400, total: 100, notes: "Pedido desde Pedidos NTX · TARIFA BCV",
         products: [{ sku: "MT1", units: 2, price: 50, discount: 0 }] },
-  inv: [], prods: [{ id: "p1", sku: "MT1", price: 40, stock: 5, rates: [{ id: "6a230ac4aac0c5474e02901d", subtotal: 50 }], tags: ["MOTORES"] },
+  contactos: [], inv: [], prods: [{ id: "p1", sku: "MT1", price: 40, stock: 5, rates: [{ id: "6a230ac4aac0c5474e02901d", subtotal: 50 }], tags: ["MOTORES"] },
                    { id: "p2", sku: "C100", price: 2, stock: 8, rates: [], tags: ["CONECTORES"] }],
   v2: 201, auth: "Bearer CLAVE"
 };
@@ -25,6 +25,7 @@ const fetch = (url, o) => {
   const v2 = url.match(/\/api\/v2\/(.*)$/);
   if (v2) {
     if ((o.headers.Authorization || "key " + o.headers.key) !== H.auth && o.headers.key !== H.auth) return resp(401, { message: "no" });
+    if (v2[1] === "contacts" && o.method === "post") { if (H.contactoMal) return resp(422, { message: "invalid" }); const b = JSON.parse(o.payload), c = { id: "c9".repeat(12), ...b }; H.contactos.push(c); H.ultimoContacto = b; return resp(201, { id: c.id }); }
     if (v2[1].startsWith("invoices")) return resp(200, []);
     if (v2[1] === "documents/convert") {
       if (H.v2 !== 201) return resp(H.v2, { message: "conversion not supported" });
@@ -34,6 +35,8 @@ const fetch = (url, o) => {
     }
   }
   const r = url.replace("https://api.holded.com/api/invoicing/v1/", "").split("?")[0], m = (o && o.method) || "get";
+  const mc = r.match(/^contacts\/([a-z0-9]+)$/); if (mc) { const c = H.contactos.find(x => x.id === mc[1]); return c ? resp(200, c) : resp(404, {}); }
+  if (r === "documents/salesorder/" + H.so.id && m === "put") { const b = JSON.parse(o.payload); H.ultimoPutSo = b; if (H.soIgnora) return resp(200, { status: 1 }); if ("contactId" in b) H.so.contact = b.contactId; if (H.soMal) { H.so.notes = ""; H.soMal = false; } else if ("notes" in b) H.so.notes = b.notes; return resp(200, { status: 1 }); }
   if (r === "documents/salesorder/" + H.so.id) return resp(200, H.so);
   if (r === "documents/salesorder") return resp(200, [H.so]);
   if (r === "documents/estimate") return resp(200, []);
@@ -114,6 +117,21 @@ ok(Math.round((Date.parse(H.ultimoConvert.due_date) - Date.parse(H.ultimoConvert
 H.inv.length = 0; H.so.contact = "6af59ce1fe2e564cd90b25b4"; ok(/CLIENTE NUEVO/.test(R({ a: "f3conv", k: "ADM", id: H.so.id }).msg), "pedido de CLIENTE NUEVO no se convierte");
 H.so.contact = "c1"; H.so.products = [{ sku: "C100", units: 4, price: 2 }]; r = R({ a: "f3conv", k: "ADM", id: H.so.id });
 ok(r.estado === "stock" && /C100: quedan 8/.test(r.msg), "conector con 8 o menos cuenta como sin stock");
+
+// --- crear cliente nuevo desde ADMIN ---
+const NUEVO = "6af59ce1fe2e564cd90b25b4", pedNuevo = () => { H.so.contact = NUEVO; H.so.tags = ["elias", "so260200"]; H.so.notes = "Pedido desde Pedidos NTX · Cliente nuevo: TALLER X · TARIFA BCV"; H.so.status = 0; H.so.products = [{ sku: "MT1", units: 2, price: 50, discount: 0 }]; H.so.total = 100; H.soMal = false; H.soIgnora = false; H.contactoMal = false; H.contactos.length = 0; };
+pedNuevo(); const dat = { a: "f3ccli", k: "ADM", id: H.so.id, nombre: "Taller X, C.A.", rif: "j-12345678-9", tel: "0414-1234567", dir: "Av. Principal, Caracas" };
+ok(R({ ...dat, k: "MALA" }).estado === "no", "crear cliente: sin la llave no entra");
+ok(/razón social/.test(R({ ...dat, nombre: "X" }).msg) && /RIF/.test(R({ ...dat, rif: "123" }).msg) && /teléfono/.test(R({ ...dat, tel: "123" }).msg) && !H.contactos.length, "crear cliente: pide razón social, RIF válido y teléfono con código; no crea nada si falta");
+r = R(dat); ok(r.estado === "ok" && r.cid === "c9".repeat(12) && H.so.contact === r.cid && /Taller X, C.A./.test(r.msg), "crea la ficha y la pone en el pedido: " + JSON.stringify(r));
+ok(H.ultimoContacto.code === "J-12345678-9" && H.ultimoContacto.type === "client" && H.ultimoContacto.tags[0] === "elias" && H.ultimoContacto.mobile === "04141234567" && H.ultimoContacto.bill_address.address === "Av. Principal, Caracas", "la ficha lleva RIF con guiones, tipo cliente, etiqueta del vendedor primero, teléfono y dirección");
+ok(H.ultimoPutSo.notes.indexOf("TARIFA BCV") >= 0 && H.ultimoPutSo.tags.join() === "elias,so260200", "al cambiar el contacto se reenvían notas y etiquetas (no se pierden)");
+r = R(dat); ok(r.estado === "ya", "si el pedido ya tiene cliente, no crea otra ficha");
+pedNuevo(); H.soIgnora = true; r = R(dat); ok(r.estado === "parcial" && /Cámbiala/.test(r.msg) && H.contactos.length === 1, "si Holded no cambia el cliente del pedido, la ficha queda y se avisa: " + r.msg);
+pedNuevo(); H.soMal = true; r = R(dat); ok(r.estado === "parcial" && /notas/.test(r.msg) && H.so.contact !== "c9".repeat(12) && H.so.notes !== "", "si al cambiar se pierde algo, lo devuelve como estaba: " + r.msg);
+pedNuevo(); H.contactoMal = true; r = R(dat); ok(r.estado === "error" && !H.contactos.length && H.so.contact === NUEVO, "si Holded no crea la ficha, no toca el pedido: " + r.msg);
+pedNuevo(); r = R({ a: "f3conv", k: "ADM", id: H.so.id }); ok(/CLIENTE NUEVO/.test(r.msg), "mientras no tenga ficha, sigue sin convertirse");
+H.so.contact = "c1"; H.so.tags = []; H.so.notes = "Pedido desde Pedidos NTX · TARIFA BCV";
 
 // --- equipo ---
 props.EST_elias = JSON.stringify({ disp: [{ id: "D".repeat(24), et: "iPhone · Safari · ícono", alta: "2026-12-01" }] });

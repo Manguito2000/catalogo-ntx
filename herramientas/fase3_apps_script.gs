@@ -26,7 +26,7 @@ function f3Ruta(q) {
   if (a.indexOf("f3") !== 0) return null;
   if (a === "f3ent") return json(pdSeguro(function () { return f3EntregaNueva(q); }));
   if (a === "f3ents") return json(pdSeguro(function () { return f3EntregasMias(q); }));
-  var f = { f3conv: f3Convertir, f3pdf: f3Pdf, f3bcv: f3Bcv, f3eq: f3Equipo, f3eqa: f3EquipoAcc, f3enta: f3EntregasAdm, f3entok: f3EntregaOk }[a];
+  var f = { f3conv: f3Convertir, f3ccli: f3CrearCliente, f3rif: f3RifVer, f3pdf: f3Pdf, f3bcv: f3Bcv, f3eq: f3Equipo, f3eqa: f3EquipoAcc, f3enta: f3EntregasAdm, f3entok: f3EntregaOk }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
@@ -95,6 +95,72 @@ function f3Convertir(q) {
     CacheService.getScriptCache().remove("PD_BANDEJA");
     try { if (typeof f4DespAlta === "function") f4DespAlta(n); } catch (e) { avisos.push("No pude anotar la nota en «Por despachar»: agrégala a mano."); }       // Fase 4: entra a la cola del almacén
     return { estado: "ok", nota: n.docNumber, notaId: n.id, total: Math.round(Number(n.total) * 100) / 100, dias: dias, bcv: /TARIFA BCV/.test(notes), cliente: n.contactName, avisos: avisos };
+  } finally { lock.releaseLock(); }
+}
+
+
+/* ---------- cliente nuevo: crear su ficha desde ADMIN y ponerla en el pedido (11 dic 2026) ----------
+   Mango mira la foto del RIF (f3RifVer la entrega desde Drive), escribe razón social, RIF y dirección, y un toque hace todo:
+   1) crea el contacto en Holded (API v2: tipo cliente, etiqueta del vendedor primero, teléfono que mandó el vendedor);
+   2) lo relee; 3) cambia el contacto del pedido o presupuesto y relee: si algo más cambió (notas, etiquetas, descuento, líneas, total) lo deja como estaba.
+   Si Holded no acepta cambiar el contacto del pedido, la ficha queda creada y se avisa para cambiarla a mano (nunca se pierde nada). */
+function f3RifVer(q) {
+  var id = f3Id(q.id); if (!id) return { estado: "error", msg: "Falta el pedido" };
+  var P = PropertiesService.getScriptProperties().getProperties(), info = null;
+  Object.keys(P).forEach(function (k) {
+    if (k.indexOf("RIF_") !== 0) return; var o; try { o = JSON.parse(P[k]); } catch (e) { return; }
+    if (o && o.doc === id && o.f && (!info || (Number(o.t) || 0) >= (Number(info.t) || 0))) info = o;
+  });
+  if (!info) return { estado: "error", msg: "Todavía no llega la foto del RIF de este pedido." };
+  var b = DriveApp.getFileById(info.f).getBlob();
+  return { estado: "ok", tipo: String(b.getContentType()), b64: Utilities.base64Encode(b.getBytes()) };
+}
+function f3RifFormato(t) {
+  var x = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return /^[JGVEPC]\d{8,10}$/.test(x) ? x.charAt(0) + "-" + x.slice(1, -1) + "-" + x.slice(-1) : "";
+}
+function f3CrearCliente(q) {
+  var id = f3Id(q.id), dt = q.dt === "estimate" ? "estimate" : "salesorder"; if (!id) return { estado: "error", msg: "Falta el pedido" };
+  var nombre = String(q.nombre || "").replace(/\s+/g, " ").trim().slice(0, 100), rif = f3RifFormato(q.rif), dir = String(q.dir || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  var tel = String(q.tel || "").replace(/[^0-9+]/g, "");
+  if (nombre.length < 3) return { estado: "error", msg: "Escribe la razón social del cliente." };
+  if (!rif) return { estado: "error", msg: "El RIF no parece válido. Escríbelo como en la foto, por ejemplo J-12345678-9." };
+  if (tel.replace(/\D/g, "").length < 10) return { estado: "error", msg: "El teléfono debe llevar código de área (por ejemplo 0414-1234567)." };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return { estado: "error", msg: "Hay otra operación en curso. Intenta de nuevo en unos segundos." };
+  try {
+    var doc = pdGet("documents/" + dt + "/" + id);
+    if (!doc || doc.id !== id) return { estado: "error", msg: "No encontré el pedido en Holded." };
+    if (doc.contact !== PD.nuevo) return { estado: "ya", msg: "El " + (dt === "estimate" ? "presupuesto" : "pedido") + " " + doc.docNumber + " ya tiene cliente asignado (" + (doc.contactName || "") + ")." };
+    var tag = (doc.tags || []).filter(function (x) { return x === "rm" || VENDEDORES.hasOwnProperty(x); })[0] || "";
+    var cuerpo = { name: nombre, code: rif, type: "client", is_person: false, mobile: tel, tags: tag ? [tag] : [] };
+    if (dir) cuerpo.bill_address = { address: dir, country: "Venezuela", country_code: "VE" };
+    var r = f3V2("post", "contacts", cuerpo), cid = r && r.datos && (r.datos.id || (r.datos.data || {}).id);
+    if (!(r && (r.codigo === 200 || r.codigo === 201)) || !cid) return { estado: "error", msg: "Holded no creó la ficha (respondió " + (r ? r.codigo : 0) + (r && r.datos && r.datos.message ? ": " + r.datos.message : "") + "). Créala en Holded." };
+    var c = null; try { c = pdGet("contacts/" + cid); } catch (e) {}
+    var avisos = [];
+    if (c) {
+      if (String(c.name) !== nombre) avisos.push("el nombre quedó «" + c.name + "»");
+      if (String(c.code || "") !== rif) avisos.push("el RIF quedó «" + (c.code || "") + "»");
+      if (tag && (c.tags || [])[0] !== tag) avisos.push("la etiqueta del vendedor no quedó (" + tag + ")");
+    } else avisos.push("no pude releer la ficha");
+    var antes = { notes: String(doc.notes || ""), desc: String(doc.desc || ""), tags: (doc.tags || []).slice(), disc: Number(doc.discount) || 0, total: Number(doc.total), n: (doc.products || []).length, date: Number(doc.date), due: Number(doc.dueDate) || 0 };
+    var put = { contactId: cid, notes: antes.notes, tags: antes.tags, discount: antes.disc, date: antes.date }; if (antes.due) put.dueDate = antes.due; if (antes.desc) put.desc = antes.desc;
+    var rp = pdHttp("put", "documents/" + dt + "/" + id, put), d2 = null; try { d2 = pdGet("documents/" + dt + "/" + id); } catch (e2) {}
+    var cambio = !!d2 && d2.contact === cid, mal = [];
+    if (d2) {
+      if (String(d2.notes || "") !== antes.notes) mal.push("notas");
+      if ((d2.tags || []).slice().join() !== antes.tags.join()) mal.push("etiquetas");
+      if ((Number(d2.discount) || 0) !== antes.disc) mal.push("descuento");
+      if ((d2.products || []).length !== antes.n || Math.abs(Number(d2.total) - antes.total) >= 0.02) mal.push("líneas o total");
+    }
+    if (mal.length) {                                                                  // algo más se movió: se deja como estaba
+      var back = { contactId: doc.contact, notes: antes.notes, tags: antes.tags, discount: antes.disc, date: antes.date }; if (antes.due) back.dueDate = antes.due; if (antes.desc) back.desc = antes.desc;
+      pdHttp("put", "documents/" + dt + "/" + id, back);
+      return { estado: "parcial", cid: cid, nombre: nombre, msg: "La ficha de " + nombre + " quedó creada, pero al cambiarla en el " + (dt === "estimate" ? "presupuesto" : "pedido") + " se movió " + mal.join(", ") + ". Lo devolví a como estaba: cambia el cliente a mano en Holded." };
+    }
+    try { CacheService.getScriptCache().remove("PD_BANDEJA"); } catch (e3) {}
+    if (!cambio) return { estado: "parcial", cid: cid, nombre: nombre, msg: "La ficha de " + nombre + " quedó creada" + (rp.codigo !== 200 ? " (Holded no aceptó cambiar el cliente del pedido: respondió " + rp.codigo + ")" : "") + ". Cámbiala en el " + (dt === "estimate" ? "presupuesto" : "pedido") + " " + doc.docNumber + " en Holded y ya se puede convertir." };
+    return { estado: "ok", cid: cid, nombre: nombre, num: doc.docNumber, avisos: avisos, msg: "Ficha de " + nombre + " creada y puesta en el " + (dt === "estimate" ? "presupuesto" : "pedido") + " " + doc.docNumber + "." + (avisos.length ? " Revisa: " + avisos.join("; ") + "." : "") };
   } finally { lock.releaseLock(); }
 }
 

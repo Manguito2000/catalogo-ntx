@@ -46,3 +46,6 @@ Decisión de Mango para ahorrar llamadas a Holded: `pdCiclo` (cada 10 min) y `co
 
 ## Descuento BCV: estado visible (11 dic 2026)
 El descuento BCV sigue en dos pasos a propósito (primero se imprime la nota, después se aplica). La bandeja de Admin ahora devuelve el descuento real de cada nota (`dg`) y la app muestra en cada nota BCV «Descuento BCV puesto» (verde) o «Falta el descuento BCV» (ámbar) con el botón «Aplicar descuento BCV». Pasada la hora de gracia, la tarjeta de la nota se marca pendiente y «Te esperan» cuenta «Notas BCV sin descuento». Requiere pegar el script `pedidos` nuevo.
+
+## Cliente nuevo desde ADMIN (11 dic 2026)
+La tarjeta «Cliente nuevo» de Admin tiene ahora: ver la foto del RIF (`f3rif`), razón social, RIF, dirección y teléfono, y el botón «Crear cliente en el sistema» (`f3ccli`). El receptor crea el contacto en Holded (API v2, cliente, etiqueta del vendedor primero, teléfono, RIF con guiones), lo relee, cambia el contacto del pedido o presupuesto y relee: si se movió algo más (notas, etiquetas, descuento, líneas, total) lo devuelve a como estaba; si Holded no acepta cambiar el contacto, la ficha queda creada y se avisa para cambiarla a mano. El vendedor ya está obligado a mandar teléfono y foto del RIF (salvo «El cliente ya existe»). Pegar `fase3` y `pedidos` nuevos. PRIMER USO: probarlo con un cliente de ensayo.

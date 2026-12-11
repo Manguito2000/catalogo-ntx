@@ -2072,14 +2072,23 @@ const admNvGuarda = () => { try{ localStorage.setItem(LSNV, JSON.stringify(ADNV)
 const admNvNom = v => v.nombreNuevo || (v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? v.cliente : "");
 const admNvTel = v => { const x = ADNV[v.id] || {}; return String(x.tel != null ? x.tel : v.tel || "").trim(); };
 const admNvRif = v => !!(v.rif || (ADNV[v.id] || {}).up === "ok");
+const ADIMG = {};   // fotos de RIF abiertas en pantalla (no se guardan en el teléfono)
 function admCnHtml(v){
-  const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok";
-  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : admNvRif(v) ? `<span class="anvs ok">${NI.ok} RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok", rif = admNvRif(v), img = ADIMG[v.id];
+  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : rif ? `<span class="anvs ok">${NI.ok} RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  const val = (k, d) => esc(x[k] != null ? x[k] : d);
   return `<div class="anv"><b>Cliente nuevo${admNvNom(v) ? ": " + esc(admNvNom(v)) : ""}</b>
     ${est}${x.up === "err" ? `<div class="msg">${esc(x.msg || "No se pudo subir la foto.")}</div>` : ""}
-    <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${admNvRif(v) ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
+    ${rif ? `<button type="button" class="ghost" data-ad="rifver" data-id="${esc(v.id)}">${img ? "OCULTAR LA FOTO" : "VER LA FOTO DEL RIF"}</button>` : ""}
+    ${img ? `<img class="anvimg" src="${img}" alt="Foto del RIF del cliente nuevo">` : ""}
+    <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${rif ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
+    <label><span>Razón social (como sale en el RIF)</span><input class="fld" data-nv="nombre" data-id="${esc(v.id)}" type="text" autocomplete="off" value="${val("nombre", admNvNom(v))}"></label>
+    <label><span>RIF</span><input class="fld num" data-nv="rif" data-id="${esc(v.id)}" type="text" autocomplete="off" placeholder="J-12345678-9" value="${val("rif", "")}"></label>
+    <label><span>Dirección fiscal (opcional)</span><input class="fld" data-nv="dir" data-id="${esc(v.id)}" type="text" autocomplete="off" value="${val("dir", "")}"></label>
     <label><span>Teléfono</span><input class="fld num" data-nv="tel" data-id="${esc(v.id)}" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="${esc(admNvTel(v))}"></label>
-    <small>Con la foto del RIF Claude saca la razón social, el número y la dirección fiscal para crear la ficha.</small></div>`;
+    <button type="button" class="send" data-ad="cclie" data-id="${esc(v.id)}">CREAR CLIENTE EN EL SISTEMA</button>
+    ${x.res ? `<div class="${x.res.ok ? "okb" : "msg"}">${esc(x.res.msg)}</div>` : ""}
+    <small>Mira la foto, escribe los datos y toca el botón: se crea la ficha con la etiqueta del vendedor y se pone en el ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"}. Después ya se puede convertir en nota.</small></div>`;
 }
 function admCopTxt(v){
   if(!v) return "";
@@ -2242,7 +2251,7 @@ function admRender(){
     <p class="hint" style="margin:6px 0 0">${AD.revMsg ? esc(AD.revMsg) : "Pedidos, notas y cobros se revisan solos de lunes a viernes, de 7 am a 7 pm (lunes desde las 5:30). Fuera de ese horario, toca aquí si necesitas que se revisen ya."}</p></div>`;
   el.innerHTML = h;
 }
-$("vCob").addEventListener("click", e => {
+$("vCob").addEventListener("click", async e => {
   const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id;
   if(k === "tab"){ AD.tab = a.dataset.k; if(AD.tab === "cob") admCobCarga(); admRender(); window.scrollTo(0, 0); }
   else if(k === "ciclo"){ if(AD.revBusy) return; AD.revBusy = true; AD.revMsg = ""; admRender();
@@ -2259,6 +2268,15 @@ $("vCob").addEventListener("click", e => {
     if(v && v.nuevo){ const f = [!admNvRif(v) && "la foto del RIF", !admNvTel(v) && "el teléfono"].filter(Boolean);
       admCopia(admCopTxt(v)); if(f.length) setTimeout(() => admToast("Copiado, pero falta " + f.join(" y ") + " del cliente nuevo"), 50); }
     else admCopia(v ? admCopTxt(v) : "convierte " + a.dataset.num + " en nota"); }
+  else if(k === "rifver"){ if(ADIMG[id]){ delete ADIMG[id]; admRender(); return; } const bt = btOcupa(a, "Abriendo…", "Listo");
+    try{ const r = await admSrv("f3rif", { id }); if(r.estado === "ok"){ ADIMG[id] = "data:" + r.tipo + ";base64," + r.b64; await bt.ok(); admRender(); } else bt.mal(r.msg || "No se pudo abrir la foto."); }
+    catch(_){ bt.mal("Sin conexión: no se abrió la foto."); } }
+  else if(k === "cclie"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return; const x = ADNV[id] || {};
+    if(!f3Sure(a, "Toca otra vez: crea el cliente en Holded")) return; const bt = btOcupa(a, "Creando…", "Cliente creado");
+    try{ const r = await admSrv("f3ccli", { id, dt:v.tipo === "presupuesto" ? "estimate" : "salesorder", nombre:x.nombre != null ? x.nombre : admNvNom(v), rif:x.rif || "", tel:admNvTel(v), dir:x.dir || "" });
+      if(r.estado === "ok" || r.estado === "parcial" || r.estado === "ya"){ ADNV[id] = Object.assign(ADNV[id] || {}, { res:{ ok:r.estado === "ok", msg:r.msg || "" }, t:Date.now() }); admNvGuarda(); await bt.ok(); await admCarga(true); admRender(); }
+      else bt.mal(r.msg || "No se pudo crear el cliente."); }
+    catch(_){ bt.mal("Sin conexión: no se creó el cliente. Intenta de nuevo."); } }
   else if(k === "rifsel"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return;
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf";
     inp.onchange = () => { if(inp.files && inp.files[0]) admRifSube(v, inp.files[0]); }; inp.click(); }

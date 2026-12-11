@@ -1,0 +1,20 @@
+// Tarjeta «Cliente nuevo» de ADMIN (fuente/app.js, admCnHtml): foto del RIF, campos y botón de crear la ficha.  node herramientas/pruebas_pagina/prueba_cliente_nuevo.js
+const fs = require("fs"), vm = require("vm"), path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "..", "..", "fuente", "app.js"), "utf8");
+const i = src.indexOf("const admNvNom ="), j = src.indexOf("function admCopTxt(v){");
+const k0 = src.indexOf("const ADIMG = {}"); if(i < 0 || j < 0 || k0 < 0) throw new Error("no encontré el bloque");
+const ctx = { ADNV: {}, NI: { ok: "✓" }, esc: x => String(x).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"), admVenTxt: () => "Elías" };
+vm.createContext(ctx);
+vm.runInContext(src.slice(i, j).replace(/const admNvGuarda[^\n]*\n/, "") + ";globalThis.X={admCnHtml,ADIMG,ADNV}", ctx);
+let ok = 0, mal = 0; const si = (t, c) => { c ? ok++ : (mal++, console.log("MAL:", t)); };
+const v = { id: "so1", num: "SO260200", tipo: "pedido", nuevo: true, rif: true, tel: "0414-1234567", nombreNuevo: "TALLER X", vend: "elias" };
+let h = ctx.X.admCnHtml(v);
+si("campos: razón social con el nombre del vendedor, RIF, dirección y teléfono", /data-nv="nombre"[^>]*value="TALLER X"/.test(h) && /data-nv="rif"/.test(h) && /data-nv="dir"/.test(h) && /data-nv="tel"[^>]*value="0414-1234567"/.test(h));
+si("botón de crear cliente", /data-ad="cclie"/.test(h) && /CREAR CLIENTE EN EL SISTEMA/.test(h));
+si("con RIF adjunto ofrece ver la foto, y sin abrirla no la muestra", /data-ad="rifver"[^>]*>VER LA FOTO/.test(h) && !/anvimg/.test(h));
+ctx.X.ADIMG.so1 = "data:image/png;base64,AAA"; h = ctx.X.admCnHtml(v);
+si("foto abierta: se ve y ofrece ocultarla", /<img class="anvimg" src="data:image\/png/.test(h) && /OCULTAR LA FOTO/.test(h));
+si("sin foto no ofrece verla", !/data-ad="rifver"/.test(ctx.X.admCnHtml({ ...v, rif: false })));
+ctx.X.ADNV.so1 = { nombre: "Taller X, C.A.", rif: "J-12345678-9", res: { ok: true, msg: "Ficha creada" } }; h = ctx.X.admCnHtml(v);
+si("recuerda lo escrito y muestra el resultado", /value="Taller X, C.A."/.test(h) && /value="J-12345678-9"/.test(h) && /class="okb">Ficha creada/.test(h));
+console.log(mal ? "FALLAS: " + mal : "todo bien", "(" + ok + " comprobaciones)"); process.exit(mal ? 1 : 0);
