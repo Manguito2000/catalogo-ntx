@@ -196,6 +196,7 @@ with sync_playwright() as pw:
     ok(ev(pg, 'window.__f') == ['Nota NE4300.pdf', 'application/pdf'], 'el PDF de la nota sale para compartir o imprimir')
     pg.click('.f3ok [data-f3="bcv"]'); pg.click('.f3ok [data-f3="bcv"]'); pg.wait_for_timeout(800)
     ok('Descuento BCV aplicado en NE4300: $100,00 → $85,00' in pg.inner_text('#vCob') and pg.locator('[data-f3="bcv"]').count() == 0, 'aplica el descuento BCV y ya no lo ofrece otra vez')
+    ok('Descuento BCV puesto' in pg.inner_text('#vCob'), 'muestra «Descuento BCV puesto» cuando ya está aplicado')
     pg.screenshot(path=OUT + 'e2e-2h-convertir.png', full_page=True)
     pg.evaluate('(() => { AD.tab = "cob"; admRender(); admCarga(true); })()'); pg.wait_for_selector('[data-f3="entrec"]', timeout=8000)
     ok('Vendedor Prueba entrega efectivo' in pg.inner_text('#vCob'), 'ADMIN › Cobros muestra el efectivo por recibir')

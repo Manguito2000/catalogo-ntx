@@ -43,3 +43,6 @@ Decisión de Mango para ahorrar llamadas a Holded: `pdCiclo` (cada 10 min) y `co
 
 ## Avisos de devoluciones (11 dic 2026)
 `avisos_apps_script.gs` suma una fuente: devolución o garantía nueva en estado «pendiente» (no las del propio Mango ni las ya resueltas) llega como aviso al teléfono de administración («Garantía por aprobar · Elías», con cliente, nota y motivo). Antes solo llegaba por correo. Para activarlo basta pegar el archivo `avisos` nuevo y hacer versión nueva; lo que ya estaba pendiente no se avisa dos veces.
+
+## Descuento BCV: estado visible (11 dic 2026)
+El descuento BCV sigue en dos pasos a propósito (primero se imprime la nota, después se aplica). La bandeja de Admin ahora devuelve el descuento real de cada nota (`dg`) y la app muestra en cada nota BCV «Descuento BCV puesto» (verde) o «Falta el descuento BCV» (ámbar) con el botón «Aplicar descuento BCV». Pasada la hora de gracia, la tarjeta de la nota se marca pendiente y «Te esperan» cuenta «Notas BCV sin descuento». Requiere pegar el script `pedidos` nuevo.

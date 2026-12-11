@@ -531,6 +531,7 @@ function pdBandeja(q) {
   var ess = pdGet("documents/estimate?starttmp=" + (ahora - 200 * 86400) + "&endtmp=" + (ahora + 86400));
   var nts = pdGet("documents/invoice?starttmp=" + (ahora - 75 * 86400) + "&endtmp=" + (ahora + 86400));
   var hechoPor = {};                                                                   // id de pedido/presupuesto -> nota que lo factura
+  var dgPor = {}; nts.forEach(function (n) { dgPor[String(n.id)] = Number(n.discount) || 0; });   // descuento global real de cada nota (para saber si el ajuste BCV ya está puesto)
   var porNum = {}; sos.concat(ess).forEach(function (x) { porNum[String(x.docNumber || "").toLowerCase()] = x.id; });
   nts.forEach(function (n) {
     var f = n.from || {}; if (f.id) hechoPor[f.id] = n.docNumber;
@@ -568,7 +569,7 @@ function pdBandeja(q) {
     return { notaId: String(f.notaId), nota: String(f.Nota), origen: String(f.Origen), tipo: String(f.tipo) === "estimate" ? "presupuesto" : "pedido", cliente: String(f.Cliente),
       vend: String(f.Vendedor), total: Number(f.Total) || 0, fecha: Number(f.ts), envio: String(f["Envío"]), venc: String(f.Vencimiento), desc: String(f.Descuento),
       notaV: String(f["Nota del vendedor"]), avisos: String(f.Avisos), visto: String(f.visto || ""), ok: pdTodoOk(f), primera: Number(f.primera) || 0,
-      bcv: !!(portalPor[String(f.origenId)] && /bcv/i.test(String(portalPor[String(f.origenId)].Tarifa))) };
+      bcv: !!(portalPor[String(f.origenId)] && /bcv/i.test(String(portalPor[String(f.origenId)].Tarifa))), dg: String(f.notaId) in dgPor ? dgPor[String(f.notaId)] : null };
   }).sort(function (a, b) { return b.fecha - a.fecha; });
   var r = { estado: "ok", ahora: ahora, ped: abiertos(sos, "pedido"), pre: pre, cola: cola, rev: rev, hechos: hechos, cfg: { hechosDias: PD.hechosDias, presVence: PD.presVence } };
   try { cache.put("PD_BANDEJA", JSON.stringify(r), 60); } catch (e) {}

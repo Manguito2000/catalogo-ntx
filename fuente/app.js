@@ -2133,6 +2133,7 @@ function admProbs(h){
   const venc = t(h.venc); if(venc && !/^(ok|corregido|pagada)/i.test(venc)) p.push({ k:"Vencimiento", t:venc, c:"" });
   const desc = t(h.desc);
   if(/^falta/i.test(desc)){ if(admAhora() - (h.primera || 0) > 3600) p.push({ k:"Descuento", t:desc, c:"" }); else espera = true; }
+  if(typeof f3BcvEst === "function" && f3BcvEst(h) === "no"){ if(admAhora() - (h.primera || 0) > 3600) p.push({ k:"Descuento BCV", t:"la nota ya pasó la hora y no lo tiene: aplícalo (después de imprimir)", c:"" }); else espera = true; }
   const nv = t(h.notaV); if(/^(falta|leer)/i.test(nv)) p.push({ k:"Nota del vendedor", t:nv, c:"" });
   t(h.avisos).split(" · ").map(t).filter(Boolean).forEach(a => p.push({ k:"", t:a, c:/^STOCK:/i.test(a) ? "rojo" : "" }));
   return { p, espera };
@@ -2143,7 +2144,7 @@ function admHechos(tipo){
   if(!ab) return h;
   if(!n) return h + `<div class="box"><p class="hint">Nada en los últimos ${AD.cfg.hechosDias || 7} días.</p></div>`;
   return h + `<div class="ahg">` + hs.map(x => {
-    const pr = admProbs(x), ok = !!x.ok || !!x.visto || !pr.p.length;
+    const pr = admProbs(x), bf = f3BcvEst(x) === "no" && !x.visto && admAhora() - (x.primera || 0) > 3600, ok = !bf && (!!x.ok || !!x.visto || !pr.p.length);
     return `<div class="ahh ${ok ? "ok" : "pr"}"><div class="ahl"><span class="ahi">${ok ? ADM_SVG.ok : ADM_SVG.pr}</span>
       <span class="ahx"><span class="num">${esc(x.origen || "")} → ${esc(x.nota || "")}</span> · <span class="num">${money(x.total)}</span> · ${esc(cbFecha(x.fecha))}<small>${esc(x.cliente || "")} · ${esc(admVenTxt(x.vend))}${x.visto && !x.ok ? " · revisado" : ""}</small></span></div>
       ${!ok ? `<ul class="ahp">${pr.p.map(q => `<li class="${q.c}">${q.k ? "<b>" + esc(q.k) + ":</b> " : ""}${esc(q.t)}</li>`).join("")}</ul>` : pr.espera ? `<ul class="ahp"><li class="esp">Descuento: aún dentro de la hora para aplicarlo.</li></ul>` : ""}
@@ -2192,8 +2193,9 @@ function admFacturas(){
 function admEsperan(){
   const nC = AD.cb ? admCobN() : 0, nP = AD.ped.length, nQ = AD.pre.filter(v => !v.vencido).length;
   const nF = AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length;
+  const nB = AD.hechos ? AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600 && admVenOk(h.vend)).length : 0;
   const nD = typeof f5Pend === "function" ? f5Pend() : 0, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0;
-  const L = [["ad", "ped", "Pedidos por convertir", nP, "bolsa"], ["ad", "pre", "Presupuestos", nQ, "doc"], ["ad", "cob", "Cobros por registrar", nC, "cobro"], ["ad", "fac", "Facturas y retenciones", nF, "factura"],
+  const L = [["ad", "ped", "Pedidos por convertir", nP, "bolsa"], ["ad", "pre", "Presupuestos", nQ, "doc"], ["ad", "cob", "Cobros por registrar", nC, "cobro"], ["ad", "fac", "Facturas y retenciones", nF, "factura"], ["ad", "ped", "Notas BCV sin descuento", nB, "cobro"],
     ["f5", "dev", "Devoluciones por aprobar", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"]].filter(x => x[3] > 0);
   if(!L.length) return `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`;
   return `<div class="box esp"><span class="lbl">Te esperan</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n}</b><span>${l}</span></button>`).join("")}</div></div>`;
@@ -3749,12 +3751,14 @@ function f2Repetir(num){
 const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false };
 const f3Sure = (b, txt) => { if(b.dataset.sure) return true; b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
 function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="txt" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
-function f3NotaBtns(id, num, bcv){
-  const p = F3.pdf[id];
+/* estado del descuento BCV de una nota: "si" puesto, "no" falta, "" no se sabe (el descuento real viene de la bandeja; F3.bcvOk recuerda lo aplicado en esta sesión) */
+const f3BcvEst = x => !x || !x.bcv ? "" : F3.bcvOk[x.notaId] ? "si" : x.dg == null ? "" : x.dg >= DBCV - 0.01 ? "si" : "no";
+function f3NotaBtns(id, num, bcv, est){
+  const p = F3.pdf[id], e = est != null ? est : bcv ? (F3.bcvOk[id] ? "si" : "") : "";
   return `<button class="txt" data-f3="${p ? "pdfya" : "pdf"}" data-id="${esc(id)}" data-num="${esc(num)}">${p ? "Compartir o imprimir " + esc(num) : "Imprimir nota (PDF)"}</button>` +
-    (bcv && !F3.bcvOk[id] ? `<button class="txt" data-f3="bcv" data-id="${esc(id)}" data-num="${esc(num)}">Aplicar descuento BCV</button>` : bcv ? `<span class="tg">BCV aplicado</span>` : "");
+    (bcv && e === "si" ? `<span class="st ok">${NI.ok} Descuento BCV puesto</span>` : bcv ? `${e === "no" ? `<span class="st low">Falta el descuento BCV</span>` : ""}<button class="txt" data-f3="bcv" data-id="${esc(id)}" data-num="${esc(num)}">Aplicar descuento BCV</button>` : "");
 }
-function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv)}</div>` : ""; }
+function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv, f3BcvEst(x))}</div>` : ""; }
 function f3ArribaHtml(){
   if(AD.tab !== "ped" && AD.tab !== "pre") return "";
   let h = (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
