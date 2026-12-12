@@ -353,7 +353,7 @@ function route(){
   const prev = VISTA; VISTA = v;
   $("vCat").hidden = v !== "catalogo"; $("vPed").hidden = v !== "pedido"; $("vEnv").hidden = v !== "enviados"; $("vCob").hidden = v !== "cobros" && v !== "admin";
   $("tools").hidden = v !== "catalogo"; $("btnBack").hidden = v === "catalogo" || v === "cobros" || v === "admin"; $("btnEnv").hidden = v !== "catalogo"; $("btnSalir").hidden = !(EXT && S.rol === "vendedor" && v === "catalogo");
-  $("lin").hidden = v !== "catalogo"; $("ttl").hidden = v === "catalogo"; $("ttl").textContent = v === "pedido" ? "PEDIDO" : v === "cobros" ? "COBRANZAS" : v === "admin" ? "ADMINISTRACIÓN" : "MIS PEDIDOS"; if(v !== "pedido") S.retMsg = "";
+  $("lin").hidden = v !== "catalogo"; $("ttl").hidden = false; $("ttl").textContent = v === "catalogo" ? "CATÁLOGO" : v === "pedido" ? "PEDIDO NUEVO" : v === "cobros" ? "COBRANZAS" : v === "admin" ? "ADMINISTRACIÓN" : "MIS PEDIDOS"; if(v !== "pedido") S.retMsg = "";
   if(v === "pedido") renderPed(); if(v === "enviados") renderEnv();
   if(v === "cobros"){ if(prev !== "cobros") cobAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) cobRender(); }
   if(v === "admin"){ if(prev !== "admin") admAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) admRender(); }
@@ -3319,7 +3319,7 @@ $("vCob").addEventListener("click", e => {
    4) «Pedidos» muestra el recorrido real de cada pedido: recibido → pedido SO → nota NE → cobrada (receptor: ?a=misped).
    Si el receptor todavía no tiene la versión nueva (pedidos_apps_script.gs del 3 dic), el envío sigue como antes (pestaña). */
 const F1 = { d:0, v:null, ign:false, pop:false, desdeCat:false, last:null, catUlt:"catalogo" };
-const F1_TIT = { catalogo:"", pedido:"Pedido", enviados:"Pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Despachos" };
+const F1_TIT = { catalogo:"", pedido:"Pedido nuevo", enviados:"Mis pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Despachos" };
 const f1Tab = v => v === "enviados" ? "mis" : v === "cobros" ? "cob" : v === "admin" ? "adm" : "cat";
 const LSV2 = "ntx-rcv2";
 S.rcv2 = (() => { try{ return localStorage.getItem(LSV2) === "1"; }catch(e){ return false; } })();
@@ -3345,17 +3345,19 @@ function f1Sync(){
   F1.last = v;
   const b = f1BackEl(), sub = !!b;
   if(b && b.dataset.cb !== "listo") b.classList.add("oc");
-  t.hidden = v === "catalogo" || (sub && v !== "pedido"); if(v !== "catalogo") t.textContent = F1_TIT[v] || "";
+  t.hidden = sub && v !== "pedido"; t.textContent = v === "catalogo" ? "CATÁLOGO" : F1_TIT[v] || "";
   if(v === "pedido"){ hb.hidden = false; $("hBackT").textContent = "Catálogo"; }
   else if(sub){ hb.hidden = false; $("hBackT").textContent = f1Lbl(b); }
   else hb.hidden = true;
   /* subpantalla nueva: una entrada en el historial para que el botón atrás del teléfono la cierre */
   if(sub && F1.d === 0){ try{ history.pushState({ ntxSub:1 }, ""); }catch(e){} F1.d = 1; F1.v = v; F1.h = location.hash; }
   else if(!sub && F1.d === 1){ if(F1.v === v && !F1.pop){ F1.ign = true; try{ history.back(); }catch(e){ F1.ign = false; } } F1.d = 0; }
+  if(typeof f1Bienv === "function") f1Bienv();
   const pb = $("btnPerfil"); if(pb){ pb.hidden = S.rol !== "vendedor"; const n = (S.yo && S.yo.nombre || "").trim(); $("pfI").textContent = n ? n.charAt(0).toUpperCase() : "·"; }
 }
 window.addEventListener("popstate", e => {
   if(F1.ign){ F1.ign = false; return; }
+  if(F1.pf){ F1.pf = 0; if(!$("pfH").hidden){ f1Perfil(false, true); return; } }
   if(F1.d !== 1 || (e.state && e.state.ntxSub)) return;
   if(location.hash !== F1.h){ F1.d = 0; return; }        // cambio de pestaña por la barra de abajo (el navegador también avisa «popstate»): no es un «atrás», la pantalla se conserva
   const b = f1BackEl();
@@ -3394,8 +3396,10 @@ marcaEspera = function(){ _f1Marca(); const b = $("misN"); if(!b) return;
   const n = (S.espera || []).length + (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).length; b.hidden = !n; b.textContent = n; };
 
 /* ---------- perfil: sesión, datos y «Cerrar sesión» (lejos de lo que más se toca) ---------- */
-function f1Perfil(abre){
-  const h = $("pfH"); if(!abre){ h.hidden = true; const s = $("pfSalir"); s.classList.remove("sure"); s.textContent = "Cerrar sesión"; return; }
+function f1Perfil(abre, porGesto){
+  const h = $("pfH"); if(!abre){ h.hidden = true; const s = $("pfSalir"); s.classList.remove("sure"); s.textContent = "Cerrar sesión";
+    if(F1.pf && !porGesto){ F1.pf = 0; F1.ign = true; try{ history.back(); }catch(e){ F1.ign = false; } } else F1.pf = 0; return; }   // el gesto atrás del teléfono cierra la hoja en vez de salir de la app
+  if(!F1.pf){ try{ history.pushState({ ntxPf:1 }, ""); F1.pf = 1; }catch(e){} }
   $("pfT").textContent = (S.yo && S.yo.nombre) || "Sesión";
   const f = [], d = S.fecha ? new Date(S.fecha) : null;
   if(d && !isNaN(d)) f.push(["Precios y stock al", d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })]);
@@ -3406,6 +3410,10 @@ function f1Perfil(abre){
   h.hidden = false; $("pfX").focus();
 }
 $("btnPerfil").addEventListener("click", () => f1Perfil(true));
+/* bienvenida de tres líneas la primera vez; después se vuelve a ver en el perfil › «Cómo usar la app» */
+function f1Bienv(){ const b = $("bienv"); if(!b) return; let visto = false; try{ visto = localStorage.getItem("ntx-bienv") === "1"; }catch(e){} b.hidden = !(VISTA === "catalogo" && S.rol === "vendedor" && !visto); }
+$("bienvOk").addEventListener("click", () => { try{ localStorage.setItem("ntx-bienv", "1"); }catch(e){} f1Bienv(); });
+$("pfAyuda").addEventListener("click", () => { try{ localStorage.removeItem("ntx-bienv"); }catch(e){} f1Perfil(false); if(VISTA !== "catalogo") go("catalogo"); f1Bienv(); window.scrollTo(0, 0); });
 $("pfX").addEventListener("click", () => f1Perfil(false));
 $("pfH").addEventListener("click", e => { if(e.target === $("pfH")) f1Perfil(false); });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("pfH").hidden) f1Perfil(false); });
@@ -3555,7 +3563,7 @@ renderEnv = function(){
   let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["enviados", "Enviados"], ["espera", "En espera" + (ne ? " (" + ne + ")" : "")]].map(([k, l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
   if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
   const L = pedLista();
-  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota, factura (si la pediste) y cobrada." : "Consultando tus pedidos…"}</p></div>`;
+  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota, salió, factura (si la pediste) y cobrada." : "Consultando tus pedidos…"}</p></div>`;
   else h += L.map(x => { const s = pedEst(x), d = new Date(x.t), tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
     const pasos = s.bor ? ["Recibido", x.doc ? esc(x.doc) : tp, "No se procesará"].map((t, k) => `<span class="${k === 2 ? "bor" : "si"}">${t}</span>`).join("<i>›</i>") : (() => { const L = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota"].concat(s.cF || x.ff ? [s.fac ? "Fac. " + esc(s.fac) : "Factura"] : [], ["Cobrada"]).map((t, k) => [t, s.p > k]);
       if(x.ne && x.sal) L.splice(3, 0, ["Salió", x.sal === 2]);      // el paso que marca el almacén (llega con el receptor nuevo)
