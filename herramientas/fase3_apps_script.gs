@@ -13,6 +13,9 @@
 //   ?a=f3eqa&acc=…          agregar | reemplazar | rechazar (r = solicitud) · quitar | bloquear | desbloquear | perdonar (tag, d)
 //   ?a=f3enta               entregas de efectivo (pendientes y recibidas en 15 días)
 //   ?a=f3entok&id&m&n       administración confirma que recibió el efectivo de una entrega (m = monto contado, n = nota)
+//   ?a=f3entadm&x=<base64url>  administración recibe de una vez TODO el efectivo de un vendedor (lo haya agrupado él o no):
+//                           {id, tag, items:[{c, rec, cn, nn, ef}], total, m, n}. Crea la entrega ya recibida (con su acta) y marca como «unida»
+//                           las entregas pendientes de ese vendedor que tengan alguno de esos cobros. No acepta cobros ya recibidos antes.
 // Del vendedor (con su código y dispositivo, como los cobros):
 //   ?a=f3ent&x=<base64url>  arma una entrega de efectivo: {id, items:[{c: id del cobro, rec, cn, nn, ef}], total}
 //   ?a=f3ents               sus entregas de los últimos 60 días
@@ -26,7 +29,7 @@ function f3Ruta(q) {
   if (a.indexOf("f3") !== 0) return null;
   if (a === "f3ent") return json(pdSeguro(function () { return f3EntregaNueva(q); }));
   if (a === "f3ents") return json(pdSeguro(function () { return f3EntregasMias(q); }));
-  var f = { f3conv: f3Convertir, f3ccli: f3CrearCliente, f3rif: f3RifVer, f3pdf: f3Pdf, f3bcv: f3Bcv, f3eq: f3Equipo, f3eqa: f3EquipoAcc, f3enta: f3EntregasAdm, f3entok: f3EntregaOk }[a];
+  var f = { f3conv: f3Convertir, f3ccli: f3CrearCliente, f3rif: f3RifVer, f3pdf: f3Pdf, f3bcv: f3Bcv, f3eq: f3Equipo, f3eqa: f3EquipoAcc, f3enta: f3EntregasAdm, f3entok: f3EntregaOk, f3entadm: f3EntregaAdm }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
@@ -338,8 +341,39 @@ function f3EntregasMias(q) {
   return { estado: "ok", ent: pdFilas(pdHoja("Entregas efectivo", F3_ENT), F3_ENT).filter(function (f) { return String(f.tag) === tag && Number(f.ts) >= lim; }).map(f3EntFila).sort(function (a, b) { return b.t - a.t; }) };
 }
 function f3EntregasAdm() {
-  var lim = Math.floor(Date.now() / 1000) - 15 * 86400;
-  return { estado: "ok", ent: pdFilas(pdHoja("Entregas efectivo", F3_ENT), F3_ENT).filter(function (f) { return String(f.Estado) === "pendiente" || Number(f.tsr) >= lim; }).map(f3EntFila).sort(function (a, b) { return b.t - a.t; }) };
+  var lim = Math.floor(Date.now() / 1000) - 15 * 86400, lim2 = Math.floor(Date.now() / 1000) - 150 * 86400, F = pdFilas(pdHoja("Entregas efectivo", F3_ENT), F3_ENT), usados = {};
+  F.forEach(function (f) { if ((String(f.Estado) === "recibida" || String(f.Estado) === "diferencia") && Number(f.tsr) >= lim2) f3EntFila(f).items.forEach(function (i) { usados[i.c] = 1; }); });   // cobros que administración ya recibió (la pantalla «Efectivo» no los vuelve a pedir)
+  return { estado: "ok", usados: Object.keys(usados), ent: F.filter(function (f) { return String(f.Estado) === "pendiente" || (String(f.Estado) !== "unida" && Number(f.tsr) >= lim); }).map(f3EntFila).sort(function (a, b) { return b.t - a.t; }) };
+}
+/* (12 dic 2026) Administración recibe de una vez el efectivo de un vendedor: la entrega nace ya recibida, con su acta.
+   Si el vendedor ya había armado una entrega con alguno de esos cobros, esa entrega queda «unida» (no se cuenta dos veces). */
+function f3EntregaAdm(q) {
+  var x = pdDecodificar(String(q.x || "")); if (!x || !x.id || !Array.isArray(x.items) || !x.items.length) return { estado: "error", msg: "Entrega ilegible" };
+  var tag = String(x.tag || "");
+  if (!VENDEDORES[tag]) { var nm = String(x.ven || "").toLowerCase(); tag = ""; Object.keys(VENDEDORES).forEach(function (k) { if (!tag && nm && String((VENDEDORES[k] || {}).nombre || "").toLowerCase().replace(/\s*\(.*\)$/, "") === nm) tag = k; }); }
+  if (!tag) return { estado: "error", msg: "No pude saber de qué vendedor es este efectivo." };
+  var id = String(x.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40), items = x.items.slice(0, 80).map(function (i) {
+    return { c: String(i.c || "").slice(0, 60), rec: String(i.rec || "").slice(0, 20), cn: String(i.cn || "").slice(0, 80), nn: String(i.nn || "").slice(0, 60), ef: Math.round((Number(i.ef) || 0) * 100) / 100 }; });
+  if (items.some(function (i) { return !(i.ef > 0) || !i.c; })) return { estado: "error", msg: "Cada cobro de la entrega debe tener efectivo." };
+  var total = Math.round(items.reduce(function (s, i) { return s + i.ef; }, 0) * 100) / 100;
+  if (Math.abs(total - (Number(x.total) || 0)) >= 0.01) return { estado: "error", msg: "El total no cuadra con los cobros." };
+  var m = x.m === undefined || x.m === "" ? total : Math.round((Number(String(x.m).replace(",", ".")) || 0) * 100) / 100;
+  if (!(m >= 0)) return { estado: "error", msg: "Monto no válido" };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Entregas efectivo", F3_ENT), F = pdFilas(h, F3_ENT);
+    if (F.filter(function (f) { return String(f.id) === id; })[0]) return f3EntregasAdm();                                   // reintento del teléfono
+    var recibidos = {}; F.forEach(function (f) { if (String(f.Estado) === "recibida" || String(f.Estado) === "diferencia") f3EntFila(f).items.forEach(function (i) { recibidos[i.c] = f.id; }); });
+    var rep = items.filter(function (i) { return recibidos[i.c]; });
+    if (rep.length) return { estado: "error", msg: "Ya se recibió antes: " + rep.map(function (i) { return i.rec || i.nn; }).join(", ") + ". Actualiza la pantalla." };
+    var ts = Math.floor(Date.now() / 1000), nom = String((VENDEDORES[tag] || {}).nombre || tag).replace(/\s*\(.*\)$/, ""), mias = {}; items.forEach(function (i) { mias[i.c] = 1; });
+    F.forEach(function (f) { if (String(f.Estado) === "pendiente" && String(f.tag) === tag && f3EntFila(f).items.some(function (i) { return mias[i.c]; }))
+      pdPon(h, F3_ENT, f.fila, { "Estado": "unida", "Nota de administración": "Incluida en la entrega recibida el " + fecha(new Date(ts * 1000).toISOString()) }); });
+    var dif = Math.abs(m - total) >= 0.01, vals = { "Fecha": fecha(new Date(ts * 1000).toISOString()), "Vendedor": nom, "Total $": total, "Recibos": items.map(function (i) { return (i.rec || "") + " " + i.nn + " " + din(i.ef); }).join(" · "),
+      "Estado": dif ? "diferencia" : "recibida", "Recibido $": m, "Recibido el": fecha(new Date(ts * 1000).toISOString()), "Nota de administración": String(x.n || "").slice(0, 200), ts: ts, id: id, tag: tag, items: JSON.stringify(items), tsr: ts };
+    h.appendRow(pdFila(F3_ENT, vals));
+    return f3EntregasAdm();
+  } finally { lock.releaseLock(); }
 }
 function f3EntregaOk(q) {
   var id = String(q.id || ""), m = Math.round((Number(String(q.m || "").replace(",", ".")) || 0) * 100) / 100;

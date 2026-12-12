@@ -2768,11 +2768,13 @@ function admCobros(){
   if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
   const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
   const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
+  if(AD.cb.sub === "ef" && AD.ef.ven && !(AD.cb.q2 || "").trim()) return (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs + efHtml();   // con un vendedor abierto se quita todo lo demás: el total queda arriba
   let h = admTasaHtml() + `<div class="box adbus"><label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input type="search" id="admQ2" aria-label="Anotar un cobro: número de nota o cliente" placeholder="Anotar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
-      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"], ["iva", "IVA", ivp.length, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
+      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "az"], ["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"], ["iva", "IVA", ivp.length, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
-  if(AD.cb.sub === "reg"){
+  if(AD.cb.sub === "ef"){ h += efHtml(); }
+  else if(AD.cb.sub === "reg"){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
       <button class="ghost" data-ad="cbnew">+ REGISTRAR UN COBRO</button>`;
     h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">No hay cobros por registrar.</div>`;
@@ -2844,6 +2846,7 @@ async function admVerCap(id){ capVisor(i => admSrv("adcap", { id, i })); }
 $("vCob").addEventListener("click", e => {
   const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id, d = AD.cb.d;
   if(k === "cbsub"){ AD.cb.sub = a.dataset.k; AD.cb.conf = ""; admRender(); }
+  else if(k.indexOf("ef") === 0 && k !== "efx"){ efClick(a); }
   else if(k === "ivaok"){ if(id) admIvaMarca(id, a.dataset.k); }
   else if(k === "cbreg"){ AD.cb.conf = id; AD.cb.anular = ""; admRender(); }
   else if(k === "cbno"){ AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = ""; admRender(); }
@@ -2898,8 +2901,8 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "rcav") rcAvisar(a.dataset.id);
   else if(k === "solo"){ CB.solo = a.dataset.k === "true"; cobRender(); }
   else if(k === "open"){ CB.multi = null; CB.msgOk = ""; CB.nota = a.dataset.id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; cobRender(); top(); }
-  else if(k === "volver"){ CB.multi = null; if(CB.adNota && VISTA === "admin") admNotaCierra(); CB.nota = null; CB.edit = null; CB.del = null; cbCapLimpia(); cobRender(); }
-  else if(k === "listo"){ const ad = CB.ok && CB.ok.cobro && CB.ok.cobro.ad; CB.ok = null; if(ad){ admNotaCierra(); AD.cb.pick = false; AD.cb.sub = "reg"; admCobCarga(true); } cobRender(); top(); }
+  else if(k === "volver"){ if(AD.ef && AD.ef.from && VISTA === "admin"){ const f = AD.ef.from; AD.ef.from = null; AD.cb.sub = "ef"; AD.cb.msg.push("Se anuló el cobro de la nota " + (CB.adNota ? CB.adNota[1] : "") + " y no lo guardaste de nuevo. Regístralo con «+ Registrar un cobro» o su efectivo no se contará."); } CB.multi = null; if(CB.adNota && VISTA === "admin") admNotaCierra(); CB.nota = null; CB.edit = null; CB.del = null; cbCapLimpia(); cobRender(); }
+  else if(k === "listo"){ const ad = CB.ok && CB.ok.cobro && CB.ok.cobro.ad, ef = ad && efCierra(); CB.ok = null; if(ad){ admNotaCierra(); AD.cb.pick = false; if(!ef) AD.cb.sub = "reg"; admCobCarga(true); } cobRender(); top(); }
   else if(k === "guardar") cbGuardar();
   else if(k === "multi"){ const n = a.dataset.id ? cbNotas().find(x => x.id === a.dataset.id) : null; cbMultiAbre(n ? n.cid : a.dataset.cid, n ? n.id : "", !!n); }
   else if(k === "multix"){ cbMultiCierra(); cobRender(); top(); }
@@ -3834,12 +3837,12 @@ function f3EntVendHtml(pend){
     <div class="f3it tot"><span>Total en efectivo</span><b class="bs num">${money(tot)}</b></div><p class="hint">Cuenta el efectivo con administración. Al confirmar queda el acta; administración la marca como recibida.</p>
     <button class="send" data-f3="entok"${F3.busy ? " disabled" : ""}>${F3.busy ? "ENVIANDO…" : "CONFIRMAR ENTREGA"}</button><button class="ghost" data-f3="entno">Cancelar</button></div>`;
   else if(L.length && F3.ent !== null) h += `<button class="send" data-f3="entarma">ENTREGAR EFECTIVO EN OFICINA · ${money(tot)}</button>`;
-  const E = (F3.ent || []).slice(0, 6);
+  const E = (F3.ent || []).filter(e => e.est !== "unida").slice(0, 6);
   if(E.length) h += `<div class="box"><span class="lbl">Mis entregas de efectivo</span>${E.map(e => `<div class="f3it ${e.est}"><span><b class="num">${money(e.total)} <small style="display:inline">· ${esc(cbHora(e.t))}</small></b><small>${esc(f3EstTxt(e))}${e.nota ? " · «" + esc(e.nota) + "»" : ""}</small></span><button class="mini" data-f3="acta" data-id="${esc(e.id)}">Acta</button></div>`).join("")}</div>`;
   return h;
 }
 /* --- Entregas de efectivo: administración (ADMIN › Cobros) --- */
-async function f3EntAdmCarga(){ try{ const r = await admSrv("f3enta"); if(r && r.estado === "ok") F3.entAdm = r.ent; }catch(e){} }
+async function f3EntAdmCarga(){ try{ const r = await admSrv("f3enta"); if(r && r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || []; } }catch(e){} }
 function f3EntAdmHtml(){
   const P = (F3.entAdm || []).filter(e => e.est === "pendiente"), R = (F3.entAdm || []).filter(e => e.est !== "pendiente");
   if(!P.length && !R.length) return "";
@@ -3852,6 +3855,113 @@ function f3EntAdmHtml(){
   if(R.length) h += `<button class="afold" data-ad="fold" data-k="f3ent" aria-expanded="${!!AD.fold.f3ent}"><span>Entregas recibidas · 15 días (${R.length})</span>${ADM_SVG.cv}</button>` +
     (AD.fold.f3ent ? R.map(e => `<div class="f3it ${e.est}"><span><b>${esc(e.ven)}</b> · ${money(e.rec || 0)}<small>${esc(f3EstTxt(e))}${e.nota ? " · «" + esc(e.nota) + "»" : ""}</small></span><button class="mini" data-f3="acta" data-id="${esc(e.id)}">Acta</button></div>`).join("") : "");
   return h;
+}
+/* --- (12 dic 2026) ADMIN › Cobros › Efectivo: todo el efectivo que trae un vendedor, en una sola lista, para recibirlo de una vez ---
+   Sale de los cobros en efectivo que el vendedor ya anotó y que administración aún no recibió (los haya agrupado él en «Entregar efectivo» o no).
+   «Corregir» reutiliza el de «Por registrar»: anula el cobro y abre la nota; al guardar, el efectivo corregido vuelve a esta lista. */
+const EFLS = "ntx-adef";
+AD.ef = { ven:"", otro:false, busy:false, msg:"", corr:"", from:null, ult:null, lin:{} };
+try{ AD.ef.lin = JSON.parse(localStorage.getItem(EFLS) || "{}") || {}; }catch(e){}
+const efSave = () => { try{ localStorage.setItem(EFLS, JSON.stringify(AD.ef.lin)); }catch(e){} };
+const efKey = s => admNorm(admVenTxt(s));
+const efTagDe = c => (((AD.cb.d && AD.cb.d.np) || []).find(x => x.id === c.n) || {}).tag || "";
+/* saldo / abono / pago completo, según lo que cubre este cobro frente a lo que Holded dice que falta de la nota (notas BCV sin su descuento puesto en Holded pueden salir como «Abono») */
+function efTipo(c){
+  const n = ((AD.cb.d && AD.cb.d.np) || []).find(x => x.id === c.n), pen = c.npen != null ? Number(c.npen) : n ? Number(n.pen) : null;
+  if(pen == null || !(pen >= 0)) return { k:"", falta:0 };
+  const cubre = r2((c.bv != null ? Number(c.bv) : Number(c.ab) || 0) + (Number(c.dcm) || 0));
+  if(cubre >= pen - 0.5) return { k:n && Number(n.pag) > 0.5 ? "saldo" : "completo", falta:0 };
+  return { k:"abono", falta:r2(pen - cubre) };
+}
+function efItems(){
+  const d = AD.cb.d; if(!d) return [];
+  const usados = new Set(F3.entUsados || []), avisado = new Set((F3.entAdm || []).filter(e => e.est === "pendiente").flatMap(e => e.items.map(i => i.c)));
+  const filas = (d.cob || []).filter(c => (c.est === "cobrado" || c.est === "revisar") && !c.ad), out = [];
+  admAgrupa(filas).forEach(g => {
+    const key = g[0].gr || g[0].id; if(usados.has(key) || g.some(c => (c.reg || []).indexOf("ef") >= 0)) return;
+    const ef = r2(g.reduce((s, c) => s + (Number(c.ef) || 0), 0)); if(!(ef > 0)) return;
+    const ts = g.map(efTipo), k = ts.every(t => t.k === ts[0].k) ? ts[0].k : "varias";
+    out.push({ key, ven:g[0].ven, rec:g[0].rec || "", cn:g[0].cn || "Cliente", nn:g.map(c => c.nn).join(" + "), ef, nom:r2(g.reduce((s, c) => s + (Number(c.nom) || 0), 0)), k, falta:r2(ts.reduce((s, t) => s + t.falta, 0)),
+      grupo:g.length > 1, c:g[0], ya:avisado.has(key), bcv:g[0].tb === "b", tag:efTagDe(g[0]), num:Math.max.apply(null, g.map(c => parseInt(String(c.nn).replace(/\D/g, ""), 10) || 0)) });
+  });
+  return out.sort((a, b) => b.num - a.num);
+}
+function efVendedores(){
+  const m = {}, usados = new Set(F3.entUsados || []);
+  const cab = (k, ven) => m[k] = m[k] || { k, ven:admVenTxt(ven), tag:"", items:[], lin:[] };
+  efItems().filter(i => admVenOk(i.ven)).forEach(i => { const b = cab(efKey(i.ven), i.ven); b.items.push(i); if(!b.tag) b.tag = i.tag; });
+  Object.keys(AD.ef.lin || {}).forEach(k => (AD.ef.lin[k] || []).filter(l => !usados.has(l.id) && admVenOk(l.ven)).forEach(l => { const b = cab(k, l.ven); b.lin.push(l); if(!b.tag) b.tag = l.tag; }));
+  return Object.keys(m).map(k => { const b = m[k]; b.total = r2(b.items.reduce((s, i) => s + i.ef, 0) + b.lin.reduce((s, l) => s + l.ef, 0)); b.nNotas = b.items.reduce((s, i) => s + i.nn.split(" + ").length, 0) + b.lin.length; return b; })
+    .filter(b => b.total > 0).sort((a, b) => b.total - a.total);
+}
+const efNVend = () => AD.cb && AD.cb.d ? efVendedores().length : 0;
+const EFP = { completo:["Pago completo", "ok"], saldo:["Saldo", "sd"], abono:["Abono", "low"], varias:["Varias notas", "sd"], corr:["Corregido", "sd"] };
+const efPill = k => EFP[k] ? `<span class="st ${EFP[k][1]}">${EFP[k][0]}</span>` : "";
+function efFila(i){
+  const mix = i.nom > i.ef + 0.01 ? `<small>${money(i.ef)} en efectivo, de un pago de ${money(i.nom)}</small>` : "";
+  const falta = i.k === "abono" && i.falta > 0 ? `<small>Queda debiendo ${money(i.falta)}${i.bcv ? " BCV" : ""}</small>` : "";
+  const corr = AD.ef.corr === i.c.id;
+  let acc = "";
+  if(i.grupo) acc = `<small class="efsn">Pago de varias notas: si hay que corregirlo, que lo corrija el vendedor.</small>`;
+  else if((i.c.reg || []).length) acc = "";
+  else acc = `<button class="mini" data-ad="efcorr" data-id="${esc(i.c.id)}" aria-label="Corregir el recibo ${esc(i.rec)}">Corregir</button>`;
+  return `<div class="efr"><span class="efm"><b>${esc(i.cn)}</b><small>${i.grupo ? "Notas" : "Nota"} ${esc(i.nn)}${i.rec ? " · " + esc(i.rec) : ""}</small><span class="efpl">${efPill(i.k)}${i.ya ? `<span class="st no">Ya lo anotó para entregar</span>` : ""}</span>${falta}${mix}</span>
+    <span class="efd"><b class="bs num">${money(i.ef)}</b>${acc.indexOf("button") >= 0 ? acc : ""}</span>${acc && acc.indexOf("button") < 0 ? acc : ""}
+    ${corr ? `<div class="adcf efcf"><b>¿Corregir ${esc(i.rec || "este cobro")}?</b><span>Se anula el cobro y se abre la nota ${esc(i.nn)} con los mismos montos, para que lo arregles. Al guardar, el efectivo corregido vuelve a esta lista.</span>
+      <div class="adbt"><button class="ghost" data-ad="efno">No</button><button class="send" data-ad="efcorrsi" data-id="${esc(i.c.id)}">SÍ, CORREGIR</button></div></div>` : ""}</div>`;
+}
+function efHtml(){
+  const msgs = AD.ef.msg ? `<div class="msg">${esc(AD.ef.msg)} <button class="txt" data-ad="efmsg">Entendido</button></div>` : "";
+  if(!AD.cb.d) return `<div class="box"><p class="hint">Cargando cobros…</p></div>`;
+  const V = efVendedores(), b = AD.ef.ven && V.find(x => x.k === AD.ef.ven);
+  if(!b){
+    AD.ef.ven = "";
+    const u = AD.ef.ult, ult = u ? `<div class="okb"><b>Recibido ${money(u.rec)} de ${esc(u.ven)}</b>${u.dif ? "Con diferencia de " + money(Math.abs(u.total - u.rec)) + ". " : ""}Quedó un solo acta.<div class="adbt"><button class="ghost" data-f3="acta" data-id="${esc(u.id)}">Ver acta</button><button class="txt" data-ad="efult">Cerrar</button></div></div>` : "";
+    return `<div class="adhd"><h2 class="bs">EFECTIVO POR RECIBIR</h2><p class="hint">Elige al vendedor que viene a entregar. Verás cuánto trae y de qué notas, para sacarlas de su carpeta y recibirlo todo de una vez.</p></div>${msgs}${ult}` +
+      (V.length ? V.map(x => `<button class="efv" data-ad="efsel" data-k="${esc(x.k)}"><span><b>${esc(x.ven)}</b><small>${x.nNotas} ${x.nNotas === 1 ? "nota" : "notas"}</small></span><b class="bs num">${money(x.total)}</b><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></button>`).join("")
+        : `<div class="adok">Ningún vendedor tiene efectivo por entregar.</div>`);
+  }
+  const L = b.items.map(efFila).join("") + b.lin.map(l => `<div class="efr"><span class="efm"><b>${esc(l.cn)}</b><small>Nota ${esc(l.nn)}${l.rec ? " · " + esc(l.rec) : ""}</small><span class="efpl">${efPill("corr")}<span class="st no">Ya está en el sistema</span></span></span><span class="efd"><b class="bs num">${money(l.ef)}</b></span></div>`).join("");
+  return `<button class="txt" data-ad="efback" style="justify-self:start">‹ Otros vendedores</button>${msgs}
+    <div class="box eftot"><span class="lbl">Efectivo que recibirás de ${esc(b.ven)}</span><b class="bs num eftn">${money(b.total)}</b><small>${b.nNotas} ${b.nNotas === 1 ? "nota" : "notas"} · sácalas de su carpeta antes de contar</small></div>
+    <div class="box eflst">${L}</div>
+    ${AD.ef.otro ? `<div class="cbf"><label><span>Monto que recibiste</span><input class="fld num" id="efm" inputmode="decimal" value="${esc(String(b.total).replace(".", ","))}"></label><label class="w2"><span>Nota (opcional)</span><input class="fld" id="efn" maxlength="200" placeholder="Ej.: faltaron $20 del recibo E-0012"></label></div>
+      <button class="send" data-ad="efrec" data-otro="1"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? "GUARDANDO…" : "GUARDAR LO RECIBIDO"}</button><button class="txt" data-ad="efotrox">Cancelar</button>`
+      : `<button class="send" data-ad="efrec"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? "GUARDANDO…" : "RECIBÍ " + money(b.total)}</button><button class="txt" data-ad="efotro">Recibí otro monto</button>`}
+    <p class="hint">Queda un solo acta con todas estas notas. Esto solo anota que recibiste el efectivo: cada pago se sigue registrando en Holded desde «Por registrar».</p>`;
+}
+async function efRecibe(b){
+  const v = efVendedores().find(x => x.k === AD.ef.ven); if(!v || AD.ef.busy) return;
+  const its = v.items.map(i => ({ c:i.key, rec:i.rec, cn:i.cn, nn:i.nn, ef:i.ef })).concat(v.lin.map(l => ({ c:l.id, rec:l.rec || "", cn:l.cn || "", nn:l.nn || "", ef:l.ef }))), total = r2(its.reduce((s, i) => s + i.ef, 0));
+  const otro = !!b.dataset.otro, m = otro ? String((($("efm") || {}).value) || "").replace(/\./g, "").replace(",", ".") : String(total), n = otro ? (($("efn") || {}).value) || "" : "";
+  if(otro && !(Number(m) >= 0 && m !== "")){ AD.ef.msg = "Escribe el monto que recibiste."; admRender(); return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  AD.ef.busy = true; AD.ef.msg = ""; admRender();
+  try{ const r = await admSrv("f3entadm", { x:cbB64({ id, tag:v.tag, ven:v.ven, items:its, total, m, n }) });
+    if(r && r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || []; delete AD.ef.lin[v.k]; efSave(); AD.ef.ult = { id, ven:v.ven, total, rec:Number(m), dif:Math.abs(Number(m) - total) >= 0.01 }; AD.ef.ven = ""; AD.ef.otro = false; }
+    else AD.ef.msg = (r && r.msg) || "No se pudo guardar. Revisa la lista y vuelve a intentarlo."; }
+  catch(_){ AD.ef.msg = "Sin conexión: no se guardó. Revisa que no haya quedado guardado antes de repetirlo."; }
+  AD.ef.busy = false; await admCobCarga(true); admRender(); window.scrollTo(0, 0);
+}
+/* al guardar el cobro corregido (botón «Listo»): su efectivo vuelve a la lista del vendedor */
+function efCierra(){
+  const f = AD.ef.from; if(!f) return false; AD.ef.from = null;
+  const o = CB.ok && CB.ok.cobro;
+  if(o && o.n === f.n && o.ad && o.est !== "anulado" && Number(o.ef) > 0){ (AD.ef.lin[f.k] = AD.ef.lin[f.k] || []).push({ id:o.id, rec:o.rec || "", cn:o.cn || f.cn || "", nn:o.nn || "", ef:r2(Number(o.ef)), tag:f.tag, ven:f.ven }); efSave(); }
+  AD.cb.sub = "ef"; AD.ef.ven = f.k; AD.ef.corr = ""; return true;
+}
+function efClick(a){
+  const k = a.dataset.ad, id = a.dataset.id;
+  if(k === "efsel"){ AD.ef.ven = a.dataset.k; AD.ef.otro = false; AD.ef.corr = ""; AD.ef.msg = ""; AD.ef.ult = null; admRender(); window.scrollTo(0, 0); }
+  else if(k === "efback"){ AD.ef.ven = ""; AD.ef.otro = false; AD.ef.corr = ""; admRender(); }
+  else if(k === "efmsg"){ AD.ef.msg = ""; admRender(); }
+  else if(k === "efult"){ AD.ef.ult = null; admRender(); }
+  else if(k === "efotro"){ AD.ef.otro = true; admRender(); }
+  else if(k === "efotrox"){ AD.ef.otro = false; admRender(); }
+  else if(k === "efcorr"){ AD.ef.corr = id; admRender(); }
+  else if(k === "efno"){ AD.ef.corr = ""; admRender(); }
+  else if(k === "efcorrsi"){ const c = ((AD.cb.d && AD.cb.d.cob) || []).find(x => x.id === id); if(!c) return; AD.ef.from = { k:efKey(c.ven), ven:c.ven, tag:efTagDe(c), n:c.n, cn:c.cn }; AD.ef.corr = ""; admCorrige(c); }
+  else if(k === "efrec") efRecibe(a);
 }
 async function f3Acta(id){
   const e = (F3.ent || []).concat(F3.entAdm || []).find(x => x.id === id); if(!e) return;
@@ -3914,7 +4024,7 @@ document.addEventListener("click", async e => {
   else if(k === "entotro"){ F3.otro = id; admRender(); }
   else if(k === "entrec"){ const m = b.dataset.otro ? String(($("f3m") || {}).value || "").replace(/\./g, "").replace(",", ".") : b.dataset.m, n = b.dataset.otro ? ($("f3n") || {}).value || "" : "";
     const bt = btOcupa(b, "Guardando…", "Recibido");
-    try{ const r = await admSrv("f3entok", { id, m, n }); if(r.estado === "ok"){ F3.entAdm = r.ent; F3.otro = null; await bt.ok(); admRender(); } else bt.mal(r.msg || "No se pudo guardar la entrega."); }catch(_){ bt.mal("Sin conexión: la entrega no se guardó."); } }
+    try{ const r = await admSrv("f3entok", { id, m, n }); if(r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || F3.entUsados || []; F3.otro = null; await bt.ok(); admRender(); } else bt.mal(r.msg || "No se pudo guardar la entrega."); }catch(_){ bt.mal("Sin conexión: la entrega no se guardó."); } }
 });
 /*FIN-FASE3*/
 /*FASE4*/

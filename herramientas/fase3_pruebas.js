@@ -184,5 +184,21 @@ r = R({ a: "f3ents", ...vend }); ok(r.ent.length === 1 && r.ent[0].items.length 
 r = R({ a: "f3enta", k: "ADM" }); ok(r.ent.length === 1 && r.ent[0].ven === "Elías", "administración ve la entrega pendiente");
 r = R({ a: "f3entok", k: "ADM", id: "ent1", m: "100", n: "faltaron 20,50" }); ok(r.ent[0].est === "diferencia" && r.ent[0].rec === 100 && r.ent[0].nota === "faltaron 20,50", "recibir otro monto la marca con diferencia");
 ok(R({ a: "f3ents", ...vend }).ent[0].est === "diferencia", "el vendedor ve lo que recibió administración");
+// --- administración recibe de una vez todo el efectivo de un vendedor (12 dic 2026) ---
+r = R({ a: "f3ent", ...vend, x: b64({ id: "ent3", items: [{ c: "cob3", rec: "E-0003", cn: "AUTOMAX", nn: "NE4190", ef: 40 }], total: 40 }) }); ok(r.estado === "ok", "el vendedor arma otra entrega con un solo cobro");
+const todo = { id: "adm1", tag: "elias", items: [{ c: "cob3", rec: "E-0003", cn: "AUTOMAX", nn: "NE4190", ef: 40 }, { c: "cob4", rec: "E-0004", cn: "FRIOPARTS", nn: "NE4191 + NE4192", ef: 60 }, { c: "cob5", rec: "E-0005", cn: "LA 5", nn: "NE4193", ef: 15.25 }], total: 115.25 };
+ok(R({ a: "f3entadm", x: b64(todo) }).estado === "no" || R({ a: "f3entadm", x: b64(todo) }).estado === "error", "recibir todo: sin la llave de administración no entra");
+ok(R({ a: "f3entadm", k: "ADM", x: b64({ ...todo, total: 1 }) }).estado === "error", "recibir todo: el total tiene que cuadrar");
+ok(R({ a: "f3entadm", k: "ADM", x: b64({ ...todo, tag: "nadie", ven: "Nadie" }) }).estado === "error", "recibir todo: hay que saber de qué vendedor es");
+r = R({ a: "f3entadm", k: "ADM", x: b64({ ...todo, id: "adm0", items: [todo.items[0], { c: "cob1", rec: "E-0001", cn: "X", nn: "NE4180", ef: 5 }], total: 45 }) }); ok(r.estado === "error" && /E-0001/.test(r.msg), "recibir todo: no acepta un cobro que ya se recibió antes");
+r = R({ a: "f3entadm", k: "ADM", x: b64(todo) });
+const nueva = r.ent.filter(e => e.id === "adm1")[0];
+ok(r.estado === "ok" && nueva && nueva.est === "recibida" && nueva.rec === 115.25 && nueva.total === 115.25 && nueva.items.length === 3, "recibir todo: una sola entrega recibida con el total");
+ok(!r.ent.some(e => e.id === "ent3"), "recibir todo: la entrega pendiente que tenía uno de esos cobros queda unida y ya no se ve");
+ok(["cob1", "cob2", "cob3", "cob4", "cob5"].every(c => r.usados.includes(c)), "recibir todo: avisa qué cobros ya se recibieron");
+r = R({ a: "f3entadm", k: "ADM", x: b64(todo) }); ok(r.estado === "ok" && hojas["Entregas efectivo"].filas.length === 4, "recibir todo: reintentar no duplica");
+r = R({ a: "f3entadm", k: "ADM", x: b64({ id: "adm2", ven: "Elías", items: [{ c: "cob6", rec: "E-0006", cn: "Z", nn: "NE4200", ef: 30 }], total: 30, m: "25", n: "faltaron 5" }) });
+ok(r.estado === "ok" && r.ent.filter(e => e.id === "adm2")[0].est === "diferencia" && r.ent.filter(e => e.id === "adm2")[0].nota === "faltaron 5", "recibir todo: con otro monto queda con diferencia (el vendedor se busca por nombre)");
+r = R({ a: "f3ents", ...vend }); ok(r.ent.some(e => e.id === "adm1" && e.est === "recibida") && r.ent.some(e => e.id === "ent3" && e.est === "unida"), "el vendedor ve la entrega recibida y la suya como unida");
 console.log(bien + " bien, " + mal + " mal");
 process.exit(mal ? 1 : 0);
