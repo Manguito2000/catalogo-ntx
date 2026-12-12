@@ -243,6 +243,7 @@ a.send{display:block;text-align:center;text-decoration:none}
 .nav[hidden]{display:none}
 .nav.n3{grid-template-columns:1fr 1fr 1fr}
 .nav button[hidden]{display:none}
+.nav button span:not(.bdg){white-space:nowrap}.nav.n4 button{letter-spacing:.04em;padding-left:2px;padding-right:2px}
 .nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:7px 6px 6px;color:#8E9198;font-weight:800;font-size:var(--f12);letter-spacing:.12em}
 .nav button[aria-current="page"]{color:#fff}
 .nav button[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:18%;right:18%;height:3px;background:var(--red);border-radius:0 0 3px 3px}
@@ -765,6 +766,8 @@ html,body{overscroll-behavior-y:contain}
 .hoja .salirB{border:1.5px solid var(--red-tx);color:var(--red-tx);border-radius:12px;min-height:48px;font-weight:700;font-size:var(--f16);background:transparent}
 .hoja .salirB.sure{background:var(--red);border-color:var(--red);color:var(--on-red)}
 .hoja .ayudaB{border:1.5px solid var(--ink);border-radius:12px;min-height:48px;font-weight:700;font-size:var(--f16);background:transparent;color:var(--ink)}
+.btnp{background:var(--red);color:var(--on-red);border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:800;font-size:var(--f14)}
+.otras{margin-left:auto;position:relative}.otras summary{list-style:none;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:10px;font-weight:800;font-size:var(--f20,20px);line-height:1}.otras summary::-webkit-details-marker{display:none}.otras>div{display:grid;gap:4px;margin-top:6px;padding:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface)}
 .bienv ul{margin:6px 0 10px;padding-left:18px;display:grid;gap:4px;font-weight:600}
 .hoja .cerrarB{border:1.5px solid var(--fldb,var(--line));border-radius:12px;min-height:48px;font-weight:700;font-size:var(--f16);background:transparent}
 /* barra inferior: 3 pestañas (vendedor) o 4 (administración) */

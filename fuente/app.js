@@ -96,7 +96,7 @@ function buyHtml(c){
   return pr + stockPill(c) + ctl;
 }
 function cardHtml(i){
-  const ph = i.i1 ? `<img class="v1" loading="lazy" src="${esc(img(i.c))}" alt="${esc(i.c)}"${i.sc ? ` style="transform:scale(${i.sc})"` : ""}>` + (i.i2 ? `<span class="mas" aria-hidden="true">+1</span>` : "") : `<span class="nof">FOTO<br>PRÓXIMAMENTE</span>`;
+  const ph = i.i1 ? `<img class="v1" loading="lazy" src="${esc(img(i.c))}" alt="${esc(i.c)}"${i.sc ? ` style="transform:scale(${i.sc})"` : ""}>` + (i.i2 ? `<span class="mas" aria-hidden="true">+1 foto</span>` : "") : `<span class="nof">FOTO<br>PRÓXIMAMENTE</span>`;
   const tags = (i.w ? `<span class="tg pw"><svg viewBox="0 0 14 20" width="9" height="13" aria-hidden="true"><path d="M9 0 0 11h5l-2 9 11-12H8z" fill="currentColor"/></svg>${esc(i.w)}</span>` : "") + i.t.map(t => `<span class="tg">${esc(t)}</span>`).join("") + (i.s ? `<span class="tg">${esc(i.s)}</span>` : "") + i.x.map(a => BY[a] ? `<button class="tg asp" data-act="goto" data-c="${esc(a)}">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)} ›</button>` : `<span class="tg asp">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)}</span>`).join("");
   return `<article class="cd${S.cart[i.c] ? " in" : ""}" id="cd-${esc(i.c)}">
     <button class="ph" data-act="zoom" data-c="${esc(i.c)}" aria-label="Ampliar fotos de ${esc(i.c)}">${ph}</button>
@@ -1111,7 +1111,7 @@ function cbCapHtml(){
     ${R.tp === "iva" && (R.est === "pide" || R.est === "falla") ? `<div class="achips"><button type="button" class="ghost" data-cb="retdet" data-i="${i}" data-p="75">75 %</button><button type="button" class="ghost" data-cb="retdet" data-i="${i}" data-p="100">100 %</button></div>` : ""}
     <button type="button" class="txt" data-cb="retdetq" data-i="${i}" style="justify-self:start">Ocultar este aviso</button></div></div>`).join("");
   return `<div class="cbcaps">${ban}${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
-    <input type="file" id="cbCapF" accept="image/*" multiple hidden>${L.length < CAPMAX ? `<button type="button" class="ghost" data-cb="capsel">${L.length ? "+ ADJUNTAR OTRA CAPTURA" : "ADJUNTAR CAPTURAS DEL PAGO"}</button>` : ""}</div>`;
+    <input type="file" id="cbCapF" accept="image/*" multiple hidden>${L.length < CAPMAX ? `<button type="button" class="ghost" data-cb="capsel">${L.length ? "+ Adjuntar otra captura" : "Adjuntar capturas del pago"}</button>` : ""}</div>`;
 }
 const cbFecha2 = f => { const d = new Date(f + "T12:00:00"); return isNaN(d) ? f : d.toLocaleDateString("es-VE", { day:"numeric", month:"short", year:"numeric" }); };
 /* la captura se sube a administración después de guardar el cobro (cola en el teléfono: si no hay señal, se intenta luego) */
@@ -1240,8 +1240,8 @@ function cobRender(){
 /* pestañas con símbolo arriba y el número en una burbuja roja (las tres o cuatro caben en un teléfono) */
 const TAB_ICO = {
   lista:`<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>`, mano:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
-  recibo:`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>`, bolsa:`<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>`, doc:`<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>`,
-  factura:`<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>`, hoy:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`, cobro:`<circle cx="9" cy="9" r="5.5"/><path d="M14.5 6.6A5.5 5.5 0 1 1 9.6 15"/>`,
+  recibo:`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>`, bolsa:`<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>`, doc:`<path d="M7 3h7l4 4v14H7zM14 3v4h4"/><path d="M9.5 17.5l5-5 1.8 1.8-5 5-2.3.5z"/>`,
+  factura:`<path d="M6 3h12v18H6z"/><path d="M14.3 9.3c-.5-.7-1.3-1-2.2-1-1.1 0-2 .6-2 1.5 0 2.2 4.2 1.1 4.2 3.3 0 .9-.9 1.5-2.2 1.5-.9 0-1.7-.4-2.3-1.1M12.1 6.9v1.4M12.1 15.4v1.4"/>`, hoy:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`, cobro:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
   devol:`<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>`, camion:`<path d="M3 6h11v10H3z"/><path d="M14 9.5h4l3 3.5v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>` };
 function tabsHtml(pfx, aria, L, act){
   return `<div class="seg tabs ti4" role="group" aria-label="${esc(aria)}">${L.map(([k, l, ico, n]) => `<button data-${pfx === "cb" ? "cb" : "ad"}="tab" data-k="${k}" aria-pressed="${act === k}"${n ? ` aria-label="${esc(l)}, ${n} pendientes"` : ""}>
@@ -1389,7 +1389,7 @@ function cbFormHtml(){
         <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
         ${MU ? "" : `<label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label>`}</div>
       <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "CONTINUAR" : "GUARDAR COBRO"}</button></div>`;
+      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "Continuar" : "Guardar cobro"}</button></div>`;
 }
 /* nom = lo que entregó el cliente · bv = lo que abona a la nota (en dólares de la nota) · ab = dólares reales (lo que registrará administración en Holded)
    Nota BCV: bolívares abonan 1 a 1 en dólares BCV; las divisas abonan divisas / (1 − descuento). Reales: bolívares × factor BCV + divisas.
@@ -1483,7 +1483,7 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
       <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
       <label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></div>
     <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-    <div class="cbpie">${P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="${P - 1}">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="${P + 1}">CONTINUAR</button><button class="send" id="cbGo" data-cb="guardar">GUARDAR COBRO</button></div></div>`;
+    <div class="cbpie">${P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="${P - 1}">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="${P + 1}">Continuar</button><button class="send" id="cbGo" data-cb="guardar">Guardar cobro</button></div></div>`;
 }
 function cbPasosHtml(p){
   const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
@@ -1501,7 +1501,7 @@ function cbMultiNotasHtml(){
     <div class="box mrl">${cand.map(fila).join("")}</div>
     ${tipo !== null && cand.some(x => cbMk(x.n) !== tipo) ? `<p class="hint">${hayFac ? "Las notas con factura solo se cobran juntas si son de la misma factura, y no se mezclan con notas sin factura. Las notas BCV y las de USD tampoco se mezclan." : "Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado."}</p>` : ""}${conFac ? `<p class="hint">Las notas con factura pedida (aún sin número) no entran aquí: se cobran una por una.</p>` : ""}
     <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
-    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>CONTINUAR</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
+    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>Continuar</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
 }
 function cbMultiSigue(){
   const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n), k = cbMk(sel[0].n);
@@ -1551,7 +1551,7 @@ function cbMrSumHtml(m){
 function cbMrRefresca(){
   const m = cbMultiCalc(); if(!m) return;
   m.R.filas.forEach((f, i) => { const e = document.querySelector("#mrR" + i + " .mrs"); if(e) e.innerHTML = cbMrEstado(f, m.notas[i], m.n); });
-  const s = $("mrSum"); if(s) s.innerHTML = cbMrSumHtml(m); const g = $("mrGo"); if(g){ g.disabled = !cbMrOk(m); g.textContent = CB.busy ? "GUARDANDO…" : "GUARDAR COBRO"; }
+  const s = $("mrSum"); if(s) s.innerHTML = cbMrSumHtml(m); const g = $("mrGo"); if(g){ g.disabled = !cbMrOk(m); g.textContent = CB.busy ? "Guardando…" : "Guardar cobro"; }
 }
 function cbRepartoHtml(){
   const m = cbMultiCalc(); if(!m) return ""; const { n, c, notas, R } = m, M = CB.multi;
@@ -1563,7 +1563,7 @@ function cbRepartoHtml(){
     <div class="box"><span class="lbl">${esc(cbCliente(n.cid))} · ${esc(notas.map(q => q.num).join(" + "))}</span><div class="mrpago">${cbMetHtml(c)}<b class="bs num">${esc(money(c.nom))}</b></div></div>
     <div class="mrh"><span class="lbl">${M.man ? "Reparto a mano" : "Primero la nota más vieja"}</span><button type="button" class="txt" data-cb="${M.man ? "multiauto" : "multiman"}">${M.man ? "Volver al reparto automático" : "Cambiar reparto"}</button></div>
     <div class="box mrl">${filas}<div id="mrSum">${cbMrSumHtml(m)}</div></div>
-    <button class="send" id="mrGo" data-cb="multiguarda"${cbMrOk(m) ? "" : " disabled"}>GUARDAR COBRO</button><p class="hint" style="text-align:center">Sale un solo recibo con ${notas.length === 2 ? "las dos notas" : "las " + notas.length + " notas"}.</p>`;
+    <button class="send" id="mrGo" data-cb="multiguarda"${cbMrOk(m) ? "" : " disabled"}>Guardar cobro</button><p class="hint" style="text-align:center">Sale un solo recibo con ${notas.length === 2 ? "las dos notas" : "las " + notas.length + " notas"}.</p>`;
 }
 /* guarda: una fila por nota que recibe pago, mismo grupo y mismo recibo; la primera lleva lo que sobra */
 async function cbMultiGuarda(){
@@ -1666,7 +1666,7 @@ function cbSum(){
       `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
   const fpF = cbFpFalta(), fpX = cbFpFutura(); const fx = $("cb_fpx"); if(fx && fx.closest){ const w = fx.closest(".cbfpx"); if(w) w.classList.toggle("ok", !fpF); }
   const capMal = c.nom > 0 ? cbCapMal(n, c) : "";
-  $("cbGo").disabled = c.nom <= 0 || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal; $("cbGo").textContent = CB.busy ? "GUARDANDO…" : cbCapLeyendo() ? "LEYENDO LAS CAPTURAS…" : x.multi ? "CONTINUAR" : CB.edit ? "GUARDAR CORRECCIÓN" : "GUARDAR COBRO";
+  $("cbGo").disabled = c.nom <= 0 || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal; $("cbGo").textContent = CB.busy ? "Guardando…" : cbCapLeyendo() ? "Leyendo las capturas…" : x.multi ? "Continuar" : CB.edit ? "Guardar corrección" : "Guardar cobro";
   $("cbErr").textContent = fpF && c.nom > 0 && !cbCapLeyendo() ? "La captura no tiene fecha: escribe la fecha del pago." : fpX ? "La fecha del pago no puede ser después de hoy." : sobra ? (n.fac ? "Eso es más que el neto (" + cbM(x.saldo, n) + ") y el IVA (" + cbM(cbIvaPend(n), n) + ") que faltan." : "Eso es más de lo que falta de la nota (" + cbM(x.saldo, n) + ").") : sinTasa ? "Escribe la tasa acordada con el cliente: es obligatoria cuando una nota en USD se paga en bolívares." : sinTasaB ? "Escribe la tasa BCV del día del pago para pasar los bolívares a dólares BCV." : CB.err;
   if(capMal && !$("cbErr").textContent) $("cbErr").innerHTML = esc(capMal) + `<br><button type="button" class="txt" data-cb="capok">La captura está bien así: dejar guardar</button>`;
 }
@@ -2144,7 +2144,7 @@ function admCard(v, conAnt){
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
       <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
       ${v.nota ? `<span class="aon">${NI.nota} ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">${NI.recibo} ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
-    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
+    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<details class="otras"><summary aria-label="Más acciones">⋯</summary><div><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></details></div></article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
 function admFranjas(tipo){
@@ -3600,7 +3600,7 @@ function f2Render(){
   if(F2.det){
     const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
     const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
-    const wa = o.n.length ? `<button class="send" data-f2="eimg" data-id="${esc(F2.det)}">ESTADO DE CUENTA COMO IMAGEN</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
+    const wa = o.n.length ? `<button class="ghost" data-f2="eimg" data-id="${esc(F2.det)}">Estado de cuenta como imagen</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
       <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
       ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
@@ -3619,7 +3619,7 @@ function f2Render(){
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
     <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>`;
 }
-function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="ghost" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
+function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="send" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
   if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
@@ -3658,7 +3658,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]
   if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
 const _f2Sum = cbSum;
 cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || !go) return; const P = Number((nx.closest(".cbp3w") || {dataset:{}}).dataset.paso) || 1, leyendo = cbCapLeyendo();
-  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "LEYENDO LAS CAPTURAS…" : "CONTINUAR"; };
+  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "Leyendo las capturas…" : "Continuar"; };
 const _f2Render = cobRender;
 cobRender = function(){ if(!CB.nota) CB._pk = null; return _f2Render.apply(this, arguments); };
 /* ---------- Láminas con marca NTX (Fase 2): cotización y estado de cuenta como imagen para WhatsApp ---------- */
@@ -3801,7 +3801,7 @@ function f2Repetir(num){
    Receptor: herramientas/fase3_apps_script.gs (acciones f3…). Los botones usan data-f3 para no cruzarse con los de cobranzas y ADMIN. ---------- */
 const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false, sin:null };
 const f3Sure = (b, txt) => { if(b.dataset.sure) return true; b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
-function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="txt" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
+function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="btnp" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
 /* estado del descuento BCV de una nota: "si" puesto, "no" falta, "" no se sabe (el descuento real viene de la bandeja; F3.bcvOk recuerda lo aplicado en esta sesión) */
 const f3BcvEst = x => !x || !x.bcv ? "" : F3.bcvOk[x.notaId] ? "si" : x.dg == null ? "" : x.dg >= DBCV - 0.01 ? "si" : "no";
 function f3NotaBtns(id, num, bcv, est){
