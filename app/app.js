@@ -1242,6 +1242,7 @@ const TAB_ICO = {
   lista:`<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>`, mano:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
   recibo:`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>`, bolsa:`<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>`, doc:`<path d="M7 3h7l4 4v14H7zM14 3v4h4"/><path d="M9.5 17.5l5-5 1.8 1.8-5 5-2.3.5z"/>`,
   factura:`<path d="M6 3h12v18H6z"/><path d="M14.3 9.3c-.5-.7-1.3-1-2.2-1-1.1 0-2 .6-2 1.5 0 2.2 4.2 1.1 4.2 3.3 0 .9-.9 1.5-2.2 1.5-.9 0-1.7-.4-2.3-1.1M12.1 6.9v1.4M12.1 15.4v1.4"/>`, hoy:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`, cobro:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
+  gente:`<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5V19"/>`,
   devol:`<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>`, camion:`<path d="M3 6h11v10H3z"/><path d="M14 9.5h4l3 3.5v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>` };
 function tabsHtml(pfx, aria, L, act){
   return `<div class="seg tabs ti4" role="group" aria-label="${esc(aria)}">${L.map(([k, l, ico, n]) => `<button data-${pfx === "cb" ? "cb" : "ad"}="tab" data-k="${k}" aria-pressed="${act === k}"${n ? ` aria-label="${esc(l)}, ${n} pendientes"` : ""}>
@@ -2230,9 +2231,16 @@ function admEsperan(){
   if(!L.length) return `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`;
   return `<div class="box esp"><span class="lbl">Te esperan</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n}</b><span>${l}</span></button>`).join("")}</div></div>`;
 }
+/* accesos fijos en «Hoy» (aunque el panel aún no tenga cifras): las listas que no tienen pestaña propia */
+function admAccesos(){
+  if(typeof f4AdmCarga === "function") f4AdmCarga();
+  const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null;
+  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"]];
+  return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+}
 function admHoy(){
   const H = S.hoy;
-  if(!H || !Array.isArray(H.v)) return `<div class="box"><p class="hint">El panel aparece después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40).</p></div>`;
+  if(!H || !Array.isArray(H.v)) return admEsperan() + admAccesos() + `<div class="box"><p class="hint">Las cifras del día aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40). Mientras tanto puedes usar los accesos de arriba.</p></div>`;
   const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
   const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
   const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
@@ -2255,7 +2263,7 @@ function admHoy(){
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (sobre la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return admEsperan() + chips + tiles + tramos + tabla + com + `${typeof f4HoyBtns === "function" ? f4HoyBtns() : ""}<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
+  return admEsperan() + admAccesos() + chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -2267,7 +2275,9 @@ function admRender(){
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
   const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
   h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
-  h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
+  const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
+  if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
+  else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
     <div class="box"><button class="mini" data-ad="ciclo"${AD.revBusy ? " disabled" : ""}>${AD.revBusy ? "Revisando…" : "Revisar ahora"}</button>
     <p class="hint" style="margin:6px 0 0">${AD.revMsg ? esc(AD.revMsg) : "Pedidos, notas y cobros se revisan solos de lunes a viernes, de 7 am a 7 pm (lunes desde las 5:30). Fuera de ese horario, toca aquí si necesitas que se revisen ya."}</p></div>`;
   el.innerHTML = h;
@@ -2770,8 +2780,8 @@ function admCobros(){
   const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
   if(AD.cb.sub === "ef" && AD.ef.ven && !(AD.cb.q2 || "").trim()) return (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs + efHtml();   // con un vendedor abierto se quita todo lo demás: el total queda arriba
   let h = admTasaHtml() + `<div class="box adbus"><label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
-      <input type="search" id="admQ2" aria-label="Anotar un cobro: número de nota o cliente" placeholder="Anotar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
-      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "az"], ["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"], ["iva", "IVA", ivp.length, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
+      <input type="search" id="admQ2" aria-label="Registrar un cobro: número de nota o cliente" placeholder="Registrar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
+      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "az", "Lo que traen los vendedores"], ["reg", "Por registrar", regs.length, "az", "Pagos por meter en Holded"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif", "Algo no cuadra con Holded"], ["car", "Por anotar", nCar, "am", "Ya en Holded: falta la nota de papel"], ["iva", "IVA", ivp.length, "am", "IVA por confirmar en facturas"]].map(([k, l, n, c, d]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}"><span>${l}${cntB(n, n ? c : "")}</span><small>${d}</small></button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
   if(AD.cb.sub === "ef"){ h += efHtml(); }
   else if(AD.cb.sub === "reg"){
@@ -2785,7 +2795,7 @@ function admCobros(){
     h += `<div class="adhd"><h2 class="bs">IVA POR CONFIRMAR</h2><p class="hint">Facturas cuyo neto ya está pagado en Holded, pero la app no sabe si entró el IVA (por ejemplo, un pago global registrado directo en Holded). Dime qué pasó y la factura sale de los pendientes, con todas sus notas.</p></div>`;
     h += ivp.length ? ivp.map(admIvaCard).join("") : `<div class="adok">No hay IVA por confirmar.</div>`;
   } else {
-    h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN CARPETA</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
+    h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN LA NOTA DE PAPEL</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
   }
   return h + `</div>`;   // cierra #admResto
 }
@@ -3181,6 +3191,7 @@ document.addEventListener("input", e => { if(e.target.id !== "ffc") return; S.ff
    - Con la app abierta: cada minuto pregunta ?a=avlist; si hay algo nuevo suena un tono suave, sale un aviso arriba y se refresca ADMIN.
    - Con la app cerrada: notificación push del teléfono (sw.js). Se activa una vez por teléfono con el botón de la cabecera de ADMIN. */
 const AVS = { ult:0, t:0, busy:false, msg:"", on:false, perm:"", ctx:null, tt:0 };
+try{ AVS.oculto = localStorage.getItem("ntx-avoculto") === new Date().toDateString(); }catch(_){}
 const LSAV = "ntx-av";   // { ult: número del último aviso visto, e: huella de la suscripción, alta }
 function avLee(){ try{ return JSON.parse(localStorage.getItem(LSAV) || "{}"); }catch(e){ return {}; } }
 function avGuarda(o){ try{ localStorage.setItem(LSAV, JSON.stringify(Object.assign(avLee(), o))); }catch(e){} }
@@ -3307,7 +3318,7 @@ admRender = function(){
 };
 $("vCob").addEventListener("click", e => {
   const a = e.target.closest("[data-av]"); if(!a || VISTA !== "admin") return;
-  const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba(); else if(k === "oculta"){ AVS.oculto = true; admRender(); }
+  const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba(); else if(k === "oculta"){ AVS.oculto = true; try{ localStorage.setItem("ntx-avoculto", new Date().toDateString()); }catch(_){} admRender(); }
 });
 /*FIN-AVISOS*/
 /*FASE1*/
@@ -3615,9 +3626,9 @@ function f2Render(){
   const filas = L.slice(0, 80).map(r => { const sal = r.o ? r.o.sal : 0, vn = r.o ? r.o.ven : 0;
     return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : `<span class="st ok">Al día</span>`}</small></span><i>›</i></button>`; }).join("");
   v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(tot)}</b></span><span><small>Vencido</small><b class="bs num${ven >= 0.01 ? " rojo" : ""}">${f2Dolar(ven)}</b></span></div></div>
-    ${f2CatHtml()}
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
-    <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>`;
+    <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>
+    ${f2CatHtml()}`;
 }
 function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="send" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
 document.addEventListener("click", e => {
