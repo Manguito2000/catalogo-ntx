@@ -3916,7 +3916,7 @@ function efHtml(){
   const V = efVendedores(), b = AD.ef.ven && V.find(x => x.k === AD.ef.ven);
   if(!b){
     AD.ef.ven = "";
-    const u = AD.ef.ult, ult = u ? `<div class="okb"><b>Recibido ${money(u.rec)} de ${esc(u.ven)}</b>${u.dif ? "Con diferencia de " + money(Math.abs(u.total - u.rec)) + ". " : ""}Quedó un solo acta.<div class="adbt"><button class="ghost" data-f3="acta" data-id="${esc(u.id)}">Ver acta</button><button class="txt" data-ad="efult">Cerrar</button></div></div>` : "";
+    const u = AD.ef.ult, ult = u ? `<div class="okb"><b>Recibido ${money(u.rec)} de ${esc(u.ven)}</b>${u.dif ? "Con diferencia de " + money(Math.abs(u.total - u.rec)) + ". " : ""}Quedó un solo acta. ${u.reg && u.reg.length ? "Registrado en Holded: " + u.reg.length + (u.reg.length === 1 ? " nota" : " notas") + ". Solo falta anotar el pago en cada nota de papel («Por anotar»)." : ""}${u.sin && u.sin.length ? `<span class="msg">Quedó por registrar en «Por registrar»: ${esc(u.sin.join(" · "))}</span>` : ""}<div class="adbt"><button class="ghost" data-f3="acta" data-id="${esc(u.id)}">Ver acta</button><button class="txt" data-ad="efult">Cerrar</button></div></div>` : "";
     return `<div class="adhd"><h2 class="bs">EFECTIVO POR RECIBIR</h2><p class="hint">Elige al vendedor que viene a entregar. Verás cuánto trae y de qué notas, para sacarlas de su carpeta y recibirlo todo de una vez.</p></div>${msgs}${ult}` +
       (V.length ? V.map(x => `<button class="efv" data-ad="efsel" data-k="${esc(x.k)}"><span><b>${esc(x.ven)}</b><small>${x.nNotas} ${x.nNotas === 1 ? "nota" : "notas"}</small></span><b class="bs num">${money(x.total)}</b><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></button>`).join("")
         : `<div class="adok">Ningún vendedor tiene efectivo por entregar.</div>`);
@@ -3927,8 +3927,8 @@ function efHtml(){
     <div class="box eflst">${L}</div>
     ${AD.ef.otro ? `<div class="cbf"><label><span>Monto que recibiste</span><input class="fld num" id="efm" inputmode="decimal" value="${esc(String(b.total).replace(".", ","))}"></label><label class="w2"><span>Nota (opcional)</span><input class="fld" id="efn" maxlength="200" placeholder="Ej.: faltaron $20 del recibo E-0012"></label></div>
       <button class="send" data-ad="efrec" data-otro="1"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? "GUARDANDO…" : "GUARDAR LO RECIBIDO"}</button><button class="txt" data-ad="efotrox">Cancelar</button>`
-      : `<button class="send" data-ad="efrec"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? "GUARDANDO…" : "RECIBÍ " + money(b.total)}</button><button class="txt" data-ad="efotro">Recibí otro monto</button>`}
-    <p class="hint">Queda un solo acta con todas estas notas. Esto solo anota que recibiste el efectivo: cada pago se sigue registrando en Holded desde «Por registrar».</p>`;
+      : `<button class="send" data-ad="efrec"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? esc(AD.ef.prog || "GUARDANDO…") : "RECIBÍ " + money(b.total)}</button><button class="txt" data-ad="efotro">Recibí otro monto</button>`}
+    <p class="hint">Queda un solo acta con todas estas notas y cada pago se registra en Holded de una vez. A ti solo te falta anotarlo en la nota de papel. Si un cobro lleva también banco, se queda en «Por registrar» para revisarlo.</p>`;
 }
 async function efRecibe(b){
   const v = efVendedores().find(x => x.k === AD.ef.ven); if(!v || AD.ef.busy) return;
@@ -3938,10 +3938,32 @@ async function efRecibe(b){
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   AD.ef.busy = true; AD.ef.msg = ""; admRender();
   try{ const r = await admSrv("f3entadm", { x:cbB64({ id, tag:v.tag, ven:v.ven, items:its, total, m, n }) });
-    if(r && r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || []; delete AD.ef.lin[v.k]; efSave(); AD.ef.ult = { id, ven:v.ven, total, rec:Number(m), dif:Math.abs(Number(m) - total) >= 0.01 }; AD.ef.ven = ""; AD.ef.otro = false; }
+    if(r && r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || []; delete AD.ef.lin[v.k]; efSave(); AD.ef.otro = false;
+      const g = await efRegistra(v);   // el efectivo ya está en tus manos: se registra en Holded de una vez
+      AD.ef.ult = { id, ven:v.ven, total, rec:Number(m), dif:Math.abs(Number(m) - total) >= 0.01, reg:g.hechos, sin:g.sin }; AD.ef.ven = ""; AD.ef.prog = ""; }
     else AD.ef.msg = (r && r.msg) || "No se pudo guardar. Revisa la lista y vuelve a intentarlo."; }
   catch(_){ AD.ef.msg = "Sin conexión: no se guardó. Revisa que no haya quedado guardado antes de repetirlo."; }
   AD.ef.busy = false; await admCobCarga(true); admRender(); window.scrollTo(0, 0);
+}
+/* registra en Holded el efectivo recién recibido, cobro por cobro (solo los que son 100 % efectivo; los que llevan también banco se quedan en «Por registrar» para revisarlos con la cuenta) */
+async function efRegistra(v){
+  const cob = (AD.cb.d && AD.cb.d.cob) || [], hechos = [], sin = [];
+  const efSolo = c => (c.partes || []).length && (c.partes || []).every(p => p.k === "ef") && !(c.dc > 0 && c.dce === "por aprobar");
+  let i = 0;
+  for(const it of v.items){
+    i++; AD.ef.prog = "REGISTRANDO " + i + " DE " + v.items.length + "…"; admRender();
+    const filas = cob.filter(c => (c.gr || c.id) === it.key);
+    if(!filas.length || !filas.every(efSolo)){ sin.push(it.nn + (filas.length ? " (lleva pago por banco o descuento por aprobar)" : "")); continue; }
+    let bien = true;
+    for(const c of filas){
+      if((c.reg || []).indexOf("ef") >= 0) continue;
+      let r = null; try{ r = await admSrv("adreg", Object.assign({ id:c.id }, admAjEx(c), admFpEx(c))); }catch(e){}
+      const g = r && r.estado === "ok" ? r.reg || {} : null;
+      if(!(g && (g.ok || g.ya))){ bien = false; sin.push(c.nn + (g && (g.msg || g.error) ? ": " + (g.msg || g.error) : " (sin conexión)")); break; }
+    }
+    if(bien) hechos.push(it.nn);
+  }
+  return { hechos, sin };
 }
 /* al guardar el cobro corregido (botón «Listo»): su efectivo vuelve a la lista del vendedor */
 function efCierra(){
