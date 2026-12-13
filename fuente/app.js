@@ -3022,6 +3022,38 @@ setTimeout(() => { cbLoad(); if(CB.cola.length) cbFlush().then(() => { cbCapFlus
     document.body.classList.remove("tecl"); recoloca(); setTimeout(recoloca, 300); };
   if(vv) vv.addEventListener("resize", () => setTimeout(() => { if(document.body.classList.contains("tecl")){ recoloca(); sueltaSiCerrado(); } }, 120));
   window.addEventListener("scroll", () => { if(document.body.classList.contains("tecl")) sueltaSiCerrado(); }, { passive:true }); }
+/* Barra desprendida (error de iOS 26, WebKit 297779): al cerrar el teclado el iPhone puede dejar la pantalla corrida o más corta,
+   y todo lo fijo abajo queda flotando. El empujón de arriba no siempre basta: aquí se MIDE el hueco y se bajan las barras esa distancia (--pin).
+   Se revisa al cerrar el teclado, al tocar y al hacer scroll; cuando el iPhone se arregla solo, la corrección vuelve a cero. */
+{ const vv = window.visualViewport;
+  const tactil = window.matchMedia && matchMedia("(pointer:coarse)").matches;
+  const icono = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  if(vv && tactil && /iPhone/.test(navigator.userAgent)){   // solo iPhone: es donde ocurre
+    const escribe = () => { const a = document.activeElement; return !!(a && a.matches && a.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=file]):not([type=button])")); };
+    let alto = 0, ancho = 0, pin = 0, t = 0;
+    const mide = () => {
+      if(window.innerWidth !== ancho){ ancho = window.innerWidth; alto = 0; }           // giro del teléfono: medir de nuevo
+      if(!escribe()) document.body.classList.remove("tecl");                             // el campo desapareció sin avisar
+      let p = 0;
+      if(!escribe() && Math.abs(vv.scale - 1) < 0.01){                                   // con zoom o escribiendo no se corrige
+        alto = Math.max(alto, window.innerHeight, vv.height);
+        const n = $("nav"); if(!n || n.hidden) return;
+        const base = n.offsetTop + n.offsetHeight;                                        // borde de abajo sin contar animaciones
+        /* desde el ícono no hay barras de Safari: la pantalla siempre debe medir lo máximo visto */
+        const fondo = vv.offsetTop + (icono ? alto : vv.height);
+        const hueco = fondo - (base - pin);
+        if(hueco > 8 && hueco < alto * .6) p = Math.round(hueco);
+      }
+      if(p !== pin){ pin = p; document.documentElement.style.setProperty("--pin", p + "px"); }
+    };
+    const revisa = () => { clearTimeout(t); t = setTimeout(mide, 120); setTimeout(mide, 500); };
+    vv.addEventListener("resize", revisa); vv.addEventListener("scroll", revisa);
+    ["focusout","touchend"].forEach(e => document.addEventListener(e, revisa, { passive:true }));
+    window.addEventListener("scroll", revisa, { passive:true });
+    document.addEventListener("visibilitychange", revisa);
+    document.addEventListener("focusin", () => { if(escribe() && pin){ pin = 0; document.documentElement.style.setProperty("--pin", "0px"); } });
+    revisa();
+  } }
 /* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
    (acompañan al dedo, no saltan); al deslizar hacia arriba regresan igual de suave, un poco más rápido. La barra roja del pedido baja al borde y sigue visible. */
 const SOL = { f:0, v:0, y:0, t:false, a:false };

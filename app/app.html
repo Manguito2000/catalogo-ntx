@@ -254,6 +254,11 @@ body.con-nav .pg{padding-bottom:110px}
 body.tecl .nav{display:none}
 /* con la barra de secciones oculta (teclado), la barra roja del pedido baja a su sitio en el borde: no queda flotando en el hueco */
 body.con-nav.tecl .bar{bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+/* corrección de la barra desprendida en iPhone: --pin es el hueco medido (0 en condiciones normales) */
+.nav{bottom:calc(-1 * var(--pin,0px))}
+.bar{bottom:calc(-1 * var(--pin,0px))}
+body.con-nav .bar{bottom:calc(56px + env(safe-area-inset-bottom,0px) - var(--pin,0px))}
+body.con-nav.tecl .bar{bottom:calc(-1 * var(--pin,0px))}
 /* puesta de sol: el movimiento lo pone el script directamente sobre cada barra */
 header.top,.nav,.bar{will-change:transform}
 .cbr .tb,.sel .tb{display:block;font-size:var(--f12);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}

@@ -96,7 +96,7 @@ function buyHtml(c){
   return pr + stockPill(c) + ctl;
 }
 function cardHtml(i){
-  const ph = i.i1 ? `<img class="v1" loading="lazy" src="${esc(img(i.c))}" alt="${esc(i.c)}"${i.sc ? ` style="transform:scale(${i.sc})"` : ""}>` + (i.i2 ? `<span class="mas" aria-hidden="true">+1</span>` : "") : `<span class="nof">FOTO<br>PRÓXIMAMENTE</span>`;
+  const ph = i.i1 ? `<img class="v1" loading="lazy" src="${esc(img(i.c))}" alt="${esc(i.c)}"${i.sc ? ` style="transform:scale(${i.sc})"` : ""}>` + (i.i2 ? `<span class="mas" aria-hidden="true">+1 foto</span>` : "") : `<span class="nof">FOTO<br>PRÓXIMAMENTE</span>`;
   const tags = (i.w ? `<span class="tg pw"><svg viewBox="0 0 14 20" width="9" height="13" aria-hidden="true"><path d="M9 0 0 11h5l-2 9 11-12H8z" fill="currentColor"/></svg>${esc(i.w)}</span>` : "") + i.t.map(t => `<span class="tg">${esc(t)}</span>`).join("") + (i.s ? `<span class="tg">${esc(i.s)}</span>` : "") + i.x.map(a => BY[a] ? `<button class="tg asp" data-act="goto" data-c="${esc(a)}">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)} ›</button>` : `<span class="tg asp">${i.l === "aspas" ? "MOTOR" : "ASPA"} ${esc(a)}</span>`).join("");
   return `<article class="cd${S.cart[i.c] ? " in" : ""}" id="cd-${esc(i.c)}">
     <button class="ph" data-act="zoom" data-c="${esc(i.c)}" aria-label="Ampliar fotos de ${esc(i.c)}">${ph}</button>
@@ -198,7 +198,7 @@ function renderPed(){
   }
   if(S.enviado){
     el.innerHTML = `<h2 class="bs">Pedido guardado</h2>
-      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>Claude lo pasa a Holded en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
+      <div class="okb"><b>${esc(cname(S.enviado.cliente))} · ${S.enviado.unidades} ${S.enviado.unidades === 1 ? "pieza" : "piezas"} · ${money(S.enviado.total)}</b>La app lo pasa al sistema en su próxima revisión (cada hora, de lunes a sábado de 7 a 6): confirma el stock y crea el documento. El número aparece en Enviados.</div>
       <div class="box"><span class="lbl">Resumen</span><pre class="copy" id="cp">${esc(orderText(S.enviado))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>
       <button class="send" data-act="nuevo">HACER OTRO PEDIDO</button>`;
     return;
@@ -206,7 +206,7 @@ function renderPed(){
   const lines = cartLines();
   if(!lines.length){ el.innerHTML = `${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}<div class="box"><p class="hint">Todavía no has agregado piezas. Vuelve al catálogo y toca AGREGAR en las que necesites.</p></div><button class="send" data-act="cat">IR AL CATÁLOGO</button>`; return; }
   const cl = S.cliente && S.cliente.nuevo
-    ? `<div class="sel"><span>Cliente nuevo<small>Llega a Holded a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
+    ? `<div class="sel"><span>Cliente nuevo<small>Llega al sistema a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
        <input class="fld" id="cn" type="text" autocomplete="off" placeholder="Nombre del cliente nuevo" value="${esc(S.cliente.nombreNuevo || "")}" aria-label="Nombre del cliente nuevo">
        ${rifHtml()}`
     : S.cliente
@@ -282,14 +282,14 @@ function sendHint(){
     : SCRIPT_URL ? "Al enviar se abre una pestaña que confirma «Pedido recibido»." : "Al enviar se abre WhatsApp con el pedido listo para mandárselo a Mango.";
   if(db && S.rol === "pendiente") return "Tu acceso como vendedor aún no está activado. Avísale a Mango.";
   return !S.cliente ? "Elige el cliente para poder enviar." : !nombreOk() ? "Escribe el nombre del cliente nuevo para poder enviar." : !nuevoOk() ? rifFalta()
-    : db ? "El pedido queda guardado aquí y Claude lo pasa a Holded en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
+    : db ? "El pedido queda guardado aquí y la app lo pasa al sistema en su próxima revisión, que corre cada hora." : "Aquí no se puede guardar el pedido. Copia el resumen y pégaselo a Claude en el chat.";
 }
 function renderSug(){
   const box = $("sug"); if(!box) return;
   const w = norm(S.cq).split(/\s+/).filter(Boolean);
   if(!w.length){ box.innerHTML = ""; return; }
   const L = misClientes().filter(c => w.every(x => c.k.includes(x))).slice(0, 8);
-  box.innerHTML = L.length ? `<div class="sug">${L.map(c => `<button data-cl="${esc(c.id)}"><span>${esc(c.n)}</span>${c.t ? `<em>#${esc(c.t)}</em>` : ""}</button>`).join("")}</div>` : `<p class="hint">${S.rol === "vendedor" ? "Ningún cliente tuyo con ese nombre. Si no es de tu cartera, envíalo como cliente nuevo." : "Ningún cliente con ese nombre en Holded."}</p>`;
+  box.innerHTML = L.length ? `<div class="sug">${L.map(c => `<button data-cl="${esc(c.id)}"><span>${esc(c.n)}</span>${c.t ? `<em>#${esc(c.t)}</em>` : ""}</button>`).join("")}</div>` : `<p class="hint">${S.rol === "vendedor" ? "Ningún cliente tuyo con ese nombre. Si no es de tu cartera, envíalo como cliente nuevo." : "Ningún cliente con ese nombre en el sistema."}</p>`;
 }
 async function send(){
   if(!canSend()) return;
@@ -313,14 +313,14 @@ function renderEnv(){
   if(EXT && !(S.pedidos || []).length) h += `<div class="box"><p class="hint">Aún no has enviado pedidos desde este teléfono. Los que envíes quedan anotados aquí durante 7 días.</p></div>`;
   else if(!db && S.dbOk === false && !EXT) h += `<div class="box"><p class="hint">Aquí no se pueden ver los pedidos guardados.</p></div>`;
   else if(S.pedidos == null) h += `<div class="box"><p class="hint">Cargando pedidos…</p></div>`;
-  else if(!S.pedidos.length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
-  else if(!verPed().length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en Holded.</p></div>`;
+  else if(!S.pedidos.length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en el sistema.</p></div>`;
+  else if(!verPed().length) h += `<div class="box"><p class="hint">Aún no hay pedidos. Los que envíes desde el catálogo aparecen aquí con su estado: por procesar o ya creado en el sistema.</p></div>`;
   else h += verPed().map(o => { const d = new Date(o.creado);
-    const st = o.estado === "holded" ? `<span class="st ok">En Holded${o.holded ? " · " + esc(o.holded) : ""}</span>` : o.estado === "revisar" ? `<span class="st low">Por revisar</span>` : o.estado === "procesando" ? `<span class="st no">Procesando…</span>` : o.estado === "enviado" ? `<span class="st env">Enviado</span>` : `<span class="st no">Por procesar</span>`;
+    const st = o.estado === "holded" ? `<span class="st ok">En el sistema${o.holded ? " · " + esc(o.holded) : ""}</span>` : o.estado === "revisar" ? `<span class="st low">Por revisar</span>` : o.estado === "procesando" ? `<span class="st no">Procesando…</span>` : o.estado === "enviado" ? `<span class="st env">Enviado</span>` : `<span class="st no">Por procesar</span>`;
     return `<article class="od"><div class="h"><b>${esc(cname(o.cliente))}</b>${st}</div>
       <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})} · ${o.tipo === "presupuesto" ? "Presupuesto" : "Pedido"} · tarifa ${esc(TNAME[o.tarifa] || o.tarifa)}${o.desc ? " · " + (o.contado ? "contado " : "descuento ") + Number(o.desc) + "%" : ""}${S.rol === "total" && o.por && o.por.nombre ? " · " + esc(o.por.nombre) : ""}</div>
       <div class="i num">${(o.lineas || []).map(l => `${l.q} × ${esc(l.c)}`).join(" · ")}</div>
-      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}${o.obs ? `<div class="i" style="color:var(--warn)">Claude: ${esc(o.obs)}</div>` : ""}
+      ${o.nota ? `<div class="i">Nota: ${esc(o.nota)}</div>` : ""}${o.obs ? `<div class="i" style="color:var(--warn)">App: ${esc(o.obs)}</div>` : ""}
       <div class="f"><span class="pr bs num">${money(o.total || 0)}</span>${o.estado === "nuevo" ? (S.del === o.id ? `<button class="txt" data-act="delok" data-id="${esc(o.id)}">Sí, anular</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Anular</button>`) : ""}${EXT && o.estado === "enviado" ? (S.del === o.id ? `<button class="txt" data-act="qok" data-id="${esc(o.id)}">Sí, quitar</button><button class="txt" data-act="delno" style="color:var(--mut)">No</button>` : `<button class="txt" data-act="delask" data-id="${esc(o.id)}">Quitar de la lista</button>`) : ""}</div></article>`; }).join("");
   if(S.esDueno && db){
     const ids = [...new Set([...S.accesos.map(a => a.id), ...Object.keys(S.vend)])], tags = [...new Set(S.clientes.map(c => c.t).filter(x => x && !x.includes(",")))].sort();
@@ -329,7 +329,7 @@ function renderEnv(){
           <select class="fld" data-acc="${esc(id)}" data-n="${esc(n)}" aria-label="Cartera de ${esc(n)}"><option value="">Sin acceso</option>${tags.map(x => `<option value="${esc(x)}"${v.tag === x ? " selected" : ""}>#${esc(x)}</option>`).join("")}</select></div>`; }).join("")
       : `<p class="hint">Cuando un vendedor abra esta página con su cuenta, aparece aquí para que le asignes su cartera de clientes.</p>`) + `</div>`;
   }
-  if(EXT && S.rol === "vendedor") h += `<p class="hint">Sesión de ${esc(S.yo.nombre)}. Esta lista vive solo en este teléfono; el número de Holded lo confirma administración.</p><button class="ghost" data-act="salir">Cerrar sesión de vendedor</button>`;
+  if(EXT && S.rol === "vendedor") h += `<p class="hint">Sesión de ${esc(S.yo.nombre)}. Esta lista vive solo en este teléfono; el número definitivo lo confirma administración.</p><button class="ghost" data-act="salir">Cerrar sesión de vendedor</button>`;
   el.innerHTML = h;
 }
 const verPed = () => (S.pedidos || []).filter(o => S.rol !== "vendedor" || (o.por && S.yo && o.por.id === S.yo.id));
@@ -353,7 +353,7 @@ function route(){
   const prev = VISTA; VISTA = v;
   $("vCat").hidden = v !== "catalogo"; $("vPed").hidden = v !== "pedido"; $("vEnv").hidden = v !== "enviados"; $("vCob").hidden = v !== "cobros" && v !== "admin";
   $("tools").hidden = v !== "catalogo"; $("btnBack").hidden = v === "catalogo" || v === "cobros" || v === "admin"; $("btnEnv").hidden = v !== "catalogo"; $("btnSalir").hidden = !(EXT && S.rol === "vendedor" && v === "catalogo");
-  $("lin").hidden = v !== "catalogo"; $("ttl").hidden = v === "catalogo"; $("ttl").textContent = v === "pedido" ? "PEDIDO" : v === "cobros" ? "COBRANZAS" : v === "admin" ? "ADMINISTRACIÓN" : "MIS PEDIDOS"; if(v !== "pedido") S.retMsg = "";
+  $("lin").hidden = v !== "catalogo"; $("ttl").hidden = false; $("ttl").textContent = v === "catalogo" ? "CATÁLOGO" : v === "pedido" ? "PEDIDO NUEVO" : v === "cobros" ? "COBRANZAS" : v === "admin" ? "ADMINISTRACIÓN" : "MIS PEDIDOS"; if(v !== "pedido") S.retMsg = "";
   if(v === "pedido") renderPed(); if(v === "enviados") renderEnv();
   if(v === "cobros"){ if(prev !== "cobros") cobAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) cobRender(); }
   if(v === "admin"){ if(prev !== "admin") admAbre(); else if(!(document.activeElement && document.activeElement.matches("input,textarea"))) admRender(); }
@@ -476,7 +476,7 @@ document.querySelectorAll(".scroller").forEach(sc => {
 function dataMsg(){
   const m = $("dataMsg");
   if(S.dbOk === false){ m.hidden = false; m.textContent = "Aquí no se pudieron cargar precios ni stock. Puedes armar el pedido y copiar el resumen para Claude."; }
-  else if(S.precios && S.fecha){ const d = new Date(S.fecha); m.hidden = true; $("cnt").title = "Precios y stock de Holded al " + d.toLocaleString("es-VE"); const f = $("dfe"); if(f){ f.hidden = false; f.className = "dfe" + (Date.now() - d > 20 * 3600e3 ? " vieja" : ""); f.textContent = "Precios y stock al " + d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } }
+  else if(S.precios && S.fecha){ const d = new Date(S.fecha); m.hidden = true; $("cnt").title = "Precios y stock al " + d.toLocaleString("es-VE"); const f = $("dfe"); if(f){ f.hidden = false; f.className = "dfe" + (Date.now() - d > 20 * 3600e3 ? " vieja" : ""); f.textContent = "Precios y stock al " + d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }); } }
   else { m.hidden = true; const f = $("dfe"); if(f) f.hidden = true; }
 }
 async function boot(){
@@ -539,7 +539,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.uz = d.uz || ""; S.hoy = d.hoy || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -567,9 +567,13 @@ const LSK = "ntx-cobros", LSQ = "ntx-cobros-cola", CAPLS = "ntx-cap-cola";
 /* Descuento BCV (%): sale de config.json del repositorio (un solo número para todo el sistema). Mientras carga, el último conocido o 15. */
 let DBCV = 15; try{ DBCV = Number(localStorage.getItem("ntx-dbcv")) || 15; }catch(e){}
 const FBCV = () => 1 - DBCV / 100;          // dólares reales por cada dólar BCV
-fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { const iv = Number(j && j.iva); if(iv > 0 && iv < 50 && iv !== IVAP){ IVAP = iv; try{ localStorage.setItem("ntx-iva", String(iv)); }catch(e){} if(VISTA === "cobros") cobRender(); }
+/* (10 dic 2026, NE4279) Factor del descuento global de una nota BCV que es AJUSTE INTERNO. Si el descuento pasa del % BCV, la nota trae además
+   descuentos reales del cliente (p. ej. 15 % BCV y 10 % por compra mayor: 23,5 %): solo se quita el ajuste BCV, el resto se le dio al cliente. */
+const FDN = d => !(d > 0) ? 1 : d > DBCV + 0.01 ? FBCV() : 1 - d / 100;
+fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { const rm = Number(j && j.retencion_municipal); if(rm > 0 && rm < 20 && rm !== RETMUN){ RETMUN = rm; try{ localStorage.setItem("ntx-retmun", String(rm)); }catch(e){} } const iv = Number(j && j.iva); if(iv > 0 && iv < 50 && iv !== IVAP){ IVAP = iv; try{ localStorage.setItem("ntx-iva", String(iv)); }catch(e){} if(VISTA === "cobros") cobRender(); }
   cbCfgContado(j); const v = Number(j && j.descuento_bcv);
   if(v > 0 && v < 90 && v !== DBCV){ DBCV = v; try{ localStorage.setItem("ntx-dbcv", String(v)); }catch(e){} if(VISTA === "cobros") cobRender(); } }).catch(() => {});
+let RETMUN = 1.25; try{ RETMUN = Number(localStorage.getItem("ntx-retmun")) || 1.25; }catch(e){}   // retención municipal (%, Municipio Libertador): un solo número, en config.json (retencion_municipal)
 let IVAP = 16; try{ IVAP = Number(localStorage.getItem("ntx-iva")) || 16; }catch(e){}   // IVA (%): un solo número, en config.json (iva)
 const r2 = n => Math.round(n * 100) / 100;
 const cbNum = v => { const t = String(v == null ? "" : v).trim(), x = /\d[.,]\d{3}[.,]\d/.test(t) || (/,/.test(t) && /\./.test(t)) ? Number(t.replace(/[.,](?=\d{3}(?:[.,]|$))/g, "").replace(",", ".")) : Number(t.replace(",", ".")); return isFinite(x) && x > 0 ? r2(x) : 0; };
@@ -585,7 +589,7 @@ const cbM = (v, n) => money(v) + (esB(n) ? " BCV" : "");
 const cbBv = (c, n) => c.bv != null && c.bv !== "" ? Number(c.bv) : esB(n) ? r2(c.ab / FBCV()) : c.ab;
 /* ---------- facturas AdriMan: neto, IVA, retención y solicitud ---------- */
 /* La nota facturada se cobra en NETO; el IVA lo paga el cliente aparte. n.fac = [número de factura, IVA en dólares de la nota | null]. */
-const cbNeto = n => esB(n) ? (n.desc > 0 ? r2(n.total / (1 - n.desc / 100)) : n.total) : n.total;       // total de la nota en sus dólares
+const cbNeto = n => esB(n) ? (n.desc > 0 ? r2(n.total / FDN(n.desc)) : n.total) : n.total;       // total de la nota en sus dólares
 const cbIvaT = n => !n || !n.fac ? 0 : n.fac[1] != null ? r2(n.fac[1]) : r2(cbNeto(n) * IVAP / 100);       // IVA total de la factura
 const cbIvaR = n => { const t = n && n.fac ? cbNeto(n) : 0; return t > 0 ? cbIvaT(n) / t : IVAP / 100; };  // IVA por cada dólar neto
 const cbRet = n => (CB.ret && CB.ret[n.id]) || null;
@@ -595,12 +599,13 @@ const cbNotas = () => { const L = (S.nt || []).map(NT); if(CB.adNota && VISTA ==
 const cbCliente = id => { const c = (S.clientes || []).find(x => x.id === id); return c ? c.n : (CB.adCli && CB.adCli[id]) || ((S.nt || []).find(r => r[2] === id && r[14]) || [])[14] || "Cliente"; };   // r[14]: nombre del cliente que manda refrescar_datos.py (notas de clientes fuera de la cartera, por etiqueta de la nota o del cliente)
 /* IVA ya cobrado de una nota facturada (cobros no anulados) y lo que falta: el IVA no va a Holded, solo se lleva aquí */
 const cbIvaRec = n => CB.adX && n && n.id === CB.adX.id && VISTA === "admin" ? r2(CB.adX.ivr || 0) : r2(cbCobros().filter(c => c.n === n.id && c.est !== "anulado" && c.est !== "rechazo").reduce((s, c) => s + (Number(c.iv) || 0), 0));
-const cbIvaPend = n => !n || !n.fac ? 0 : Math.max(0, r2(cbIvaT(n) - cbIvaRec(n)));
+const cbIvaOk = n => !!(n && n.fac && (cbRet(n) || {}).ivc);   // (10 dic 2026) administración marcó el IVA de la factura como cobrado (pago registrado directo en el sistema)
+const cbIvaPend = n => !n || !n.fac || cbIvaOk(n) ? 0 : Math.max(0, r2(cbIvaT(n) - cbIvaRec(n)));
 /* IVA de una nota facturada. El neto se cubre primero; lo que entra después (en bolívares) es IVA. Mientras el IVA no esté resuelto
    (completo, o lo recibido + la retención marcada = IVA de la factura) la nota sigue abierta para más pagos, aunque Holded ya tenga el neto. */
 const cbIvaTol = n => Math.max(0.5, r2(cbIvaT(n) * 0.03));
 function cbIvaFalta(n){
-  if(!n || !n.fac) return 0; const t = cbIvaT(n), rt = (cbRet(n) || {}).rt || 0;
+  if(!n || !n.fac || cbIvaOk(n)) return 0; const t = cbIvaT(n), rt = (cbRet(n) || {}).rt || 0;
   return Math.max(0, r2(t - cbIvaRec(n) - t * rt / 100));
 }
 /* ¿qué pasó con el IVA tras este cobro? Solo se concluye cuando lo recibido cuadra con un caso claro; si no, el IVA queda "parcial" y la nota abierta.
@@ -679,12 +684,15 @@ const cbDiaTxt = ts => { const d = new Date((ts + 7200) * 1000); return d.getUTC
 /* ¿este cobro pidió el descuento de contado y no se lo rechazaron? */
 const cbDcCont = c => !!c && Number(c.dc) > 0 && c.est !== "anulado" && c.est !== "rechazo" && c.dce !== "rechazado";
 /* lo que ese descuento le quita a lo que falta de la nota: solo si ya está aceptado y Holded todavía no lo tiene (nota sin descuento en los datos) */
-const cbDcPc = (c, n) => cbDcCont(c) && (c.dce === "automático" || c.dce === "aprobado") && !(n.desc > 0) ? Number(c.dcm) || 0 : 0;
+/* nota BCV (descuento de ADMIN, 10 dic 2026): ya tiene el ajuste BCV, así que el descuento solo deja de contarse cuando el sistema lo sumó (el cobro lo marca en dch y la nota pasa del % BCV) */
+const cbDcPc = (c, n) => cbDcCont(c) && (c.dce === "automático" || c.dce === "aprobado") && (esB(n) ? !(c.dch === "si" && n.desc > DBCV + 0.01) : !(n.desc > 0)) ? Number(c.dcm) || 0 : 0;
 const cbDcTxt = c => !c || !(Number(c.dc) > 0) ? "" : c.dce === "rechazado" ? "Descuento de " + c.dc + " % no aprobado: la nota sigue debiendo " + money(c.dcm)
   : "Descuento de contado " + c.dc + " % (−" + money(c.dcm) + ") · " + (c.dce === "por aprobar" ? "por aprobar" + (c.dh != null ? " (pagó al día hábil " + c.dh + ")" : "") : c.dce === "aprobado" ? "aprobado" : "aplicado solo" + (c.dh != null ? " (día hábil " + c.dh + " de " + DCL + ")" : ""));
 /* ¿esta nota admite el descuento de contado? Solo notas en dólares, sin descuento ni factura, y sin otro cobro que ya lo pidió. */
 function cbDcOk(n, ed){
-  if(!n || esB(n) || n.fac || n.desc > 0 || CB.multi || !(DCP > 0)) return false;
+  if(!n || n.fac || CB.multi || !(DCP > 0)) return false;
+  /* (10 dic 2026) nota BCV: solo administración, con el ajuste BCV ya puesto en el sistema; el % se suma a ese descuento */
+  if(esB(n) ? !(n.desc > 0 && CB.adNota && CB.adNota[0] === n.id && VISTA === "admin") : n.desc > 0) return false;
   return !cbCobros().some(c => c.n === n.id && !(ed && c.id === ed.id) && cbDcCont(c));
 }
 /* el descuento que el vendedor está escribiendo ahora (CB.f.dc = % o "" si no lo marcó): { pct, dcm, dec } o null */
@@ -765,7 +773,21 @@ function lxLee(textos, fechaImg){
   }
   const f = lxFecha(t, fechaImg), h = /\b(\d{1,2}:\d{2}(?::\d{2})?\s?[ap]\.?\s?m\.?)/i.exec(t);
   return { met, mon:met === "bs" ? "Bs" : met ? "USD" : "", monto:met ? lxMonto(t, met === "bs") : 0, fecha:f || fechaImg || "", fechaDe:f ? "captura" : fechaImg ? "imagen" : "",
-    hora:h ? h[1].replace(/\s/g, "").toUpperCase() : "", ref:lxRef(t), ct:cta ? cta.id : "", dest:cta ? cta.nombre : lxDestino(t) };
+    hora:h ? h[1].replace(/\s/g, "").toUpperCase() : "", ref:lxRef(t), ct:cta ? cta.id : "", dest:cta ? cta.nombre : lxDestino(t), ret:lxRetencion(t) };
+}
+/* (10 dic 2026) ¿la imagen es un comprobante de retención? Se pide el rótulo «comprobante de retención» más otra marca propia del formato (impuesto al valor agregado,
+   agente de retención, providencia SNAT/2005/0056, período fiscal, alcaldía / impuesto municipal…), o tres marcas sin el rótulo (el OCR a veces lo parte).
+   Tipo: «iva» (SENIAT), «mun» (impuesto municipal: alcaldía, actividades económicas) u «otra». El 75 % o 100 % solo cuenta en las de IVA y solo si el texto trae uno de los dos
+   cerca de «retención» o con el signo %; si trae los dos o ninguno, se pregunta. */
+function lxRetencion(t){
+  const x = lxSin(t).toLowerCase().replace(/\s+/g, " ");
+  const M = [/comprobante\s+(de\s+)?retenc/, /impuesto\s+al\s+valor\s+agregado/, /agente\s+de\s+retenc/, /snat\W{0,3}2005\W{0,3}0056/, /(iva|impuesto)\s+retenid/, /sujeto\s+(pasivo\s+)?retenido/, /periodo\s+fiscal/, /(numero|nro\.?|no\.?)\s*(de\s+)?comprobante/, /municipal|alcaldia|actividades\s+economicas/];
+  const pts = M.filter(r => r.test(x)).length, es = (M[0].test(x) && pts >= 2) || pts >= 3, v = new Set();
+  const iva = /impuesto\s+al\s+valor\s+agregado|snat\W{0,3}2005\W{0,3}0056|(iva|impuesto)\s+retenid|\biva\b/.test(x), mun = /municipal|alcaldia|actividades\s+economicas|municipio\s+libertador/.test(x);
+  const tp = !es ? "" : iva && !mun ? "iva" : mun && !iva ? "mun" : iva && mun ? (/retencion\s+(del\s+|de\s+)?(impuesto\s+al\s+valor|iva)/.test(x) ? "iva" : "mun") : "otra";
+  if(tp === "iva"){ let m; const A = /(?:retenc\w*|alicuota|porcentaje)\D{0,40}?\b(75|100)(?:[.,]0{1,2})?\s*%?/g, B = /\b(75|100)(?:[.,]0{1,2})?\s*%/g;
+    while((m = A.exec(x))) v.add(+m[1]); while((m = B.exec(x))) v.add(+m[1]); }
+  return { es, pts, tp, pct:v.size === 1 ? Array.from(v)[0] : 0, x:es ? x.slice(0, 3000) : "" };
 }
 const lxCompleto = r => !!(r.met && r.monto > 0 && r.ref && r.fechaDe === "captura");
 /*FIN-LECTOR*/
@@ -927,7 +949,7 @@ async function ocrLee(f, fechaImg){
     for(const [prep, psm] of [[true, "3"], [true, "11"], [false, "3"]]){
       k++; await w.setParameters({ tessedit_pageseg_mode:psm });
       textos.push((await w.recognize(ocrLienzo(im, prep))).data.text);
-      r = lxLee(textos, fechaImg); if(lxCompleto(r)) break;
+      r = lxLee(textos, fechaImg); if(lxCompleto(r) || r.ret.es) break;
     }
   } finally { URL.revokeObjectURL(im.src); }
   r.ms = Date.now() - t0; r.pas = k; return r;
@@ -1025,10 +1047,31 @@ async function cbCapElegida(files){
     /* sin límite mientras se baja el lector (se ve el %); la lectura en sí tiene 90 s, y si no hay lector, nada se pierde: se llena a mano */
     try{ await ocrListo(); const r = await Promise.race([ocrLee(cap.f, fi), new Promise((_, rej) => setTimeout(() => rej(new Error("tiempo")), 90000))]); cap.lec = r; cap.est = "listo"; }
     catch(e){ cap.est = "error"; cap.err = OCR.fase === "error" ? "lector" : String(e && e.message || "error"); }
+    if(cap.est === "listo" && cap.lec.ret && cap.lec.ret.es && CB.caps.indexOf(cap) >= 0 && CB.nota === n.id && await cbCapRet(cap, n)) continue;
     if(CB.caps.indexOf(cap) < 0 || CB.nota !== n.id) continue;
     cbCapRecalc(n); if((VISTA === "cobros" || VISTA === "admin") && CB.nota === n.id) cobRender();
   }
 }
+/* (10 dic 2026) la imagen era un comprobante de retención del cliente (IVA, municipal u otra): no es una captura de pago (no llena montos ni se sube como pago), se sube como
+   comprobante de la nota. Pueden llegar varias en el mismo cobro: cada una tiene su aviso (CB.retDets). */
+async function cbCapRet(cap, n){
+  if(!n.fac){ cap.av.push("Parece un comprobante de retención, pero esta nota no tiene factura. Si lo es, avisa a administración."); return false; }
+  const k = CB.caps.indexOf(cap); if(k < 0) return true; CB.caps.splice(k, 1);
+  const d = cap.lec.ret, f6 = String(n.fac[0]), tp = d.tp || "otra";
+  const it = { nid:n.id, f:cap.f, url:cap.url, tp, pct:tp === "iva" ? d.pct : 0, fa:f6, fac:d.x.indexOf(f6) >= 0 || new RegExp("factura\\D{0,20}0*" + f6.replace(/^0+/, "") + "\\b").test(d.x), est:"pide" };
+  CB.retDets = (CB.retDets || []).concat(it);
+  if(tp !== "iva" || it.pct) await cbRetDetSube(it, it.pct); else cobRender();
+  return true;
+}
+async function cbRetDetSube(it, p){
+  const n = it && cbNotas().find(x => x.id === it.nid); if(!n) return;
+  if(it.tp === "iva"){ if(!(p === 75 || p === 100)) return;
+    CB.ret = Object.assign({}, CB.ret, { [n.id]: Object.assign({}, cbRet(n) || {}, { n:n.id, nn:n.num, cn:cbCliente(n.cid), fa:it.fa, rt:p, cp:"adjunto" }) }); it.pct = p; }
+  it.est = "sube"; cobRender();
+  const antes = CB.avisos.length; await cbSubir(it.f, it.tp, it.nid);
+  it.est = CB.avisos.length > antes ? "falla" : "ok"; cobRender();
+}
+const CB_RTIPO = { iva:"Retención de IVA", mun:"Retención municipal", otra:"Otra retención" };
 function cbCapQuita(i){
   const n = cbNotas().find(x => x.id === CB.nota), c = (CB.caps || [])[i]; if(!c) return;
   if(c.url) URL.revokeObjectURL(c.url); CB.caps.splice(i, 1); if(n) cbCapRecalc(n); cobRender();
@@ -1061,8 +1104,14 @@ function cbCapHtml(){
       st = `<div class="cblx"><b>${mtChip(r.met)}${esc(M[r.met] || "No reconocí la forma de pago")}${r.monto > 0 ? " · " + (r.mon === "Bs" ? "Bs " + nVE(r.monto) : money(r.monto)) : ""}</b>
         <small>${[r.fecha ? cbFecha2(r.fecha) : "", r.ref ? "ref. " + esc(r.ref) : "", r.dest ? "a " + esc(r.dest) : ""].filter(Boolean).join(" · ")}</small></div>` + c.av.map(a => `<div class="msg">${esc(a)}</div>`).join(""); }
     return `<div class="cbcap"><img class="cbth" src="${esc(c.url)}" alt="Captura del pago ${i + 1}"><div class="cbcapt">${st}<button type="button" class="txt" data-cb="capdel" data-i="${i}" style="justify-self:start">Quitar esta captura</button></div></div>`; };
-  return `<div class="cbcaps">${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
-    <input type="file" id="cbCapF" accept="image/*" multiple hidden>${L.length < CAPMAX ? `<button type="button" class="ghost" data-cb="capsel">${L.length ? "+ ADJUNTAR OTRA CAPTURA" : "ADJUNTAR CAPTURAS DEL PAGO"}</button>` : ""}</div>`;
+  const ban = (CB.retDets || []).map((R, i) => R.nid !== CB.nota ? "" : `<div class="cbcap"><img class="cbth" src="${esc(R.url)}" alt="Comprobante de retención"><div class="cbcapt"><div class="cblx"><b>Comprobante: ${esc((CB_RTIPO[R.tp] || "Retención").toLowerCase())}</b>
+    <small>${R.est === "ok" ? "Subido a administración" + (R.tp === "iva" ? " · el cliente retiene " + R.pct + " %" : "") : R.est === "sube" ? "Subiendo…" : R.est === "falla" ? "No se pudo subir. Toca el botón para intentarlo otra vez." : "No es un pago: lo aparté. ¿Cuánto retuvo el cliente?"}</small></div>
+    ${R.fac ? "" : `<div class="msg">No vi el número de la factura ${esc(R.fa)} en la foto. Revisa que sea de esta nota.</div>`}
+    ${R.est === "falla" && R.tp !== "iva" ? `<button type="button" class="ghost" data-cb="retdet" data-i="${i}">REINTENTAR</button>` : ""}
+    ${R.tp === "iva" && (R.est === "pide" || R.est === "falla") ? `<div class="achips"><button type="button" class="ghost" data-cb="retdet" data-i="${i}" data-p="75">75 %</button><button type="button" class="ghost" data-cb="retdet" data-i="${i}" data-p="100">100 %</button></div>` : ""}
+    <button type="button" class="txt" data-cb="retdetq" data-i="${i}" style="justify-self:start">Ocultar este aviso</button></div></div>`).join("");
+  return `<div class="cbcaps">${ban}${L.map(item).join("")}${L.some(c => c.lec) ? `<p class="hint">Revisa los montos antes de guardar.</p>` : ""}
+    <input type="file" id="cbCapF" accept="image/*" multiple hidden>${L.length < CAPMAX ? `<button type="button" class="ghost" data-cb="capsel">${L.length ? "+ Adjuntar otra captura" : "Adjuntar capturas del pago"}</button>` : ""}</div>`;
 }
 const cbFecha2 = f => { const d = new Date(f + "T12:00:00"); return isNaN(d) ? f : d.toLocaleDateString("es-VE", { day:"numeric", month:"short", year:"numeric" }); };
 /* la captura se sube a administración después de guardar el cobro (cola en el teléfono: si no hay señal, se intenta luego) */
@@ -1090,20 +1139,25 @@ const cbLoad = () => {
   if(CB.cargado) return; CB.cargado = true;
   try{ CB.cobros = JSON.parse(localStorage.getItem(LSK) || "null"); }catch(e){ CB.cobros = null; }
   try{ CB.cola = JSON.parse(localStorage.getItem(LSQ) || "[]") || []; }catch(e){ CB.cola = []; }
-  try{ const f = JSON.parse(localStorage.getItem("ntx-cobros-fx") || "null"); if(f){ CB.sol = f.sol || []; CB.ret = f.ret || {}; } }catch(e){}
+  try{ const f = JSON.parse(localStorage.getItem("ntx-cobros-fx") || "null"); if(f){ CB.sol = f.sol || []; CB.ret = f.ret || {}; CB.otras = f.otras || {}; } }catch(e){}
   try{ CB.capCola = JSON.parse(localStorage.getItem(CAPLS) || "[]") || []; }catch(e){ CB.capCola = []; }
   try{ CB.tasas = JSON.parse(localStorage.getItem("ntx-tasas") || "[]") || []; }catch(e){ CB.tasas = []; }
 };
-const cbSave = () => { try{ localStorage.setItem(LSK, JSON.stringify(CB.cobros || [])); localStorage.setItem(LSQ, JSON.stringify(CB.cola || [])); localStorage.setItem("ntx-cobros-fx", JSON.stringify({ sol:CB.sol || [], ret:CB.ret || {} })); localStorage.setItem("ntx-tasas", JSON.stringify(CB.tasas || [])); }catch(e){}
+const cbSave = () => { try{ localStorage.setItem(LSK, JSON.stringify(CB.cobros || [])); localStorage.setItem(LSQ, JSON.stringify(CB.cola || [])); localStorage.setItem("ntx-cobros-fx", JSON.stringify({ sol:CB.sol || [], ret:CB.ret || {}, otras:CB.otras || {} })); localStorage.setItem("ntx-tasas", JSON.stringify(CB.tasas || [])); }catch(e){}
   try{ localStorage.setItem(CAPLS, JSON.stringify(CB.capCola || [])); }catch(e){} };   // las capturas van aparte: si no caben, se quedan en memoria hasta subir
 const cbCobros = () => { cbLoad(); const ids = new Set((CB.cobros || []).map(c => c.id)); return (CB.cobros || []).concat(CB.cola.filter(c => !ids.has(c.id))); };
 const pendiente = c => c.est === "cobrado" || c.est === "revisar" || c.est === "cola";
+/* (10 dic 2026, NE4279) Retención municipal: con el comprobante subido, al registrar un cobro el sistema pone además un pago en «Retenciones municipales a favor»
+   de abono × % / (100 − %) (igual que munParte del receptor). Lo que falta de la nota cuenta con él; una sola vez por nota (si ya está en el sistema, no). */
+const cbMunOn = n => !!n && ((CB.otras || {})[n.id] || []).some(o => o.tp === "mun") && !(n.pagos || []).some(p => /retenciones\s+municipales/i.test(String(p[3] || "")));
+const cbMunBv = (n, bv) => cbMunOn(n) && bv > 0 ? r2(bv * RETMUN / (100 - RETMUN)) : 0;
 function cbVisible(n){
   let pc = 0; const tengo = new Set(n.pagos.map(p => p[0]));
   cbCobros().forEach(c => {
     if(c.n !== n.id) return;
-    if(pendiente(c)) pc += cbBv(c, n) + cbDcPc(c, n);
-    else if(c.est === "confirmado" && (c.pg || []).some(p => !tengo.has(p[0]))) pc += cbBv(c, n) + cbDcPc(c, n);   // confirmado, pero los datos de Holded que tiene el teléfono aún no traen ese pago
+    if(c.gr && CB.multi && CB.multi.ed && c.gr === CB.multi.ed.gr) return;   // corrigiendo ese pago: su monto vuelve a estar disponible
+    if(pendiente(c)) pc += cbBv(c, n) + cbMunBv(n, cbBv(c, n)) + cbDcPc(c, n);
+    else if(c.est === "confirmado" && (c.pg || []).some(p => !tengo.has(p[0]))) pc += cbBv(c, n) + cbMunBv(n, cbBv(c, n)) + cbDcPc(c, n);   // confirmado, pero los datos de Holded que tiene el teléfono aún no traen ese pago
     else if(c.est === "confirmado") pc += cbDcPc(c, n);                                                           // pago ya en Holded; el descuento aceptado aún no (administración lo pone)
   });
   if(CB.adX && n.id === CB.adX.id && VISTA === "admin") (CB.adX.pc || []).forEach(p => { if(!cbCobros().some(c => c.id === p[0])) pc += Number(p[4]) || 0; });   // cobros de los vendedores aún sin registrar
@@ -1140,13 +1194,14 @@ const cbF0 = () => ({ ef:"", us:"", ze:"", mp:"", bs:"", bsb:"", tb:"", ta:"", f
 /* ---------- decimales (24 nov 2026, regla de Mango) ----------
    Menos de $0,50 de diferencia entre la nota y lo que entró son centavos: el vendedor no los cobra ni los devuelve, y el recibo dice saldo $0,00.
    Administración decide al registrar si «cuadra»: la nota se lleva a lo cobrado con una línea «Ajuste por redondeo» y el pago entra completo a su cuenta (ya no hay cuenta de ajustes). Hasta $3. */
-const CENT = 0.5, AJ_LINEA_MAX = 3;   // hasta $3 se cuadra con una línea en la nota (también con descuento general); más de $3 no se cuadra
+const CENT = 0.5, AJ_LINEA_MAX = 3, AJ_FORZADO = 25;   // hasta $3 se cuadra con una línea en la nota (también con descuento general); más de $3 no se cuadra
 const cbEsAjuste = cta => /ajustes?\s+por\s+redondeo/i.test(String(cta || ""));   // pagos de la cuenta «Ajustes por redondeo» de Holded
 /* cobro de administración (serie A-): ¿cuadra los decimales al registrar? null = no aplica (vendedor, receptor viejo, otro cobro de la nota por
    registrar o nota BCV sin su descuento en Holded) · si no la tocó, se marca sola cuando la diferencia es de centavos */
 function cbAjAdm(x, dif){
   if(!x || x.multi || VISTA !== "admin" || !(AD.cb && AD.cb.d && AD.cb.d.aj) || !(CB.adNota && CB.adNota[0] === x.n.id) || ((CB.adX && CB.adX.pc) || []).length || (esB(x.n) && !(x.n.desc > 0))) return null;
-  if(Math.abs(dif) < 0.01 || Math.abs(dif) > AJ_LINEA_MAX + 0.001) return false;
+  if(Math.abs(dif) < 0.01) return false;
+  if(Math.abs(dif) > AJ_LINEA_MAX + 0.001) return dif > 0 && dif <= AJ_FORZADO + 0.001 && CB.f.aj === "f" ? "f" : false;   // ajuste autorizado: solo si administración lo marca
   return CB.f.aj === "" || CB.f.aj == null ? Math.abs(dif) < CENT : CB.f.aj === "1";
 }
 const cbDifTxt = (d, n) => d >= 0.01 ? (d < CENT ? "Quedan " + cbM(d, n) + " de centavos" : "Quedan " + cbM(d, n) + " por cobrar") : d <= -0.01 ? "Pagó " + cbM(-d, n) + " de más" : "Cubre la nota exacta";
@@ -1159,7 +1214,7 @@ function cbAcc(c){
   const pe = pendiente(c), sure = CB.del === c.id, hay = cbNotas().some(n => n.id === c.n);
   return (c.rec ? `<button class="txt" data-cb="rec" data-id="${esc(c.id)}">Recibo</button>` : "") +
     (c.est === "rechazo" ? `<button class="txt" data-cb="delok" data-id="${esc(c.id)}">Quitar de la lista</button>` : !pe ? "" : sure ? `<button class="txt" data-cb="delok" data-id="${esc(c.id)}">Sí, anular</button><button class="txt" data-cb="delno" style="color:var(--mut)">No</button>`
-      : (hay && !c.gr ? `<button class="txt" data-cb="edit" data-id="${esc(c.id)}">Corregir</button>` : "") + `<button class="txt" data-cb="delask" data-id="${esc(c.id)}">${c.est === "cola" ? "Descartar" : "Anular"}</button>`);
+      : ((c.gr ? c.unido && (c.partes || []).every(q => cbNotas().some(n => n.id === q.n)) : hay) ? `<button class="txt" data-cb="edit" data-id="${esc(c.id)}">Corregir</button>` : "") + `<button class="txt" data-cb="delask" data-id="${esc(c.id)}">${c.est === "cola" ? "Descartar" : "Anular"}</button>`);
 }
 
 /* ---------- pantallas ---------- */
@@ -1185,8 +1240,10 @@ function cobRender(){
 /* pestañas con símbolo arriba y el número en una burbuja roja (las tres o cuatro caben en un teléfono) */
 const TAB_ICO = {
   lista:`<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>`, mano:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
-  recibo:`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>`, bolsa:`<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>`, doc:`<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>`,
-  factura:`<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>`, hoy:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`, cobro:`<circle cx="9" cy="9" r="5.5"/><path d="M14.5 6.6A5.5 5.5 0 1 1 9.6 15"/>` };
+  recibo:`<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>`, bolsa:`<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>`, doc:`<path d="M7 3h7l4 4v14H7zM14 3v4h4"/><path d="M9.5 17.5l5-5 1.8 1.8-5 5-2.3.5z"/>`,
+  factura:`<path d="M6 3h12v18H6z"/><path d="M14.3 9.3c-.5-.7-1.3-1-2.2-1-1.1 0-2 .6-2 1.5 0 2.2 4.2 1.1 4.2 3.3 0 .9-.9 1.5-2.2 1.5-.9 0-1.7-.4-2.3-1.1M12.1 6.9v1.4M12.1 15.4v1.4"/>`, hoy:`<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>`, cobro:`<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><circle cx="12" cy="12" r="2.4"/>`,
+  gente:`<circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5V19"/>`,
+  devol:`<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>`, camion:`<path d="M3 6h11v10H3z"/><path d="M14 9.5h4l3 3.5v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>` };
 function tabsHtml(pfx, aria, L, act){
   return `<div class="seg tabs ti4" role="group" aria-label="${esc(aria)}">${L.map(([k, l, ico, n]) => `<button data-${pfx === "cb" ? "cb" : "ad"}="tab" data-k="${k}" aria-pressed="${act === k}"${n ? ` aria-label="${esc(l)}, ${n} pendientes"` : ""}>
     <span class="tico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[ico]}</svg>${n ? `<b class="pill" aria-hidden="true">${n}</b>` : ""}</span><span class="tlb">${esc(l)}</span></button>`).join("")}</div>`;
@@ -1194,7 +1251,7 @@ function tabsHtml(pfx, aria, L, act){
 /* contador dentro de un chip de filtro, con el color del estado (y siempre con su texto al lado) */
 const cntB = (n, k) => ` <b class="cpill ${k || ""}">${n}</b>`;
 function cbPendHtml(){
-  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de Holded (12:40 pm y 6:40 pm).</p></div>`;
+  if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de datos (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const todas = cbRows(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
   const lista = CB.solo ? venc : todas;
   const sum = a => r2(a.reduce((s, x) => s + x.saldo, 0)), deB = a => r2(a.filter(x => esB(x.n)).reduce((s, x) => s + x.saldo, 0));
@@ -1202,19 +1259,19 @@ function cbPendHtml(){
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
     <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
     <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
-  if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos de Holded se refrescan a las 12:40 pm y a las 6:40 pm.</p></div>`;
+  if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const g = {}; lista.forEach(x => (g[x.n.cid] = g[x.n.cid] || []).push(x));
   const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
   ids.forEach(id => {
     const rows = g[id].sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0));
-    const nm = cbMultiCand(id).length;
+    const nm = cbMultiHay(id);
     h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b><span class="bs num">${money(sum(rows))}</span></div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
       const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
       return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
         <span class="r"><span class="s bs num">${money(x.saldo)}</span>${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
     }).join("") + `</section>`;
   });
-  return h + `<p class="hint">${CB.vivo ? "Saldos de Holded al momento" : "Saldos de Holded al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
+  return h + `<p class="hint">${CB.vivo ? "Saldos al momento" : "Saldos al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
 }
 /* ---------- cada forma de pago tiene su color y su símbolo (nunca solo el color: siempre va con el nombre) ----------
    Colores tomados de la paleta Okabe-Ito (se distinguen con daltonismo), oscurecidos para que el símbolo contraste sobre su fondo. */
@@ -1247,14 +1304,14 @@ function cbEntHtml(){
       <div class="f"><span class="pr bs num">${money(c.nom)}</span>${cbAcc(c)}</div></article>`;
   h += pend.length ? pend.map(card).join("") : `<div class="box"><p class="hint">No tienes cobros por entregar. Cuando cobres, anótalo desde la pestaña Pendientes.</p></div>`;
   const rech = todos.filter(c => c.est === "rechazo");
-  if(rech.length) h += `<h2 class="bs" style="margin-top:6px">No registrados</h2><p class="hint">Administración no aceptó estos cobros (casi siempre porque la nota ya aparece pagada en Holded). Si entregaste el recibo, avisa a administración.</p>` + rech.map(card).join("");
+  if(rech.length) h += `<h2 class="bs" style="margin-top:6px">No registrados</h2><p class="hint">Administración no aceptó estos cobros (casi siempre porque la nota ya aparece pagada en el sistema). Si entregaste el recibo, avisa a administración.</p>` + rech.map(card).join("");
   if(conf.length) h += `<h2 class="bs" style="margin-top:6px">Confirmados esta semana</h2>` + conf.map(card).join("");
   return h;
 }
 function cbSaldoNota(){
   if(CB.multi && CB.multi.paso !== "notas"){   // un pago para varias notas: el saldo es la suma; la primera nota hace de representante (tarifa, formulario)
     const L = cbMultiSel(); if(!L.length) return null; CB.nota = L[0].n.id;
-    return { n:L[0].n, pc:0, saldo:r2(L.reduce((s, q) => s + q.saldo, 0)), multi:L };
+    return { n:L[0].n, pc:0, saldo:r2(L.reduce((s, q) => s + q.saldo, 0)), multi:L, ivaP:r2(L.reduce((s, q) => s + cbMultiIva(q), 0)) };
   }
   const n = cbNotas().find(x => x.id === CB.nota); if(!n) return null; const x = Object.assign({ n }, cbVisible(n));
   const ed = CB.edit ? cbCobros().find(c => c.id === CB.edit && c.n === n.id && pendiente(c)) : null;
@@ -1267,7 +1324,7 @@ function cbSaldoNota(){
 function cbDcHtml(n, x){
   if(!cbDcOk(n, x.ed)) return "";
   const on = CB.f.dc !== "" && CB.f.dc != null, adm = !!(CB.adNota && CB.adNota[0] === n.id && VISTA === "admin");
-  return `<div class="cbdc w2${on ? " on" : ""}" id="cbDc"><label class="cbdck"><input type="checkbox" data-cb="dcon"${on ? " checked" : ""}><span><b>Descuento manual</b><small>${adm ? "El cliente pagó casi de contado: se descuenta de lo que falta" : "Se lo diste al cliente porque pagó casi de contado"}</small></span></label>
+  return `<div class="cbdc w2${on ? " on" : ""}" id="cbDc"><label class="cbdck"><input type="checkbox" data-cb="dcon"${on ? " checked" : ""}><span><b>Descuento manual</b><small>${adm ? (esB(n) ? "Pronto pago sobre la nota a tasa BCV: se descuenta de lo que falta y en el sistema se suma al ajuste BCV" : "El cliente pagó casi de contado: se descuenta de lo que falta") : "Se lo diste al cliente porque pagó casi de contado"}</small></span></label>
     ${on ? `<label class="cbdcp"><span>Descuento</span><span class="pct"><input class="fld num" id="cb_dc" data-cb-in="dc" type="text" inputmode="decimal" autocomplete="off" value="${esc(CB.f.dc)}"><b>%</b></span></label><div class="cbdci" id="cbDcI"></div>` : ""}</div>`;
 }
 function cbFormHtml(){
@@ -1282,18 +1339,18 @@ function cbFormHtml(){
   : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
     <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
       ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
-  if(!MU && !ed && !adm && x.saldo >= 0.01 && cbMultiOk(n) && cbMultiCand(n.cid).length >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
+  if(!MU && !ed && !adm && (x.saldo >= 0.01 || (n.fac && cbIvaFalta(n) >= cbIvaTol(n))) && cbMultiOk(n) && cbMultiHay(n.cid, cbMk(n)) >= 2) h += `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
   if(MU){}
   else if(adm){ const pc = (CB.adX && CB.adX.pc) || [];
-    h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en Holded de una vez.</p>` +
+    h += `<div class="box"><span class="lbl">Cobro de administración</span><p class="hint">El recibo sale con la serie A- y queda en la carpeta de ${esc(admVenTxt((CB.adX || {}).ven || ""))}. Al guardar se registra en el sistema de una vez.</p>` +
       (pc.length ? `<div class="msg">${pc.map(p => esc(p[2]) + " tiene por registrar el recibo " + esc(p[1]) + " (" + money(p[3]) + ")").join("<br>")}. Ya se descontó de lo que falta.</div>` : "") +
-      (AD.cb.d && AD.cb.d.aj && !pc.length ? `<label class="adaj" id="cbAjL" hidden><input type="checkbox" id="cbAj" data-cb="ajon"><span><b>Cuadrar decimales</b><small id="cbAjT"></small></span></label>` : "") + `</div>`; }
+      (AD.cb.d && AD.cb.d.aj && !pc.length ? `<label class="adaj" id="cbAjL" hidden><input type="checkbox" id="cbAj" data-cb="ajon"><span><b>Cuadrar decimales</b><small id="cbAjT"></small></span></label>` : "") + `</div>`; if(n.fac) h += cbFacBox(n, x); }   // (10 dic 2026) administración también marca la retención y sube el comprobante
   else if(!ed) h += cbFacBox(n, x);
   if(mios.length && !ed) h += `<div class="box"><span class="lbl">Abonos que anotaste</span>` + mios.map(c => `<div class="cba"><div class="h"><b class="bs num">${money(c.nom)}</b>${cbSt(c)}</div>
       <div class="i num">${esc(c.rec || "Sin número")} · ${esc(cbHora(c.t))}${Math.abs(cbBv(c, n) - c.nom) >= 0.01 ? " · abona " + cbM(cbBv(c, n), n) : ""}</div><div class="i num">${cbMetHtml(c)}</div>${c.dc > 0 ? `<div class="i" style="color:var(--${c.dce === "por aprobar" || c.dce === "rechazado" ? "warn" : "ok"})">${esc(cbDcTxt(c))}</div>` : ""}${c.nv ? `<div class="i">Tu nota: ${esc(c.nv)}</div>` : ""}${(c.est === "revisar" || c.est === "rechazo") && c.obs ? `<div class="i" style="color:var(--warn)">${esc(c.obs)}</div>` : ""}
       <div class="f">${cbAcc(c)}</div></div>`).join("") + `</div>`;
   const soloIva = !MU && x.saldo < 0.01 && !!n.fac && cbIvaPend(n) >= 0.5;
-  if(!MU && x.saldo < 0.01 && !ed && !soloIva) return h + `<div class="box"><p class="hint">Esta nota ya está cobrada por completo. Sale de tu lista cuando administración registre el pago en Holded. Si te equivocaste en un monto, toca «Corregir» en el abono.</p></div>`;
+  if(!MU && x.saldo < 0.01 && !ed && !soloIva) return h + `<div class="box"><p class="hint">Esta nota ya está cobrada por completo. Sale de tu lista cuando administración registre el pago en el sistema. Si te equivocaste en un monto, toca «Corregir» en el abono.</p></div>`;
   if(!CB.f.fp && !cbCapSinFecha()) CB.f.fp = cbHoy();
   if(bcv && !CB.f.tb){ const t = cbTasaDe(CB.f.fp); if(t) CB.f.tb = cbCom(t, 4); }
   /* bolívares. Nota BCV: «Bolívares tasa BCV (monto en $)»; debajo, si se tiene el monto en Bs, la tasa BCV de la fecha del pago se pone sola.
@@ -1324,6 +1381,7 @@ function cbFormHtml(){
   if(!MU && !ed && !adm) return h + f2CobroPasos(n, x, bcv, campos, soloIva, mios);   // Fase 2: el cobro de una nota, en tres pasos
   return h + `<div class="box"><span class="lbl">${ed ? "Montos corregidos" : mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
       ${ed ? `<p class="hint">Al guardar se anula el recibo ${esc(ed.rec || "anterior")} y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
+      ${MU && CB.multi && CB.multi.ed ? `<p class="hint">Al guardar se anula el recibo ${esc(CB.multi.ed.rec || "anterior")} (todas sus notas) y se crea uno nuevo con estos montos. Si ya le enviaste el recibo al cliente, envíale el nuevo.</p>` : ""}
       ${ed ? "" : `<p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, escríbelo tú${bcv ? " en dólares BCV. Si paga en divisas, se aplica el descuento" : " en dólares"}.</p>`}
       ${ed && bcv ? `<p class="hint">Nota a tasa BCV: los montos van en dólares BCV.</p>` : ""}
       ${n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : ""}
@@ -1332,16 +1390,21 @@ function cbFormHtml(){
         <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
         ${MU ? "" : `<label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label>`}</div>
       <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "CONTINUAR" : "GUARDAR COBRO"}</button></div>`;
+      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "Continuar" : "Guardar cobro"}</button></div>`;
 }
 /* nom = lo que entregó el cliente · bv = lo que abona a la nota (en dólares de la nota) · ab = dólares reales (lo que registrará administración en Holded)
    Nota BCV: bolívares abonan 1 a 1 en dólares BCV; las divisas abonan divisas / (1 − descuento). Reales: bolívares × factor BCV + divisas.
    Nota facturada (siempre BCV): si con el saldo dado entra más que el neto, el excedente en bolívares es IVA (iv): no abona a la nota ni va a Holded. */
 function cbCalc(n, f, saldo){
   const ef = cbNum(f.ef), us = cbNum(f.us), ze = cbNum(f.ze), mp = cbNum(f.mp), bs = cbNum(f.bs), div = r2(ef + us + ze + mp), nom = r2(div + bs);
-  if(!esB(n)) return { ef, us, ze, mp, bs, div, nom, dd:0, bv:nom, ab:nom, iv:0 };
+  if(!esB(n)){ const iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, nom - saldo))) : 0;   // (10 dic 2026) nota facturada en USD: lo que pasa del neto, en bolívares, es IVA
+    return { ef, us, ze, mp, bs, div, nom, dd:0, bv:r2(nom - iv), ab:r2(nom - iv), iv }; }
   const dt = String(f.dd == null ? "" : f.dd).trim(), dd = div > 0 ? (dt === "" ? DBCV : Math.max(0, Math.min(50, Number(dt.replace(",", ".")) || 0))) : 0;
-  const bruto = r2(bs + div / (1 - dd / 100)), iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, bruto - saldo))) : 0;
+  const bruto = r2(bs + div / (1 - dd / 100)), ivE = n.fac && saldo != null && (cbRet(n) || {}).rt > 0 ? cbIvaFalta(n) : 0;   // IVA que le toca pagar al cliente que retiene
+  /* (10 dic 2026) Si el cliente retiene y el pago llega a neto + su parte del IVA (o casi: hasta un ajuste autorizado menos), su IVA sale primero
+     y la diferencia queda en el neto, que es donde el cliente la descontó (p. ej. retención municipal). Si no, el neto se cubre primero. */
+  const ivF = ivE > 0 && bruto >= saldo + ivE - AJ_FORZADO ? Math.min(ivE, bruto) : 0;
+  const iv = n.fac && saldo != null ? r2(Math.min(bs, Math.max(0, bruto - saldo, ivF))) : 0;
   return { ef, us, ze, mp, bs, div, nom, dd, iv, bv:r2(bruto - iv), ab:r2((bs - iv) * FBCV() + div) };
 }
 /*REPARTO*/
@@ -1383,8 +1446,13 @@ function cbReparto(notas, p, bcv, aplica){
 /* ---------- un pago para varias notas ----------
    CB.multi = { cid, ids:[notas marcadas], paso:"notas"|"pago"|"reparto", bcv:null|true|false, man:false, ap:[lo que abona a cada nota, si lo cambió a mano] }
    El teléfono manda UNA FILA POR NOTA con el mismo grupo (gr) y el mismo número de recibo; lo que sobra del pago va como saldo a favor (sf) en la primera fila. */
-const cbMultiOk = n => !!n && !n.fac && !cbSolDe(n);                      // primera versión: las notas con factura AdriMan se cobran una por una
-function cbMultiCand(cid){ return cbRows().filter(x => x.n.cid === cid && x.saldo >= 0.01 && cbMultiOk(x.n)).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
+/* (10 dic 2026) también notas con factura AdriMan, pero solo con las de la MISMA factura (no se mezclan con notas sin factura ni con otra factura).
+   La nota con factura pedida (aún sin número) sigue cobrándose sola. Una nota facturada con el neto ya cobrado pero con IVA pendiente también entra (solo IVA). */
+const cbMultiOk = n => !!n && !cbSolDe(n);
+const cbMk = n => n.fac ? "f" + String(n.fac[0]).replace(/^0+/, "") : esB(n) ? "b" : "u";      // grupo que se puede cobrar junto
+const cbMultiIva = x => x.n.fac ? cbIvaFalta(x.n) : 0;                                         // IVA que aún espera esa nota (con la retención marcada)
+function cbMultiCand(cid){ return cbRows().filter(x => x.n.cid === cid && cbMultiOk(x.n) && (x.saldo >= 0.01 || (x.n.fac && cbMultiIva(x) >= cbIvaTol(x.n)))).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
+function cbMultiHay(cid, k){ const c = {}; cbMultiCand(cid).forEach(x => { const q = cbMk(x.n); c[q] = (c[q] || 0) + 1; }); return k ? c[k] || 0 : Math.max(0, ...Object.values(c)); }
 function cbMultiSel(){ const M = CB.multi; return M ? cbMultiCand(M.cid).filter(x => M.ids.indexOf(x.n.id) >= 0) : []; }
 function cbMultiAbre(cid, pre, conservar){
   CB.msgOk = ""; CB.edit = null; CB.del = null; CB.err = "";
@@ -1392,6 +1460,13 @@ function cbMultiAbre(cid, pre, conservar){
   const n = pre ? cbNotas().find(x => x.id === pre) : null;
   CB.multi = { cid, ids:pre ? [pre] : [], paso:"notas", bcv:conservar && n ? esB(n) : null, man:false, ap:[] }; CB.nota = null;
   cobRender(); window.scrollTo(0, 0);
+}
+function cbMultiEdita(c0){
+  const L = cbGrupoDe(c0), c = cbUnido(c0), notas = L.map(q => cbNotas().find(n => n.id === q.n)).filter(Boolean); if(!notas.length || notas.length !== L.length) return;
+  cbCapLimpia(); CB.msgOk = ""; CB.edit = null; CB.del = null; CB.err = ""; cbFDe(c);
+  CB.multi = { cid:notas[0].cid, ids:notas.map(n => n.id), paso:"pago", bcv:esB(notas[0]), k:cbMk(notas[0]), man:false, ap:[], ed:{ gr:c0.gr, rec:c0.rec } }; CB.nota = notas[0].id;
+  cobRender(); window.scrollTo(0, 0);
+  if(Number(c.cap) > 0 && c0.rec) cbCapTrae(i => cbSrv("captura", { r:c0.rec, i }), notas[0].id);
 }
 const cbMultiCierra = () => { CB.multi = null; CB.nota = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; };
 const CB_CHK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
@@ -1409,28 +1484,30 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
       <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
       <label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></div>
     <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-    <div class="cbpie">${P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="${P - 1}">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="${P + 1}">CONTINUAR</button><button class="send" id="cbGo" data-cb="guardar">GUARDAR COBRO</button></div></div>`;
+    <div class="cbpie">${P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="${P - 1}">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="${P + 1}">Continuar</button><button class="send" id="cbGo" data-cb="guardar">Guardar cobro</button></div></div>`;
 }
 function cbPasosHtml(p){
   const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
   return `<ol class="cbpasos" aria-label="Pasos del cobro">${L.map((x, j) => `<li class="${j < i ? "hecho" : j === i ? "ahora" : ""}"${j === i ? ` aria-current="step"` : ""}>${j < i ? CB_CHK + x[1].slice(4) : esc(x[1])}</li>`).join("")}</ol>`;
 }
 function cbMultiNotasHtml(){
-  const M = CB.multi, cand = cbMultiCand(M.cid), sel = cand.filter(x => M.ids.indexOf(x.n.id) >= 0), tipo = sel.length ? esB(sel[0].n) : null, tot = r2(sel.reduce((s, x) => s + x.saldo, 0));
-  const fila = x => { const on = M.ids.indexOf(x.n.id) >= 0, off = !on && tipo !== null && esB(x.n) !== tipo, vc = x.d != null && x.d < 0;
-    return `<label class="mrn${on ? " on" : ""}${off ? " off" : ""}"><input type="checkbox" data-cb-m="${esc(x.n.id)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span class="mrt"><span class="n bs">${esc(x.n.num)}${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}</span><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : ""}">${esc(cbVTxt(x.d))}</span>${off ? " · otra tarifa" : ""}</small></span><b class="bs num">${esc(cbM(x.saldo, x.n))}</b></label>`; };
+  const M = CB.multi, cand = cbMultiCand(M.cid), sel = cand.filter(x => M.ids.indexOf(x.n.id) >= 0), tipo = sel.length ? cbMk(sel[0].n) : null, tot = r2(sel.reduce((s, x) => s + x.saldo, 0)), ivT = r2(sel.reduce((s, x) => s + cbMultiIva(x), 0));
+  const fila = x => { const on = M.ids.indexOf(x.n.id) >= 0, k = cbMk(x.n), off = !on && tipo !== null && k !== tipo, vc = x.d != null && x.d < 0, iv = cbMultiIva(x);
+    const por = !off ? "" : x.n.fac ? (tipo.charAt(0) === "f" ? " · otra factura" : " · tiene factura") : tipo.charAt(0) === "f" ? " · sin factura" : " · otra tarifa";
+    return `<label class="mrn${on ? " on" : ""}${off ? " off" : ""}"><input type="checkbox" data-cb-m="${esc(x.n.id)}"${on ? " checked" : ""}${off ? " disabled" : ""}><span class="mrt"><span class="n bs">${esc(x.n.num)}${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}</span><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : ""}">${esc(cbVTxt(x.d))}</span>${por}</small></span><span style="text-align:right"><b class="bs num">${esc(cbM(x.saldo, x.n))}</b>${x.n.fac && iv >= 0.01 ? `<br><small class="num">${x.saldo < 0.01 ? "solo IVA " : "+ IVA "}${esc(cbM(iv, x.n))}</small>` : ""}</span></label>`; };
   const conFac = cbRows().some(x => x.n.cid === M.cid && x.saldo >= 0.01 && !cbMultiOk(x.n));
+  const hayFac = cand.some(x => x.n.fac);
   return `<button class="txt" data-cb="multix" style="justify-self:start">‹ Volver a pendientes</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("notas")}
     <div class="box"><b>${esc(cbCliente(M.cid))}</b><p class="hint">¿Qué notas paga este cobro? Marca todas las que cubre el mismo pago.</p></div>
     <div class="box mrl">${cand.map(fila).join("")}</div>
-    ${tipo !== null && cand.some(x => esB(x.n) !== tipo) ? `<p class="hint">Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado.</p>` : ""}${conFac ? `<p class="hint">Las notas con factura AdriMan (o con factura pedida) no entran aquí: se cobran una por una.</p>` : ""}
-    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) : ""}</b></div>
-    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>CONTINUAR</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
+    ${tipo !== null && cand.some(x => cbMk(x.n) !== tipo) ? `<p class="hint">${hayFac ? "Las notas con factura solo se cobran juntas si son de la misma factura, y no se mezclan con notas sin factura. Las notas BCV y las de USD tampoco se mezclan." : "Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado."}</p>` : ""}${conFac ? `<p class="hint">Las notas con factura pedida (aún sin número) no entran aquí: se cobran una por una.</p>` : ""}
+    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
+    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>Continuar</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
 }
 function cbMultiSigue(){
-  const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n);
-  if(M.bcv !== null && M.bcv !== b){ CB.f = cbF0(); cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; }
-  M.bcv = b; M.ids = sel.map(x => x.n.id); M.paso = "pago"; M.man = false; M.ap = []; CB.nota = sel[0].n.id; CB.err = "";
+  const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n), k = cbMk(sel[0].n);
+  if(M.bcv !== null && (M.bcv !== b || (M.k && M.k !== k))){ CB.f = cbF0(); cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; }
+  M.bcv = b; M.k = k; M.ids = sel.map(x => x.n.id); M.paso = "pago"; M.man = false; M.ap = []; CB.nota = sel[0].n.id; CB.err = "";
   if((CB.caps || []).some(k => k.lec)) cbCapRecalc(sel[0].n);       // capturas leídas mientras se elegían las notas
   cobRender(); window.scrollTo(0, 0);
 }
@@ -1441,9 +1518,17 @@ function cbMultiVa(){
 }
 function cbMultiCalc(){
   const x = cbSaldoNota(); if(!x || !x.multi) return null; const n = x.n, c = cbCalc(n, CB.f, x.saldo), M = CB.multi;
-  const notas = x.multi.map(q => ({ id:q.n.id, num:q.n.num, saldo:q.saldo, n:q.n }));
-  const R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:c.bs, dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
-  return { x, n, c, notas, R };
+  const notas = x.multi.map(q => ({ id:q.n.id, num:q.n.num, saldo:q.saldo, n:q.n, ivp:cbMultiIva(q) }));
+  /* notas de una factura: lo que pasa del neto total, en bolívares, es IVA (hasta el IVA que falta; lo demás es saldo a favor). No abona a las notas ni va al sistema:
+     se reparte entre las notas según el IVA que espera cada una, y cada fila lo lleva aparte (iv). */
+  const iv = n.fac ? r2(Math.min(c.iv || 0, x.ivaP || 0)) : 0, R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:r2(c.bs - iv), dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
+  R.iv = iv; R.ivs = cbIvaReparte(notas, iv); return { x, n, c, notas, R };
+}
+/* IVA de un pago a varias notas de una factura: en proporción al IVA que espera cada nota, al centavo (la diferencia va a la última que espera IVA) */
+function cbIvaReparte(notas, iv){
+  const w = notas.map(q => Math.max(0, q.ivp || 0)), tw = w.reduce((s, v) => s + v, 0); if(!(iv > 0) || !(tw > 0)) return notas.map(() => 0);
+  const out = w.map(v => Math.floor(Math.min(v, iv * v / tw) * 100) / 100), ult = w.map(v => v > 0).lastIndexOf(true);
+  out[ult] = r2(out[ult] + r2(iv - out.reduce((s, v) => s + v, 0))); return out;
 }
 /* menos de $0,50 que sobran de un pago para varias notas son centavos, no saldo a favor: se suman a la última nota que recibe pago
    (queda pagada de más por centavos y administración la cuadra al registrar) */
@@ -1452,54 +1537,67 @@ function cbCentavos(R){
   const K = ["ef", "us", "ze", "mp", "bs"], i = R.filas.map(f => K.some(k => f[k] > 0.004)).lastIndexOf(true); if(i < 0) return R;
   const f = R.filas[i]; K.forEach(k => { if(R.sobra[k] > 0){ f[k] = r2(f[k] + R.sobra[k]); R.sobra[k] = 0; } }); f.bv = r2(f.bv + R.sobraV); R.sobraV = 0; R.cent = true; return R;
 }
-const cbMrOk = m => !!m && !m.R.err && m.R.filas.some(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004) && !CB.busy;
+const cbMrOk = m => !!m && !m.R.err && (m.R.filas.some(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004) || m.R.iv > 0.004) && !CB.busy;
 function cbMrEstado(f, nt, n){
   const queda = r2(nt.saldo - f.bv);
-  return f.bv < 0.005 ? `<small>No recibe pago</small>` : queda <= -0.01 ? `<small>${esc(cbM(-queda, n))} de más · centavos</small><span class="st ok">SALDADA</span>` : queda < 0.01 ? `<span class="st ok">SALDADA</span>`
+  return f.bv < 0.005 ? (nt.saldo < 0.01 && nt.ivp > 0 ? `<small>Neto ya cobrado</small>` : `<small>No recibe pago</small>`) : queda <= -0.01 ? `<small>${esc(cbM(-queda, n))} de más · centavos</small><span class="st ok">SALDADA</span>` : queda < 0.01 ? `<span class="st ok">SALDADA</span>`
     : queda < CENT ? `<small>centavos ${esc(cbM(queda, n))} · los cuadra administración</small><span class="st ok">SALDADA</span>` : `<small>queda ${esc(cbM(queda, n))}</small><span class="st az">ABONO</span>`;
 }
 function cbMrSumHtml(m){
   const R = m.R, aplicado = r2(R.filas.reduce((s, f) => s + f.bv, 0)), sl = ["ef", "us", "ze", "mp", "bs"].filter(k => R.sobra[k] > 0.004);
-  return `<div class="mrtot"><span>Va a las notas</span><b class="bs num">${esc(cbM(aplicado, m.n))}</b></div>` +
+  return `<div class="mrtot"><span>Va a las notas</span><b class="bs num">${esc(cbM(aplicado, m.n))}</b></div>` + (R.iv > 0.004 ? `<div class="mrtot"><span>IVA de la factura ${esc(m.n.fac[0])} (no va al sistema)</span><b class="bs num">${esc(cbM(R.iv, m.n))}</b></div>` + (m.x.ivaP - R.iv >= cbIvaTol(m.n) ? `<p class="hint">Faltan ${esc(cbM(r2(m.x.ivaP - R.iv), m.n))} de IVA. Si el cliente retuvo, márcalo después en cada nota.</p>` : "") : "") +
     (sl.length ? `<div class="msg mrsb"><b>Sobran ${esc(sl.map(k => MT_NOM[k] + " " + money(R.sobra[k])).join(" + "))}.</b> No se aplican a ninguna nota: le llegan a administración como saldo a favor del cliente.</div>` : "") +
     (R.err || CB.err ? `<div class="cbe">${esc(R.err || CB.err)}</div>` : "");
 }
 function cbMrRefresca(){
   const m = cbMultiCalc(); if(!m) return;
   m.R.filas.forEach((f, i) => { const e = document.querySelector("#mrR" + i + " .mrs"); if(e) e.innerHTML = cbMrEstado(f, m.notas[i], m.n); });
-  const s = $("mrSum"); if(s) s.innerHTML = cbMrSumHtml(m); const g = $("mrGo"); if(g){ g.disabled = !cbMrOk(m); g.textContent = CB.busy ? "GUARDANDO…" : "GUARDAR COBRO"; }
+  const s = $("mrSum"); if(s) s.innerHTML = cbMrSumHtml(m); const g = $("mrGo"); if(g){ g.disabled = !cbMrOk(m); g.textContent = CB.busy ? "Guardando…" : "Guardar cobro"; }
 }
 function cbRepartoHtml(){
   const m = cbMultiCalc(); if(!m) return ""; const { n, c, notas, R } = m, M = CB.multi;
   const filas = R.filas.map((f, i) => { const nt = notas[i];
     return `<div class="mrr" id="mrR${i}"><span class="mrt"><span class="n bs">${esc(nt.num)}</span><small>Debía ${esc(cbM(nt.saldo, n))}</small></span><span class="mrd">${M.man
       ? `<label class="mra"><span class="mrsr">Abona a ${esc(nt.num)}</span><input class="fld num" data-ap="${i}" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(M.ap[i] == null ? "" : M.ap[i])}"></label>`
-      : `<b class="bs num mrv">${esc(cbM(f.bv, n))}</b>`}<span class="mrs">${cbMrEstado(f, nt, n)}</span></span></div>`; }).join("");
+      : `<b class="bs num mrv">${esc(cbM(f.bv, n))}</b>`}<span class="mrs">${cbMrEstado(f, nt, n)}</span>${R.ivs[i] > 0.004 ? `<small class="num">+ IVA ${esc(cbM(R.ivs[i], n))}</small>` : ""}</span></div>`; }).join("");
   return `<button class="txt" data-cb="multipago" style="justify-self:start">‹ Cambiar el pago</button><h2 class="bs">Así se aplica el pago</h2>${cbPasosHtml("reparto")}
     <div class="box"><span class="lbl">${esc(cbCliente(n.cid))} · ${esc(notas.map(q => q.num).join(" + "))}</span><div class="mrpago">${cbMetHtml(c)}<b class="bs num">${esc(money(c.nom))}</b></div></div>
     <div class="mrh"><span class="lbl">${M.man ? "Reparto a mano" : "Primero la nota más vieja"}</span><button type="button" class="txt" data-cb="${M.man ? "multiauto" : "multiman"}">${M.man ? "Volver al reparto automático" : "Cambiar reparto"}</button></div>
     <div class="box mrl">${filas}<div id="mrSum">${cbMrSumHtml(m)}</div></div>
-    <button class="send" id="mrGo" data-cb="multiguarda"${cbMrOk(m) ? "" : " disabled"}>GUARDAR COBRO</button><p class="hint" style="text-align:center">Sale un solo recibo con ${notas.length === 2 ? "las dos notas" : "las " + notas.length + " notas"}.</p>`;
+    <button class="send" id="mrGo" data-cb="multiguarda"${cbMrOk(m) ? "" : " disabled"}>Guardar cobro</button><p class="hint" style="text-align:center">Sale un solo recibo con ${notas.length === 2 ? "las dos notas" : "las " + notas.length + " notas"}.</p>`;
 }
 /* guarda: una fila por nota que recibe pago, mismo grupo y mismo recibo; la primera lleva lo que sobra */
 async function cbMultiGuarda(){
   const m = cbMultiCalc(); if(!m || CB.busy || !cbMrOk(m)) return; const { n, c, R } = m, bcv = esB(n);
   if(!bcv && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0)) return;
-  const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs > 0.004); if(!filas.length) return;
+  const ivs = R.ivs || R.filas.map(() => 0); R.filas.forEach((f, i) => { f.iv = r2(ivs[i] || 0); f.rb = r2(f.bs + f.iv); });   // rb = bolívares de la fila con su IVA
+  const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs + f.iv > 0.004); if(!filas.length) return;
   CB.err = ""; CB.busy = true; cbMrRefresca();
+  const ED = CB.multi && CB.multi.ed;
+  if(ED){   // corrección: primero se anula el pago anterior completo; el nuevo sale con recibo nuevo
+    const viejos = cbCobros().filter(x => x.gr === ED.gr && x.est !== "anulado");
+    if(viejos.length && viejos.every(x => x.est === "cola")){ CB.cola = CB.cola.filter(k => k.gr !== ED.gr); cbSave(); }
+    else {
+      let r = null; try{ r = await cbSrv("anular", { r:ED.rec }); }catch(e){}
+      if(!(r && r.estado === "ok" && Array.isArray(r.cobros))){ CB.busy = false; CB.err = (r && r.msg) || "Sin conexión: no se pudo corregir. Intenta de nuevo."; cbMrRefresca(); return; }
+      CB.cobros = r.cobros; cbSave();
+    }
+    CB.multi.ed = null;
+  }
   const gr = cbUid(), gn = filas.map(f => f.num).join(" + "), rec = cbSigRec(false), t = Math.floor(Date.now() / 1000), bsbT = cbNumBs(CB.f.bsb), tbc = bcv && bsbT > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0;
   const sf = {}; ["ef", "us", "ze", "mp", "bs"].forEach(k => { if(R.sobra[k] > 0.004) sf[k] = r2(R.sobra[k]); });
-  const fp = /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", rf = (CB.f.rf || "").trim().slice(0, 120), conBs = filas.filter(f => f.bs > 0), sinSobraBs = !(R.sobra.bs > 0.004);
+  const fp = /^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", rf = (CB.f.rf || "").trim().slice(0, 120), conBs = filas.filter(f => f.rb > 0), sinSobraBs = !(R.sobra.bs > 0.004);
   const lx = (lecs.map(l => [l.met, l.mon, l.monto, l.fecha + (l.fechaDe === "imagen" ? "(img)" : ""), l.hora, l.ref, l.ms ? "⏱" + (l.ms / 1000).toFixed(1) + "s/" + l.pas + "p" : ""].join(" ").trim())
     .concat(caps.filter(k => k.est === "error").map(k => "ERR " + (k.err || ""))).join(" | ") + (caps.length && OCR.t.baja ? " | lector bajado en " + Math.round(OCR.t.baja / 1000) + "s" : "") + (caps.length && OCR.t.red ? " | lector por red" : "")).slice(0, 300);
   let bsAsig = 0;
   const rows = filas.map((f, i) => {
-    const div = r2(f.ef + f.us + f.ze + f.mp), nom = r2(div + f.bs), ultimoBs = conBs.length && conBs[conBs.length - 1] === f;
-    let bsb = 0; if(f.bs > 0 && bsbT > 0){ bsb = ultimoBs && sinSobraBs ? r2(bsbT - bsAsig) : r2(bsbT * f.bs / c.bs); bsAsig = r2(bsAsig + bsb); }
+    const div = r2(f.ef + f.us + f.ze + f.mp), nom = r2(div + f.rb), ultimoBs = conBs.length && conBs[conBs.length - 1] === f;
+    let bsb = 0; if(f.rb > 0 && bsbT > 0){ bsb = ultimoBs && sinSobraBs ? r2(bsbT - bsAsig) : r2(bsbT * f.rb / c.bs); bsAsig = r2(bsAsig + bsb); }
     const lm = lecs.filter(l => l.met && l.met !== "ef" && f[l.met] > 0);
-    const o = { id:cbUid(), n:f.id, nn:f.num, cn:cbCliente(n.cid), t, nom, ab:bcv ? r2(f.bs * FBCV() + div) : nom, bv:f.bv, iv:0, dd:div > 0 ? c.dd : 0, tb:bcv ? "b" : "", ef:f.ef, us:f.us, ze:f.ze, mp:f.mp, bs:f.bs,
-      ta:f.bs > 0 && !bcv ? cbNum(CB.f.ta) : 0, bsb, tbc:f.bs > 0 ? tbc : 0, fp, ct:lm.map(l => l.ct || "?").join(","), cd:lm.filter(l => !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
-      lx:i === 0 ? lx : "", rf, est:"cola", rec, fa:"", cap:caps.length, gr, gn };
+    const nf = cbNotas().find(q => q.id === f.id) || n;
+    const o = { id:cbUid(), n:f.id, nn:f.num, cn:cbCliente(n.cid), t, nom, ab:bcv ? r2(f.bs * FBCV() + div) : r2(f.bs + div), bv:f.bv, iv:f.iv, dd:div > 0 ? c.dd : 0, tb:bcv ? "b" : "", ef:f.ef, us:f.us, ze:f.ze, mp:f.mp, bs:f.rb,
+      ta:f.rb > 0 && !bcv ? cbNum(CB.f.ta) : 0, bsb, tbc:f.rb > 0 ? tbc : 0, fp, ct:lm.map(l => l.ct || "?").join(","), cd:lm.filter(l => !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
+      lx:i === 0 ? lx : "", rf, est:"cola", rec, fa:nf.fac ? nf.fac[0] : "", cap:caps.length, gr, gn };
     if(i === 0 && Object.keys(sf).length) o.sf = sf; return o; });
   const out = []; let aCola = false;
   for(let i = 0; i < rows.length; i++){
@@ -1528,17 +1626,17 @@ function cbUnirFilas(L){
   const S = k => r2(L.reduce((s, x) => s + (Number(x[k]) || 0), 0) + (Number(sf[k]) || 0));
   const partes = L.map(x => ({ nn:x.nn, n:x.n, nom:Number(x.nom) || 0, bv:cbBv(x, cbNotas().find(q => q.id === x.n)) }));
   return Object.assign({}, p, { unido:true, ef:S("ef"), us:S("us"), ze:S("ze"), mp:S("mp"), bs:S("bs"), bsb:r2(L.reduce((s, x) => s + (Number(x.bsb) || 0), 0)), nom:r2(L.reduce((s, x) => s + (Number(x.nom) || 0), 0) + sfT),
-    nn:L.map(x => x.nn).join(" + "), partes, sfT, cap:Math.max.apply(null, L.map(x => Number(x.cap) || 0)), iv:0, ab:r2(L.reduce((s, x) => s + (Number(x.ab) || 0), 0)),
+    nn:L.map(x => x.nn).join(" + "), partes, sfT, cap:Math.max.apply(null, L.map(x => Number(x.cap) || 0)), iv:r2(L.reduce((s, x) => s + (Number(x.iv) || 0), 0)), ab:r2(L.reduce((s, x) => s + (Number(x.ab) || 0), 0)),
     est:L.some(x => x.est === "revisar") ? "revisar" : L.some(x => x.est === "cola") ? "cola" : L.every(x => x.est === "confirmado") ? "confirmado" : L.some(x => x.est === "rechazo") ? "rechazo" : "cobrado", obs:(L.find(x => x.obs) || {}).obs || "" });
 }
 function cbColapsa(list){ const vistos = new Set(); return list.map(c => { if(!c.gr) return c; if(vistos.has(c.gr)) return null; vistos.add(c.gr); return cbUnido(c); }).filter(Boolean); }
 /*FIN MULTI*/
 function cbSum(){
-  const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), resto = r2(x.saldo - c.bv);
+  const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), mu = x.multi ? 0 : cbMunBv(n, c.bv), resto = r2(x.saldo - c.bv - mu);
   const di = $("cbDcI"); if(di){
     const dr = x.dr; di.className = "cbdci" + (dr && !dr.dec.auto ? " pa" : "");
-    di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${money(dr.dcm)}</b> · la nota queda en <b class="num">${money(r2(cbNeto(n) - dr.dcm))}</b></span>` +
-      (dr.adm ? `<span>Como es un cobro de administración, queda aprobado y se pone en Holded al guardar.</span>`
+    di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${cbM(dr.dcm, n)}</b> · la nota queda en <b class="num">${cbM(r2(cbNeto(n) - dr.dcm), n)}</b></span>` +
+      (dr.adm ? `<span>Como es un cobro de administración, queda aprobado y se registra en el sistema al guardar.</span>`
         : dr.dec.auto ? `<span class="ok">Se aplica solo: el pago cae en el día hábil ${dr.dec.dh} de ${DCL}. Administración recibe el aviso.</span>`
         : `<span class="pa">El pago cae en el día hábil ${dr.dec.dh} (el límite es ${DCL}): el descuento queda por aprobar por administración.</span>`) +
       (c.bv > 0 && c.bv < x.saldo - 0.5 ? `<span>Con este descuento aún quedarían ${money(r2(x.saldo - c.bv))} por cobrar.</span>` : ""); }
@@ -1548,26 +1646,28 @@ function cbSum(){
       : !(bsb > 0) && d > 0 ? `<b>Falta el monto en Bs.</b> Escribe arriba los bolívares que pagó el cliente (el monto de la captura) y la tasa sale sola.`
       : "Si el pago cubre la nota, toca «Cubre la nota completa»: la tasa sale sola y solo verificas que sea la acordada. Si no, escribe la tasa acordada."; }
   const br = $("cbBsRow"); if(br && !esB(n)) br.hidden = !(c.bs > 0 || cbNumBs(CB.f.bsb) > 0 || CB.bsOn); const dl = $("cbDd"); if(dl) dl.hidden = !(c.div > 0);
-  const dif = r2(x.saldo - c.bv), ajA = cbAjAdm(x, dif), tl = $("cbTopL");
+  const dif = r2(x.saldo - c.bv - mu), ajA = cbAjAdm(x, dif), tl = $("cbTopL");   // con la retención municipal que se registrará junto con el cobro
   const aL = $("cbAjL"); if(aL) aL.hidden = true;
-  if(aL && ajA != null){ aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01; const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
-    const tx = $("cbAjT"); if(tx) tx.textContent = "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
+  if(aL && ajA != null){ const forz = dif > AJ_LINEA_MAX + 0.001 && dif <= AJ_FORZADO + 0.001; aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01 || (Math.abs(dif) > AJ_LINEA_MAX + 0.001 && !forz); const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
+    const tx = $("cbAjT"); if(tx) tx.textContent = (forz ? "Ajuste autorizado (pasa del tope normal de " + money(AJ_LINEA_MAX) + "): la nota baja " + money(dif) + ". " : "") + "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
   if(tl){ tl.hidden = !(c.nom > 0); tl.innerHTML = c.nom > 0 ? `<span>Este cobro abona <b>${cbM(c.bv, n)}</b></span><span class="${dif >= CENT ? "" : "ok"}">${esc(cbDifTxt(dif, n))}</span>` : ""; }
   const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + 0.5), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
   s.innerHTML = esB(n)
     ? (c.bs > 0 ? `<div><span>Bolívares</span><b class="num">${cbM(c.bs, n)}</b></div>` : "") + (c.div > 0 ? `<div><span>Divisas${c.dd ? " (−" + c.dd + " %)" : ""}</span><b class="num">${money(c.div)} → ${cbM(r2(c.bv - c.bs), n)}</b></div>` : "") +
-      `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
+      `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
     : `<div><span>Cobrado</span><b class="num">${money(c.nom)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${money(Math.max(0, resto))}</b></div>`;
   if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
     s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
-  if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
-    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va a Holded)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
-  else if(n.fac && c.bv > 0){ const iv = cbIvaDe(n, c.bv);
+  if(n.fac && c.iv > 0 && x.multi){ const ivm = r2(Math.min(c.iv, x.ivaP || 0));
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(ivm, n)}</b></div><div><span>IVA que falta de las notas</span><b class="num">${cbM(x.ivaP || 0, n)}</b></div><div class="big">`); }
+  else if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
+  else if(n.fac && c.bv > 0 && !x.multi){ const iv = cbIvaDe(n, c.bv);
     s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA ${IVAP} % aparte</span><b class="num">${cbM(iv.iva, n)}</b></div>` + (iv.rt ? `<div><span>Retención ${iv.rt} % del IVA</span><b class="num">−${cbM(iv.ret, n)}</b></div>` : "") +
       `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
   const fpF = cbFpFalta(), fpX = cbFpFutura(); const fx = $("cb_fpx"); if(fx && fx.closest){ const w = fx.closest(".cbfpx"); if(w) w.classList.toggle("ok", !fpF); }
   const capMal = c.nom > 0 ? cbCapMal(n, c) : "";
-  $("cbGo").disabled = c.nom <= 0 || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal; $("cbGo").textContent = CB.busy ? "GUARDANDO…" : cbCapLeyendo() ? "LEYENDO LAS CAPTURAS…" : x.multi ? "CONTINUAR" : CB.edit ? "GUARDAR CORRECCIÓN" : "GUARDAR COBRO";
+  $("cbGo").disabled = c.nom <= 0 || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal; $("cbGo").textContent = CB.busy ? "Guardando…" : cbCapLeyendo() ? "Leyendo las capturas…" : x.multi ? "Continuar" : CB.edit ? "Guardar corrección" : "Guardar cobro";
   $("cbErr").textContent = fpF && c.nom > 0 && !cbCapLeyendo() ? "La captura no tiene fecha: escribe la fecha del pago." : fpX ? "La fecha del pago no puede ser después de hoy." : sobra ? (n.fac ? "Eso es más que el neto (" + cbM(x.saldo, n) + ") y el IVA (" + cbM(cbIvaPend(n), n) + ") que faltan." : "Eso es más de lo que falta de la nota (" + cbM(x.saldo, n) + ").") : sinTasa ? "Escribe la tasa acordada con el cliente: es obligatoria cuando una nota en USD se paga en bolívares." : sinTasaB ? "Escribe la tasa BCV del día del pago para pasar los bolívares a dólares BCV." : CB.err;
   if(capMal && !$("cbErr").textContent) $("cbErr").innerHTML = esc(capMal) + `<br><button type="button" class="txt" data-cb="capok">La captura está bien así: dejar guardar</button>`;
 }
@@ -1647,7 +1747,7 @@ async function cbRefresca(){
   CB.sync = "";
   await cbFlush();
   try{ const hace = Date.now() / 1000 - 30 * 86400, ids = (S.nt || []).filter(r => r[7] >= 0.01 || r[13] || (r[12] || []).some(p => p[2] >= hace)).map(x => x[0]).slice(-90).join(",");
-    const r = await cbSrv("cobros", ids ? { ids } : {}); if(r && r.estado === "ok" && Array.isArray(r.cobros)){ CB.cobros = r.cobros; if(Array.isArray(r.sol)) CB.sol = r.sol; if(r.ret && typeof r.ret === "object") CB.ret = r.ret; if(Array.isArray(r.tasas) && r.tasas.length) CB.tasas = r.tasas; cbSave(); cbVivo(r.nt); } else if(r && r.estado === "no") CB.sync = "este dispositivo no está autorizado para cobros"; }
+    const r = await cbSrv("cobros", ids ? { ids } : {}); if(r && r.estado === "ok" && Array.isArray(r.cobros)){ CB.cobros = r.cobros; if(Array.isArray(r.sol)) CB.sol = r.sol; if(r.ret && typeof r.ret === "object") CB.ret = r.ret; if(r.otras && typeof r.otras === "object") CB.otras = r.otras; if(Array.isArray(r.tasas) && r.tasas.length) CB.tasas = r.tasas; cbSave(); cbVivo(r.nt); } else if(r && r.estado === "no") CB.sync = "este dispositivo no está autorizado para cobros"; }
   catch(e){ CB.sync = "sin conexión: se muestra lo último guardado"; }
   cbCapFlush();
   if(Date.now() - CB.t0 > 3e5){
@@ -1664,7 +1764,7 @@ function cbVivo(m){
     if(v === null){ if(r[7] >= 0.01){ r[6] = r[5]; r[7] = 0; r[10] = 0; r[11] = r[8] === "b" ? 0 : null; } return; }   // Holded ya no la tiene pendiente
     r[5] = v[0]; r[6] = v[1]; r[7] = v[2]; r[9] = v[3]; r[12] = v[4] || []; if(v.length > 5) r[13] = v[5] || null;
     r[10] = r[8] === "b" && !v[3] ? r2(v[2] * FBCV()) : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
-    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / (1 - v[3] / 100)) : v[2]) : null; });            // dólares BCV de lo que falta
+    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : v[2]) : null; });            // dólares BCV de lo que falta
   CB.vivo = Date.now();
 }
 function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota = null; CB.edit = null; CB.rec = null; CB.ok = null; CB.del = null; CB.tab = CB.tab || "pend"; CB.rc.ficha = null; cobRender(); cobBadge(); cbRefresca(); if(CB.tab === "rc") rcCarga(true); }
@@ -1694,10 +1794,10 @@ async function cbGuardar(){
     rf:(CB.f.rf || "").trim().slice(0, 120), est:"cola", rec:"", fa:x.n.fac ? x.n.fac[0] : "", cap:caps.length };
   const nv = String(CB.f.nv || "").trim().slice(0, 300); if(nv) o.nv = nv;
   if(x.dr){ o.dc = x.dr.pct; o.dcm = x.dr.dcm; o.dce = x.dr.adm ? "aprobado" : x.dr.dec.auto ? "automático" : "por aprobar"; o.dh = x.dr.dec.dh; }   // el servidor lo vuelve a decidir; esto es lo que se ve si no hay conexión
-  if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = "1"; }
+  if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = ajG === "f" ? "f" : "1"; }
   o.rec = cbSigRec(!!o.ad);
   const r = await cbEnviar(o); CB.busy = false;
-  if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". Holded ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
+  if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
   let cobro, reg = null;
   if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
   caps.forEach((k, i) => { if(k.f) cbCapGuarda(o.id, cobro.rec, k.f, i); });                // las capturas se suben aparte, sin hacer esperar el recibo
@@ -1748,7 +1848,7 @@ function cbImg(c){
 /* al compartir la imagen, el texto lleva solo el número de recibo y el de nota: basta para encontrarlo luego con el buscador de WhatsApp */
 async function cbShare(id){
   const c = cbCobros().find(x => x.id === id) || (CB.ok && CB.ok.cobro && CB.ok.cobro.id === id ? CB.ok.cobro : null); if(!c || !c.rec) return; const txt = cbReciboTxt(c);
-  try{ const blob = CB.img[c.id] || await cbImg(c); CB.img[c.id] = blob; await navigator.share({ files:[new File([blob], "Recibo " + c.rec + ".png", { type:"image/png" })], text:"Recibo " + c.rec + " · " + (c.gr ? String(c.gn || c.nn || "") : "Nota " + (c.nn || "")) }); }
+  try{ const blob = CB.img[c.id] || await cbImg(c); CB.img[c.id] = blob; await prevCompartir(new File([blob], "Recibo " + c.rec + ".png", { type:"image/png" }), "Recibo " + c.rec + " · " + (c.gr ? String(c.gn || c.nn || "") : "Nota " + (c.nn || ""))); }
   catch(e){ if(e && e.name === "AbortError") return; CB.avisos.push("Este teléfono no dejó compartir la imagen. Usa «Enviar solo el texto por WhatsApp»."); cobRender(); }
 }
 
@@ -1757,13 +1857,21 @@ async function cbShare(id){
 function cbFilaAcc(n, saldo){
   const s = cbSolDe(n);
   if(n.fac){ const ip = cbIvaDe(n, saldo), rt = ip.rt, f = saldo < 0.01 ? cbIvaFalta(n) : 0;
-    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
+    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en Administración › Cobros › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
     return `<div class="cbx"><small>IVA aparte: <b class="num">${cbM(ip.iva, n)}</b>${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
   if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
   if(!esB(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
   return `<div class="cbx"><small>Sin factura legal</small><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Solicitar factura</button></div>`;
 }
 /* en la pantalla de la nota: pedir la factura, o (ya facturada) IVA aparte, retención y comprobante */
+/* (10 dic 2026) otras retenciones de la nota (municipal, etc.): comprobantes sueltos, todos los que haga falta; la de IVA tiene su propio bloque con el 75 / 100 % */
+function cbOtrasHtml(n, x){
+  const L = (CB.otras || {})[n.id] || [], T = { mun:"Municipal", otra:"Otra", iva:"IVA (adicional)" };
+  const mun = L.some(o => o.tp === "mun") && x && x.saldo >= 0.01 ? r2(x.saldo * RETMUN / 100) : 0;   // se calcula sobre el NETO de la nota (no sobre el IVA) y es aparte de la retención de IVA
+  return `<span class="lbl">Otras retenciones</span>` + (mun ? `<div class="cbsum"><div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % del neto</span><b class="num">−${cbM(mun, n)}</b></div><div class="big"><span>Neto que paga el cliente</span><b class="bs num">${cbM(r2(x.saldo - mun), n)}</b></div></div>` : "") + (L.length ? L.map(o => `<div class="okb"><b>${esc(T[o.tp] || "Otra")} · comprobante subido</b>${o.t ? esc(cbHora(o.t)) : "Administración lo verá en su bandeja."}</div>`).join("")
+    : `<p class="hint">Si el cliente también retuvo impuesto municipal u otro impuesto, sube aquí cada comprobante. Se pueden agregar varios.</p>`)
+    + `<input type="file" id="cbFileX" accept="image/*,application/pdf" hidden><div class="f"><button type="button" class="ghost" data-cb="xsubir" data-tp="mun">+ RETENCIÓN MUNICIPAL</button><button type="button" class="ghost" data-cb="xsubir" data-tp="otra">+ OTRA RETENCIÓN</button></div>`;
+}
 function cbFacBox(n, x){
   const s = cbSolDe(n);
   if(!n.fac){
@@ -1787,7 +1895,7 @@ function cbFacBox(n, x){
       (cp === "adjunto" ? `<input type="file" id="cbFile" accept="image/*,application/pdf" hidden><button class="ghost" data-cb="subir">${rr.url ? "SUBIR OTRO ARCHIVO" : "ELEGIR FOTO O PDF"}</button>
         <p class="hint">Elige la foto o el PDF desde la galería o los archivos del teléfono (por ejemplo, lo que te mandaron por WhatsApp).</p>` : "") +
       (CB.up ? `<div class="msg">${esc(CB.up)}</div>` : "") +
-      (rr.rec ? `<div class="okb"><b>Recibido en administración</b>${esc(rr.rec)}</div>` : rr.url ? `<div class="okb"><b>Comprobante subido</b>Administración lo verá en su bandeja.</div>` : cp === "whatsapp" ? `<p class="hint">Mándalo por WhatsApp a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : cp === "fisico" ? `<p class="hint">Llévalo a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : "") : "") + `</div>`;
+      (rr.rec ? `<div class="okb"><b>Recibido en administración</b>${esc(rr.rec)}</div>` : rr.url ? `<div class="okb"><b>Comprobante subido</b>Administración lo verá en su bandeja.</div>` : cp === "whatsapp" ? `<p class="hint">Mándalo por WhatsApp a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : cp === "fisico" ? `<p class="hint">Llévalo a administración con el número de la nota (${esc(n.num)}) y la factura (${esc(n.fac[0])}).</p>` : "") : "") + cbOtrasHtml(n, x) + `</div>`;
 }
 function cbFacHtml(){
   const n = cbNotas().find(x => x.id === CB.fac); if(!n){ CB.fac = null; return ""; }
@@ -1810,19 +1918,20 @@ async function cbFacEnviar(){
   }catch(e){ CB.facErr = "Sin conexión. Cuando tengas señal, vuelve a tocar «Enviar solicitud»."; }
   CB.facBusy = false; cobRender(); window.scrollTo(0, 0);
 }
-async function cbFacCancelar(id){
-  try{ const r = await cbSrv("solcancel", { r:id }); if(r && r.estado === "ok"){ CB.sol = r.sol || []; cbSave(); } else CB.avisos.push((r && r.msg) || "No se pudo cancelar la solicitud."); }
-  catch(e){ CB.avisos.push("Sin conexión: no se pudo cancelar la solicitud. Intenta de nuevo."); }
-  cobRender();
+async function cbFacCancelar(id, b){
+  const bt = btOcupa(b, "Cancelando…", "Cancelada");
+  try{ const r = await cbSrv("solcancel", { r:id }); if(r && r.estado === "ok"){ CB.sol = r.sol || []; cbSave(); await bt.ok(); cobRender(); } else bt.mal((r && r.msg) || "No se pudo cancelar la solicitud."); }
+  catch(e){ bt.mal("Sin conexión: no se pudo cancelar la solicitud. Intenta de nuevo."); }
 }
 /* retención: se ve al instante y se manda al receptor. rt = 0 | 75 | 100 (o null si solo cambia el comprobante); cp = adjunto | whatsapp | fisico (o null) */
+const cbK = () => VISTA === "admin" && CB.adX && S.adm ? { k:S.adm } : {};   // administración sube/marca la retención de notas de cualquier vendedor
 async function cbRetSet(nid, rt, cp){
   const n = cbNotas().find(x => x.id === nid); if(!n) return; const cur = cbRet(n) || { rt:0, cp:"", url:"", rec:"" };
   const nuevo = Object.assign({}, cur, { n:nid, nn:n.num, cn:cbCliente(n.cid), fa:n.fac ? n.fac[0] : "", rt:rt != null ? rt : cur.rt, cp:(rt === 0 ? "" : cp != null ? cp : cur.cp) || "" });
   CB.ret = Object.assign({}, CB.ret, { [nid]: nuevo }); CB.up = ""; cbSave(); cobRender();
   try{
-    const r = await cbSrv("ret", { x:cbB64({ n:nid, rt:nuevo.rt, cp:nuevo.cp === "adjunto" && !nuevo.url ? "" : nuevo.cp }) });
-    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, r.ret, { [nid]: Object.assign({}, r.ret[nid] || nuevo, nuevo.cp === "adjunto" && !(r.ret[nid] || {}).url ? { cp:"adjunto" } : {}) }); cbSave(); }
+    const r = await cbSrv("ret", Object.assign({ x:cbB64({ n:nid, rt:nuevo.rt, cp:nuevo.cp === "adjunto" && !nuevo.url ? "" : nuevo.cp }) }, cbK()));
+    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, CB.ret, r.ret, { [nid]: Object.assign({}, r.ret[nid] || nuevo, nuevo.cp === "adjunto" && !(r.ret[nid] || {}).url ? { cp:"adjunto" } : {}) }); cbSave(); }
     else CB.avisos.push((r && r.msg) || "No se pudo guardar la retención.");
   }catch(e){ CB.avisos.push("Sin conexión: la retención quedó marcada en este teléfono pero no llegó a administración. Vuelve a marcarla cuando tengas señal."); }
   cobRender();
@@ -1843,16 +1952,16 @@ function cbArchivo(f, max, q){
     im.src = url;
   });
 }
-async function cbSubir(f){
-  const n = cbNotas().find(x => x.id === CB.nota); if(!n || !f) return; const rt = (cbRet(n) || {}).rt || 0;
-  if(!rt){ CB.avisos.push("Primero marca cuánto retiene el cliente (75 % o 100 %)."); cobRender(); return; }
+async function cbSubir(f, tipo, nid){
+  const n = cbNotas().find(x => x.id === (nid || CB.nota)); if(!n || !f) return; const tp = tipo === "mun" || tipo === "otra" ? tipo : "iva", rt = tp === "iva" ? (cbRet(n) || {}).rt || 0 : 0;
+  if(tp === "iva" && !rt){ CB.avisos.push("Primero marca cuánto retiene el cliente (75 % o 100 %)."); cobRender(); return; }
   CB.up = "Subiendo el comprobante…"; cobRender();
   let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
   try{
     const a = await cbArchivo(f);
-    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"ret", cod, d, x:{ n:n.id, rt }, nombre:f.name, tipo:a.tipo, b64:a.b64 }) });
+    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"ret", cod, d, k:cbK().k || "", x:tp === "iva" ? { n:n.id, rt } : { n:n.id, tp }, nombre:f.name, tipo:a.tipo, b64:a.b64 }) });
     const r = JSON.parse(await res.text());
-    if(r && r.estado === "ok" && r.ret){ CB.ret = r.ret; cbSave(); CB.up = ""; }
+    if(r && r.estado === "ok" && r.ret){ CB.ret = Object.assign({}, CB.ret, r.ret); if(r.otras) CB.otras = Object.assign({}, CB.otras, r.otras); cbSave(); CB.up = ""; }
     else { CB.up = ""; CB.avisos.push(r && r.estado === "no" ? "Este dispositivo ya no está autorizado. Habla con administración." : (r && r.msg) || "No se pudo subir el comprobante."); }
   }catch(e){ CB.up = ""; CB.avisos.push(e && e.message && !/fetch|network|load failed/i.test(e.message) ? e.message : "Sin conexión: el comprobante no se subió. Inténtalo de nuevo con señal, o mándalo por WhatsApp."); }
   cobRender();
@@ -1874,13 +1983,14 @@ const admVenTxt = s => admEsYo(s) ? "Reinhard" : s;
 function admBadge(){
   const b = $("admN"); if(!b) return;
   const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
-  const n = AD.ped.length + AD.rev.length + AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length + stock + (AD.cb ? admCobN() : 0);
+  const n = AD.ped.length + AD.rev.length + AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length + stock + (AD.cb ? admCobN() : 0) + (typeof f5Pend === "function" ? f5Pend() : 0);
   b.hidden = !n; b.textContent = n; ntxBadge(n);
 }
-function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
+function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.retx = r.retx || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
 function admAplicaB(r){
   if(r && r.estado === "ok"){
-    AD.ped = r.ped || []; AD.pre = r.pre || []; AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = r.hechos || []; AD.cfg = r.cfg || AD.cfg;
+    const admNum = x => parseInt(String(x.nota || x.num || x.origen || "").replace(/\D/g, ""), 10) || 0, porNum = L => (L || []).slice().sort((p, q) => admNum(q) - admNum(p));   // más nuevo (número mayor) primero
+    AD.ped = porNum(r.ped); AD.pre = porNum(r.pre); AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = porNum(r.hechos); AD.cfg = r.cfg || AD.cfg;
     AD.ahora = r.ahora || Math.floor(Date.now() / 1000); AD.recv = Date.now(); AD.errB = ""; AD.cargB = true; return true;
   }
   AD.errB = (r && r.estado === "no") ? "Esta llave de administración ya no es válida." : (r && r.msg) || "No se pudo leer la bandeja de pedidos."; return false;
@@ -1892,7 +2002,8 @@ async function admCarga(forzar){
     (async () => { try{ admAplica(await admSrv("adm")); }catch(e){ AD.err = "Sin conexión."; } })(),
     (async () => { try{ const r = await admSrv("bandeja", forzar ? { f:1 } : null); if(g === AD.gen) admAplicaB(r); }catch(e){ AD.errB = "Sin conexión."; } })(),
     admCobCarga(forzar),
-    typeof f3EntAdmCarga === "function" ? f3EntAdmCarga() : null
+    typeof f3EntAdmCarga === "function" ? f3EntAdmCarga() : null,
+    typeof f5AdmCarga === "function" ? f5AdmCarga() : null
   ]);
   admBadge(); if(VISTA === "admin" && !admEscribiendo()) admRender();
 }
@@ -1905,9 +2016,33 @@ async function admAcc(ex, msg){
 /* cambios de la bandeja (ocultar, mostrar, revisado): se ven al instante y el servidor confirma después */
 async function admBac(ex, msg, local, undo){
   AD.gen++; if(local) local(); admBadge(); admRender(); admToast(msg, undo);
-  try{ const r = await admSrv("bacc", ex); if(!admAplicaB(r)){ await admCarga(true); return; } }
-  catch(e){ AD.errB = "Sin conexión: el cambio no se guardó."; admCarga(true); return; }
+  try{ const r = await admSrv("bacc", ex); if(!admAplicaB(r)){ admToast("No se guardó: el elemento volvió a la lista."); await admCarga(true); return; } }
+  catch(e){ AD.errB = "Sin conexión: el cambio no se guardó."; admToast("Sin conexión: no se guardó, el elemento volvió a la lista."); admCarga(true); return; }
   admBadge(); admRender();
+}
+/* Línea fina arriba mientras la app consulta al sistema (refrescos y acciones): se nota que los números se están poniendo al día. Aparece si tarda más de 0,35 s. */
+(function(){ let n = 0, tm = 0; const f0 = window.fetch.bind(window);
+  const on = () => { n++; if(n === 1){ clearTimeout(tm); tm = setTimeout(() => { const b = $("ntxLoad"); if(b) b.classList.add("on"); }, 350); } };
+  const off = () => { n = Math.max(0, n - 1); if(!n){ clearTimeout(tm); const b = $("ntxLoad"); if(b) b.classList.remove("on"); } };
+  window.fetch = function(u, o){ if(!(typeof u === "string" && typeof SCRIPT_URL !== "undefined" && u.indexOf(SCRIPT_URL) === 0)) return f0(u, o); on(); return f0(u, o).finally(off); };
+})();
+/* Botón con tres estados, el mismo en toda la app: trabajando (círculo + verbo) → hecho ✓ → o «no se pudo» con el motivo justo debajo.
+   Uso: const bt = btOcupa(b, "Aprobando…", "Aprobada"); … await bt.ok() si salió bien, bt.mal("motivo") si no. Nunca queda en silencio. */
+function btLimpia(b){ let n = b.nextElementSibling; while(n && (n.classList.contains("bterr") || n.classList.contains("btlento"))){ const x = n.nextElementSibling; n.remove(); n = x; } }
+function btOcupa(b, verbo, hecho){
+  if(!b || !b.isConnected) return { ok:() => Promise.resolve(), mal:() => {} };
+  btLimpia(b);
+  const t0 = b.dataset.sure ? esc(b.dataset.t0 || "") : b.innerHTML; delete b.dataset.sure;
+  b.disabled = true; b.classList.add("adivon", "btbusy"); b.setAttribute("aria-busy", "true");
+  b.innerHTML = `<span class="adspin" aria-hidden="true"></span>${esc(verbo)}`;
+  const lento = setTimeout(() => { if(!b.isConnected || !b.classList.contains("btbusy")) return; const n = document.createElement("div"); n.className = "btlento"; n.setAttribute("role", "status"); n.textContent = "Sigue trabajando; no cierres la app."; b.insertAdjacentElement("afterend", n); }, 8000);
+  const fin = () => { clearTimeout(lento); btLimpia(b); b.removeAttribute("aria-busy"); b.classList.remove("btbusy"); };
+  return {
+    ok: () => new Promise(r => { fin(); if(!b.isConnected){ r(); return; } b.innerHTML = `<span aria-hidden="true">✓</span> ${esc(hecho || "Hecho")}`; setTimeout(r, 700); }),
+    mal: msg => { fin(); if(!b.isConnected) return; b.classList.remove("adivon"); b.innerHTML = t0; b.disabled = false;
+      const n = document.createElement("div"); n.className = "bterr"; n.setAttribute("role", "alert"); n.textContent = msg || "No se pudo. Intenta de nuevo."; b.insertAdjacentElement("afterend", n);
+      setTimeout(() => { if(n.isConnected) n.remove(); }, 12000); }
+  };
 }
 function admToast(txt, undo){
   let t = $("admToast");
@@ -1926,7 +2061,7 @@ function admCopia(txt){
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, viejo); else viejo();
 }
 const admTxt = q => "Factura fiscal " + q.nn + "\nCliente: " + q.cn + "\nVendedor: " + q.ven + (q.cm ? "\nInstrucciones del vendedor: " + q.cm : "\nSin instrucciones adicionales del vendedor.");
-const ADM_VEND = ["Elías", "Gabriel", "Natasha", "Nersi", "Randy"];
+const ADM_VEND = ["Elías", "Gabriel", "Natasha", "Nersi", "Randy", "Julián", "Lisandro", "Adriana"];
 const ADM_SVG = {
   ok:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   pr:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.5M12 17.4v.1"/></svg>',
@@ -1946,7 +2081,9 @@ function admVends(){
 }
 function admChips(){
   const L = [["", "Todos"]].concat(admVends().map(n => [n, n]), [["__yo", "Yo"]]);
-  return `<div class="achips" role="group" aria-label="Vendedor">${L.map(([k, l]) => `<button class="achip" data-ad="ven" data-k="${esc(k)}" aria-pressed="${AD.ven === k}">${esc(l)}</button>`).join("")}</div>`;
+  const act = (L.find(([k]) => k === AD.ven) || L[0])[1];
+  const bt = `<div class="achips avwrap"><button class="achip avsel" data-ad="venabre" aria-expanded="${!!AD.venAbre}"><span>Vendedor: <b>${esc(act)}</b></span><span aria-hidden="true">${AD.venAbre ? "▴" : "▾"}</span></button></div>`;
+  return bt + (AD.venAbre ? `<div class="achips avlista" role="group" aria-label="Vendedor">${L.map(([k, l]) => `<button class="achip" data-ad="ven" data-k="${esc(k)}" aria-pressed="${AD.ven === k}">${esc(l)}</button>`).join("")}</div>` : "");
 }
 const admCli = v => v.nuevo ? "Cliente nuevo" + (v.nombreNuevo ? ": " + v.nombreNuevo : v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? ": " + v.cliente : "") : (v.cliente || "Sin cliente");
 /* Cliente nuevo (2 dic 2026): en la tarjeta, Mango adjunta la foto del RIF (sube al pedido en Holded, igual que la del vendedor) y el teléfono.
@@ -1957,14 +2094,23 @@ const admNvGuarda = () => { try{ localStorage.setItem(LSNV, JSON.stringify(ADNV)
 const admNvNom = v => v.nombreNuevo || (v.cliente && !/^\s*cliente nuevo\s*$/i.test(String(v.cliente)) ? v.cliente : "");
 const admNvTel = v => { const x = ADNV[v.id] || {}; return String(x.tel != null ? x.tel : v.tel || "").trim(); };
 const admNvRif = v => !!(v.rif || (ADNV[v.id] || {}).up === "ok");
+const ADIMG = {};   // fotos de RIF abiertas en pantalla (no se guardan en el teléfono)
 function admCnHtml(v){
-  const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok";
-  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : admNvRif(v) ? `<span class="anvs ok">${NI.ok} RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  const x = ADNV[v.id] || {}, sube = x.up === "sube", mio = x.up === "ok", rif = admNvRif(v), img = ADIMG[v.id];
+  const est = sube ? `<span class="anvs">Subiendo la foto…</span>` : rif ? `<span class="anvs ok">${NI.ok} RIF adjunto al ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"} en Holded${mio ? "" : " (lo mandó " + esc(admVenTxt(v.vend) || "el vendedor") + ")"}</span>` : `<span class="anvs no">Falta la foto del RIF</span>`;
+  const val = (k, d) => esc(x[k] != null ? x[k] : d);
   return `<div class="anv"><b>Cliente nuevo${admNvNom(v) ? ": " + esc(admNvNom(v)) : ""}</b>
     ${est}${x.up === "err" ? `<div class="msg">${esc(x.msg || "No se pudo subir la foto.")}</div>` : ""}
-    <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${admNvRif(v) ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
+    ${rif ? `<button type="button" class="ghost" data-ad="rifver" data-id="${esc(v.id)}">${img ? "OCULTAR LA FOTO" : "VER LA FOTO DEL RIF"}</button>` : ""}
+    ${img ? `<img class="anvimg" src="${img}" alt="Foto del RIF del cliente nuevo">` : ""}
+    <button type="button" class="ghost" data-ad="rifsel" data-id="${esc(v.id)}"${sube ? " disabled" : ""}>${rif ? "CAMBIAR FOTO DEL RIF" : "FOTO DEL RIF"}</button>
+    <label><span>Razón social (como sale en el RIF)</span><input class="fld" data-nv="nombre" data-id="${esc(v.id)}" type="text" autocomplete="off" value="${val("nombre", admNvNom(v))}"></label>
+    <label><span>RIF</span><input class="fld num" data-nv="rif" data-id="${esc(v.id)}" type="text" autocomplete="off" placeholder="J-12345678-9" value="${val("rif", "")}"></label>
+    <label><span>Dirección fiscal (opcional)</span><input class="fld" data-nv="dir" data-id="${esc(v.id)}" type="text" autocomplete="off" value="${val("dir", "")}"></label>
     <label><span>Teléfono</span><input class="fld num" data-nv="tel" data-id="${esc(v.id)}" type="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" value="${esc(admNvTel(v))}"></label>
-    <small>Con la foto del RIF Claude saca la razón social, el número y la dirección fiscal para crear la ficha.</small></div>`;
+    <button type="button" class="send" data-ad="cclie" data-id="${esc(v.id)}">CREAR CLIENTE EN EL SISTEMA</button>
+    ${x.res ? `<div class="${x.res.ok ? "okb" : "msg"}">${esc(x.res.msg)}</div>` : ""}
+    <small>Mira la foto, escribe los datos y toca el botón: se crea la ficha con la etiqueta del vendedor y se pone en el ${v.tipo === "presupuesto" ? "presupuesto" : "pedido"}. Después ya se puede convertir en nota.</small></div>`;
 }
 function admCopTxt(v){
   if(!v) return "";
@@ -1999,7 +2145,7 @@ function admCard(v, conAnt){
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
       <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
       ${v.nota ? `<span class="aon">${NI.nota} ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">${NI.recibo} ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
-    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></article>`;
+    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<details class="otras"><summary aria-label="Más acciones">⋯</summary><div><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></details></div></article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
 function admFranjas(tipo){
@@ -2018,6 +2164,7 @@ function admProbs(h){
   const venc = t(h.venc); if(venc && !/^(ok|corregido|pagada)/i.test(venc)) p.push({ k:"Vencimiento", t:venc, c:"" });
   const desc = t(h.desc);
   if(/^falta/i.test(desc)){ if(admAhora() - (h.primera || 0) > 3600) p.push({ k:"Descuento", t:desc, c:"" }); else espera = true; }
+  if(typeof f3BcvEst === "function" && f3BcvEst(h) === "no"){ if(admAhora() - (h.primera || 0) > 3600) p.push({ k:"Descuento BCV", t:"la nota ya pasó la hora y no lo tiene: aplícalo (después de imprimir)", c:"" }); else espera = true; }
   const nv = t(h.notaV); if(/^(falta|leer)/i.test(nv)) p.push({ k:"Nota del vendedor", t:nv, c:"" });
   t(h.avisos).split(" · ").map(t).filter(Boolean).forEach(a => p.push({ k:"", t:a, c:/^STOCK:/i.test(a) ? "rojo" : "" }));
   return { p, espera };
@@ -2028,7 +2175,7 @@ function admHechos(tipo){
   if(!ab) return h;
   if(!n) return h + `<div class="box"><p class="hint">Nada en los últimos ${AD.cfg.hechosDias || 7} días.</p></div>`;
   return h + `<div class="ahg">` + hs.map(x => {
-    const pr = admProbs(x), ok = !!x.ok || !!x.visto || !pr.p.length;
+    const pr = admProbs(x), bf = f3BcvEst(x) === "no" && !x.visto && admAhora() - (x.primera || 0) > 3600, ok = !bf && (!!x.ok || !!x.visto || !pr.p.length);
     return `<div class="ahh ${ok ? "ok" : "pr"}"><div class="ahl"><span class="ahi">${ok ? ADM_SVG.ok : ADM_SVG.pr}</span>
       <span class="ahx"><span class="num">${esc(x.origen || "")} → ${esc(x.nota || "")}</span> · <span class="num">${money(x.total)}</span> · ${esc(cbFecha(x.fecha))}<small>${esc(x.cliente || "")} · ${esc(admVenTxt(x.vend))}${x.visto && !x.ok ? " · revisado" : ""}</small></span></div>
       ${!ok ? `<ul class="ahp">${pr.p.map(q => `<li class="${q.c}">${q.k ? "<b>" + esc(q.k) + ":</b> " : ""}${esc(q.t)}</li>`).join("")}</ul>` : pr.espera ? `<ul class="ahp"><li class="esp">Descuento: aún dentro de la hora para aplicarlo.</li></ul>` : ""}
@@ -2065,14 +2212,35 @@ function admFacturas(){
       <div class="f">${ok ? `<button class="txt" data-ad="norec" data-id="${esc(r.n)}">Deshacer</button>` : `<button class="txt" data-ad="rec" data-id="${esc(r.n)}">Marcar recibido</button>`}</div></article>`;
     h += pr.length ? pr.map(r => card(r, false)).join("") : `<div class="box"><p class="hint">${AD.cargado ? "No hay comprobantes de retención por recibir." : "Cargando…"}</p></div>`;
     if(rr.length) h += `<h2 class="bs" style="margin-top:6px">Recibidos</h2>` + rr.map(r => card(r, true)).join("");
+    const rx = (AD.retx || []).filter(r => admVenOk(r.ven));
+    if(rx.length) h += `<h2 class="bs" style="margin-top:6px">Otras retenciones · últimos 21 días</h2>` + rx.map(r => `<article class="od"><div class="h"><b>${esc(r.cn)}</b><span class="st low">${esc(({ mun:"Municipal", otra:"Otra", iva:"IVA adicional" })[r.tp] || "Otra")}</span></div>
+      <div class="i num">Nota ${esc(r.nn)}${r.fa ? " · Factura " + esc(r.fa) : ""} · ${esc(r.ven)} · ${esc(cbHora(r.t))}</div><div class="i">${r.url ? `<a class="txt" href="${esc(r.url)}" target="_blank" rel="noopener">Ver comprobante</a>` : "Sin archivo"}</div></article>`).join("");
   }
   return h;
 }
 /* ---------- ADMIN › Hoy (Fase 3): vendido, cobrado, por cobrar y vencido por tramos, por vendedor, y comisiones a la vista.
-   Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py a las 12:40 y 18:40 desde Holded). Ver panel_hoy() allí. ---------- */
+   Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py 4 veces al día desde Holded). Ver panel_hoy() allí. ---------- */
+/* arriba de «Hoy»: todo lo que espera una acción tuya, con su icono y un toque para ir a cada lista */
+function admEsperan(){
+  const nC = AD.cb ? admCobN() : 0, nP = AD.ped.length, nQ = AD.pre.filter(v => !v.vencido).length;
+  const nF = AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length;
+  const nB = AD.hechos ? AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600 && admVenOk(h.vend)).length : 0;
+  const nD = typeof f5Pend === "function" ? f5Pend() : 0, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0;
+  const L = [["ad", "ped", "Pedidos por convertir", nP, "bolsa"], ["ad", "pre", "Presupuestos", nQ, "doc"], ["ad", "cob", "Cobros por registrar", nC, "cobro"], ["ad", "fac", "Facturas y retenciones", nF, "factura"], ["ad", "ped", "Notas BCV sin descuento", nB, "cobro"],
+    ["f5", "dev", "Devoluciones por aprobar", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"]].filter(x => x[3] > 0);
+  if(!L.length) return `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`;
+  return `<div class="box esp"><span class="lbl">Te esperan</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+}
+/* accesos fijos en «Hoy» (aunque el panel aún no tenga cifras): las listas que no tienen pestaña propia */
+function admAccesos(){
+  if(typeof f4AdmCarga === "function") f4AdmCarga();
+  const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null;
+  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"]];
+  return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+}
 function admHoy(){
   const H = S.hoy;
-  if(!H || !Array.isArray(H.v)) return `<div class="box"><p class="hint">El panel aparece después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  if(!H || !Array.isArray(H.v)) return admEsperan() + admAccesos() + `<div class="box"><p class="hint">Las cifras del día aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40). Mientras tanto puedes usar los accesos de arriba.</p></div>`;
   const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
   const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
   const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
@@ -2086,15 +2254,16 @@ function admHoy(){
   /* comisiones sobre la base del mes (regla de Mango, 4 dic 2026): 5 % de las notas emitidas en el mes; las que aún no se cobran van resaltadas.
      Con «Mes anterior» elegido se ven las del mes anterior; con los otros periodos, las de este mes. */
   const mA = p === 3 ? 1 : 0, mes = mA ? "mes anterior" : "este mes";
-  const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && Array.isArray(r[9]) && r[9].some(x => x[5] === mA));
+  const pc100 = r => r[10] == null ? 5 : r[10];                                       // % de comisión del vendedor (config.json › comisiones)
+  const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && pc100(r) > 0 && Array.isArray(r[9]) && r[9].some(x => x[5] === mA));
   const vend = r => { const L = r[9].filter(x => x[5] === mA), con = L.filter(x => !x[6]), b = con.reduce((s, x) => s + x[3], 0), pb = con.reduce((s, x) => s + Math.min(x[3], x[4]), 0), np = con.filter(x => x[4] >= 0.01).length, ab = !!AD.fold["com" + r[0]];
     const notas = L.map(x => { const pen = x[4] >= 0.01;
-      return `<div class="hcn${pen ? " pen" : ""}${x[6] ? " sc" : ""}"><span><b>${esc(x[0])}</b><small>${esc(x[1] || "")} · día ${x[2]}</small></span><span class="num"><b>${money(x[3])}</b><small>${x[6] ? "sin comisión" : pen ? "por cobrar " + money(x[4]) : "cobrada"}</small></span><span class="num">${x[6] ? "—" : money(x[3] * 0.05)}</span></div>`; }).join("");
-    return `<div class="hcv"><button class="hch" data-ad="fold" data-k="com${esc(r[0])}" aria-expanded="${ab}"><span><b>${esc(r[1])}</b><small>Base ${money(b)} · ${con.length} ${con.length === 1 ? "nota" : "notas"}${np ? ` · <em>${np} por cobrar</em>` : ""}</small></span><span class="num"><b class="bs">${money(b * 0.05)}</b><small>${pb >= 0.01 ? money(pb * 0.05) + " aún sin cobrar" : "todo cobrado"}</small></span></button>${ab ? `<div class="hcl"><div class="hcn hd"><span>Nota</span><span>Base</span><span>5 %</span></div>${notas}</div>` : ""}</div>`; };
-  const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (5 % de la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
+      return `<div class="hcn${pen ? " pen" : ""}${x[6] ? " sc" : ""}"><span><b>${esc(x[0])}</b><small>${esc(x[1] || "")} · día ${x[2]}</small></span><span class="num"><b>${money(x[3])}</b><small>${x[6] ? "sin comisión" : pen ? "por cobrar " + money(x[4]) : "cobrada"}</small></span><span class="num">${x[6] ? "—" : money(x[3] * pc100(r) / 100)}</span></div>`; }).join("");
+    return `<div class="hcv"><button class="hch" data-ad="fold" data-k="com${esc(r[0])}" aria-expanded="${ab}"><span><b>${esc(r[1])}</b><small>${pc100(r)} % · Base ${money(b)} · ${con.length} ${con.length === 1 ? "nota" : "notas"}${np ? ` · <em>${np} por cobrar</em>` : ""}</small></span><span class="num"><b class="bs">${money(b * pc100(r) / 100)}</b><small>${pb >= 0.01 ? money(pb * pc100(r) / 100) + " aún sin cobrar" : "todo cobrado"}</small></span></button>${ab ? `<div class="hcl"><div class="hcn hd"><span>Nota</span><span>Base</span><span>${pc100(r)} %</span></div>${notas}</div>` : ""}</div>`; };
+  const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (sobre la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return chips + tiles + tramos + tabla + com + `${typeof f4HoyBtns === "function" ? f4HoyBtns() : ""}<button class="ghost" data-f3="eq">Equipo: vendedores y dispositivos</button><p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan a las 12:40 y 18:40; montos en dólares reales (notas BCV con su descuento).</p>`;
+  return admEsperan() + admAccesos() + chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -2104,23 +2273,41 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (AD.tab === "hoy" || AD.tab === "eq" || AD.tab === "dem" || AD.tab === "desp" ? "" : admChips()) + (err && AD.tab !== "hoy" && AD.tab !== "eq" && AD.tab !== "dem" && AD.tab !== "desp" ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
-  h += `<p class="hint">${AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : ""}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>`;
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
+  if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
+  else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
+    <div class="box"><button class="mini" data-ad="ciclo"${AD.revBusy ? " disabled" : ""}>${AD.revBusy ? "Revisando…" : "Revisar ahora"}</button>
+    <p class="hint" style="margin:6px 0 0">${AD.revMsg ? esc(AD.revMsg) : "Pedidos, notas y cobros se revisan solos de lunes a viernes, de 7 am a 7 pm (lunes desde las 5:30). Fuera de ese horario, toca aquí si necesitas que se revisen ya."}</p></div>`;
   el.innerHTML = h;
 }
-$("vCob").addEventListener("click", e => {
+$("vCob").addEventListener("click", async e => {
   const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id;
   if(k === "tab"){ AD.tab = a.dataset.k; if(AD.tab === "cob") admCobCarga(); admRender(); window.scrollTo(0, 0); }
+  else if(k === "ciclo"){ if(AD.revBusy) return; AD.revBusy = true; AD.revMsg = ""; admRender();
+    admSrv("ciclo").then(r => { AD.revMsg = r && r.estado === "ok" ? "Listo: " + String(r.msg || "revisión hecha").replace(/^Revisión hecha: /, "") + " (" + new Date().toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" }) + ")" : "No se pudo: " + ((r && r.msg) || "el receptor no respondió"); })
+      .catch(() => { AD.revMsg = "Sin conexión: no se hizo la revisión. Intenta de nuevo."; })
+      .then(() => { AD.revBusy = false; admRender(); admCarga(true); }); }
   else if(k === "sub"){ AD.sub = a.dataset.k; admRender(); }
   else if(k === "hp"){ AD.hp = Number(a.dataset.k) || 0; admRender(); }
-  else if(k === "ven"){ AD.ven = a.dataset.k; admRender(); }
+  else if(k === "ven"){ AD.ven = a.dataset.k; AD.venAbre = false; admRender(); }
+  else if(k === "venabre"){ AD.venAbre = !AD.venAbre; admRender(); }
   else if(k === "abre"){ AD.abre[id] = !AD.abre[id]; admRender(); }
   else if(k === "fold"){ AD.fold[a.dataset.k] = !AD.fold[a.dataset.k]; admRender(); }
   else if(k === "cop"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id);
     if(v && v.nuevo){ const f = [!admNvRif(v) && "la foto del RIF", !admNvTel(v) && "el teléfono"].filter(Boolean);
       admCopia(admCopTxt(v)); if(f.length) setTimeout(() => admToast("Copiado, pero falta " + f.join(" y ") + " del cliente nuevo"), 50); }
     else admCopia(v ? admCopTxt(v) : "convierte " + a.dataset.num + " en nota"); }
+  else if(k === "rifver"){ if(ADIMG[id]){ delete ADIMG[id]; admRender(); return; } const bt = btOcupa(a, "Abriendo…", "Listo");
+    try{ const r = await admSrv("f3rif", { id }); if(r.estado === "ok"){ ADIMG[id] = "data:" + r.tipo + ";base64," + r.b64; await bt.ok(); admRender(); } else bt.mal(r.msg || "No se pudo abrir la foto."); }
+    catch(_){ bt.mal("Sin conexión: no se abrió la foto."); } }
+  else if(k === "cclie"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return; const x = ADNV[id] || {};
+    if(!f3Sure(a, "Toca otra vez: crea el cliente en Holded")) return; const bt = btOcupa(a, "Creando…", "Cliente creado");
+    try{ const r = await admSrv("f3ccli", { id, dt:v.tipo === "presupuesto" ? "estimate" : "salesorder", nombre:x.nombre != null ? x.nombre : admNvNom(v), rif:x.rif || "", tel:admNvTel(v), dir:x.dir || "" });
+      if(r.estado === "ok" || r.estado === "parcial" || r.estado === "ya"){ ADNV[id] = Object.assign(ADNV[id] || {}, { res:{ ok:r.estado === "ok", msg:r.msg || "" }, t:Date.now() }); admNvGuarda(); await bt.ok(); await admCarga(true); admRender(); }
+      else bt.mal(r.msg || "No se pudo crear el cliente."); }
+    catch(_){ bt.mal("Sin conexión: no se creó el cliente. Intenta de nuevo."); } }
   else if(k === "rifsel"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return;
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf";
     inp.onchange = () => { if(inp.files && inp.files[0]) admRifSube(v, inp.files[0]); }; inp.click(); }
@@ -2196,9 +2383,9 @@ function rcEst(c){
   return e;
 }
 function rcEst0(c){
-  if(c.ad && c.est !== "confirmado") return { s:"pend", adm:"Administración lo está registrando en Holded" };
-  if(c.est === "confirmado" && c.ad && !c.dif) return { s:"ok", adm:"Registrado por administración" + (c.cr && c.cr !== "sin pago en Holded" ? " · Holded: " + c.cr : "") };
-  if(c.est === "confirmado") return c.dif ? { s:"dif", adm:c.dif } : { s:"ok", adm:c.cr && c.cr !== "sin pago en Holded" ? "Holded: " + c.cr : c.cr === "sin pago en Holded" ? "Era solo IVA: no se registra en Holded" : "Registrado en Holded" };
+  if(c.ad && c.est !== "confirmado") return { s:"pend", adm:"Administración lo está registrando en el sistema" };
+  if(c.est === "confirmado" && c.ad && !c.dif) return { s:"ok", adm:"Registrado por administración" + (c.cr && c.cr !== "sin pago en Holded" ? " · Sistema: " + c.cr : "") };
+  if(c.est === "confirmado") return c.dif ? { s:"dif", adm:c.dif } : { s:"ok", adm:c.cr && c.cr !== "sin pago en Holded" ? "Sistema: " + c.cr : c.cr === "sin pago en Holded" ? "Era solo IVA: no se registra en el sistema" : "Registrado en el sistema" };
   if(c.est === "revisar") return { s:"dif", adm:c.obs || "Administración está revisando este cobro" };
   if(c.est === "rechazo") return { s:"dif", adm:"No registrado: " + (c.obs || "administración no lo aceptó") };
   if(c.est === "cola") return { s:"pend", adm:"Sin enviar: se enviará cuando haya conexión" };
@@ -2208,7 +2395,7 @@ function rcEst0(c){
 function rcRecCobro(c){ const e = rcEst(c); return { c, id:c.id, rec:c.rec || "Sin número", t:c.t || 0, dia:rcDia(c.t), met:rcMet(c), m:money(c.nom), mv:c.nom, s:e.s, adm:e.adm }; }
 function rcRecAdm(p, n){
   const cta = p[3] || "", arch = !!p[4], m = money(p[1]), eq = esB(n) ? " · ≈ " + money(r2(p[1] / FBCV())) + " BCV" : "";
-  return { p, n, id:"a" + p[0], rec:"", t:p[2], dia:rcDiaH(p[2]), met:(RC_MET[cta] || cta || "Pago") + eq, m, mv:p[1], s:arch ? "dif" : "ok", adm:arch ? "Holded lo registró en una cuenta archivada: " + cta : "Holded: " + m + (cta ? " en " + cta : "") };
+  return { p, n, id:"a" + p[0], rec:"", t:p[2], dia:rcDiaH(p[2]), met:(RC_MET[cta] || cta || "Pago") + eq, m, mv:p[1], s:arch ? "dif" : "ok", adm:arch ? "El sistema lo registró en una cuenta archivada: " + cta : "Sistema: " + m + (cta ? " en " + cta : "") };
 }
 function rcFichas(){
   const ahora = Math.floor(Date.now() / 1000), corte = ahora - 90 * 86400, nts = cbNotas(), todos = rcTodos(), g = {}, mapa = {};
@@ -2233,11 +2420,11 @@ function rcFichas(){
     f.sub = f.recs.length + (f.recs.length === 1 ? " recibo" : " recibos") + " · " + (f.bcv ? "BCV" : "nota USD") + (f.fac ? " · Fac. " + f.fac : "");
     const dif = f.recs.find(r => r.s === "dif"), pend = f.recs.filter(r => r.s === "pend"), n = f.n, rr = n ? cbRet(n) || {} : {};
     const ivaF = n && n.fac && cbVisible(n).saldo < 0.01 ? cbIvaFalta(n) : 0, sinComp = n && n.fac && rr.rt > 0 && !(rr.cp && (rr.cp !== "adjunto" || rr.url));
-    if(dif){ f.est = "dif"; f.nota = !dif.c ? "Holded lo registró en una cuenta archivada" : dif.c.est === "revisar" ? "Administración está revisando un cobro" : dif.c.est === "rechazo" ? "Un cobro no quedó registrado" : /archivada/.test(dif.adm) ? "Holded lo registró en una cuenta archivada" : "Holded lo registró en otra cuenta"; }
+    if(dif){ f.est = "dif"; f.nota = !dif.c ? "El sistema lo registró en una cuenta archivada" : dif.c.est === "revisar" ? "Administración está revisando un cobro" : dif.c.est === "rechazo" ? "Un cobro no quedó registrado" : /archivada/.test(dif.adm) ? "El sistema lo registró en una cuenta archivada" : "El sistema lo registró en otra cuenta"; }
     else if(pend.length || sinComp || ivaF >= cbIvaTol(n || {})){
       f.est = "pc";
       f.nota = sinComp ? "Retención " + rr.rt + " %: falta el comprobante" : pend.length ? (pend.every(r => r.c && r.c.ef > 0 && !(r.c.us > 0 || r.c.ze > 0 || r.c.mp > 0 || r.c.bs > 0)) ? "Efectivo por entregar en oficina" : "Esperando que administración lo registre") : "Falta IVA " + cbM(ivaF, n);
-    } else { f.est = "ok"; const sd = n ? cbVisible(n).saldo : 0; f.nota = !n ? "Registrado en Holded" : sd < 0.01 && n.pend < 0.01 ? "Saldada" : "Quedan " + cbM(sd, n) + " por cobrar"; }
+    } else { f.est = "ok"; const sd = n ? cbVisible(n).saldo : 0; f.nota = !n ? "Registrado en el sistema" : sd < 0.01 && n.pend < 0.01 ? "Saldada" : "Quedan " + cbM(sd, n) + " por cobrar"; }
   });
   return L.sort((a, b) => b.t - a.t);
 }
@@ -2272,7 +2459,7 @@ function rcHtml(){
 function rcDetalleHtml(f){
   const n = f.n, row2 = (lab, v, st) => `<span class="rk ${st || ""}">${lab}</span><span class="rv ${st || ""}">${v}</span>`, rows = (lab, a, b, st) => `<span class="rk ${st || ""}">${lab}</span><span class="rv ${st || ""}">${a}</span><span class="rv ${st || ""} h">${b}</span>`;
   let h = `<button class="txt" data-cb="rcfx" style="justify-self:start">‹ Recibos</button>
-    <div class="rcf"><span class="rct ${f.est}">${RC_ET[f.est]}</span><div class="rcc rcx"><div class="rch2"><span class="rcne bs big">${esc(f.ne)}</span>${n && n.pend < 0.01 ? `<span class="st ok">Saldada en Holded</span>` : ""}</div>
+    <div class="rcf"><span class="rct ${f.est}">${RC_ET[f.est]}</span><div class="rcc rcx"><div class="rch2"><span class="rcne bs big">${esc(f.ne)}</span>${n && n.pend < 0.01 ? `<span class="st ok">Saldada</span>` : ""}</div>
       <b class="rccl">${esc(f.cli)}</b><span class="rcs">${esc(f.sub)}${n ? " · total " + cbM(cbNeto(n), n) : ""}</span></div></div>`;
   f.recs.forEach(r => {
     const c = r.c;
@@ -2282,7 +2469,7 @@ function rcDetalleHtml(f){
     const m = /^Holded: (.*) · tu recibo: (.*)$/.exec(c.dif || "");
     if(r.s === "dif") h += `<div class="rca" role="alert">${RC_ICO.dif}<div><b>${m ? "La cuenta no coincide" : /archivada/.test(e.adm) ? "Cuenta archivada" : c.est === "revisar" ? "Administración está revisando este cobro" : c.est === "rechazo" ? "Cobro no registrado" : "Hay una diferencia"}</b>
       <span>${m ? `Cobraste ${esc(money(c.nom))} (${esc(rcMet(c).split(" · ")[0])}). Administración lo registró en <b>${esc(m[1])}</b> y debía ir a <b>${esc(m[2])}</b>.${c.est === "confirmado" && hold && Math.abs(hold - c.ab) < 0.06 ? " El monto sí coincide." : ""}` : esc(e.adm)}</span></div></div>`;
-    h += `<section class="rcb"><div class="rcbh"><b>Recibo ${esc(c.rec || "sin número")}</b><span>${esc(cbHora(c.t))}</span></div><div class="rcgr"><span class="rk"></span><span class="rv hd">TU RECIBO</span><span class="rv hd h">HOLDED</span>
+    h += `<section class="rcb"><div class="rcbh"><b>Recibo ${esc(c.rec || "sin número")}</b><span>${esc(cbHora(c.t))}</span></div><div class="rcgr"><span class="rk"></span><span class="rv hd">TU RECIBO</span><span class="rv hd h">SISTEMA</span>
       ${rows("Monto", esc(money(c.nom)) + (c.tb === "b" ? " BCV" : ""), conf ? `<span class="rok">${RC_ICO.ok}${esc(money(r2(hold)))}</span>` : `<span class="mut">Aún no está</span>`, c.est === "revisar" ? "dif" : "")}
       ${rows("Cuenta", esc(c.ch || "—"), conf ? (c.cr ? esc(c.cr.replace(/ \$[\d.,]+/g, "")) : "—") : `<span class="mut">Aún no está</span>`, c.dif ? "dif" : "")}
       ${rows("Fecha", esc(c.fp ? cbFecha2(c.fp) : rcDia(c.t)), hp ? esc(rcDiaH(hp[2])) : "—")}
@@ -2290,7 +2477,7 @@ function rcDetalleHtml(f){
     h += `<section class="rcb rcsc"><div class="rcth" role="img" aria-label="Captura del pago">${RC_ICO.pend.replace(/<circle.*<\/svg>/, "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.8\"/><path d=\"M21 16l-5-5-8 8\"/></svg>")}<span>Captura</span></div>
       <div class="rcct"><b>${rcTieneCap(c) ? "Captura del pago" : "Sin captura"}</b><span>${rcTieneCap(c) ? "La adjuntaste al cobrar. Queda guardada con el recibo." : "No adjuntaste captura a este cobro."}</span>${rcTieneCap(c) ? `<button class="mini" data-cb="rccap" data-id="${esc(c.id)}">Ver grande</button>` : ""}</div></section>`;
     const hist = [[c.t, "Cobraste y anotaste el recibo", cbHora(c.t), ""]];
-    if(conf) hist.push([c.tsc || c.t, "Administración lo registró en Holded", (hp ? rcDiaH(hp[2]) + " · " : "") + (c.cr || ""), ""]);
+    if(conf) hist.push([c.tsc || c.t, "Administración lo registró en el sistema", (hp ? rcDiaH(hp[2]) + " · " : "") + (c.cr || ""), ""]);
     if(r.s === "dif" && conf) hist.push([c.tsc || c.t, c.dif ? "El sistema detectó la cuenta distinta" : "Diferencia detectada", "revisión de cada hora", "dif"]);
     if(c.est === "revisar") hist.push([c.t, "Administración lo está revisando", c.obs || "", "dif"]);
     if(c.avv) hist.push([9e9, "Avisaste a administración", c.avv, ""]);
@@ -2328,7 +2515,7 @@ function admAgrupa(regs){
   out.forEach(g => { if(g.length > 1){ const o = String(g[0].gn || "").split(" + "); g.sort((a, b) => o.indexOf(a.nn) - o.indexOf(b.nn)); } });
   return out;
 }
-const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length : 0; };
+const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
 async function admCobCarga(forzar){
   if(!S.adm || AD.cb.cargando || (!forzar && AD.cb.t && Date.now() - AD.cb.t < 25000)) return; AD.cb.cargando = true;
   try{ const r = await admSrv("adcob");
@@ -2347,7 +2534,7 @@ function admTarifa(ln){
   const q = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; return m && v[q] * 2 > m ? q : "";
 }
 function admFilaNota(x, tar){
-  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / (1 - d / 100)) : pen) : null;
+  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / FDN(d)) : pen) : null;
   return [x.id, x.num, x.c, x.f, x.v, x.tot, x.pag, pen, tar, d, real, bcv, x.pg || [], x.fac || null];
 }
 function admNotaAbre(id){
@@ -2355,7 +2542,7 @@ function admNotaAbre(id){
   const tar = (S.ntar && S.ntar[id]) || admTarifa(x.ln) || "?";
   CB.adCli = CB.adCli || {}; CB.adCli[x.c] = x.cn; CB.adX = x; CB.adNota = admFilaNota(x, tar === "l" ? "u" : tar);
   if(x.fac && !(CB.ret && CB.ret[id])){ CB.ret = CB.ret || {}; CB.ret[id] = { rt:x.rt || 0 }; }
-  CB.nota = id; CB.f = cbF0(); cbCapLimpia(); CB.edit = null; CB.ok = null; CB.err = ""; CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.del = null;
+  AD.cb.q2 = ""; CB.nota = id; CB.f = cbF0(); cbCapLimpia(); CB.edit = null; CB.ok = null; CB.err = ""; CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.del = null;
   admRender(); window.scrollTo(0, 0);
 }
 const admNotaCierra = () => { CB.nota = null; CB.adNota = null; CB.adX = null; CB.edit = null; cbCapLimpia(); };
@@ -2413,23 +2600,42 @@ function admAjInfo(c){
   const suma = r2((c.partes || []).filter(p => (c.reg || []).indexOf(p.k) < 0).reduce((s, p) => s + p.m, 0));
   const dcPend = c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch && !(c.nd > 0) ? (Number(c.dcm) || 0) : 0;   // el descuento de contado se pone antes del pago
   const dif = r2(c.npen - dcPend - suma), otro = (d.cob || []).find(y => y.n === c.n && y.id !== c.id && (y.est === "cobrado" || y.est === "revisar")) || null, bcvSin = c.tb === "b" && !(c.nd > 0);
-  const grande = Math.abs(dif) > AJ_LINEA_MAX + 0.001, puede = !!d.aj && Math.abs(dif) >= 0.01 && !grande && !otro && !bcvSin, k = AD.cb.aj || (AD.cb.aj = {});
-  return { dif, puede, otro, bcvSin, grande, linea:true, on:puede && (c.id in k ? !!k[c.id] : Math.abs(dif) < CENT) };
+  const grande = Math.abs(dif) > AJ_LINEA_MAX + 0.001, forz = grande && dif > 0 && dif <= AJ_FORZADO + 0.001, puede = !!d.aj && Math.abs(dif) >= 0.01 && (!grande || forz) && !otro && !bcvSin, k = AD.cb.aj || (AD.cb.aj = {});
+  return { dif, puede, otro, bcvSin, grande: grande && !forz, forz, linea:true, on:puede && (c.id in k ? !!k[c.id] : !grande && Math.abs(dif) < CENT) };
 }
 function admAjHtml(c, a, grupo){
   if(!a || (grupo && Math.abs(a.dif) < 0.01)) return "";
   const nh = `<div class="adnh">${grupo ? esc(c.nn) + " · " : ""}En Holded debe <b class="num">${money(c.npen)}</b> · ${a.dif >= 0.01 ? `al registrar quedarían <b class="num">${money(a.dif)}</b>` : a.dif <= -0.01 ? `el cobro se pasa por <b class="num">${money(-a.dif)}</b>` : `queda en <b class="num">${money(0)}</b>`}</div>`;
   if(!a.puede) return nh + (a.otro && Math.abs(a.dif) >= 0.01 ? `<small class="hint">Para cuadrar los decimales, registra primero ${esc(a.otro.rec || "el otro cobro")}.</small>` : a.grande ? `<small class="hint">La diferencia pasa de ${money(AJ_LINEA_MAX)}: no se cuadra. ${a.dif > 0 ? "El pago se registra tal cual y la nota queda con saldo pendiente." : "Corrige el monto del cobro: no se puede registrar de más."}</small>` : "");
-  return nh + `<label class="adaj"><input type="checkbox" data-ad="ajt" data-id="${esc(c.id)}"${a.on ? " checked" : ""}><span><b>Cuadrar decimales${grupo ? " de " + esc(c.nn) : ""}</b><small>La nota pasa a ${money(r2(c.npen - a.dif))} con una línea «Ajuste por redondeo» de ${a.dif > 0 ? "−" : "+"}${money(Math.abs(a.dif))}; el pago entra completo a su cuenta</small></span></label>`;
+  return nh + `<label class="adaj"><input type="checkbox" data-ad="ajt" data-id="${esc(c.id)}"${a.on ? " checked" : ""}><span><b>${a.forz ? "Ajuste autorizado" : "Cuadrar decimales"}${grupo ? " de " + esc(c.nn) : ""}</b><small>${a.forz ? "Pasa del tope normal de " + money(AJ_LINEA_MAX) + ". " : ""}La nota pasa a ${money(r2(c.npen - a.dif))} con una línea «Ajuste por redondeo» de ${a.dif > 0 ? "−" : "+"}${money(Math.abs(a.dif))}; el pago entra completo a su cuenta</small></span></label>`;
 }
 const admAjTxt = a => !a || !a.on ? "" : " · línea de ajuste " + (a.dif > 0 ? "−" : "+") + money(Math.abs(a.dif)) + " en la nota";
-const admAjEx = c => { const a = admAjInfo(c); return a && a.on ? { aj:"1" } : {}; };
+const admAjEx = c => { const a = admAjInfo(c); return a && a.on ? { aj:a.forz ? "f" : "1" } : {}; };
 /* notas pagadas que quedaron con centavos (sin cobro por registrar): se cuadran a $0,00 con un toque */
-const admCent = d => !d || !d.aj ? [] : (d.np || []).filter(n => n.pag > 0 && n.pen >= 0.01 && n.pen < 1 && !(n.pc || []).length && admVenOk(n.ven));
+const admCent = d => !d || !d.aj ? [] : (d.np || []).filter(n => n.pag > 0 && n.pen >= 0.01 && n.pen <= AJ_LINEA_MAX + 0.001 && !(n.pc || []).length && admVenOk(n.ven));
 const admCentCard = n => `<div class="adw"><span class="rct dif">CENTAVOS</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(n.num)} · ${esc(admVenTxt(n.ven))}</span><b class="adcn">${esc(n.cn || "Cliente")}</b>
     <span class="adcs">Pagado ${money(n.pag)} de ${money(n.tot)}</span></span><span class="adcr"><b class="bs num">${money(n.pen)}</b><small>PENDIENTE</small></span></div>
-    <p class="hint">Quedaron centavos en la nota. Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
+    <p class="hint">${n.pen < 1 ? "Quedaron centavos en la nota." : "Quedó una diferencia pequeña en la nota (hasta " + money(AJ_LINEA_MAX) + ", p. ej. por la tasa del día)."} Cuadrar le pone a la nota una línea «Ajuste por redondeo» de −${money(n.pen)}: queda por lo que se pagó y su saldo en ${money(0)}.</p>
     <div class="adbt"><button class="send dk" data-ad="ajnota" data-id="${esc(n.id)}"${AD.cb.busy === n.id ? " disabled" : ""}>CUADRAR A CERO</button></div></article></div>`;
+/* (10 dic 2026) IVA por confirmar: una tarjeta por factura con el neto pagado en Holded y el IVA sin resolver en la app */
+function admIvaCard(f){
+  const b = AD.cb.busy === "iva" + f.fa, otra = !b && String(AD.cb.busy || "").indexOf("iva") === 0, dis = b || otra ? " disabled" : "", k = AD.cb.ivaK;
+  const bt = (kk, cls, txt) => `<button class="${cls}${b && k === kk ? " adivon" : ""}" data-ad="ivaok" data-k="${kk}" data-id="${esc(f.fa)}"${dis}>${b && k === kk ? `<span class="adspin" aria-hidden="true"></span>MARCANDO…` : txt}</button>`;
+  return `<div class="adw${b ? " adivb" : ""}" aria-busy="${b}"><span class="rct am">IVA · FACTURA ${esc(f.fa)}</span><article class="rcc adc"><div class="adch"><span class="adcl"><span class="adcs">${esc(f.nts.map(x => x[1]).join(" + "))} · ${esc(admVenTxt(f.ven))}</span><b class="adcn">${esc(f.cn || "Cliente")}</b>
+    <span class="adcs">Neto pagado en Holded${f.rec >= 0.01 ? " · IVA anotado en la app " + money(f.rec) : ""}${f.rt ? " · marcada retención " + f.rt + " %" : ""}</span></span><span class="adcr"><b class="bs num">${money(f.iva)}</b><small>IVA DE LA FACTURA</small></span></div>
+    <p class="hint">${b ? `<b>Recibido. Marcando el IVA en ${f.nts.length === 1 ? "la nota" : "las " + f.nts.length + " notas"}… no hace falta tocar de nuevo.</b>` : "¿Qué pasó con el IVA?"}</p>
+    <div class="adbt">${bt("completo", "send dk", "ENTRÓ COMPLETO")}${bt("r75", "ghost", "Retuvo 75 %")}${bt("r100", "ghost", "Retuvo 100 %")}</div>
+    <p class="hint">Con retención, el comprobante queda pendiente en la bandeja de retenciones.</p></article></div>`;
+}
+async function admIvaMarca(fa, e){
+  if(String(AD.cb.busy || "").indexOf("iva") === 0) return;                 // ya hay una marcando: los toques repetidos no hacen nada
+  AD.cb.busy = "iva" + fa; AD.cb.ivaK = e; admRender();
+  let r = null; try{ r = await admSrv("adiva", { f:fa, e }); }catch(x){}
+  AD.cb.busy = ""; AD.cb.ivaK = "";
+  if(r && r.estado === "ok"){ if(r.ret){ CB.ret = Object.assign({}, CB.ret || {}, r.ret); cbSave(); } admToast(r.msg || "Listo"); if(AD.cb.d && AD.cb.d.ivp) AD.cb.d.ivp = AD.cb.d.ivp.filter(f => f.fa !== fa); }
+  else AD.cb.msg.push((r && r.msg) || (r ? "No se pudo." : "Sin conexión: no se hizo. Intenta de nuevo."));
+  admRender(); if(typeof cobBadge === "function") cobBadge();
+}
 /* (2 dic 2026, pedido de Mango) fecha del pago en Holded escrita a mano al registrar: un campo de fecha en la tarjeta (antes solo se veía la fecha
    y había que dejarla en una nota). Si no se toca, todo sigue como antes (captura = su fecha; efectivo = hoy). Si se cambia, va a TODO el cobro
    (y en un pago para varias notas, a todas) con ?a=adreg&fp=aaaa-mm-dd. */
@@ -2557,11 +2763,11 @@ async function admCarHecho(ps, txt){
   admToast(txt, deshaz);
   if(!(await admCarMarca(ps, "anotado"))){ ps.forEach(p => { delete AD.cb.hechos[p.p]; }); admRender(); }
 }
-function admPicker(){
-  const np = (AD.cb.d && AD.cb.d.np) || [], q = admNorm(AD.cb.q);
-  const L = np.filter(n => admVenOk(n.ven) && (!q || admNorm(n.num + " " + n.cn + " " + n.ven).indexOf(q) >= 0)).sort((a, b) => b.f - a.f).slice(0, 40);
+function admPicker(qq){
+  const np = (AD.cb.d && AD.cb.d.np) || [], q = admNorm(qq == null ? AD.cb.q : qq);
+  const L = np.filter(n => (q ? true : admVenOk(n.ven)) && (!q || admNorm(n.num + " " + n.cn + " " + n.ven).indexOf(q) >= 0)).sort((a, b) => b.f - a.f).slice(0, 40);
   return L.length ? L.map(n => { const tar = (S.ntar && S.ntar[n.id]) || admTarifa(n.ln); return `<button class="adpk" data-ad="cbnota" data-id="${esc(n.id)}"><span><b class="bs">${esc(n.num)}</b> ${tar === "b" ? `<span class="tg">BCV</span>` : ""}${n.fac ? ` <span class="tg fa">FACTURA ${esc(n.fac[0])}</span>` : ""}<br><span>${esc(n.cn)}</span><small>${esc(admVenTxt(n.ven))}${n.pc.length ? " · " + n.pc.length + " por registrar" : ""}</small></span>
-      <span class="num">${money(n.pen)}<small>pendiente en Holded</small></span></button>`; }).join("") : `<div class="box"><p class="hint">${np.length ? "No hay notas pendientes con esa búsqueda." : "Cargando notas…"}</p></div>`;
+      <span class="num">${money(n.pen)}<small>pendiente en Holded</small></span></button>`; }).join("") : `<div class="box"><p class="hint">${np.length ? "No hay notas pendientes con esa búsqueda (se busca entre todas, de cualquier vendedor)." : AD.cb.d ? "No hay notas pendientes." : "Cargando notas…"}${(AD.cb.d && AD.cb.d.nn) ? ` Revisé ${AD.cb.d.nn} notas del sistema${AD.cb.d.nf ? "; la más reciente es del " + esc(cbFecha2(AD.cb.d.nf)) : ""}. Si la nota que buscas es más nueva que esa fecha, avísame.` : ""}</p></div>`;
 }
 function admCobros(){
   const d = AD.cb.d, msgs = AD.cb.msg.map((m, i) => `<div class="msg">${esc(m)} <button class="txt" data-ad="cbmsg" data-i="${i}">Entendido</button></div>`).join("");
@@ -2571,20 +2777,27 @@ function admCobros(){
       <input type="search" id="admQ" aria-label="Buscar nota o cliente" placeholder="Nota o cliente" autocomplete="off" value="${esc(AD.cb.q)}"></label>${msgs}<div id="admPk" class="adpkl">${admPicker()}</div>`;
   if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
   const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
-  const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size;
-  let h = admTasaHtml() + `<div class="achips" role="group" aria-label="Cobros">${[["reg", "Por registrar", regs.length, "az"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif"], ["car", "Por anotar", nCar, "am"]].map(([k, l, n, c]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}">${l}${cntB(n, n ? c : "")}</button>`).join("")}</div>`;
+  const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
+  if(AD.cb.sub === "ef" && AD.ef.ven && !(AD.cb.q2 || "").trim()) return (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs + efHtml();   // con un vendedor abierto se quita todo lo demás: el total queda arriba
+  let h = admTasaHtml() + `<div class="box adbus"><label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <input type="search" id="admQ2" aria-label="Registrar un cobro: número de nota o cliente" placeholder="Registrar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
+      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "az", "Lo que traen los vendedores"], ["reg", "Por registrar", regs.length, "az", "Pagos por meter en Holded"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif", "Algo no cuadra con Holded"], ["car", "Por anotar", nCar, "am", "Ya en Holded: falta la nota de papel"], ["iva", "IVA", ivp.length, "am", "IVA por confirmar en facturas"]].map(([k, l, n, c, d]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}"><span>${l}${cntB(n, n ? c : "")}</span><small>${d}</small></button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
-  if(AD.cb.sub === "reg"){
+  if(AD.cb.sub === "ef"){ h += efHtml(); }
+  else if(AD.cb.sub === "reg"){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
       <button class="ghost" data-ad="cbnew">+ REGISTRAR UN COBRO</button>`;
     h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">No hay cobros por registrar.</div>`;
   } else if(AD.cb.sub === "dif"){
     h += `<div class="adhd"><h2 class="bs">CON DIFERENCIA</h2><p class="hint">Cobros cuya cuenta o monto en Holded no coincide con el recibo, pagos que quedaron en una cuenta archivada y notas que quedaron con centavos.</p></div>`;
     h += difs.length || arch.length || cent.length ? difs.map(admDifCard).join("") + arch.map(admArchCard).join("") + cent.map(admCentCard).join("") : `<div class="adok">Nada con diferencia.</div>`;
+  } else if(AD.cb.sub === "iva"){
+    h += `<div class="adhd"><h2 class="bs">IVA POR CONFIRMAR</h2><p class="hint">Facturas cuyo neto ya está pagado en Holded, pero la app no sabe si entró el IVA (por ejemplo, un pago global registrado directo en Holded). Dime qué pasó y la factura sale de los pendientes, con todas sus notas.</p></div>`;
+    h += ivp.length ? ivp.map(admIvaCard).join("") : `<div class="adok">No hay IVA por confirmar.</div>`;
   } else {
-    h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN CARPETA</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
+    h += `<div class="adhd"><h2 class="bs">POR ANOTAR EN LA NOTA DE PAPEL</h2><p class="hint">Pagos que ya están en Holded. Anótalos en la copia de cada nota y márcala. Se quedan aquí hasta que los marques, aunque pasen semanas.</p></div>` + admCarHtml(car);
   }
-  return h;
+  return h + `</div>`;   // cierra #admResto
 }
 /* el formulario del cobro de administración (y su pantalla de «guardado») se pinta dentro de ADMIN */
 function admCobForm(el){
@@ -2643,6 +2856,8 @@ async function admVerCap(id){ capVisor(i => admSrv("adcap", { id, i })); }
 $("vCob").addEventListener("click", e => {
   const a = e.target.closest("[data-ad]"); if(!a || VISTA !== "admin") return; const k = a.dataset.ad, id = a.dataset.id, d = AD.cb.d;
   if(k === "cbsub"){ AD.cb.sub = a.dataset.k; AD.cb.conf = ""; admRender(); }
+  else if(k.indexOf("ef") === 0 && k !== "efx"){ efClick(a); }
+  else if(k === "ivaok"){ if(id) admIvaMarca(id, a.dataset.k); }
   else if(k === "cbreg"){ AD.cb.conf = id; AD.cb.anular = ""; admRender(); }
   else if(k === "cbno"){ AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = ""; admRender(); }
   else if(k === "cbcorr"){ AD.cb.corr = id; AD.cb.conf = ""; AD.cb.anular = ""; admRender(); }
@@ -2680,6 +2895,7 @@ $("vCob").addEventListener("input", e => { const nv = e.target.dataset && e.targ
 /* limpia datos de clientes nuevos de más de 30 días */
 (() => { const lim = Date.now() - 30 * 86400000; let c = false; Object.keys(ADNV).forEach(k => { if((ADNV[k].t || 0) < lim){ delete ADNV[k]; c = true; } }); if(c) admNvGuarda(); })();
 $("vCob").addEventListener("input", e => { if(e.target.id === "admQ"){ AD.cb.q = e.target.value; const L = $("admPk"); if(L) L.innerHTML = admPicker(); }
+  if(e.target.id === "admQ2"){ AD.cb.q2 = e.target.value; const on = !!AD.cb.q2.trim(), L = $("admPk2"), R = $("admResto"); if(L){ L.hidden = !on; L.innerHTML = on ? admPicker(AD.cb.q2) : ""; } if(R) R.hidden = on; }
   if(e.target.dataset && e.target.dataset.adFp != null){ (AD.cb.fp = AD.cb.fp || {})[e.target.dataset.adFp] = e.target.value; }
   if(e.target.dataset && e.target.dataset.adDcp){ (AD.cb.dcp = AD.cb.dcp || {})[e.target.dataset.adDcp] = e.target.value; } });   // «Otro %» del descuento: se guarda sin redibujar para no perder el foco
 
@@ -2695,8 +2911,8 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "rcav") rcAvisar(a.dataset.id);
   else if(k === "solo"){ CB.solo = a.dataset.k === "true"; cobRender(); }
   else if(k === "open"){ CB.multi = null; CB.msgOk = ""; CB.nota = a.dataset.id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; cobRender(); top(); }
-  else if(k === "volver"){ CB.multi = null; if(CB.adNota && VISTA === "admin") admNotaCierra(); CB.nota = null; CB.edit = null; CB.del = null; cbCapLimpia(); cobRender(); }
-  else if(k === "listo"){ const ad = CB.ok && CB.ok.cobro && CB.ok.cobro.ad; CB.ok = null; if(ad){ admNotaCierra(); AD.cb.pick = false; AD.cb.sub = "reg"; admCobCarga(true); } cobRender(); top(); }
+  else if(k === "volver"){ if(AD.ef && AD.ef.from && VISTA === "admin"){ const f = AD.ef.from; AD.ef.from = null; AD.cb.sub = "ef"; AD.cb.msg.push("Se anuló el cobro de la nota " + (CB.adNota ? CB.adNota[1] : "") + " y no lo guardaste de nuevo. Regístralo con «+ Registrar un cobro» o su efectivo no se contará."); } CB.multi = null; if(CB.adNota && VISTA === "admin") admNotaCierra(); CB.nota = null; CB.edit = null; CB.del = null; cbCapLimpia(); cobRender(); }
+  else if(k === "listo"){ const ad = CB.ok && CB.ok.cobro && CB.ok.cobro.ad, ef = ad && efCierra(); CB.ok = null; if(ad){ admNotaCierra(); AD.cb.pick = false; if(!ef) AD.cb.sub = "reg"; admCobCarga(true); } cobRender(); top(); }
   else if(k === "guardar") cbGuardar();
   else if(k === "multi"){ const n = a.dataset.id ? cbNotas().find(x => x.id === a.dataset.id) : null; cbMultiAbre(n ? n.cid : a.dataset.cid, n ? n.id : "", !!n); }
   else if(k === "multix"){ cbMultiCierra(); cobRender(); top(); }
@@ -2708,7 +2924,7 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "multiauto"){ if(CB.multi){ CB.multi.man = false; CB.multi.ap = []; cobRender(); } }
   else if(k === "multiguarda") cbMultiGuarda();
   else if(k === "capsel"){ const f = $("cbCapF"); if(f) f.click(); }
-  else if(k === "ajon"){ CB.f.aj = a.checked ? "1" : "0"; cbSum(); }
+  else if(k === "ajon"){ const xs = cbSaldoNota(), dd = xs ? r2(xs.saldo - cbCalc(xs.n, CB.f, xs.saldo).bv) : 0; CB.f.aj = a.checked ? (dd > AJ_LINEA_MAX + 0.001 ? "f" : "1") : "0"; cbSum(); }
   else if(k === "dcon"){ CB.f.dc = a.checked ? String(DCP).replace(".", ",") : ""; cobRender(); const i = $("cb_dc"); if(i) i.focus(); }
   else if(k === "mpon"){ CB.mpOn = true; cobRender(); }
   else if(k === "mon"){ const f = a.dataset.k; CB.on[f] = true; cobRender(); const i = $("cb_" + f); if(i) i.focus(); }
@@ -2716,6 +2932,9 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "bson"){ CB.bsOn = true; cobRender(); const i = $("cb_bsb"); if(i) i.focus(); }
   else if(k === "bsoff"){ const n = cbNotas().find(x => x.id === CB.nota); CB.bsOn = false; CB.f.bsb = ""; if(!(n && esB(n))){ CB.f.bs = ""; CB.f.ta = ""; } cobRender(); }
   else if(k === "capdel") cbCapQuita(Number(a.dataset.i));
+  else if(k === "retdet") cbRetDetSube((CB.retDets || [])[Number(a.dataset.i)], Number(a.dataset.p) || 0);
+  else if(k === "retdetq"){ (CB.retDets || []).splice(Number(a.dataset.i), 1); cobRender(); }
+  else if(k === "xsubir"){ CB.xtp = a.dataset.tp === "mun" ? "mun" : "otra"; const f = $("cbFileX"); if(f) f.click(); }
   else if(k === "capok"){ CB.capOk = true; cbSum(); }
   else if(k === "bsfull"){
     const x = cbSaldoNota(); if(!x || esB(x.n)) return; const v = cbResto(x, "bs");
@@ -2734,13 +2953,14 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "facnew"){ const n = cbNotas().find(x => x.id === a.dataset.id); if(!n) return; const q = cbSolDe(n); CB.fac = n.id; CB.facTxt = q ? q.cm || "" : ""; CB.facErr = ""; CB.msgOk = ""; cobRender(); top(); }
   else if(k === "facx"){ CB.fac = null; cobRender(); }
   else if(k === "facsend") cbFacEnviar();
-  else if(k === "faccancel") cbFacCancelar(a.dataset.id);
+  else if(k === "faccancel") cbFacCancelar(a.dataset.id, a);
   else if(k === "ret") cbRetSet(a.dataset.id, Number(a.dataset.k), null);
   else if(k === "cp") cbRetSet(a.dataset.id, null, a.dataset.k);
   else if(k === "subir"){ const f = $("cbFile"); if(f) f.click(); }
   else if(k === "share") cbShare(a.dataset.id);
   else if(k === "edit"){
     const c = cbCobros().find(x => x.id === a.dataset.id); if(!c) return;
+    if(c.gr){ cbMultiEdita(c); return; }   // pago de varias notas: se vuelve a abrir el formulario compartido
     CB.nota = c.n; CB.edit = c.id; CB.del = null; CB.err = ""; cbCapLimpia(); cbFDe(c); cobRender(); top();
     if(Number(c.cap) > 0 && c.rec) cbCapTrae(i => cbSrv("captura", { r:c.rec, i }), c.n);
   }
@@ -2759,6 +2979,7 @@ $("vCob").addEventListener("click", async e => {
 $("vCob").addEventListener("change", e => { const mi = e.target.dataset && e.target.dataset.cbM;
   if(mi && CB.multi){ const i = CB.multi.ids.indexOf(mi); if(i >= 0) CB.multi.ids.splice(i, 1); else CB.multi.ids.push(mi); cobRender(); return; }
   if(e.target.id === "cbFile" && e.target.files && e.target.files[0]){ const f = e.target.files[0]; e.target.value = ""; cbSubir(f); }
+  if(e.target.id === "cbFileX" && e.target.files && e.target.files[0]){ const f = e.target.files[0]; e.target.value = ""; cbSubir(f, CB.xtp || "otra"); }
   if(e.target.id === "cbCapF" && e.target.files && e.target.files.length){ const fs = Array.from(e.target.files); e.target.value = ""; cbCapElegida(fs); } });
 $("vCob").addEventListener("input", e => { if(e.target.id === "rcQ"){ CB.rc.q = e.target.value; const L = $("rcL"); if(L) L.innerHTML = rcListaHtml(); return; }
   if(e.target.id === "cb_fcm"){ CB.facTxt = e.target.value; CB.facErr = ""; const c = $("cbFcn"), x = $("cbFerr"); if(c) c.textContent = CB.facTxt.length + " / 600"; if(x) x.textContent = ""; return; } if(e.target.dataset && e.target.dataset.ap != null && CB.multi){ CB.multi.ap[Number(e.target.dataset.ap)] = e.target.value; CB.err = ""; cbMrRefresca(); return; }
@@ -2801,6 +3022,38 @@ setTimeout(() => { cbLoad(); if(CB.cola.length) cbFlush().then(() => { cbCapFlus
     document.body.classList.remove("tecl"); recoloca(); setTimeout(recoloca, 300); };
   if(vv) vv.addEventListener("resize", () => setTimeout(() => { if(document.body.classList.contains("tecl")){ recoloca(); sueltaSiCerrado(); } }, 120));
   window.addEventListener("scroll", () => { if(document.body.classList.contains("tecl")) sueltaSiCerrado(); }, { passive:true }); }
+/* Barra desprendida (error de iOS 26, WebKit 297779): al cerrar el teclado el iPhone puede dejar la pantalla corrida o más corta,
+   y todo lo fijo abajo queda flotando. El empujón de arriba no siempre basta: aquí se MIDE el hueco y se bajan las barras esa distancia (--pin).
+   Se revisa al cerrar el teclado, al tocar y al hacer scroll; cuando el iPhone se arregla solo, la corrección vuelve a cero. */
+{ const vv = window.visualViewport;
+  const tactil = window.matchMedia && matchMedia("(pointer:coarse)").matches;
+  const icono = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  if(vv && tactil && /iPhone/.test(navigator.userAgent)){   // solo iPhone: es donde ocurre
+    const escribe = () => { const a = document.activeElement; return !!(a && a.matches && a.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=file]):not([type=button])")); };
+    let alto = 0, ancho = 0, pin = 0, t = 0;
+    const mide = () => {
+      if(window.innerWidth !== ancho){ ancho = window.innerWidth; alto = 0; }           // giro del teléfono: medir de nuevo
+      if(!escribe()) document.body.classList.remove("tecl");                             // el campo desapareció sin avisar
+      let p = 0;
+      if(!escribe() && Math.abs(vv.scale - 1) < 0.01){                                   // con zoom o escribiendo no se corrige
+        alto = Math.max(alto, window.innerHeight, vv.height);
+        const n = $("nav"); if(!n || n.hidden) return;
+        const base = n.offsetTop + n.offsetHeight;                                        // borde de abajo sin contar animaciones
+        /* desde el ícono no hay barras de Safari: la pantalla siempre debe medir lo máximo visto */
+        const fondo = vv.offsetTop + (icono ? alto : vv.height);
+        const hueco = fondo - (base - pin);
+        if(hueco > 8 && hueco < alto * .6) p = Math.round(hueco);
+      }
+      if(p !== pin){ pin = p; document.documentElement.style.setProperty("--pin", p + "px"); }
+    };
+    const revisa = () => { clearTimeout(t); t = setTimeout(mide, 120); setTimeout(mide, 500); };
+    vv.addEventListener("resize", revisa); vv.addEventListener("scroll", revisa);
+    ["focusout","touchend"].forEach(e => document.addEventListener(e, revisa, { passive:true }));
+    window.addEventListener("scroll", revisa, { passive:true });
+    document.addEventListener("visibilitychange", revisa);
+    document.addEventListener("focusin", () => { if(escribe() && pin){ pin = 0; document.documentElement.style.setProperty("--pin", "0px"); } });
+    revisa();
+  } }
 /* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
    (acompañan al dedo, no saltan); al deslizar hacia arriba regresan igual de suave, un poco más rápido. La barra roja del pedido baja al borde y sigue visible. */
 const SOL = { f:0, v:0, y:0, t:false, a:false };
@@ -2907,12 +3160,12 @@ const nuevoOk = () => !S.cliente || !S.cliente.nuevo || !!S.cliente.existe || (t
 const rifFalta = () => (!telOk(S.cliente && S.cliente.tel) ? "Escribe el teléfono del cliente nuevo (con código de área)" : "Toma la foto del RIF del cliente nuevo") + " para poder enviar, o marca «El cliente ya existe».";
 function rifHtml(){
   const c = S.cliente || {};
-  const caja = `<label class="rifex"><input type="checkbox" id="cex"${c.existe ? " checked" : ""}><span>El cliente ya existe en el sistema<small>Márcalo si crees que es un error: por ejemplo, el cliente está en Holded pero sin vendedor asignado.</small></span></label>`;
+  const caja = `<label class="rifex"><input type="checkbox" id="cex"${c.existe ? " checked" : ""}><span>El cliente ya existe en el sistema<small>Márcalo si crees que es un error: por ejemplo, el cliente está en el sistema pero sin vendedor asignado.</small></span></label>`;
   if(c.existe) return caja + `<p class="hint">Administración revisará la ficha del cliente y a qué vendedor está asignado. No hace falta teléfono ni RIF.</p>`;
   const vista = !RIF ? "" : RIF.tipo === "application/pdf" ? `<span class="rifpdf">PDF</span>` : `<img src="data:${esc(RIF.tipo)};base64,${RIF.b64}" alt="Foto del RIF">`;
   return `<input class="fld riftel" id="ctel" type="tel" inputmode="tel" autocomplete="off" placeholder="Teléfono del cliente (ej. 0414-1234567)" value="${esc(c.tel || "")}" aria-label="Teléfono del cliente nuevo">
     <input type="file" id="rifF" accept="image/*,application/pdf" hidden>
-    ${RIF ? `<div class="rifv">${vista}<div><b>RIF listo</b><small>Llega adjunto al pedido en Holded.</small><button type="button" class="txt" data-act="rifsel">Cambiar foto</button></div></div>`
+    ${RIF ? `<div class="rifv">${vista}<div><b>RIF listo</b><small>Llega adjunto al pedido.</small><button type="button" class="txt" data-act="rifsel">Cambiar foto</button></div></div>`
           : `<button type="button" class="ghost rifb" data-act="rifsel"${S.rifLee ? " disabled" : ""}>${S.rifLee ? "PREPARANDO LA FOTO…" : "FOTO DEL RIF"}</button>`}
     ${S.rifErr ? `<div class="msg">${esc(S.rifErr)}</div>` : ""}
     <p class="hint">El teléfono y la foto del RIF llegan con el pedido para que administración registre al cliente.</p>${caja}`;
@@ -2970,6 +3223,7 @@ document.addEventListener("input", e => { if(e.target.id !== "ffc") return; S.ff
    - Con la app abierta: cada minuto pregunta ?a=avlist; si hay algo nuevo suena un tono suave, sale un aviso arriba y se refresca ADMIN.
    - Con la app cerrada: notificación push del teléfono (sw.js). Se activa una vez por teléfono con el botón de la cabecera de ADMIN. */
 const AVS = { ult:0, t:0, busy:false, msg:"", on:false, perm:"", ctx:null, tt:0 };
+try{ AVS.oculto = localStorage.getItem("ntx-avoculto") === new Date().toDateString(); }catch(_){}
 const LSAV = "ntx-av";   // { ult: número del último aviso visto, e: huella de la suscripción, alta }
 function avLee(){ try{ return JSON.parse(localStorage.getItem(LSAV) || "{}"); }catch(e){ return {}; } }
 function avGuarda(o){ try{ localStorage.setItem(LSAV, JSON.stringify(Object.assign(avLee(), o))); }catch(e){} }
@@ -3082,19 +3336,21 @@ function avBarra(){
   const est = AVS.on ? `<span class="avd on"></span><span><b>Avisos activados</b></span>`
     : AVS.perm === "denied" ? `<span class="avd off"></span><span><b>Avisos bloqueados</b><small>Actívalos en los ajustes del teléfono › Notificaciones del portal.</small></span>`
     : `<span class="avd"></span><span><b>Avisos apagados</b><small>Activa los avisos para enterarte sin abrir ADMIN.</small></span>`;
+  const cierra = AVS.on ? "" : `<button class="mini" data-av="oculta">Ahora no</button>`;
   const bt = AVS.on ? `<button class="mini" data-av="prueba"${AVS.busy ? " disabled" : ""}>Probar</button><button class="mini" data-av="apaga"${AVS.busy ? " disabled" : ""}>Apagar</button>`
-    : `<button class="mini avon" data-av="activa"${AVS.busy ? " disabled" : ""}>Activar avisos en este teléfono</button>`;
+    : `<button class="mini avon" data-av="activa"${AVS.busy ? " disabled" : ""}>Activar avisos en este teléfono</button>${cierra}`;
   return `<div class="avb${AVS.on && !AVS.msg ? " fina" : ""}"><div class="avt">${est}</div><div class="avx">${bt}</div>${AVS.msg ? `<p class="avm">${esc(AVS.msg)}</p>` : ""}</div>`;
 }
 const _avAdmRender = admRender;
 admRender = function(){
   _avAdmRender();
   const el = $("vCob"); if(!el || !S.adm || VISTA !== "admin" || !el.querySelector('[data-ad="tab"]') || el.querySelector(".avb")) return;
+  if(AD.tab !== "hoy" || AVS.oculto) return;      // el aviso vive en «Hoy» (y se puede cerrar): ya no empuja cada pantalla de Admin
   el.insertAdjacentHTML("afterbegin", avBarra());
 };
 $("vCob").addEventListener("click", e => {
   const a = e.target.closest("[data-av]"); if(!a || VISTA !== "admin") return;
-  const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba();
+  const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba(); else if(k === "oculta"){ AVS.oculto = true; try{ localStorage.setItem("ntx-avoculto", new Date().toDateString()); }catch(_){} admRender(); }
 });
 /*FIN-AVISOS*/
 /*FASE1*/
@@ -3106,16 +3362,17 @@ $("vCob").addEventListener("click", e => {
    4) «Pedidos» muestra el recorrido real de cada pedido: recibido → pedido SO → nota NE → cobrada (receptor: ?a=misped).
    Si el receptor todavía no tiene la versión nueva (pedidos_apps_script.gs del 3 dic), el envío sigue como antes (pestaña). */
 const F1 = { d:0, v:null, ign:false, pop:false, desdeCat:false, last:null, catUlt:"catalogo" };
-const F1_TIT = { catalogo:"", pedido:"Pedido", enviados:"Pedidos", cobros:"Cobros", admin:"Admin" };
+const F1_TIT = { catalogo:"", pedido:"Pedido nuevo", enviados:"Mis pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Despachos" };
 const f1Tab = v => v === "enviados" ? "mis" : v === "cobros" ? "cob" : v === "admin" ? "adm" : "cat";
 const LSV2 = "ntx-rcv2";
 S.rcv2 = (() => { try{ return localStorage.getItem(LSV2) === "1"; }catch(e){ return false; } })();
 
 /* ---------- cabecera e historial ---------- */
 function f1BackEl(){
-  if(VISTA !== "cobros" && VISTA !== "admin") return null;
-  const v = $("vCob"); if(!v) return null;
-  return [...v.querySelectorAll("button.txt")].find(b => /^‹/.test(b.textContent.trim())) || v.querySelector('[data-cb="listo"]');
+  const sec = { cobros:"vCob", admin:"vCob", clientes:"vCli", devol:"vDev" }[VISTA]; if(!sec) return null;
+  if(VISTA === "clientes" && !F2.det) return null;     // la lista de clientes es raíz de su pestaña
+  const v = $(sec); if(!v) return null;
+  return [...v.querySelectorAll("button.txt")].find(b => /^‹/.test(b.textContent.trim())) || (sec === "vCob" ? v.querySelector('[data-cb="listo"]') : null);
 }
 function f1Lbl(b){
   if(b.dataset.cb === "listo") return F1_TIT[VISTA] || "Atrás";
@@ -3123,7 +3380,7 @@ function f1Lbl(b){
   if(/^Volver$/i.test(t) || t.length > 22) t = F1_TIT[VISTA] || "Atrás";
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-const f1Sucio = () => !!((typeof CB !== "undefined") && ((CB.nota && !CB.ok && ["ef", "us", "ze", "mp", "bs", "bsb", "rf", "nv"].some(k => String((CB.f || {})[k] || "").trim())) || (CB.fac && String(CB.facTxt || "").trim())));
+const f1Sucio = () => !!((typeof F5 !== "undefined" && VISTA === "devol" && F5.form && (F5.form.nota || F5.form.mot || (F5.form.l || []).length || (F5.form.fotos || []).length)) || (typeof CB !== "undefined") && ((CB.nota && !CB.ok && ["ef", "us", "ze", "mp", "bs", "bsb", "rf", "nv"].some(k => String((CB.f || {})[k] || "").trim())) || (CB.fac && String(CB.facTxt || "").trim())));
 function f1Sync(){
   const v = VISTA || "catalogo", hb = $("hBack"), t = $("ttl"); if(!hb || !t) return;
   if(v === "pedido" && F1.last === "catalogo") F1.desdeCat = true; else if(v !== "pedido") F1.desdeCat = false;
@@ -3131,18 +3388,21 @@ function f1Sync(){
   F1.last = v;
   const b = f1BackEl(), sub = !!b;
   if(b && b.dataset.cb !== "listo") b.classList.add("oc");
-  t.hidden = v === "catalogo" || (sub && v !== "pedido"); if(v !== "catalogo") t.textContent = F1_TIT[v] || "";
+  t.hidden = sub && v !== "pedido"; t.textContent = v === "catalogo" ? "CATÁLOGO" : F1_TIT[v] || "";
   if(v === "pedido"){ hb.hidden = false; $("hBackT").textContent = "Catálogo"; }
   else if(sub){ hb.hidden = false; $("hBackT").textContent = f1Lbl(b); }
   else hb.hidden = true;
   /* subpantalla nueva: una entrada en el historial para que el botón atrás del teléfono la cierre */
-  if(sub && F1.d === 0){ try{ history.pushState({ ntxSub:1 }, ""); }catch(e){} F1.d = 1; F1.v = v; }
+  if(sub && F1.d === 0){ try{ history.pushState({ ntxSub:1 }, ""); }catch(e){} F1.d = 1; F1.v = v; F1.h = location.hash; }
   else if(!sub && F1.d === 1){ if(F1.v === v && !F1.pop){ F1.ign = true; try{ history.back(); }catch(e){ F1.ign = false; } } F1.d = 0; }
+  if(typeof f1Bienv === "function") f1Bienv();
   const pb = $("btnPerfil"); if(pb){ pb.hidden = S.rol !== "vendedor"; const n = (S.yo && S.yo.nombre || "").trim(); $("pfI").textContent = n ? n.charAt(0).toUpperCase() : "·"; }
 }
 window.addEventListener("popstate", e => {
   if(F1.ign){ F1.ign = false; return; }
+  if(F1.pf){ F1.pf = 0; if(!$("pfH").hidden){ f1Perfil(false, true); return; } }
   if(F1.d !== 1 || (e.state && e.state.ntxSub)) return;
+  if(location.hash !== F1.h){ F1.d = 0; return; }        // cambio de pestaña por la barra de abajo (el navegador también avisa «popstate»): no es un «atrás», la pantalla se conserva
   const b = f1BackEl();
   if(!b || VISTA !== F1.v){ F1.d = 0; return; }
   if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")){ try{ history.pushState({ ntxSub:1 }, ""); }catch(_){} return; }
@@ -3156,6 +3416,7 @@ $("hBack").addEventListener("click", () => {
   const b = f1BackEl(); if(b) b.click();
 });
 new MutationObserver(() => f1Sync()).observe($("vCob"), { childList:true });
+["vCli", "vDev", "vDes"].forEach(i => { const e = $(i); if(e) new MutationObserver(() => f1Sync()).observe(e, { childList:true }); });
 const _f1Route = route;
 route = function(){ _f1Route(); f1Sync(); };
 
@@ -3178,8 +3439,10 @@ marcaEspera = function(){ _f1Marca(); const b = $("misN"); if(!b) return;
   const n = (S.espera || []).length + (S.pedidos || []).filter(o => o.estado === "cola" && o.ref).length; b.hidden = !n; b.textContent = n; };
 
 /* ---------- perfil: sesión, datos y «Cerrar sesión» (lejos de lo que más se toca) ---------- */
-function f1Perfil(abre){
-  const h = $("pfH"); if(!abre){ h.hidden = true; const s = $("pfSalir"); s.classList.remove("sure"); s.textContent = "Cerrar sesión"; return; }
+function f1Perfil(abre, porGesto){
+  const h = $("pfH"); if(!abre){ h.hidden = true; const s = $("pfSalir"); s.classList.remove("sure"); s.textContent = "Cerrar sesión";
+    if(F1.pf && !porGesto){ F1.pf = 0; F1.ign = true; try{ history.back(); }catch(e){ F1.ign = false; } } else F1.pf = 0; return; }   // el gesto atrás del teléfono cierra la hoja en vez de salir de la app
+  if(!F1.pf){ try{ history.pushState({ ntxPf:1 }, ""); F1.pf = 1; }catch(e){} }
   $("pfT").textContent = (S.yo && S.yo.nombre) || "Sesión";
   const f = [], d = S.fecha ? new Date(S.fecha) : null;
   if(d && !isNaN(d)) f.push(["Precios y stock al", d.toLocaleString("es-VE", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" })]);
@@ -3190,6 +3453,10 @@ function f1Perfil(abre){
   h.hidden = false; $("pfX").focus();
 }
 $("btnPerfil").addEventListener("click", () => f1Perfil(true));
+/* bienvenida de tres líneas la primera vez; después se vuelve a ver en el perfil › «Cómo usar la app» */
+function f1Bienv(){ const b = $("bienv"); if(!b) return; let visto = false; try{ visto = localStorage.getItem("ntx-bienv") === "1"; }catch(e){} b.hidden = !(VISTA === "catalogo" && S.rol === "vendedor" && !visto); }
+$("bienvOk").addEventListener("click", () => { try{ localStorage.setItem("ntx-bienv", "1"); }catch(e){} f1Bienv(); });
+$("pfAyuda").addEventListener("click", () => { try{ localStorage.removeItem("ntx-bienv"); }catch(e){} f1Perfil(false); if(VISTA !== "catalogo") go("catalogo"); f1Bienv(); window.scrollTo(0, 0); });
 $("pfX").addEventListener("click", () => f1Perfil(false));
 $("pfH").addEventListener("click", e => { if(e.target === $("pfH")) f1Perfil(false); });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("pfH").hidden) f1Perfil(false); });
@@ -3311,17 +3578,18 @@ function pedLista(){
   const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
   (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
     L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
-      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:x.obs, ne:x.nota, ff:!!(o && o.ff) }); });
+      lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:String(x.obs || "").replace(/\bHolded\b/g, "el sistema"), ne:x.nota, sal:x.sal || 0, bor:x.bor ? 1 : 0, ff:!!(o && o.ff) }); });
   mios.forEach(o => { if(vistos.has(o.id)) return;
     L.push({ id:o.id, t:Date.parse(o.creado), cli:cname(o.cliente), tipo:o.tipo, tarifa:o.tarifa, lin:(o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · "), nota:o.nota || "", total:o.total || 0,
-      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:o.sv ? o.sv.obs : (o.err || ""), ne:"", ff:!!o.ff }); });
-  return L.filter(x => !(Date.now() - x.t > 30 * 864e5)).sort((a, b) => b.t - a.t);
+      est:o.estado === "cola" && o.ref ? "local" : o.estado === "error" ? "error" : o.sv ? o.sv.est : "enviado", doc:o.sv ? o.sv.doc : "", obs:String(o.sv ? o.sv.obs : (o.err || "")).replace(/\bHolded\b/g, "el sistema"), ne:"", ff:!!o.ff }); });
+  return L.filter(x => !(Date.now() - x.t > 30 * 864e5) && !(S.pedOc || []).includes(x.id)).sort((a, b) => b.t - a.t);
 }
 function pedEst(x){
   const tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
   const n = x.ne && Array.isArray(S.nt) ? S.nt.find(r => r[1] === x.ne) : null, cobrada = !!(n && n[7] < 0.01);
   if(x.est === "local") return { chip:`<span class="st no">Sin enviar</span>`, p:0, det:"Sin señal: se envía solo al volver la conexión." };
   if(x.est === "error") return { chip:`<span class="st dif">No enviado</span>`, p:0, det:x.obs || "Envíalo de nuevo o por WhatsApp." };
+  if(x.bor && !x.ne) return { chip:`<span class="st nop">No se procesará</span>`, p:2, bor:1, det:"Este pedido se anuló en administración y no llegará a ser nota. Puedes quitarlo de tu lista." };
   if(x.est === "enviado") return { chip:`<span class="st env">Enviado</span>`, p:1, det:"" };
   if(x.est === "cola") return { chip:`<span class="st no">Recibido</span>`, p:1, det:"Entra al sistema en unos minutos." };
   if(x.est === "revisar") return { chip:`<span class="st low">Por revisar</span>`, p:1, det:"Administración lo revisa" + (x.obs ? ": " + x.obs : ".") };
@@ -3338,14 +3606,16 @@ renderEnv = function(){
   let h = `<div class="seg tabs" role="group" aria-label="Pedidos">${[["enviados", "Enviados"], ["espera", "En espera" + (ne ? " (" + ne + ")" : "")]].map(([k, l]) => `<button data-envtab="${k}" aria-pressed="${S.envTab === k}">${l}</button>`).join("")}</div>`;
   if(S.envTab === "espera"){ el.innerHTML = h + renderEspera(); return; }
   const L = pedLista();
-  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota, factura (si la pediste) y cobrada." : "Consultando tus pedidos…"}</p></div>`;
+  if(!L.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr ? "Aún no tienes pedidos en los últimos 30 días. Los que envíes aparecen aquí con su avance: recibido, pedido, nota, salió, factura (si la pediste) y cobrada." : "Consultando tus pedidos…"}</p></div>`;
   else h += L.map(x => { const s = pedEst(x), d = new Date(x.t), tp = x.tipo === "presupuesto" ? "Presupuesto" : "Pedido";
-    const pasos = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota"].concat(s.cF || x.ff ? [s.fac ? "Fac. " + esc(s.fac) : "Factura"] : [], ["Cobrada"]).map((t, k) => `<span class="${s.p > k ? "si" : "no"}">${t}</span>`).join("<i>›</i>");
+    const pasos = s.bor ? ["Recibido", x.doc ? esc(x.doc) : tp, "No se procesará"].map((t, k) => `<span class="${k === 2 ? "bor" : "si"}">${t}</span>`).join("<i>›</i>") : (() => { const L = ["Recibido", x.doc ? esc(x.doc) : tp, x.ne ? esc(x.ne) : "Nota"].concat(s.cF || x.ff ? [s.fac ? "Fac. " + esc(s.fac) : "Factura"] : [], ["Cobrada"]).map((t, k) => [t, s.p > k]);
+      if(x.ne && x.sal) L.splice(3, 0, ["Salió", x.sal === 2]);      // el paso que marca el almacén (llega con el receptor nuevo)
+      return L.map(([t, ok]) => `<span class="${ok ? "si" : "no"}">${t}</span>`).join("<i>›</i>"); })();
     return `<article class="od"><div class="h"><b>${esc(x.cli)}</b>${s.chip}</div>
       <div class="i num">${isNaN(d) ? "" : d.toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })} · ${tp}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</div>
       ${x.lin ? `<div class="i num">${esc(x.lin)}</div>` : ""}${x.nota ? `<div class="i">Nota: ${esc(x.nota)}</div>` : ""}
       ${s.p > 0 ? `<div class="pst" aria-label="Avance">${pasos}</div>` : ""}${s.det ? `<div class="pdet">${esc(s.det)}</div>` : ""}
-      <div class="f"><span class="pr bs num">${money(x.total || 0)}</span></div></article>`; }).join("");
+      <div class="f"><span class="pr bs num">${money(x.total || 0)}</span>${s.bor ? `<button class="txt" data-f5="mq" data-id="${esc(x.id)}">Quitar de mi lista</button>` : ""}</div></article>`; }).join("");
   h += `<p class="hint">${S.misT ? "Estados al " + esc(new Date(S.misT).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · Jala hacia abajo para actualizar." : S.misErr ? "Sin conexión: se muestra lo guardado en este teléfono." : ""}</p>`;
   el.innerHTML = h;
 };
@@ -3373,11 +3643,11 @@ function f2Render(){
   if(F2.det){
     const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
     const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
-    const wa = o.n.length ? `<button class="send" data-f2="eimg" data-id="${esc(F2.det)}">ESTADO DE CUENTA COMO IMAGEN</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
+    const wa = o.n.length ? `<button class="ghost" data-f2="eimg" data-id="${esc(F2.det)}">Estado de cuenta como imagen</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
-      <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint">Este cliente está al día: no tiene notas por cobrar.</p>`}</div>
+      <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
       ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
-      ${wa}${f2ComprasHtml()}${f2Pie(o)}`;
+      ${wa}${typeof f5Ok === "function" && f5Ok() ? `<button class="ghost" data-f2="devol" data-id="${esc(F2.det)}">↩ Registrar una devolución o garantía</button>` : ""}${f2ComprasHtml()}${f2Pie(o)}`;
     return;
   }
   const q = norm(F2.q.trim()), vistos = new Set();
@@ -3386,13 +3656,13 @@ function f2Render(){
   const tot = L.reduce((s, r) => s + (r.o ? r.o.sal : 0), 0), ven = L.reduce((s, r) => s + (r.o ? r.o.ven : 0), 0);
   L = L.filter(r => !q || r.k.includes(q)).sort((a, b) => ((b.o ? b.o.ven : 0) - (a.o ? a.o.ven : 0)) || ((b.o ? b.o.sal : 0) - (a.o ? a.o.sal : 0)) || a.n.localeCompare(b.n, "es"));
   const filas = L.slice(0, 80).map(r => { const sal = r.o ? r.o.sal : 0, vn = r.o ? r.o.ven : 0;
-    return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : "Al día"}</small></span><i>›</i></button>`; }).join("");
+    return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : `<span class="st ok">Al día</span>`}</small></span><i>›</i></button>`; }).join("");
   v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(tot)}</b></span><span><small>Vencido</small><b class="bs num${ven >= 0.01 ? " rojo" : ""}">${f2Dolar(ven)}</b></span></div></div>
-    ${f2CatHtml()}
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
-    <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>`;
+    <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>
+    ${f2CatHtml()}`;
 }
-function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="ghost" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
+function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="send" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-f2]"); if(!a) return; const k = a.dataset.f2, id = a.dataset.id;
   if(k === "det"){ F2.det = id; f2Render(); window.scrollTo(0, 0); }
@@ -3402,6 +3672,7 @@ document.addEventListener("click", e => {
   else if(k === "eimg"){ f2EstadoImg(id); }
   else if(k === "paso"){ CB.paso = Number(a.dataset.p) || 1; cobRender(); window.scrollTo(0, 0); }
   else if(k === "lista"){ F2.det = null; f2Render(); window.scrollTo(0, 0); }
+  else if(k === "devol"){ const c = (S.clientes || []).find(x => x.id === id); F5.form = f5Form0(); F5.form.cli = c ? c.n : cbCliente(id); F5.msg = ""; go("devol"); f2Compras().then(() => { if(F5.form) f5Render(); }); }
   else if(k === "wa"){ const M = f2Cuentas(), o = M.get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id); window.open("https://wa.me/?text=" + encodeURIComponent(f2EstadoTxt(id, c ? c.n : cbCliente(id), o)), "_blank"); }
   else if(k === "pedido"){ const c = (S.clientes || []).find(x => x.id === id); if(c){ S.cliente = { id:c.id, nombre:c.n, tag:c.t || "" }; S.cq = ""; save(); go("pedido"); } }
   else if(k === "cobrar"){ CB.last = ""; go("cobros"); setTimeout(() => { CB.multi = null; CB.msgOk = ""; CB.nota = id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; cobRender(); window.scrollTo(0, 0); }, 0); }
@@ -3415,7 +3686,7 @@ route = function(){
   if(!es){ const v = $("vCli"); if(v) v.hidden = true; return; }
   VISTA = "clientes"; ["vCat", "vPed", "vEnv", "vCob"].forEach(i => { $(i).hidden = true; }); $("vCli").hidden = false;
   $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "CLIENTES";
-  if(!F2.det || !(S.clientes || []).length) { /* lista */ } f2Render(); cobNav("clientes");
+  if(!F2.det || !(S.clientes || []).length) { /* lista */ } f2Render(); cobNav("clientes"); f1Sync();
 };
 /* el "hashchange" de siempre quedó atado a la ruta original: se avisa a la nueva solo para #clientes, y al salir se esconde */
 window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "clientes") route(); else { const v = $("vCli"); if(v) v.hidden = true; } });
@@ -3430,7 +3701,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]
   if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
 const _f2Sum = cbSum;
 cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || !go) return; const P = Number((nx.closest(".cbp3w") || {dataset:{}}).dataset.paso) || 1, leyendo = cbCapLeyendo();
-  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "LEYENDO LAS CAPTURAS…" : "CONTINUAR"; };
+  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "Leyendo las capturas…" : "Continuar"; };
 const _f2Render = cobRender;
 cobRender = function(){ if(!CB.nota) CB._pk = null; return _f2Render.apply(this, arguments); };
 /* ---------- Láminas con marca NTX (Fase 2): cotización y estado de cuenta como imagen para WhatsApp ---------- */
@@ -3460,6 +3731,26 @@ function f2Lamina(o){
     const im = new Image(); im.onload = () => dibuja(im); im.onerror = () => dibuja(null); im.src = "img/logo.png";
   });
 }
+/* Vista previa antes de compartir (6 dic 2026, pedido de Mango): todo PDF o imagen que la app arma se ve primero en pantalla; recién al tocar COMPARTIR se elige la app y el contacto. */
+function prevCompartir(file, texto){
+  return new Promise(fin => {
+    let t = $("prev"); if(t) t.remove(); t = document.createElement("div"); t.id = "prev"; t.className = "prev"; t.setAttribute("role", "dialog"); t.setAttribute("aria-label", "Vista previa");
+    const u = URL.createObjectURL(file), pdf = /pdf/i.test(file.type);
+    t.innerHTML = `<div class="prevh"><b>Vista previa</b><span>${esc(file.name)}</span></div>
+      <div class="prevb">${pdf ? `<iframe src="${u}" title="Vista previa"></iframe>` : `<img src="${u}" alt="Vista previa">`}</div>
+      <div class="prevf">${pdf ? `<button class="mini" data-pv="ver">Ver todas las páginas</button>` : ""}<p class="hint">Revisa lo que vas a enviar. Al tocar COMPARTIR eliges la app y el contacto.</p><span class="prevm" hidden></span>
+        <button class="send" data-pv="env">COMPARTIR</button><button class="txt" data-pv="x">Cancelar</button></div>`;
+    document.body.appendChild(t); document.body.classList.add("prevab");
+    const cierra = ok => { t.remove(); document.body.classList.remove("prevab"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin(ok); };
+    t.onclick = async e => { const b = e.target.closest("[data-pv]"); if(!b) return; const k = b.dataset.pv, m = t.querySelector(".prevm");
+      if(k === "x") return cierra(false);
+      if(k === "ver"){ window.open(u, "_blank"); return; }
+      if(navigator.canShare && navigator.canShare({ files:[file] })){
+        try{ await navigator.share({ files:[file], text:texto || "" }); return cierra(true); }
+        catch(er){ if(er && er.name === "AbortError") return; m.textContent = "Este teléfono no dejó compartir el archivo. Usa «Ver todas las páginas» y compártelo desde ahí."; m.hidden = false; return; } }
+      window.open(u, "_blank"); m.textContent = "Este teléfono no comparte archivos desde aquí: se abrió el archivo para que lo envíes desde ahí."; m.hidden = false; };
+  });
+}
 function f2Listo(file, texto){
   let t = $("f2listo"); if(!t){ t = document.createElement("div"); t.id = "f2listo"; t.className = "f2listo"; document.body.appendChild(t); }
   t.innerHTML = `<span>${esc(file.name)} está listo</span><button class="send">COMPARTIR</button><button class="txt" aria-label="Cerrar">✕</button>`; t.hidden = false;
@@ -3467,18 +3758,15 @@ function f2Listo(file, texto){
   t.querySelector(".txt").onclick = () => { t.hidden = true; };
 }
 async function f2Compartir(blob, nombre, texto, tipo){
-  const file = new File([blob], nombre, { type:tipo || "image/png" });
-  try{ if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], text:texto }); return true; } }
-  catch(e){ if(e && e.name === "AbortError") return true; if(e && e.name === "NotAllowedError"){ f2Listo(file, texto); return true; } }
-  const u = URL.createObjectURL(blob); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); return false;   // sin "compartir archivos": se abre la imagen para guardarla
+  await prevCompartir(new File([blob], nombre, { type:tipo || "image/png" }), texto); return true;
 }
 async function f2CotImg(){
   if(!S.precios) return; const L = cartLines(); if(!L.length) return; const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
   const cli = S.cliente ? (S.cliente.nuevo ? (S.cliente.nombreNuevo || "").trim() : S.cliente.nombre) : "";
   const blob = await f2Lamina({ titulo:"COTIZACIÓN", sub:hoy, meta:[cli || "Cliente", S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
-    filas:L.map(({ i, q, p }) => ({ t:i.c, s:[head(i), i.m].filter(Boolean).join(" · "), r:p != null ? q + " × " + money(p) : "Consultar precio", v:p != null ? money(p * q) : "—" })),
+    filas:L.map(({ i, q, p }) => ({ t:i.c, s:sinStock(i.c) ? "SIN STOCK HOY · sujeto a reposición" : [head(i), i.m].filter(Boolean).join(" · "), rojo:sinStock(i.c), r:p != null ? q + " × " + money(p) : "Consultar precio", v:p != null ? money(p * q) : "—" })),
     tot:(descPct() ? [["Subtotal", money(cartTotal())], [(S.desc.modo === "contado" ? "Descuento de contado " : "Descuento ") + descPct() + " %", "−" + money(cartTotal() - neto())]] : []).concat([[cartUnits() + (cartUnits() === 1 ? " pieza · total" : " piezas · total"), money(neto()), true]]),
-    pie:"Cotización sujeta a disponibilidad de inventario." });
+    pie:L.some(l => sinStock(l.i.c)) ? "En rojo: sin stock hoy. Cotización sujeta a disponibilidad." : "Cotización sujeta a disponibilidad de inventario." });
   await f2Compartir(blob, "Cotización NTX" + (cli ? " " + cli.replace(/[^\p{L}\p{N} ._-]/gu, "") : "") + ".png", "Cotización NTX" + (cli ? " · " + cli : ""));
 }
 async function f2EstadoImg(id){
@@ -3497,7 +3785,7 @@ sendCtl = function(can){ const h = _f2SendCtl(can); if(!(EXT && S.tipo === "pres
   return h.replace(/class="send"(\s+id="sendA")/, 'class="ghost"$1').replace(/>Enviar presupuesto</, ">Solicitar presupuesto a administración<"); };
 const _f2SendHint = sendHint;
 sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presupuesto" && S.precios && /^Al enviar/.test(h)
-  ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto de Holded con número, o si hay algo que la app no puede calcular." : h; };
+  ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto con número, o si hay algo que la app no puede calcular." : h; };
 /* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
 const F2_CAT = [["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "30 páginas · 9,3 MB · 15 nov 2026"]];
 const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf", document.baseURI).href;
@@ -3509,8 +3797,7 @@ async function f2CatComparte(k, btn){
   try{
     const r = await fetch(f2CatUrl(k)); if(!r.ok) throw new Error("http");
     const file = new File([await r.blob()], nombre, { type:"application/pdf" });
-    if(navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:"Catálogo NTX · " + c[1] }); fin(); return; }catch(e){ if(e && e.name === "AbortError"){ fin(); return; } if(e && e.name === "NotAllowedError"){ f2Listo(file, "Catálogo NTX · " + c[1]); fin(); return; } } }
-    const u = URL.createObjectURL(file); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); fin("Este teléfono no dejó compartir el archivo: se abrió el catálogo para que lo envíes desde ahí.");
+    fin(); await prevCompartir(file, "Catálogo NTX · " + c[1]); return;
   }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
 }
 /* ---------- Últimas compras y «Repetir pedido» (Fase 2). Datos: S.uz = últimas compras de la cartera (refrescar_datos.py, campo uz:
@@ -3527,7 +3814,7 @@ async function f2Compras(){
 const f2Fecha = t => new Date(t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" });
 function f2ComprasHtml(){
   const c = (S.clientes || []).find(x => x.id === F2.det); if(!c) return "";
-  if(!S.uz) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Aparecen después de la próxima actualización de datos (12:40 o 18:40).</p></div>`;
+  if(!S.uz) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40).</p></div>`;
   if(F2.ucz !== S.uz) f2Compras().then(() => { if(VISTA === "clientes" && F2.det === c.id) f2Render(); });
   if(F2.ucz !== S.uz || F2.uc === null || F2.uc === undefined) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Cargando…</p></div>`;
   if(F2.uc === false) return `<div class="box"><span class="lbl">Últimas compras</span><p class="hint">Este teléfono no puede abrir las compras del cliente. Actualiza el navegador.</p></div>`;
@@ -3555,18 +3842,20 @@ function f2Repetir(num){
 /*FASE3*/
 /* ---------- Fase 3: convertir pedido en nota, imprimirla, descuento BCV, equipo y entregas de efectivo con acta.
    Receptor: herramientas/fase3_apps_script.gs (acciones f3…). Los botones usan data-f3 para no cruzarse con los de cobranzas y ADMIN. ---------- */
-const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false };
+const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false, sin:null };
 const f3Sure = (b, txt) => { if(b.dataset.sure) return true; b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
-function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="txt" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
-function f3NotaBtns(id, num, bcv){
-  const p = F3.pdf[id];
+function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="btnp" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
+/* estado del descuento BCV de una nota: "si" puesto, "no" falta, "" no se sabe (el descuento real viene de la bandeja; F3.bcvOk recuerda lo aplicado en esta sesión) */
+const f3BcvEst = x => !x || !x.bcv ? "" : F3.bcvOk[x.notaId] ? "si" : x.dg == null ? "" : x.dg >= DBCV - 0.01 ? "si" : "no";
+function f3NotaBtns(id, num, bcv, est){
+  const p = F3.pdf[id], e = est != null ? est : bcv ? (F3.bcvOk[id] ? "si" : "") : "";
   return `<button class="txt" data-f3="${p ? "pdfya" : "pdf"}" data-id="${esc(id)}" data-num="${esc(num)}">${p ? "Compartir o imprimir " + esc(num) : "Imprimir nota (PDF)"}</button>` +
-    (bcv && !F3.bcvOk[id] ? `<button class="txt" data-f3="bcv" data-id="${esc(id)}" data-num="${esc(num)}">Aplicar descuento BCV</button>` : bcv ? `<span class="tg">BCV aplicado</span>` : "");
+    (bcv && e === "si" ? `<span class="st ok">${NI.ok} Descuento BCV puesto</span>` : bcv ? `${e === "no" ? `<span class="st low">Falta el descuento BCV</span>` : ""}<button class="txt" data-f3="bcv" data-id="${esc(id)}" data-num="${esc(num)}">Aplicar descuento BCV</button>` : "");
 }
-function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv)}</div>` : ""; }
+function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv, f3BcvEst(x))}</div>` : ""; }
 function f3ArribaHtml(){
   if(AD.tab !== "ped" && AD.tab !== "pre") return "";
-  let h = (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
+  let h = (F3.sin ? `<div class="msg"><b>${esc(F3.sin.msg)}</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="txt" data-f3="consin" data-id="${esc(F3.sin.id)}">Convertir sin lo que falta</button><button class="txt" data-f3="conens" data-id="${esc(F3.sin.id)}">Probar primero (ensayo)</button><button class="txt" data-f3="sinx" style="color:var(--mut)">Esperar</button></div><small class="hint">La nota sale sin esas líneas y lo que faltó queda en «Avísame» del vendedor.</small></div>` : "") + (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
   const u = F3.ult; if(u) h += `<div class="okb f3ok"><b>Nota ${esc(u.nota)} creada</b> · ${esc(u.cliente || "")} · ${money(u.total || 0)}${u.dias ? " · vence a " + u.dias + " días" : ""}
     ${(u.avisos || []).map(a => `<div class="mot">${esc(a)}</div>`).join("")}<div class="f">${f3NotaBtns(u.notaId, u.nota, !!u.bcv)}<button class="txt" data-f3="cerrar">Listo</button></div></div>`;
   return h;
@@ -3599,12 +3888,12 @@ function f3EntVendHtml(pend){
     <div class="f3it tot"><span>Total en efectivo</span><b class="bs num">${money(tot)}</b></div><p class="hint">Cuenta el efectivo con administración. Al confirmar queda el acta; administración la marca como recibida.</p>
     <button class="send" data-f3="entok"${F3.busy ? " disabled" : ""}>${F3.busy ? "ENVIANDO…" : "CONFIRMAR ENTREGA"}</button><button class="ghost" data-f3="entno">Cancelar</button></div>`;
   else if(L.length && F3.ent !== null) h += `<button class="send" data-f3="entarma">ENTREGAR EFECTIVO EN OFICINA · ${money(tot)}</button>`;
-  const E = (F3.ent || []).slice(0, 6);
+  const E = (F3.ent || []).filter(e => e.est !== "unida").slice(0, 6);
   if(E.length) h += `<div class="box"><span class="lbl">Mis entregas de efectivo</span>${E.map(e => `<div class="f3it ${e.est}"><span><b class="num">${money(e.total)} <small style="display:inline">· ${esc(cbHora(e.t))}</small></b><small>${esc(f3EstTxt(e))}${e.nota ? " · «" + esc(e.nota) + "»" : ""}</small></span><button class="mini" data-f3="acta" data-id="${esc(e.id)}">Acta</button></div>`).join("")}</div>`;
   return h;
 }
 /* --- Entregas de efectivo: administración (ADMIN › Cobros) --- */
-async function f3EntAdmCarga(){ try{ const r = await admSrv("f3enta"); if(r && r.estado === "ok") F3.entAdm = r.ent; }catch(e){} }
+async function f3EntAdmCarga(){ try{ const r = await admSrv("f3enta"); if(r && r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || []; } }catch(e){} }
 function f3EntAdmHtml(){
   const P = (F3.entAdm || []).filter(e => e.est === "pendiente"), R = (F3.entAdm || []).filter(e => e.est !== "pendiente");
   if(!P.length && !R.length) return "";
@@ -3617,6 +3906,135 @@ function f3EntAdmHtml(){
   if(R.length) h += `<button class="afold" data-ad="fold" data-k="f3ent" aria-expanded="${!!AD.fold.f3ent}"><span>Entregas recibidas · 15 días (${R.length})</span>${ADM_SVG.cv}</button>` +
     (AD.fold.f3ent ? R.map(e => `<div class="f3it ${e.est}"><span><b>${esc(e.ven)}</b> · ${money(e.rec || 0)}<small>${esc(f3EstTxt(e))}${e.nota ? " · «" + esc(e.nota) + "»" : ""}</small></span><button class="mini" data-f3="acta" data-id="${esc(e.id)}">Acta</button></div>`).join("") : "");
   return h;
+}
+/* --- (12 dic 2026) ADMIN › Cobros › Efectivo: todo el efectivo que trae un vendedor, en una sola lista, para recibirlo de una vez ---
+   Sale de los cobros en efectivo que el vendedor ya anotó y que administración aún no recibió (los haya agrupado él en «Entregar efectivo» o no).
+   «Corregir» reutiliza el de «Por registrar»: anula el cobro y abre la nota; al guardar, el efectivo corregido vuelve a esta lista. */
+const EFLS = "ntx-adef";
+AD.ef = { ven:"", otro:false, busy:false, msg:"", corr:"", from:null, ult:null, lin:{} };
+try{ AD.ef.lin = JSON.parse(localStorage.getItem(EFLS) || "{}") || {}; }catch(e){}
+const efSave = () => { try{ localStorage.setItem(EFLS, JSON.stringify(AD.ef.lin)); }catch(e){} };
+const efKey = s => admNorm(admVenTxt(s));
+const efTagDe = c => (((AD.cb.d && AD.cb.d.np) || []).find(x => x.id === c.n) || {}).tag || "";
+/* saldo / abono / pago completo, según lo que cubre este cobro frente a lo que Holded dice que falta de la nota (notas BCV sin su descuento puesto en Holded pueden salir como «Abono») */
+function efTipo(c){
+  const n = ((AD.cb.d && AD.cb.d.np) || []).find(x => x.id === c.n), pen = c.npen != null ? Number(c.npen) : n ? Number(n.pen) : null;
+  if(pen == null || !(pen >= 0)) return { k:"", falta:0 };
+  const cubre = r2((c.bv != null ? Number(c.bv) : Number(c.ab) || 0) + (Number(c.dcm) || 0));
+  if(cubre >= pen - 0.5) return { k:n && Number(n.pag) > 0.5 ? "saldo" : "completo", falta:0 };
+  return { k:"abono", falta:r2(pen - cubre) };
+}
+function efItems(){
+  const d = AD.cb.d; if(!d) return [];
+  const usados = new Set(F3.entUsados || []), avisado = new Set((F3.entAdm || []).filter(e => e.est === "pendiente").flatMap(e => e.items.map(i => i.c)));
+  const filas = (d.cob || []).filter(c => (c.est === "cobrado" || c.est === "revisar") && !c.ad), out = [];
+  admAgrupa(filas).forEach(g => {
+    const key = g[0].gr || g[0].id; if(usados.has(key) || g.some(c => (c.reg || []).indexOf("ef") >= 0)) return;
+    const ef = r2(g.reduce((s, c) => s + (Number(c.ef) || 0), 0)); if(!(ef > 0)) return;
+    const ts = g.map(efTipo), k = ts.every(t => t.k === ts[0].k) ? ts[0].k : "varias";
+    out.push({ key, ven:g[0].ven, rec:g[0].rec || "", cn:g[0].cn || "Cliente", nn:g.map(c => c.nn).join(" + "), ef, nom:r2(g.reduce((s, c) => s + (Number(c.nom) || 0), 0)), k, falta:r2(ts.reduce((s, t) => s + t.falta, 0)),
+      grupo:g.length > 1, c:g[0], ya:avisado.has(key), bcv:g[0].tb === "b", tag:efTagDe(g[0]), num:Math.max.apply(null, g.map(c => parseInt(String(c.nn).replace(/\D/g, ""), 10) || 0)) });
+  });
+  return out.sort((a, b) => b.num - a.num);
+}
+function efVendedores(){
+  const m = {}, usados = new Set(F3.entUsados || []);
+  const cab = (k, ven) => m[k] = m[k] || { k, ven:admVenTxt(ven), tag:"", items:[], lin:[] };
+  efItems().filter(i => admVenOk(i.ven)).forEach(i => { const b = cab(efKey(i.ven), i.ven); b.items.push(i); if(!b.tag) b.tag = i.tag; });
+  Object.keys(AD.ef.lin || {}).forEach(k => (AD.ef.lin[k] || []).filter(l => !usados.has(l.id) && admVenOk(l.ven)).forEach(l => { const b = cab(k, l.ven); b.lin.push(l); if(!b.tag) b.tag = l.tag; }));
+  return Object.keys(m).map(k => { const b = m[k]; b.total = r2(b.items.reduce((s, i) => s + i.ef, 0) + b.lin.reduce((s, l) => s + l.ef, 0)); b.nNotas = b.items.reduce((s, i) => s + i.nn.split(" + ").length, 0) + b.lin.length; return b; })
+    .filter(b => b.total > 0).sort((a, b) => b.total - a.total);
+}
+const efNVend = () => AD.cb && AD.cb.d ? efVendedores().length : 0;
+const EFP = { completo:["Pago completo", "ok"], saldo:["Saldo", "sd"], abono:["Abono", "low"], varias:["Varias notas", "sd"], corr:["Corregido", "sd"] };
+const efPill = k => EFP[k] ? `<span class="st ${EFP[k][1]}">${EFP[k][0]}</span>` : "";
+function efFila(i){
+  const mix = i.nom > i.ef + 0.01 ? `<small>${money(i.ef)} en efectivo, de un pago de ${money(i.nom)}</small>` : "";
+  const falta = i.k === "abono" && i.falta > 0 ? `<small>Queda debiendo ${money(i.falta)}${i.bcv ? " BCV" : ""}</small>` : "";
+  const corr = AD.ef.corr === i.c.id;
+  let acc = "";
+  if(i.grupo) acc = `<small class="efsn">Pago de varias notas: si hay que corregirlo, que lo corrija el vendedor.</small>`;
+  else if((i.c.reg || []).length) acc = "";
+  else acc = `<button class="mini" data-ad="efcorr" data-id="${esc(i.c.id)}" aria-label="Corregir el recibo ${esc(i.rec)}">Corregir</button>`;
+  return `<div class="efr"><span class="efm"><b>${esc(i.cn)}</b><small>${i.grupo ? "Notas" : "Nota"} ${esc(i.nn)}${i.rec ? " · " + esc(i.rec) : ""}</small><span class="efpl">${efPill(i.k)}${i.ya ? `<span class="st no">Ya lo anotó para entregar</span>` : ""}</span>${falta}${mix}</span>
+    <span class="efd"><b class="bs num">${money(i.ef)}</b>${acc.indexOf("button") >= 0 ? acc : ""}</span>${acc && acc.indexOf("button") < 0 ? acc : ""}
+    ${corr ? `<div class="adcf efcf"><b>¿Corregir ${esc(i.rec || "este cobro")}?</b><span>Se anula el cobro y se abre la nota ${esc(i.nn)} con los mismos montos, para que lo arregles. Al guardar, el efectivo corregido vuelve a esta lista.</span>
+      <div class="adbt"><button class="ghost" data-ad="efno">No</button><button class="send" data-ad="efcorrsi" data-id="${esc(i.c.id)}">SÍ, CORREGIR</button></div></div>` : ""}</div>`;
+}
+function efHtml(){
+  const msgs = AD.ef.msg ? `<div class="msg">${esc(AD.ef.msg)} <button class="txt" data-ad="efmsg">Entendido</button></div>` : "";
+  if(!AD.cb.d) return `<div class="box"><p class="hint">Cargando cobros…</p></div>`;
+  const V = efVendedores(), b = AD.ef.ven && V.find(x => x.k === AD.ef.ven);
+  if(!b){
+    AD.ef.ven = "";
+    const u = AD.ef.ult, ult = u ? `<div class="okb"><b>Recibido ${money(u.rec)} de ${esc(u.ven)}</b>${u.dif ? "Con diferencia de " + money(Math.abs(u.total - u.rec)) + ". " : ""}Quedó un solo acta. ${u.reg && u.reg.length ? "Registrado en Holded: " + u.reg.length + (u.reg.length === 1 ? " nota" : " notas") + ". Solo falta anotar el pago en cada nota de papel («Por anotar»)." : ""}${u.sin && u.sin.length ? `<span class="msg">Quedó por registrar en «Por registrar»: ${esc(u.sin.join(" · "))}</span>` : ""}<div class="adbt"><button class="ghost" data-f3="acta" data-id="${esc(u.id)}">Ver acta</button><button class="txt" data-ad="efult">Cerrar</button></div></div>` : "";
+    return `<div class="adhd"><h2 class="bs">EFECTIVO POR RECIBIR</h2><p class="hint">Elige al vendedor que viene a entregar. Verás cuánto trae y de qué notas, para sacarlas de su carpeta y recibirlo todo de una vez.</p></div>${msgs}${ult}` +
+      (V.length ? V.map(x => `<button class="efv" data-ad="efsel" data-k="${esc(x.k)}"><span><b>${esc(x.ven)}</b><small>${x.nNotas} ${x.nNotas === 1 ? "nota" : "notas"}</small></span><b class="bs num">${money(x.total)}</b><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></button>`).join("")
+        : `<div class="adok">Ningún vendedor tiene efectivo por entregar.</div>`);
+  }
+  const L = b.items.map(efFila).join("") + b.lin.map(l => `<div class="efr"><span class="efm"><b>${esc(l.cn)}</b><small>Nota ${esc(l.nn)}${l.rec ? " · " + esc(l.rec) : ""}</small><span class="efpl">${efPill("corr")}<span class="st no">Ya está en el sistema</span></span></span><span class="efd"><b class="bs num">${money(l.ef)}</b></span></div>`).join("");
+  return `<button class="txt" data-ad="efback" style="justify-self:start">‹ Otros vendedores</button>${msgs}
+    <div class="box eftot"><span class="lbl">Efectivo que recibirás de ${esc(b.ven)}</span><b class="bs num eftn">${money(b.total)}</b><small>${b.nNotas} ${b.nNotas === 1 ? "nota" : "notas"} · sácalas de su carpeta antes de contar</small></div>
+    <div class="box eflst">${L}</div>
+    ${AD.ef.otro ? `<div class="cbf"><label><span>Monto que recibiste</span><input class="fld num" id="efm" inputmode="decimal" value="${esc(String(b.total).replace(".", ","))}"></label><label class="w2"><span>Nota (opcional)</span><input class="fld" id="efn" maxlength="200" placeholder="Ej.: faltaron $20 del recibo E-0012"></label></div>
+      <button class="send" data-ad="efrec" data-otro="1"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? "GUARDANDO…" : "GUARDAR LO RECIBIDO"}</button><button class="txt" data-ad="efotrox">Cancelar</button>`
+      : `<button class="send" data-ad="efrec"${AD.ef.busy ? " disabled" : ""}>${AD.ef.busy ? esc(AD.ef.prog || "GUARDANDO…") : "RECIBÍ " + money(b.total)}</button><button class="txt" data-ad="efotro">Recibí otro monto</button>`}
+    <p class="hint">Queda un solo acta con todas estas notas y cada pago se registra en Holded de una vez. A ti solo te falta anotarlo en la nota de papel. Si un cobro lleva también banco, se queda en «Por registrar» para revisarlo.</p>`;
+}
+async function efRecibe(b){
+  const v = efVendedores().find(x => x.k === AD.ef.ven); if(!v || AD.ef.busy) return;
+  const its = v.items.map(i => ({ c:i.key, rec:i.rec, cn:i.cn, nn:i.nn, ef:i.ef })).concat(v.lin.map(l => ({ c:l.id, rec:l.rec || "", cn:l.cn || "", nn:l.nn || "", ef:l.ef }))), total = r2(its.reduce((s, i) => s + i.ef, 0));
+  const otro = !!b.dataset.otro, m = otro ? String((($("efm") || {}).value) || "").replace(/\./g, "").replace(",", ".") : String(total), n = otro ? (($("efn") || {}).value) || "" : "";
+  if(otro && !(Number(m) >= 0 && m !== "")){ AD.ef.msg = "Escribe el monto que recibiste."; admRender(); return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  AD.ef.busy = true; AD.ef.msg = ""; admRender();
+  try{ const r = await admSrv("f3entadm", { x:cbB64({ id, tag:v.tag, ven:v.ven, items:its, total, m, n }) });
+    if(r && r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || []; delete AD.ef.lin[v.k]; efSave(); AD.ef.otro = false;
+      const g = await efRegistra(v);   // el efectivo ya está en tus manos: se registra en Holded de una vez
+      AD.ef.ult = { id, ven:v.ven, total, rec:Number(m), dif:Math.abs(Number(m) - total) >= 0.01, reg:g.hechos, sin:g.sin }; AD.ef.ven = ""; AD.ef.prog = ""; }
+    else AD.ef.msg = (r && r.msg) || "No se pudo guardar. Revisa la lista y vuelve a intentarlo."; }
+  catch(_){ AD.ef.msg = "Sin conexión: no se guardó. Revisa que no haya quedado guardado antes de repetirlo."; }
+  AD.ef.busy = false; await admCobCarga(true); admRender(); window.scrollTo(0, 0);
+}
+/* registra en Holded el efectivo recién recibido, cobro por cobro (solo los que son 100 % efectivo; los que llevan también banco se quedan en «Por registrar» para revisarlos con la cuenta) */
+async function efRegistra(v){
+  const cob = (AD.cb.d && AD.cb.d.cob) || [], hechos = [], sin = [];
+  const efSolo = c => (c.partes || []).length && (c.partes || []).every(p => p.k === "ef") && !(c.dc > 0 && c.dce === "por aprobar");
+  let i = 0;
+  for(const it of v.items){
+    i++; AD.ef.prog = "REGISTRANDO " + i + " DE " + v.items.length + "…"; admRender();
+    const filas = cob.filter(c => (c.gr || c.id) === it.key);
+    if(!filas.length || !filas.every(efSolo)){ sin.push(it.nn + (filas.length ? " (lleva pago por banco o descuento por aprobar)" : "")); continue; }
+    let bien = true;
+    for(const c of filas){
+      if((c.reg || []).indexOf("ef") >= 0) continue;
+      let r = null; try{ r = await admSrv("adreg", Object.assign({ id:c.id }, admAjEx(c), admFpEx(c))); }catch(e){}
+      const g = r && r.estado === "ok" ? r.reg || {} : null;
+      if(!(g && (g.ok || g.ya))){ bien = false; sin.push(c.nn + (g && (g.msg || g.error) ? ": " + (g.msg || g.error) : " (sin conexión)")); break; }
+    }
+    if(bien) hechos.push(it.nn);
+  }
+  return { hechos, sin };
+}
+/* al guardar el cobro corregido (botón «Listo»): su efectivo vuelve a la lista del vendedor */
+function efCierra(){
+  const f = AD.ef.from; if(!f) return false; AD.ef.from = null;
+  const o = CB.ok && CB.ok.cobro;
+  if(o && o.n === f.n && o.ad && o.est !== "anulado" && Number(o.ef) > 0){ (AD.ef.lin[f.k] = AD.ef.lin[f.k] || []).push({ id:o.id, rec:o.rec || "", cn:o.cn || f.cn || "", nn:o.nn || "", ef:r2(Number(o.ef)), tag:f.tag, ven:f.ven }); efSave(); }
+  AD.cb.sub = "ef"; AD.ef.ven = f.k; AD.ef.corr = ""; return true;
+}
+function efClick(a){
+  const k = a.dataset.ad, id = a.dataset.id;
+  if(k === "efsel"){ AD.ef.ven = a.dataset.k; AD.ef.otro = false; AD.ef.corr = ""; AD.ef.msg = ""; AD.ef.ult = null; admRender(); window.scrollTo(0, 0); }
+  else if(k === "efback"){ AD.ef.ven = ""; AD.ef.otro = false; AD.ef.corr = ""; admRender(); }
+  else if(k === "efmsg"){ AD.ef.msg = ""; admRender(); }
+  else if(k === "efult"){ AD.ef.ult = null; admRender(); }
+  else if(k === "efotro"){ AD.ef.otro = true; admRender(); }
+  else if(k === "efotrox"){ AD.ef.otro = false; admRender(); }
+  else if(k === "efcorr"){ AD.ef.corr = id; admRender(); }
+  else if(k === "efno"){ AD.ef.corr = ""; admRender(); }
+  else if(k === "efcorrsi"){ const c = ((AD.cb.d && AD.cb.d.cob) || []).find(x => x.id === id); if(!c) return; AD.ef.from = { k:efKey(c.ven), ven:c.ven, tag:efTagDe(c), n:c.n, cn:c.cn }; AD.ef.corr = ""; admCorrige(c); }
+  else if(k === "efrec") efRecibe(a);
 }
 async function f3Acta(id){
   const e = (F3.ent || []).concat(F3.entAdm || []).find(x => x.id === id); if(!e) return;
@@ -3636,15 +4054,24 @@ async function f3Pdf(b){
   b.disabled = false; b.textContent = t0; admRender();
 }
 function f3PdfComparte(id){
-  const f = F3.pdf[id]; if(!f) return;
-  if(navigator.canShare && navigator.canShare({ files:[f] })) navigator.share({ files:[f] }).catch(() => {});
-  else { const u = URL.createObjectURL(f); window.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 120000); }
+  const f = F3.pdf[id]; if(!f) return; prevCompartir(f, "");
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-f3]"); if(!b) return; const k = b.dataset.f3, id = b.dataset.id;
   if(k === "conv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: crea la nota en Holded")) return; F3.busy = true; b.textContent = "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
-    try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else F3.msg = r.msg || "No se pudo convertir."; }
+    F3.sin = null;
+    try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else if(r.estado === "stock" && r.puede) F3.sin = { id, msg:r.msg }; else F3.msg = r.msg || "No se pudo convertir."; }
     catch(_){ F3.msg = "Sin conexión: no se convirtió. Inténtalo otra vez."; }
+    F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
+  else if(k === "sinx"){ F3.sin = null; admRender(); }
+  else if(k === "conens" || k === "consin"){
+    const ens = k === "conens"; if(F3.busy || (!ens && !f3Sure(b, "Toca otra vez: crea la nota SIN las líneas sin stock"))) return;
+    F3.busy = true; b.textContent = ens ? "Probando…" : "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
+    try{ const r = await admSrv("f3conv", { id, sin:ens ? "ens" : "1" });
+      if(r.estado === "ok"){ F3.sin = null; F3.ult = r; }
+      else if(r.estado === "ensayo"){ F3.ok = r.msg; }
+      else { F3.sin = null; F3.msg = r.msg || "No se pudo convertir."; } }
+    catch(_){ F3.msg = "Sin conexión: no se sabe si se convirtió. Mira la lista antes de intentarlo otra vez."; }
     F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
   else if(k === "pdf") f3Pdf(b);
   else if(k === "pdfya") f3PdfComparte(id);
@@ -3655,9 +4082,9 @@ document.addEventListener("click", async e => {
     F3.busy = false; admRender(); }
   else if(k === "cerrar"){ F3.ult = null; F3.msg = ""; F3.ok = ""; admRender(); }
   else if(k === "eq"){ AD.tab = "eq"; F3.eqMsg = ""; admRender(); window.scrollTo(0, 0); f3EqCarga(); }
-  else if(k === "eqa"){ if(b.dataset.c && !f3Sure(b, b.dataset.c)) return; b.disabled = true;
-    try{ const r = await admSrv("f3eqa", { acc:b.dataset.acc, r:b.dataset.r || "", tag:b.dataset.tag || "", d:b.dataset.d || "" }); if(r.estado === "ok"){ F3.eq = r; F3.eqMsg = r.msg || ""; } else F3.eqMsg = r.msg || "No se pudo."; }
-    catch(_){ F3.eqMsg = "Sin conexión: no se guardó."; } admRender(); window.scrollTo(0, 0); }
+  else if(k === "eqa"){ if(b.dataset.c && !f3Sure(b, b.dataset.c)) return; const bt = btOcupa(b, "Guardando…", "Hecho");
+    try{ const r = await admSrv("f3eqa", { acc:b.dataset.acc, r:b.dataset.r || "", tag:b.dataset.tag || "", d:b.dataset.d || "" }); if(r.estado === "ok"){ F3.eq = r; F3.eqMsg = r.msg || ""; await bt.ok(); admRender(); window.scrollTo(0, 0); } else bt.mal(r.msg || "No se pudo guardar."); }
+    catch(_){ bt.mal("Sin conexión: no se guardó."); } }
   else if(k === "entarma"){ F3.entPaso = "confirmar"; F3.entMsg = ""; cobRender(); }
   else if(k === "entno"){ F3.entPaso = null; cobRender(); }
   else if(k === "entok"){ if(F3.busy) return; const pend = cbColapsa(cbCobros().filter(c => c.est !== "anulado" && !c.ad)).filter(pendiente), L = f3Libres(pend); if(!L.length) return;
@@ -3668,9 +4095,9 @@ document.addEventListener("click", async e => {
     F3.busy = false; cobRender(); }
   else if(k === "acta") f3Acta(id);
   else if(k === "entotro"){ F3.otro = id; admRender(); }
-  else if(k === "entrec"){ const m = b.dataset.otro ? String(($("f3m") || {}).value || "").replace(/\./g, "").replace(",", ".") : b.dataset.m, n = b.dataset.otro ? ($("f3n") || {}).value || "" : ""; b.disabled = true;
-    try{ const r = await admSrv("f3entok", { id, m, n }); if(r.estado === "ok"){ F3.entAdm = r.ent; F3.otro = null; } }catch(_){}
-    admRender(); }
+  else if(k === "entrec"){ const m = b.dataset.otro ? String(($("f3m") || {}).value || "").replace(/\./g, "").replace(",", ".") : b.dataset.m, n = b.dataset.otro ? ($("f3n") || {}).value || "" : "";
+    const bt = btOcupa(b, "Guardando…", "Recibido");
+    try{ const r = await admSrv("f3entok", { id, m, n }); if(r.estado === "ok"){ F3.entAdm = r.ent; F3.entUsados = r.usados || F3.entUsados || []; F3.otro = null; await bt.ok(); admRender(); } else bt.mal(r.msg || "No se pudo guardar la entrega."); }catch(_){ bt.mal("Sin conexión: la entrega no se guardó."); } }
 });
 /*FIN-FASE3*/
 /*FASE4*/
@@ -3693,8 +4120,8 @@ buyHtml = function(c){
 };
 async function f4Sync(){
   if(F4.busy || !F4.cola.length || !f4Ok() || navigator.onLine === false) return; F4.busy = true;
-  try{ while(F4.cola.length){ const o = F4.cola[0], r = await cbSrv(o.op, o.op === "f4dem" ? { c:o.c, q:o.q, cli:o.cli || "" } : { c:o.c });
-      if(r && r.estado === "no") break; if(!r || r.estado === "ok" || r.estado === "error"){ F4.cola.shift(); f4Save(); } else break; } }catch(e){}
+  try{ while(F4.cola.length){ const o = F4.cola[0], r = await cbSrv(o.op, o.op === "f4dem" ? { pc:o.c, q:o.q, cli:o.cli || "" } : { pc:o.c });   // «pc»: Apps Script reserva el nombre «c» (la petición ni llega); «cod» ya es el código del vendedor
+      if(r && r.estado === "no") break; if(r && r.estado === "error" && /Falta el código/.test(r.msg || "")) break; /* receptor viejo: se reintenta cuando esté al día */ if(!r || r.estado === "ok" || r.estado === "error"){ F4.cola.shift(); f4Save(); } else break; } }catch(e){}
   F4.busy = false;
 }
 const f4Pinta = c => { const b = $("buy-" + c); if(b) b.innerHTML = buyHtml(c); };
@@ -3748,10 +4175,12 @@ function f4DespHtml(adm){
   h += `<h2 class="bs">Por despachar</h2>` + (F4.msg ? `<div class="msg">${esc(F4.msg)}</div>` : "");
   if(!D) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   const por = D.filter(d => d.est === "por despachar"), sal = D.filter(d => d.est !== "por despachar");
-  h += por.length ? por.map(d => `<div class="box f4p"><div class="h"><b class="bs num">${esc(d.num)}</b><span class="hint">${esc(cbHora(d.t))}</span></div>
+  h += por.length ? por.map(d => { const ah = Math.max(0, (Date.now() / 1000 - d.t) / 3600), e = ah < 24 ? 0 : ah < 48 ? 1 : 2, dd = Math.floor(ah / 24),
+      ed = e === 0 ? `<span class="st ok">${ah < 1 ? "Hace minutos" : "Hace " + Math.floor(ah) + " h"}</span>` : e === 1 ? `<span class="st low">Hace 1 día</span>` : `<span class="st dif">Hace ${dd} días</span>`;
+    return `<div class="box f4p e${e}"><div class="h"><b class="bs num">${esc(d.num)}</b>${ed}</div>
       <p><b>${esc(d.cli)}</b>${d.ven ? ` <span class="hint">· ${esc(d.ven)}</span>` : ""}</p><p class="f4l">${f4Lin(d.l)}</p>
       <input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
-      <div class="f"><button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button>${adm ? `<button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button>` : ""}</div></div>`).join("")
+      <div class="f"><button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button></div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")
     : `<div class="box"><p class="hint">Nada por despachar. Todo lo convertido en nota ya salió.</p></div>`;
   if(adm) h += `<div class="box"><p class="hint">¿Una nota que no pasó por el portal? Escribe su número para agregarla.</p><div class="f"><input class="fld" id="f4num" placeholder="NE1234" value="${esc(F4.num)}" aria-label="Número de la nota"><button class="txt" data-f4="agrega">Agregar</button></div></div>`;
   if(sal.length) h += `<h2 class="bs" style="margin-top:14px">Salieron hace poco</h2>` + sal.map(d => `<div class="box f4s"><div class="h"><b class="num">${esc(d.num)}</b><span class="st ok">Salió ${esc(cbHora(d.ts))}</span></div><p class="hint">${esc(d.cli)}${d.ret ? " · retira: " + esc(d.ret) : ""}${d.quien ? " · lo marcó " + esc(d.quien) : ""}</p><p class="f4l hint">${f4Lin(d.l)}</p></div>`).join("");
@@ -3776,7 +4205,7 @@ route = function(){
   const v = $("vDes"); if(!es){ if(v) v.hidden = true; return; }
   VISTA = "despachos"; ["vCat", "vPed", "vEnv", "vCob", "vCli"].forEach(i => { const e = $(i); if(e) e.hidden = true; }); v.hidden = false;
   $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "DESPACHOS"; $("bar").hidden = true;
-  f4DesRender(); f4DespCarga(false);
+  f4DesRender(); f4DespCarga(false); f1Sync();
 };
 window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "despachos") route(); else { const v = $("vDes"); if(v) v.hidden = true; } });
 setInterval(() => { if(VISTA === "despachos" && !document.hidden && !(document.activeElement && document.activeElement.matches("input"))) f4DespCarga(false); }, 60000);
@@ -3794,17 +4223,411 @@ document.addEventListener("click", async e => {
   else if(k === "alcat") go("catalogo");
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
   else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }
-  else if(k === "demok"){ b.disabled = true; try{ const r = await admSrv("f4demok", { c:b.dataset.c }); if(r && r.estado === "ok") F4.dem = r.dem; }catch(_){} admRender(); }
-  else if(k === "sale"){ if(F4.busy || !f3Sure(b, "Toca otra vez: confirma que salió")) return; F4.busy = true; b.disabled = true; b.textContent = "Guardando…";
-    try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; } else F4.msg = (r && r.msg) || "No se pudo guardar."; }
-    catch(_){ F4.msg = "Sin conexión: no se guardó. Inténtalo con señal."; }
-    F4.busy = false; f4Ban(); if(adm) admRender(); else f4DesRender(); }
-  else if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la saca de la cola")) return; b.disabled = true;
-    try{ const r = await admSrv("f4despx", { id }); if(r && r.estado === "ok") F4.desp = r.desp; }catch(_){} admRender(); }
-  else if(k === "agrega"){ const num = String(($("f4num") || {}).value || "").trim(); if(!num) return; b.disabled = true; b.textContent = "Buscando…";
-    try{ const r = await admSrv("f4despadd", { num }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; F4.num = ""; } else F4.msg = (r && r.msg) || "No se pudo agregar."; }
-    catch(_){ F4.msg = "Sin conexión."; } admRender(); }
+  else if(k === "demok"){ const bt = btOcupa(b, "Guardando…", "Atendida");
+    try{ const r = await admSrv("f4demok", { pc:b.dataset.c }); if(r && r.estado === "ok"){ F4.dem = r.dem; await bt.ok(); admRender(); } else bt.mal((r && r.msg) || "No se pudo guardar. Intenta de nuevo."); }catch(_){ bt.mal("Sin conexión: no se guardó."); } }
+  else if(k === "sale"){ if(F4.busy || !f3Sure(b, "Toca otra vez: confirma que salió")) return; F4.busy = true; const bt = btOcupa(b, "Guardando…", "Salió"); let ok = false;
+    try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; ok = true; } else bt.mal((r && r.msg) || "No se pudo guardar."); }
+    catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }
+    F4.busy = false; if(ok){ await bt.ok(); f4Ban(); if(adm) admRender(); else f4DesRender(); } }
+  else if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la saca de la cola")) return; const bt = btOcupa(b, "Quitando…", "Quitada");
+    try{ const r = await admSrv("f4despx", { id }); if(r && r.estado === "ok"){ F4.desp = r.desp; await bt.ok(); admRender(); } else bt.mal((r && r.msg) || "No se pudo quitar. Intenta de nuevo."); }catch(_){ bt.mal("Sin conexión: no se quitó."); } }
+  else if(k === "agrega"){ const num = String(($("f4num") || {}).value || "").trim(); if(!num) return; const bt = btOcupa(b, "Buscando…", "Agregada");
+    try{ const r = await admSrv("f4despadd", { num }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; F4.num = ""; await bt.ok(); admRender(); } else bt.mal((r && r.msg) || "No se pudo agregar."); }
+    catch(_){ bt.mal("Sin conexión."); } }
 });
 if(EXT) setTimeout(f4Trae, 1500);
 /*FIN-FASE4*/
+/*FASE5*/
+/* ---------- Devoluciones y garantías (parte 1): el vendedor las registra, administración aprueba o rechaza, y el reporte «Garantías por modelo» ----------
+   Contrato en herramientas/DEVOLUCIONES.md. Aquí no se escribe en Holded: todo queda en la hoja «Devoluciones» del receptor. */
+const F5 = { plan:{}, admOk:false, lista:[], cola:[], form:null, busy:false, msg:"", ult:0, adm:null, res:{}, com:{}, admMsg:"" };
+try{ S.pedOc = JSON.parse(localStorage.getItem("ntx-pedoc") || "[]") || []; }catch(e){ S.pedOc = []; }
+try{ F5.lista = JSON.parse(localStorage.getItem("ntx-f5lista") || "[]") || []; F5.cola = JSON.parse(localStorage.getItem("ntx-f5cola") || "[]") || []; }catch(e){}
+const f5Save = () => { try{ localStorage.setItem("ntx-f5lista", JSON.stringify(F5.lista)); }catch(e){} try{ localStorage.setItem("ntx-f5cola", JSON.stringify(F5.cola)); }catch(e){ F5.msg = "No hay espacio en el teléfono para guardar las fotos hasta que haya señal."; } };
+/* quién la ve: config.json › devoluciones = lista de vendedores (o ["*"] para todos). Mientras el receptor de Apps Script no tenga el archivo nuevo, solo administración la prueba. */
+try{ F5.tags = JSON.parse(localStorage.getItem("ntx-f5tags") || "[]") || []; }catch(e){ F5.tags = []; }
+fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { if(j && Array.isArray(j.devoluciones)){ F5.tags = j.devoluciones.map(String); try{ localStorage.setItem("ntx-f5tags", JSON.stringify(F5.tags)); }catch(e){} if(typeof route === "function") route(); } }).catch(() => {});
+const f5Ok = () => f4Ok() && !f4Alm() && !!S.yo && F5.tags.some(t => t === "*" || f4Norm(t) === f4Norm(S.yo.tag));
+const F5_PROP = { g:{ d:"Descontar de una nota abierta del cliente", c:"Cambiar por otra pieza igual", m:"Devolver el dinero", a:"Que decida administración" },
+  e:{ d:"Descontar de una nota abierta del cliente", c:"Cambiar por otro modelo", m:"Devolver el dinero", a:"Que decida administración" } };
+const F5_RES = { d:"se descuenta de una nota del cliente", c:"se cambia la pieza", m:"se devuelve el dinero" };
+const f5Tipo = t => t === "e" ? "Error del pedido" : "Garantía";
+const f5Lin = l => (l || []).map(x => `<span class="num">${esc(x[0])} × ${esc(x[1])}</span>`).join(" · ");
+const f5Dia = ts => ts ? new Date(ts * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", "") : "";
+const f5Chip = c => c.est === "a" ? `<span class="st ok">Aprobada</span>` : c.est === "r" ? `<span class="st no">Rechazada</span>` : `<span class="st low">En revisión</span>`;
+
+/* --- entrada: botón en «Pedidos» --- */
+const _f5RenderEnv = renderEnv;
+renderEnv = function(){
+  _f5RenderEnv.apply(this, arguments); const el = $("vEnv"); if(!el || !f5Ok()) return;
+  const n = F5.lista.filter(c => c.est === "p").length + F5.cola.length;
+  el.insertAdjacentHTML("afterbegin", `<button class="ghost f5in" data-f5="abre">Devoluciones y garantías${n ? " (" + n + " en revisión)" : ""}</button>`);
+};
+
+/* --- servidor y cola de envíos (sin señal se guarda en el teléfono) --- */
+const f5Cred = () => { let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){} return { cod, d }; };
+async function f5Flush(){
+  if(F5.busy || !F5.cola.length || !f5Ok() || navigator.onLine === false) return; F5.busy = true;
+  try{
+    for(const it of F5.cola.slice()){
+      if(!it.sent){
+        const r = await cbSrv("dvnueva", { x:cbB64(it.x) });
+        if(r && r.estado === "ok"){ it.sent = 1; F5.lista = r.dev || F5.lista; }
+        else if(r && r.estado === "no"){ F5.msg = (r.msg || "Este dispositivo no está autorizado."); F5.cola = F5.cola.filter(x => x !== it); }
+        else { F5.msg = "No se pudo enviar la devolución de " + it.x.cli + ": " + ((r && r.msg) || "intenta de nuevo"); F5.cola = F5.cola.filter(x => x !== it); }
+        f5Save(); if(!it.sent) continue;
+      }
+      let falla = false; const { cod, d } = f5Cred();
+      for(let i = 0; i < (it.fotos || []).length; i++){
+        const f = it.fotos[i]; if(f.ok) continue;
+        try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"dvfoto", cod, d, x:{ id:it.x.id, i }, tipo:f.tipo, b64:f.b64 }) }); const r = JSON.parse(await res.text());
+          if(r && r.estado === "ok"){ f.ok = 1; } else if(++f.n >= 6) f.ok = 1; else falla = true; }
+        catch(e){ falla = true; break; }
+      }
+      if(!falla) F5.cola = F5.cola.filter(x => x !== it); f5Save();
+    }
+  }catch(e){}
+  F5.busy = false; f5Render(); if(typeof renderEnv === "function" && !$("vEnv").hidden) renderEnv();
+}
+async function f5Trae(){ if(!f5Ok() || navigator.onLine === false) return; await f5Flush(); try{ const r = await cbSrv("dvmias"); if(r && r.estado === "ok"){ F5.lista = r.dev || []; f5Save(); } }catch(e){} f5Render(); }
+
+/* --- pantalla del vendedor (#devol) --- */
+/* notas recientes del cliente para elegir con un toque: S.nt (total, últimos 90 días) + últimas compras con piezas (S.uz, 120 días) */
+function f5NotasDe(cli){
+  const c = String(cli || "").trim().toLowerCase(); if(!c) return []; const m = {};
+  (S.nt || []).forEach(r => { if(String(r[14] || "").toLowerCase() === c && r[1]) m[r[1]] = { num:r[1], t:Number(r[3]) || 0, tot:r[8] === "b" && r[9] > 0 && r[9] < 90 ? r2(r[5] / FDN(r[9])) : r[5], l:null }; });   // nota BCV: el total que vio el cliente, sin el ajuste interno
+  const id = f5Cid(cli), u = F2.uc && id && F2.uc[id] ? F2.uc[id][0] || [] : [];
+  u.forEach(n => { const x = m[n[0]] || (m[n[0]] = { num:n[0], t:0, tot:null, l:null }); x.t = x.t || Number(n[1]) || 0; x.l = n[3]; });
+  return Object.values(m).sort((p, q) => q.t - p.t);
+}
+function f5NotasHtml(f){
+  const L = f5NotasDe(f.cli); if(!f.cli.trim()) return `<p class="hint">Elige primero el cliente y aquí te salen sus últimas notas.</p>`;
+  if(!L.length) return `<p class="hint">No tengo notas recientes de este cliente. Escribe el número si lo sabes.</p>`;
+  const V = f.mas ? L.slice(0, 10) : L.slice(0, 3), sel = L.find(n => n.num === String(f.nota).trim().toUpperCase());
+  let h = `<p class="hint" style="margin:6px 0 4px">Toca la nota:</p><div class="f5pr">${V.map(n => `<button class="tg" data-f5="nota" data-n="${esc(n.num)}" aria-pressed="${sel && sel.num === n.num}">${esc(n.num)}${n.t ? " · " + esc(f2Fecha(n.t)) : ""}${n.tot != null ? " · " + esc(money(n.tot)) : ""}</button>`).join("")}</div>`;
+  if(!f.mas && L.length > 3) h += `<button class="txt" data-f5="mas">Ver más notas (${Math.min(10, L.length) - 3})</button>`;
+  if(sel && sel.l && sel.l.length) h += `<p class="hint" style="margin:8px 0 4px">Esa nota llevaba. Toca la pieza para agregarla:</p><p class="f4l">${sel.l.map(x => `<button class="tg f5np" data-f5="addn" data-c="${esc(x[0])}">${esc(x[0])} × ${esc(x[1])}</button>`).join(" ")}</p>`;
+  return h;
+}
+const f5Cid = n => { const c = misClientes().find(x => String(x.n).trim().toLowerCase() === String(n || "").trim().toLowerCase()); return c ? c.id : ""; };
+const f5Form0 = () => ({ t:"g", cli:(S.cliente && S.cliente.nombre) || "", nota:"", l:[], cod:"", q:1, ok:[], cod2:"", q2:1, mot:"", prop:"a", fotos:[], err:"" });
+function f5FormHtml(){
+  const f = F5.form, P = F5_PROP[f.t], cli = misClientes().map(c => c.n), nn = (S.nt || []).filter(r => !f.cli || String(r[14] || "").toLowerCase() === f.cli.trim().toLowerCase()).slice(0, 60);
+  return `<button class="txt" data-f5="cierra" style="justify-self:start">‹ Cancelar</button><h2 class="bs">Registrar una devolución</h2>
+  ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ""}
+  <div class="box"><p class="hint" style="margin:0 0 6px"><b>¿Qué pasó?</b></p><div class="seg" role="group" aria-label="Tipo de devolución">
+    <button data-f5="tipo" data-v="g" aria-pressed="${f.t === "g"}">Garantía</button><button data-f5="tipo" data-v="e" aria-pressed="${f.t === "e"}">Error del pedido</button></div>
+    <p class="hint">${f.t === "g" ? "La pieza falló. La pieza con falla no vuelve a la venta." : "El cliente pidió otra cosa o se despachó mal. La pieza vuelve al stock cuando administración lo aprueba."}</p></div>
+  <div class="box"><label class="hint" for="f5cli">Cliente</label><input class="fld" id="f5cli" data-f5i="cli" list="f5cl" autocomplete="off" placeholder="Nombre del cliente" value="${esc(f.cli)}"><datalist id="f5cl">${cli.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <label class="hint" for="f5nota">Nota donde la compró (si la sabes)</label><input class="fld" id="f5nota" data-f5i="nota" list="f5nl" autocomplete="off" placeholder="NE1234" value="${esc(f.nota)}"><datalist id="f5nl">${nn.map(r => `<option value="${esc(r[1])}">${esc(r[14] || "")}</option>`).join("")}</datalist><div id="f5nc">${f5NotasHtml(f)}</div></div>
+  <div class="box"><p class="hint" style="margin:0 0 6px"><b>Pieza(s)</b></p>
+    ${f.l.length ? `<p class="f4l">${f.l.map((x, i) => `<span class="tg f5t">${esc(x[0])} × ${esc(x[1])} <button class="txt" data-f5="quita" data-i="${i}" aria-label="Quitar ${esc(x[0])}">✕</button></span>`).join(" ")}</p>` : ""}
+    <div class="f5add"><input class="fld" id="f5cod" data-f5i="cod" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203" value="${esc(f.cod)}"><datalist id="f5cd">${Object.keys(BY).map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+      <span class="f4st"><button data-f5="qm" aria-label="Menos">−</button><input class="num" id="f5q" type="number" inputmode="numeric" min="1" max="999" value="${f.q}" aria-label="Cantidad"><button data-f5="qp" aria-label="Más">+</button></span>
+      <button class="ghost" data-f5="agrega">+ AGREGAR</button></div></div>
+  ${f.t === "e" ? `<div class="box"><p class="hint" style="margin:0 0 6px"><b>Lo que sí debía llevar</b> (opcional)</p>
+    ${f.ok.length ? `<p class="f4l">${f.ok.map((x, i) => `<span class="tg f5t">${esc(x[0])} × ${esc(x[1])} <button class="txt" data-f5="quita2" data-i="${i}" aria-label="Quitar ${esc(x[0])}">✕</button></span>`).join(" ")}</p>` : ""}
+    <div class="f5add"><input class="fld" id="f5cod2" data-f5i="cod2" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código correcto" value="${esc(f.cod2)}">
+      <span class="f4st"><button data-f5="qm2" aria-label="Menos">−</button><input class="num" id="f5q2" type="number" inputmode="numeric" min="1" max="999" value="${f.q2}" aria-label="Cantidad"><button data-f5="qp2" aria-label="Más">+</button></span>
+      <button class="ghost" data-f5="agrega2">+ AGREGAR</button></div></div>` : ""}
+  <div class="box"><label class="hint" for="f5mot"><b>Qué pasó</b> (cuéntalo corto)</label><textarea class="fld" id="f5mot" data-f5i="mot" rows="3" placeholder="${f.t === "g" ? "Ej.: el motor no gira, quemó al segundo día" : "Ej.: el cliente pidió MT1206 y le llegó MT1203"}">${esc(f.mot)}</textarea></div>
+  <div class="box"><p class="hint" style="margin:0 0 6px"><b>¿Cómo propones resolverlo?</b> (administración decide)</p><div class="f5pr">${["d", "c", "m", "a"].map(k => `<button class="tg" data-f5="prop" data-v="${k}" aria-pressed="${f.prop === k}">${esc(P[k])}</button>`).join("")}</div></div>
+  <div class="box"><p class="hint" style="margin:0 0 6px"><b>Fotos</b> ${f.t === "g" ? "(recomendado: la pieza y la falla)" : "(opcional)"}</p>
+    <div class="f5fo">${f.fotos.map((x, i) => `<span class="f5ft"><img src="${esc(x.url)}" alt="Foto ${i + 1}"><button class="txt" data-f5="fquita" data-i="${i}" aria-label="Quitar foto ${i + 1}">✕</button></span>`).join("")}</div>
+    <input type="file" id="f5F" accept="image/*" multiple hidden>${f.fotos.length < 3 ? `<button class="ghost" data-f5="fsel">+ FOTO</button>` : ""}</div>
+  <button class="send" data-f5="envia"${F5.busy ? " disabled" : ""}>ENVIAR A ADMINISTRACIÓN</button><p class="hint">Administración la aprueba o la rechaza y aquí verás qué decidió.</p>`;
+}
+function f5ListaHtml(){
+  let h = `<button class="txt" data-f5="vuelve" style="justify-self:start">‹ Pedidos</button><h2 class="bs">Devoluciones y garantías</h2>` + (F5.msg ? `<div class="msg">${esc(F5.msg)}</div>` : "") +
+    `<button class="send" data-f5="nueva">+ REGISTRAR UNA DEVOLUCIÓN</button>`;
+  const pend = F5.cola.filter(it => !it.sent).map(it => `<div class="box"><div class="h" style="display:flex;justify-content:space-between;gap:8px"><b>${esc(it.x.cli)}</b><span class="st no">Sin enviar</span></div><p class="f4l">${f5Lin(it.x.l)}</p><p class="hint">Se envía sola cuando haya señal.</p></div>`).join("");
+  const L = F5.lista.filter(c => !F5.cola.some(it => it.x.id === c.id && !it.sent));
+  h += pend + (L.length ? L.map(c => `<div class="box f5c"><div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b>${f5Chip(c)}</div>
+      <p class="hint">${esc(f5Tipo(c.tipo))}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Dia(c.t))}</p><p class="f4l">${f5Lin(c.l)}</p>
+      ${c.est === "a" ? `<p><b>Aprobada:</b> ${esc(F5_RES[c.res] || "")}.</p><p class="${c.rec ? "hint" : ""}">${c.rec ? "Pieza recibida por administración ✓" : "<b>Pendiente:</b> lleva la pieza a administración."}</p>` : c.est === "r" ? `<p><b>Rechazada.</b></p>` : `<p class="hint">Administración la está revisando.</p>`}
+      ${c.com ? `<p class="hint">«${esc(c.com)}»</p>` : ""}${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}</div>`).join("")
+    : (pend ? "" : `<div class="box"><p class="hint">Todavía no has registrado devoluciones.</p></div>`));
+  return h;
+}
+function f5Render(){ const el = $("vDev"); if(!el || el.hidden) return; el.innerHTML = (F5.form ? f5FormHtml() : f5ListaHtml()) + ""; }
+const _f5Route = route;
+route = function(){
+  const es = location.hash.replace("#", "") === "devol" && f5Ok();
+  _f5Route();
+  const v = $("vDev"); if(!es){ if(v) v.hidden = true; return; }
+  VISTA = "devol"; ["vCat", "vPed", "vEnv", "vCob", "vCli", "vDes"].forEach(i => { const e = $(i); if(e) e.hidden = true; }); v.hidden = false;
+  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "DEVOLUCIONES"; $("bar").hidden = true;
+  f5Render(); cobNav("enviados"); f5Trae(); f1Sync();
+};
+window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "devol") route(); else { const v = $("vDev"); if(v) v.hidden = true; } });
+window.addEventListener("online", () => { f5Flush(); });
+
+/* --- administración: cola de casos y reporte por modelo --- */
+const f5PorRec = () => F5.adm ? F5.adm.res.filter(c => c.est === "a" && !c.rec) : [];
+const f5Pend = () => F5.adm ? F5.adm.pend.length + f5PorRec().length : 0;
+async function f5AdmCarga(fuerza){
+  if(!S.adm || (!fuerza && Date.now() - F5.ult < 120000)) return; F5.ult = Date.now();
+  try{ const r = await admSrv("dvadm"); if(r && r.estado === "ok"){ F5.adm = r; F5.admMsg = ""; } else if(r && r.msg) F5.admMsg = r.msg; }catch(e){}
+  if(typeof admBadge === "function") admBadge(); if(VISTA === "admin" && !admEscribiendo()) admRender();
+}
+const _f5Hoy = f4HoyBtns;
+f4HoyBtns = function(){ f5AdmCarga(); return _f5Hoy() + `<button class="ghost" data-f5="dev">Devoluciones y garantías${F5.adm ? " (" + F5.adm.pend.length + " por aprobar)" : ""}</button><button class="ghost" data-f5="gar">Garantías por modelo</button>`; };
+/* Piezas que los vendedores aún tienen que traer: el recordatorio aparece donde administración atiende al vendedor en persona (Hoy, Cobros y Devoluciones) */
+function f5RecHtml(){
+  const L = f5PorRec(); if(!L.length) return "";
+  const por = {}; L.forEach(c => { (por[c.ven] = por[c.ven] || []).push(c); });
+  return `<div class="box f5rec"><h2 class="bs" style="margin:0 0 4px">Piezas por recibir (${L.length})</h2><p class="hint" style="margin:0 0 8px">Devoluciones aprobadas cuya pieza el vendedor aún no ha traído. Márcala cuando te la entregue.</p>` +
+    Object.keys(por).sort().map(v => `<p style="margin:8px 0 2px"><b>${esc(v)}</b></p>` + por[v].map(c => `<div class="f5rc"><div><span class="hint">${esc(c.cli)}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Tipo(c.tipo))}</span><br><span class="f4l">${f5Lin(c.l)}</span></div><button class="ghost" data-f5="rec" data-id="${esc(c.id)}" data-v="1">RECIBÍ LA PIEZA</button></div>`).join("")).join("") + `</div>`;
+}
+const _f5Arriba = typeof f3ArribaHtml === "function" ? f3ArribaHtml : null;
+if(_f5Arriba) f3ArribaHtml = function(){ return _f5Arriba.apply(this, arguments) + (["hoy", "cob", "dev"].indexOf(AD.tab) >= 0 ? f5RecHtml() : ""); };
+const f5Res0 = c => F5.res[c.id] || (["d", "c", "m"].indexOf(c.prop) >= 0 ? c.prop : "");
+function f5AdmHtml(rep){
+  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` + (F5.admMsg ? `<div class="${F5.admOk ? "okb" : "msg"}">${esc(F5.admMsg)}</div>` : "");
+  if(!F5.adm) return h + `<h2 class="bs">${rep ? "Garantías por modelo" : "Devoluciones y garantías"}</h2><div class="box"><p class="hint">Cargando…</p></div>`;
+  return h + (rep ? f5RepHtml() : f5DevHtml());
+}
+function f5CasoCab(c){ return `<div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b><span class="st ${c.tipo === "e" ? "az" : "low"}">${esc(f5Tipo(c.tipo))}</span></div>
+  <p class="hint">${esc(c.ven)} · ${esc(f5Dia(c.t))}${c.nota ? " · nota " + esc(c.nota) : ""}</p><p class="f4l">${f5Lin(c.l)}</p>${(c.ok || []).length ? `<p class="hint">Debía llevar: ${f5Lin(c.ok)}</p>` : ""}<p>${esc(c.mot)}</p>`; }
+/* Parte 2: vista previa de lo que se escribe en Holded y confirmación */
+const F5_MODO = { editar:"Se ajusta la nota original (aún no está cobrada)", linea:"Se descuenta en una nota abierta del cliente", nueva:"Se crea una nota nueva", nc:"Se crea una nota de crédito" };
+function f5HolHtml(c){
+  if(c.tipo === "e" && !c.rec) return `<p class="hint">Para registrarla en Holded, primero recibe la pieza.</p><div class="f"><button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="1">Ya la registré a mano</button></div>`;
+  const P = F5.plan[c.id];
+  if(!P || !P.p) return `<div class="f"><button class="send" data-f5="plan" data-id="${esc(c.id)}"${P && P.busy ? " disabled" : ""}>${P && P.busy ? "Preparando…" : "REGISTRAR EN HOLDED"}</button><button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="1">Ya la registré a mano</button></div>${P && P.err ? `<div class="msg">${esc(P.err)}</div>` : ""}`;
+  const p = P.p, ln = L => (L || []).map(x => `<div class="f5pl"><span class="num">${esc(x[0])}</span><span class="num">${esc(x[1])}</span><span class="num">${money(x[2])}</span></div>`).join("");
+  let h = `<div class="f5pv"><p><b>${esc(F5_MODO[p.modo] || "Revisa el caso")}</b></p>`;
+  if(p.modo === "linea" && p.abiertas.length) h += `<label class="hint" for="f5nd-${esc(c.id)}">Nota donde descontar</label><select class="fld" id="f5nd-${esc(c.id)}" data-f5nd="${esc(c.id)}">${p.abiertas.map(n => `<option value="${esc(n.id)}"${n.id === p.nd ? " selected" : ""}>${esc(n.num)} · debe ${money(n.pen)}</option>`).join("")}</select>`;
+  p.ops.forEach(o => { h += `<p class="hint" style="margin:8px 0 2px">${esc(o.num)}${o.acc === "editar" ? ` · total ${money(o.tot0)} → <b>${money(o.tot1)}</b>` : ` · total <b>${money(o.tot1)}</b>`}</p>` +
+    (o.nuevas ? `<p class="hint" style="margin:2px 0">Se agrega:</p>${ln(o.nuevas)}` : `<p class="hint" style="margin:2px 0">${o.acc === "editar" ? "Queda así:" : "Líneas:"}</p>${ln(o.despues)}`); });
+  const sinPrecio = Object.keys(p.pago || {}).filter(k => !(p.pago[k] > 0) || (P.m && P.m[k] != null));
+  if(sinPrecio.length) h += `<p class="hint" style="margin:8px 0 2px">Lo que pagó el cliente por unidad:</p>` + sinPrecio.map(k => `<div class="f5add"><span class="num" style="min-width:70px">${esc(k)}</span><input class="fld" type="number" inputmode="decimal" step="0.01" data-f5m="${esc(c.id)}" data-c="${esc(k)}" value="${esc((P.m && P.m[k]) || "")}" placeholder="$ por unidad"><button class="ghost" data-f5="plan" data-id="${esc(c.id)}">Recalcular</button></div>`).join("");
+  h += p.falta.map(t => `<div class="msg">${esc(t)}</div>`).join("") + p.avisos.map(t => `<p class="hint">${esc(t)}</p>`).join("");
+  h += `<div class="f">${p.falta.length ? "" : `<button class="send" data-f5="hacer" data-id="${esc(c.id)}"${P.busy ? " disabled" : ""}>${P.busy ? "Registrando…" : "CONFIRMAR EN HOLDED"}</button>`}<button class="txt" data-f5="plcierra" data-id="${esc(c.id)}">Cancelar</button></div></div>`;
+  return h;
+}
+async function f5Plan(id){
+  const P = F5.plan[id] = F5.plan[id] || {}; P.busy = true; P.err = ""; admRender();
+  try{ const r = await admSrv("dvplan", { id, nd:P.nd || "", m:JSON.stringify(P.m || {}) }); if(r && r.estado === "ok"){ P.p = r; if(r.nd) P.nd = r.nd; } else P.err = (r && r.msg) || "No se pudo preparar."; }
+  catch(_){ P.err = "Sin conexión."; }
+  P.busy = false; admRender();
+}
+function f5DevHtml(){
+  const A = F5.adm; let h = `<h2 class="bs">Devoluciones y garantías</h2>`;
+  h += A.pend.length ? A.pend.map(c => { const r = f5Res0(c), P = F5_PROP[c.tipo];
+    return `<div class="box f5c">${f5CasoCab(c)}<p class="hint">El vendedor propone: ${esc(P[c.prop] || P.a)}.</p>${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}
+      <p class="hint" style="margin:8px 0 4px"><b>¿Cómo se resuelve?</b></p><div class="f5pr">${["d", "c", "m"].map(k => `<button class="tg" data-f5="res" data-id="${esc(c.id)}" data-v="${k}" aria-pressed="${r === k}">${esc(P[k])}</button>`).join("")}</div>
+      <input class="fld" data-f5c="${esc(c.id)}" placeholder="Comentario para el vendedor (opcional)" value="${esc(F5.com[c.id] || "")}" aria-label="Comentario">
+      <p class="hint">${c.tipo === "e" ? "Al aprobar: la pieza vuelve al stock." : "Al aprobar: la pieza con falla no vuelve a la venta."}</p>
+      <div class="f"><button class="send" data-f5="aprueba" data-id="${esc(c.id)}">APROBAR</button><button class="txt" data-f5="rechaza" data-id="${esc(c.id)}">Rechazar</button></div></div>`; }).join("")
+    : `<div class="box"><p class="hint">No hay devoluciones por aprobar.</p></div>`;
+  if(A.res.length){
+    h += `<h2 class="bs" style="margin-top:14px">Resueltas (últimos 60 días)</h2><p class="hint">Las aprobadas se registran en Holded desde aquí, con vista previa antes de escribir.</p>` + A.res.map(c => `<div class="box f5c">${f5CasoCab(c)}
+      <div class="h" style="display:flex;justify-content:space-between;align-items:center;gap:8px">${f5Chip(c)}<span class="hint">${esc(f5Dia(c.tsr))}</span></div>${c.est === "a" ? `<p>${c.rec ? `<span class="st ok">Pieza recibida</span> <button class="txt" data-f5="rec" data-id="${esc(c.id)}" data-v="0">Deshacer</button>` : `<span class="st low">Falta la pieza</span>`}</p>` : ""}
+      ${c.est === "a" ? `<p class="hint">${esc(F5_RES[c.res] || "")}${c.tipo === "e" ? " · la pieza vuelve al stock" : ""}</p>` : ""}${c.com ? `<p class="hint">«${esc(c.com)}»</p>` : ""}
+      <div class="f">${c.nf ? `<button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button>` : ""}${c.est === "a" && c.hol ? `<span class="st ok">Registrada en Holded</span>${c.hdoc ? "" : `<button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="0">Deshacer</button>`}` : ""}</div>
+      ${c.est === "a" && c.hol && c.hdoc ? `<p class="hint">${esc(c.hdoc)}</p>` : ""}${c.est === "a" && !c.hol ? f5HolHtml(c) : ""}</div>`).join("");
+  }
+  return h;
+}
+const f5Usd = n => "$" + (Math.round(n * 100) / 100).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
+function f5RepHtml(){
+  const G = S.gar, R = F5.adm.rep || [];
+  let h = `<h2 class="bs">Garantías por modelo</h2><p class="hint">Piezas en garantía por código${G ? " desde el " + esc(G.d.split("-").reverse().join("/")) : ""}. En rojo: 2 casos o más, o 3 % o más de lo vendido; ahí vale la pena reclamar al proveedor.</p>`;
+  if(!R.length) return h + `<div class="box"><p class="hint">Todavía no hay garantías aprobadas.</p></div>`;
+  const X = R.map(r => { const u = G && G.v ? Number(G.v[r.c]) || 0 : 0, k = G && G.c ? Number(G.c[r.c]) || 0 : 0, pct = u > 0 ? r.pzs / u * 100 : null; return Object.assign({ u, k, pct, cost:k * r.pzs, rojo:r.casos >= 2 || (pct != null && pct >= 3) }, r); })
+    .sort((a, b) => (b.rojo - a.rojo) || (b.casos - a.casos) || (b.cost - a.cost));
+  h += X.map(r => `<div class="box f5g${r.rojo ? " f5rojo" : ""}"><div class="h" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b class="bs">${esc(r.c)}</b>${r.rojo ? `<span class="st f5r">Revisar con el proveedor</span>` : `<span class="st ok">Normal</span>`}</div>
+      <p class="hint">${esc(r.casos)} ${r.casos === 1 ? "caso" : "casos"} · ${esc(r.pzs)} ${r.pzs === 1 ? "pieza" : "piezas"}${r.pct != null ? " · " + (Math.round(r.pct * 10) / 10).toLocaleString("es-VE") + " % de las " + esc(r.u) + " vendidas" : (G ? "" : " · % tras el próximo refresco")}${r.k ? " · costo " + f5Usd(r.cost) : ""}${r.pend ? ` · <b>+${esc(r.pend)} por aprobar</b>` : ""}</p></div>`).join("");
+  const tot = X.reduce((s, r) => s + r.cost, 0); if(tot) h += `<div class="box"><p><b>Costo de las piezas en garantía:</b> ${f5Usd(tot)}</p></div>`;
+  return h + `<p class="hint">Incluye los casos de antes del portal (NE3942, NE3996, NE4078, NE4089 y CN260003). El costo es el de ficha de cada código.</p>`;
+}
+
+/* receptor con detalle: dice si no llegó o si respondió algo ilegible (y qué) */
+async function f5Srv(a, ex){
+  let res; try{ res = await fetch(SCRIPT_URL + "?" + new URLSearchParams(Object.assign({ a, k:S.adm }, ex || {})).toString(), { cache:"no-store", redirect:"follow" }); }
+  catch(e){ const er = new Error("no llegó al receptor"); er.det = "no llegó al receptor (" + String(e && e.message || e).slice(0, 60) + ")"; throw er; }
+  const t = await res.text(); try{ return JSON.parse(t); }
+  catch(e){ const er = new Error("ilegible"); er.det = "el receptor contestó (" + res.status + ") algo que no entiendo: " + t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140); throw er; }
+}
+const f5Err = e => "No se guardó: " + ((e && e.det) || "sin conexión") + ".";
+/* --- eventos --- */
+document.addEventListener("input", e => {
+  const t = e.target, F = F5.form;
+  if(t.dataset && t.dataset.f5i && F){ F[t.dataset.f5i] = t.dataset.f5i === "cod" || t.dataset.f5i === "cod2" ? t.value.toUpperCase() : t.value; if(t.dataset.f5i === "cli"){ const dl = $("f5nl"); if(dl){ const c = t.value.trim().toLowerCase(); dl.innerHTML = (S.nt || []).filter(r => !c || String(r[14] || "").toLowerCase() === c).slice(0, 60).map(r => `<option value="${esc(r[1])}">${esc(r[14] || "")}</option>`).join(""); } F.mas = false; const nc = $("f5nc"); if(nc) nc.innerHTML = f5NotasHtml(F); } }
+  if(t.id === "f5q2" && F) F.q2 = Math.max(1, Math.min(999, Math.round(Number(t.value) || 1)));
+  if(t.id === "f5q" && F) F.q = Math.max(1, Math.min(999, Math.round(Number(t.value) || 1)));
+  if(t.dataset && t.dataset.f5c) F5.com[t.dataset.f5c] = t.value;
+  if(t.dataset && t.dataset.f5m){ const P = F5.plan[t.dataset.f5m]; if(P){ P.m = P.m || {}; P.m[t.dataset.c] = t.value; } }
+});
+document.addEventListener("change", e => { const t = e.target; if(t.dataset && t.dataset.f5nd){ const P = F5.plan[t.dataset.f5nd]; if(P){ P.nd = t.value; f5Plan(t.dataset.f5nd); } } });
+document.addEventListener("change", async e => {
+  if(e.target.id !== "f5F" || !F5.form) return; const fs = Array.from(e.target.files || []).slice(0, 3 - F5.form.fotos.length);
+  for(const f of fs){ try{ F5.form.fotos.push({ file:f, url:URL.createObjectURL(f) }); }catch(_){} } f5Render();
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-f5]"); if(!b) return; const k = b.dataset.f5, id = b.dataset.id, F = F5.form;
+  if(k !== "hacer" && F5.admOk){ F5.admMsg = ""; F5.admOk = false; }
+  if(k === "abre") go("devol");
+  else if(k === "vuelve") go("enviados");
+  else if(k === "nueva"){ F5.form = f5Form0(); F5.msg = ""; f5Render(); f2Compras().then(() => { if(F5.form) f5Render(); }); window.scrollTo(0, 0); }
+  else if(k === "cierra"){ F5.form = null; f5Render(); }
+  else if(k === "nota" && F){ F.nota = F.nota === b.dataset.n ? "" : b.dataset.n; f5Render(); }
+  else if(k === "mas" && F){ F.mas = true; f5Render(); }
+  else if(k === "addn" && F){ const c = b.dataset.c, ya = F.l.find(x => x[0] === c); if(BY[c]){ if(ya) ya[1] = Math.min(9999, ya[1] + 1); else if(F.l.length < 12) F.l.push([c, 1]); } f5Render(); }
+  else if(k === "tipo" && F){ F.t = b.dataset.v; f5Render(); }
+  else if(k === "prop" && F){ F.prop = b.dataset.v; f5Render(); }
+  else if(k === "qm" && F){ F.q = Math.max(1, F.q - 1); f5Render(); }
+  else if(k === "qp" && F){ F.q = Math.min(999, F.q + 1); f5Render(); }
+  else if(k === "agrega" && F){ const c = String(F.cod || "").trim().toUpperCase();
+    if(!BY[c]){ F.err = c ? "No encontré el código " + c + ". Escríbelo como aparece en el catálogo." : "Escribe el código de la pieza."; f5Render(); return; }
+    const ya = F.l.find(x => x[0] === c); if(ya) ya[1] = Math.min(9999, ya[1] + F.q); else if(F.l.length < 12) F.l.push([c, F.q]); F.cod = ""; F.q = 1; F.err = ""; f5Render(); }
+  else if(k === "qm2" && F){ F.q2 = Math.max(1, F.q2 - 1); f5Render(); }
+  else if(k === "qp2" && F){ F.q2 = Math.min(999, F.q2 + 1); f5Render(); }
+  else if(k === "agrega2" && F){ const c = String(F.cod2 || "").trim().toUpperCase();
+    if(!BY[c]){ F.err = c ? "No encontré el código " + c + "." : "Escribe el código correcto."; f5Render(); return; }
+    const ya = F.ok.find(x => x[0] === c); if(ya) ya[1] = Math.min(9999, ya[1] + F.q2); else if(F.ok.length < 12) F.ok.push([c, F.q2]); F.cod2 = ""; F.q2 = 1; F.err = ""; f5Render(); }
+  else if(k === "quita2" && F){ F.ok.splice(Number(b.dataset.i), 1); f5Render(); }
+  else if(k === "quita" && F){ F.l.splice(Number(b.dataset.i), 1); f5Render(); }
+  else if(k === "fsel"){ const i = $("f5F"); if(i) i.click(); }
+  else if(k === "fquita" && F){ F.fotos.splice(Number(b.dataset.i), 1); f5Render(); }
+  else if(k === "envia" && F){
+    const c = String(F.cod || "").trim().toUpperCase(); if(c && BY[c]) F.l.push([c, F.q]);   // lo que quedó escrito sin tocar AGREGAR
+    const c2 = String(F.cod2 || "").trim().toUpperCase(); if(F.t === "e" && c2 && BY[c2]) F.ok.push([c2, F.q2]);
+    F.err = !F.cli.trim() ? "Falta el cliente." : !F.l.length ? "Agrega al menos una pieza con su código." : F.mot.trim().length < 4 ? "Cuenta brevemente qué pasó." : "";
+    if(F.err){ f5Render(); window.scrollTo(0, 0); return; }
+    b.disabled = true; b.textContent = "Preparando…";
+    const fotos = []; for(const x of F.fotos){ try{ const a = await cbArchivo(x.file, 1400, .75); fotos.push({ tipo:a.tipo, b64:a.b64, n:0 }); }catch(_){} }
+    F5.cola.push({ x:{ id:cbUid(), cli:F.cli.trim(), nota:F.nota.trim(), t:F.t, l:F.l, mot:F.mot.trim(), prop:F.prop, ...(F.t === "e" && F.ok.length ? { ok:F.ok } : {}), ...(f5Cid(F.cli) ? { cid:f5Cid(F.cli) } : {}) }, fotos }); F5.form = null; F5.msg = ""; f5Save(); f5Render(); window.scrollTo(0, 0); f5Flush(); }
+  else if(k === "fotos"){ const adm = VISTA === "admin"; capVisor(i => (adm ? admSrv : cbSrv)("dvfotov", { id, i })); }
+  else if(k === "dev"){ AD.tab = "dev"; admRender(); window.scrollTo(0, 0); f5AdmCarga(true); }
+  else if(k === "gar"){ AD.tab = "gar"; admRender(); window.scrollTo(0, 0); f5AdmCarga(true); }
+  else if(k === "res"){ F5.res[id] = b.dataset.v; admRender(); }
+  else if(k === "aprueba" || k === "rechaza"){
+    const c = F5.adm && F5.adm.pend.find(x => x.id === id); if(!c) return; const r = f5Res0(c);
+    if(k === "aprueba" && !r){ F5.admMsg = "Elige primero cómo se resuelve: descontar, cambiar o devolver el dinero."; admRender(); return; }
+    if(!f3Sure(b, k === "aprueba" ? "Toca otra vez: aprueba" : "Toca otra vez: rechaza")) return;
+    const bt = btOcupa(b, k === "aprueba" ? "Aprobando…" : "Rechazando…", k === "aprueba" ? "Aprobada" : "Rechazada");
+    try{ const x = await f5Srv("dvres", { id, e:k === "aprueba" ? "a" : "r", cm:F5.com[id] || "", r:r || "" }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; delete F5.com[id]; delete F5.res[id]; await bt.ok(); admBadge(); admRender(); } else bt.mal((x && x.msg) || "No se pudo guardar. Intenta de nuevo."); }
+    catch(_){ bt.mal(f5Err(_)); } }
+  else if(k === "plan"){ f5Plan(id); }
+  else if(k === "plcierra"){ delete F5.plan[id]; admRender(); }
+  else if(k === "hacer"){ const P = F5.plan[id]; if(!P || P.busy || !f3Sure(b, "Toca otra vez: escribe en Holded")) return; P.busy = true; admRender();
+    try{ const r = await admSrv("dvhacer", { id, nd:P.nd || "", m:JSON.stringify(P.m || {}) });
+      if(r && r.estado === "ok"){ F5.adm = r; delete F5.plan[id]; F5.admMsg = r.msg || ""; F5.admOk = !!r.ok; } else { P.busy = false; P.err = (r && r.msg) || "No se pudo registrar."; P.p = null; } }
+    catch(_){ P.busy = false; P.err = "Sin conexión: no sé si llegó a Holded. Revisa la nota antes de intentar otra vez."; P.p = null; }
+    admRender(); window.scrollTo(0, 0); }
+  else if(k === "rec"){ if(b.dataset.v === "1" && !f3Sure(b, "Toca otra vez: la recibiste")) return; const bt = btOcupa(b, "Guardando…", b.dataset.v === "1" ? "Recibida" : "Deshecho");
+    try{ const x = await f5Srv("dvrec", { id, v:b.dataset.v }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; await bt.ok(); admBadge(); admRender(); } else bt.mal((x && x.msg) || "No se pudo guardar. Intenta de nuevo."); }catch(_){ bt.mal(f5Err(_)); } }
+  else if(k === "mq"){ b.disabled = true; b.textContent = "Quitando…"; S.pedOc = S.pedOc || [];
+    try{ const r = await cbSrv("misq", { id }); if(r && (r.estado === "ok")){ S.pedOc.push(id); try{ localStorage.setItem("ntx-pedoc", JSON.stringify(S.pedOc.slice(-200))); }catch(_){} S.misSrv = (S.misSrv || []).filter(x => x.id !== id); } else { b.disabled = false; b.textContent = (r && r.msg) || "No se pudo quitar"; } }catch(_){ b.disabled = false; b.textContent = "Sin conexión"; }
+    if(typeof renderEnv === "function") renderEnv(); }
+  else if(k === "hol"){ const bt = btOcupa(b, "Guardando…", "Guardado");
+    try{ const x = await f5Srv("dvhol", { id, v:b.dataset.v }); if(x && x.estado === "ok"){ F5.adm = x; await bt.ok(); admRender(); } else bt.mal((x && x.msg) || "No se pudo guardar. Intenta de nuevo."); }catch(_){ bt.mal(f5Err(_)); } }
+});
+if(EXT) setTimeout(f5Trae, 2000);
+/*FIN-FASE5*/
+/*FASE4B*/
+/* ---------- Carpeta digital (Fase 4): en el detalle de cada cliente, los PDF de sus últimas notas (5) y presupuestos (3) de los últimos 4 meses.
+   Datos: S.cdz = {idCliente: [[t, idDocumento, número, fecha, total]]} (t n = nota, p = presupuesto), comprimido como «uz» (refrescar_datos.py).
+   El PDF lo da el receptor (?a=f4pdf, solo de clientes del vendedor) y queda guardado en este teléfono (Cache Storage, hasta 40) para verlo sin señal.
+   Primer toque baja (o abre el guardado); segundo toque comparte o imprime (iPhone exige un toque nuevo para compartir).
+   Notas BCV (r[5] = 1): sin PDF de Holded, porque mostraría como descuento al cliente el ajuste interno del diferencial cambiario; el total es el que vio el cliente. Si traen líneas (r[6]) la app arma su propia copia en PDF (cdCopia). ---------- */
+const CD = { m:null, z:"", cache:{}, files:{}, busy:{}, msg:{} };
+const CD_CACHE = "ntx-carpeta", CD_MAX = 40, cdUrl = id => new URL("carpeta-pdf/" + id, location.href).href;
+async function cdCarga(){
+  if(CD.z === S.cdz && CD.m !== null) return CD.m;
+  CD.z = S.cdz; CD.m = null; if(!S.cdz) return null;
+  try{ const b = Uint8Array.from(atob(S.cdz), x => x.charCodeAt(0));
+    CD.m = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()); }
+  catch(e){ CD.m = false; }
+  try{ if(window.caches){ const c = await caches.open(CD_CACHE); (await c.keys()).forEach(r => { CD.cache[r.url.split("/").pop()] = 1; }); } }catch(e){}
+  return CD.m;
+}
+function cdHtml(){
+  if(!EXT || f4Alm()) return "";
+  const cab = `<span class="lbl">Carpeta digital</span>`;
+  if(!S.cdz) return `<div class="box">${cab}<p class="hint">Los PDF de sus notas y presupuestos aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40).</p></div>`;
+  if(CD.z !== S.cdz) cdCarga().then(() => { if(VISTA === "clientes") f2Render(); });
+  if(CD.z !== S.cdz || CD.m === null) return `<div class="box">${cab}<p class="hint">Cargando…</p></div>`;
+  if(CD.m === false) return `<div class="box">${cab}<p class="hint">Este teléfono no puede abrir la carpeta. Actualiza el navegador.</p></div>`;
+  const L = CD.m[F2.det] || [];
+  if(!L.length) return `<div class="box">${cab}<p class="hint">Sin notas ni presupuestos en los últimos 4 meses.</p></div>`;
+  return `<div class="box">${cab}${L.map(r => { const id = r[1], f = CD.files[id], gu = CD.cache[id], ocu = CD.busy[id];
+    if(r[5] && r[6]) return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>Nota BCV · ${esc(f2Fecha(r[3]))} · ${money(r[4])} · copia de la app</small></span>
+      <button class="mini" data-f4cd="${f ? "comparte" : "copia"}" data-id="${esc(id)}">${f ? "Compartir o imprimir" : "Preparar copia"}</button></div>${CD.msg[id] ? `<p class="hint" style="color:var(--warn)">${esc(CD.msg[id])}</p>` : ""}</div>`;
+    if(r[5]) return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>Nota BCV · ${esc(f2Fecha(r[3]))} · ${money(r[4])}</small></span><span class="hint" style="font-size:var(--f12)">Sin PDF</span></div></div>`;
+    const bt = ocu ? "Bajando…" : f ? "Compartir o imprimir" : gu ? "Abrir (guardado)" : "Bajar PDF";
+    return `<div class="cdc"><div class="clch"><span><b class="bs">${esc(r[2])}</b><small>${r[0] === "p" ? "Presupuesto" : "Nota"} · ${esc(f2Fecha(r[3]))} · ${money(r[4])}${gu ? " · guardado en el teléfono" : ""}</small></span>
+      <button class="mini" data-f4cd="${f ? "comparte" : "pdf"}" data-dt="${esc(r[0])}" data-id="${esc(id)}" data-num="${esc(r[2])}"${ocu ? " disabled" : ""}>${bt}</button></div>${CD.msg[id] ? `<p class="hint" style="color:var(--warn)">${esc(CD.msg[id])}</p>` : ""}</div>`; }).join("")}</div>`;
+}
+/* Copia propia de una nota BCV: PDF sencillo armado en el teléfono con las líneas del refresco (sin Holded y sin el ajuste interno del diferencial).
+   fila = [t, id, número, fecha, total, sinPdf, [[código, nombre, unidades, precio, desc. línea %], ...]] */
+function cdPdf(pags){
+  const obj = [], add = x => { obj.push(x); return obj.length; };
+  const fuentes = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", neg = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  add("<< /Type /Catalog /Pages 2 0 R >>"); add(""); add(fuentes); add(neg);
+  const kids = [];
+  pags.forEach(p => {
+    const c = add("<< /Length " + p.length + " >>\nstream\n" + p + "\nendstream"), pg = add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + c + " 0 R >>"); kids.push(pg + " 0 R");
+  });
+  obj[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + kids.length + " >>";
+  let out = "%PDF-1.4\n", pos = [];
+  obj.forEach((o, i) => { pos.push(out.length); out += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
+  const xr = out.length; out += "xref\n0 " + (obj.length + 1) + "\n0000000000 65535 f \n" + pos.map(x => String(x).padStart(10, "0") + " 00000 n \n").join("") + "trailer\n<< /Size " + (obj.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+  const u = new Uint8Array(out.length); for(let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u;
+}
+function cdCopia(fila){
+  const enc = t => String(t == null ? "" : t).replace(/[^\x20-\xFF]/g, "?").replace(/([()\\])/g, "\\$1");
+  const ancho = (t, z) => { let w = 0; for(const c of String(t)) w += /[0-9$]/.test(c) ? .556 : /[.,]/.test(c) ? .278 : c === " " ? .278 : .6; return w * z; };
+  const cl = (S.clientes || []).find(x => x.id === F2.det), fecha = new Date(fila[3] * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
+  const cant = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace(".", ",");
+  const L = fila[6].map(l => { const imp = l[2] * l[3] * (1 - (l[4] || 0) / 100); return { cod:l[0], nom:l[1], u:l[2], pr:l[3], d:l[4] || 0, imp }; });
+  const total = Math.round(L.reduce((a, l) => a + l.imp, 0) * 100) / 100;
+  const txt = (x, y, z, t, neg) => `BT /${neg ? "F2" : "F1"} ${z} Tf ${x} ${y} Td (${enc(t)}) Tj ET\n`;
+  const der = (x, y, z, t, neg) => txt(Math.round((x - ancho(t, z)) * 10) / 10, y, z, t, neg);
+  const cab = () => { let c = txt(40, 790, 20, "NTX", true) + txt(40, 770, 10, "Nota de entrega " + fila[2]) + txt(40, 756, 10, fecha) + txt(40, 742, 10, "Cliente: " + (cl ? cl.n : ""));
+    c += "0.5 w 40 724 m 555 724 l S\n" + txt(40, 710, 8.5, "CÓDIGO", true) + txt(112, 710, 8.5, "DESCRIPCIÓN", true) + der(430, 710, 8.5, "CANT.", true) + der(495, 710, 8.5, "PRECIO", true) + der(555, 710, 8.5, "IMPORTE", true) + "0.5 w 40 704 m 555 704 l S\n"; return c; };
+  const pags = []; let c = cab(), y = 690;
+  L.forEach(l => {
+    const max = 50, ps = l.nom.split(/\s+/), ren = [""]; ps.forEach(w => { const k = ren.length - 1; if((ren[k] + " " + w).trim().length <= max) ren[k] = (ren[k] + " " + w).trim(); else ren.push(w.slice(0, max)); });
+    const r2 = ren.slice(0, 2), alto = 12 * r2.length + 4;
+    if(y - alto < 90){ pags.push(c); c = cab(); y = 690; }
+    c += txt(40, y, 9, l.cod.slice(0, 14)); r2.forEach((t, i) => { c += txt(112, y - 12 * i, 9, t); });
+    c += der(430, y, 9, cant(l.u)) + der(495, y, 9, money(l.pr) + (l.d ? "" : "")) + der(555, y, 9, money(l.imp)); if(l.d) c += der(495, y - 12, 7.5, "-" + cant(l.d) + " %");
+    y -= Math.max(alto, l.d ? 28 : 0);
+  });
+  if(y < 120){ pags.push(c); c = cab(); y = 690; }
+  c += "0.5 w 330 " + (y + 8) + " m 555 " + (y + 8) + " l S\n" + txt(330, y - 8, 11, "TOTAL", true) + der(555, y - 8, 11, money(total), true);
+  c += txt(40, 50, 8, "Copia informativa generada por el portal de ventas NTX. No es una factura fiscal.");
+  pags.push(c);
+  return new File([cdPdf(pags)], "Nota " + fila[2] + ".pdf", { type:"application/pdf" });
+}
+async function cdBaja(id, t, num){
+  const fila = CD.m && Object.values(CD.m).flat().find(r => r[1] === id); if(!fila || fila[5]) throw new Error("Esta nota no se entrega en PDF.");
+  const nom = (t === "p" ? "Presupuesto " : "Nota ") + num + ".pdf";
+  try{ if(window.caches){ const r = await (await caches.open(CD_CACHE)).match(cdUrl(id)); if(r) return new File([await r.blob()], nom, { type:"application/pdf" }); } }catch(e){}
+  const r = await cbSrv("f4pdf", { t, id }); if(!r || r.estado !== "ok") throw new Error((r && r.msg) || "");
+  const bin = atob(r.pdf), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const f = new File([u8], nom, { type:"application/pdf" });
+  try{ if(window.caches){ const c = await caches.open(CD_CACHE); await c.put(cdUrl(id), new Response(f, { headers:{ "Content-Type":"application/pdf" } })); CD.cache[id] = 1;
+    const ks = await c.keys(); while(ks.length > CD_MAX){ const k = ks.shift(); await c.delete(k); delete CD.cache[k.url.split("/").pop()]; } } }catch(e){}
+  return f;
+}
+const f2ComprasHtml0 = f2ComprasHtml;
+f2ComprasHtml = function(){ return f2ComprasHtml0() + cdHtml(); };
+document.addEventListener("click", async e => {
+  const b = e.target.closest('[data-f4cd]'); if(!b) return; const k = b.dataset.f4cd, id = b.dataset.id;
+  if(k === "comparte"){ const f = CD.files[id]; if(!f) return;
+    prevCompartir(f, ""); return; }
+  if(k === "copia"){ const fila = CD.m && Object.values(CD.m).flat().find(r => r[1] === id && r[6]);
+    try{ if(!fila) throw new Error("sin datos"); CD.files[id] = cdCopia(fila); CD.msg[id] = ""; }catch(er){ CD.msg[id] = "No se pudo preparar la copia: " + er.message; }
+    if(VISTA === "clientes") f2Render(); return; }
+  if(CD.busy[id]) return; CD.busy[id] = 1; CD.msg[id] = ""; f2Render();
+  try{ CD.files[id] = await cdBaja(id, b.dataset.dt, b.dataset.num || "documento"); }
+  catch(er){ CD.msg[id] = navigator.onLine === false || !(er && er.message) ? "Sin señal: este PDF no está guardado en el teléfono. Bájalo cuando tengas señal." : "No se pudo bajar el PDF: " + er.message; }
+  delete CD.busy[id]; if(VISTA === "clientes") f2Render();
+});
+document.addEventListener("click", e => { if(e.target.closest('[data-act="salir"]')){ try{ if(window.caches) caches.delete(CD_CACHE); }catch(_){} CD.cache = {}; CD.files = {}; } }, true);
+/*FIN-FASE4B*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
