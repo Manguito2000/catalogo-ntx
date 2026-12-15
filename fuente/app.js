@@ -3353,6 +3353,33 @@ $("vCob").addEventListener("click", e => {
   const k = a.dataset.av; if(k === "activa") avActiva(); else if(k === "apaga") avApaga(); else if(k === "prueba") avPrueba(); else if(k === "oculta"){ AVS.oculto = true; try{ localStorage.setItem("ntx-avoculto", new Date().toDateString()); }catch(_){} admRender(); }
 });
 /*FIN-AVISOS*/
+/*AVISO-EQUIPO*/
+/* Avisos para el equipo (15 dic 2026): mensajes de administración que cada vendedor ve al abrir la app, entre «desde» y «hasta».
+   Salen de config.json › avisos_equipo: [{ id, desde, hasta, titulo, texto }] (horas con zona, p. ej. 2026-12-15T07:00:00-04:00).
+   Se muestra cada vez que se abre la app o se vuelve a ella tras 2 min fuera; «Entendido» lo quita hasta la próxima vez. El almacén no lo ve.
+   Con la app abierta a la hora de «desde», sale solo con el tono suave. Vence solo: no hay que borrarlo. */
+const EQ = { L:[], visto:{}, fuera:0, ini:Date.now() };
+try{ EQ.L = JSON.parse(localStorage.getItem("ntx-eq") || "[]") || []; }catch(e){}
+const eqBaja = () => fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { EQ.L = j && Array.isArray(j.avisos_equipo) ? j.avisos_equipo : []; try{ localStorage.setItem("ntx-eq", JSON.stringify(EQ.L)); }catch(e){} eqMira(); }).catch(() => {});
+const eqHoy = () => { const t = Date.now(); return EQ.L.find(a => a && a.id && a.titulo && !EQ.visto[a.id] && t >= Date.parse(a.desde) && t < Date.parse(a.hasta)); };
+function eqMira(){
+  const va = S.rol === "vendedor" && !!S.yo && !document.hidden && !(typeof f4Alm === "function" && f4Alm()), a = va ? eqHoy() : null; let b = $("eqAv");
+  if(!a){ if(b) b.remove(); return; }
+  if(b && b.dataset.id === a.id) return;
+  if(b) b.remove();
+  b = document.createElement("div"); b.id = "eqAv"; b.dataset.id = a.id; b.setAttribute("role", "status");
+  b.innerHTML = `<span class="avi" aria-hidden="true">${NI.campana}</span><span class="eqt"><b>${esc(a.titulo)}</b>${a.texto ? `<small>${esc(a.texto)}</small>` : ""}</span><button class="mini" type="button">Entendido</button>`;
+  b.querySelector("button").addEventListener("click", () => { EQ.visto[a.id] = 1; eqMira(); });
+  document.body.appendChild(b);
+  if(Date.parse(a.desde) > EQ.ini) try{ avTono(); }catch(e){}
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ EQ.fuera = Date.now(); return; }
+  if(EQ.fuera && Date.now() - EQ.fuera > 120000) EQ.visto = {};
+  eqMira(); eqBaja();
+});
+setInterval(eqMira, 3000); eqBaja();
+/*FIN-AVISO-EQUIPO*/
 /*FASE1*/
 /* Fase 1 del dictamen de diseño (3 dic 2026). Se aplica al final con aplicar_fase1.py.
    1) Una sola navegación: pestañas abajo (Catálogo · Pedidos · Cobros · Admin), regreso siempre arriba a la izquierda,
