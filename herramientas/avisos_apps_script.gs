@@ -18,6 +18,11 @@
 //   ?a=avlist&k=ADMIN&d=<n>          → { estado, ahora, sec, av:[{n,t,ti,tx}] }  avisos con número > d (la página, con la app abierta)
 //   ?a=avlist&e=<huella>             → lo mismo, solo lo que ese teléfono aún no recibió (el service worker, al llegar el push)
 //   ?a=avprueba&k=ADMIN              → manda un aviso de prueba a todos los teléfonos
+// Avisos al equipo (15 dic 2026): los vendedores también reciben notificaciones, solo de config.json › avisos_equipo (los mismos mensajes que
+// la app muestra al abrirla). avEquipo corre con avRevisar (cada 5 min): al llegar la hora «desde» manda el push una sola vez a cada
+// teléfono de vendedor suscrito. Nunca reciben lo de administración. El almacén (config.json › almacen) no los recibe.
+//   ?a=avvclave&cod&d                → llave pública (vendedor con dispositivo aprobado)
+//   ?a=avvsub&cod&d&s=<b64url JSON>  → suscribe el teléfono del vendedor   ·   ?a=avvbaja&cod&d → lo apaga
 // Instalar: pegar este archivo (Archivo nuevo «avisos»), pegar el pedidos_apps_script.gs nuevo, ejecutar avInstalar una vez y hacer versión nueva.
 
 var AV = { cada: 5, dias: 3, log: 25, sub: "mailto:humboldtpartsca@gmail.com" };
@@ -27,6 +32,7 @@ function avRuta(q) {
   var a = String(q.a || ""), adm = !!ADMIN && String(q.k || "") === ADMIN;
   try {
     if (a === "avlist" && !adm && q.e) return json(avListaSw(String(q.e)));
+    if (a === "avvclave" || a === "avvsub" || a === "avvbaja") return json(avVend(a, q));
     if (!adm) return json({ estado: "no", msg: "No autorizado" });
     if (a === "avclave") return json({ estado: "ok", clave: avClaves().pub });
     if (a === "avsub") return json(avSuscribe(String(q.s || "")));
@@ -64,8 +70,10 @@ function avProntoCorre() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "avProntoCorre") { try { ScriptApp.deleteTrigger(t); } catch (e) {} } });
   avRevisar();
 }
-// Devuelve cuántas novedades encontró. silencio = true: solo las marca como vistas (instalación).
+// Devuelve cuántas novedades encontró. silencio === true: solo las marca como vistas (instalación).
+// (el disparador de cada 5 min pasa un objeto «evento» como primer dato: por eso se compara con true y no basta con «!silencio»)
 function avRevisar(silencio) {
+  if (silencio !== true) { try { avEquipo(); } catch (e) { Logger.log("avisos al equipo: " + (e && e.message || e)); } }
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
   try {
     var props = PropertiesService.getScriptProperties(), ahora = Math.floor(Date.now() / 1000), desde = ahora - AV.dias * 86400;
@@ -76,7 +84,7 @@ function avRevisar(silencio) {
     avFuentes(desde, mira);
     for (var h in vistos) if (vistos[h] < ahora - (AV.dias + 2) * 86400) delete vistos[h];
     props.setProperty("AV_VISTOS", JSON.stringify(vistos));
-    if (!silencio && nuevos.length) avEmite(nuevos);
+    if (silencio !== true && nuevos.length) avEmite(nuevos);
     return nuevos.length;
   } finally { lock.releaseLock(); }
 }
@@ -172,6 +180,9 @@ function avSuscribe(s) {
 function avBaja(e) { avGuardaSubs(avSubs().filter(function (x) { return x.e !== e; })); return { estado: "ok" }; }
 // El service worker pide lo que su teléfono aún no recibió (máximo 2 días)
 function avListaSw(e) {
+  e = String(e).replace(/[^a-f0-9]/g, "");
+  var pv = PropertiesService.getScriptProperties(), mv = pv.getProperty("AVM_" + e);
+  if (mv) { pv.deleteProperty("AVM_" + e); return { estado: "ok", av: JSON.parse(mv) }; }        // teléfono de un vendedor: solo los avisos al equipo, una vez
   var lock = LockService.getScriptLock(); lock.waitLock(15000);
   try {
     var S = avSubs(), s = S.filter(function (x) { return x.e === e; })[0]; if (!s) return { estado: "no" };
@@ -193,6 +204,61 @@ function avPush() {
   var R = UrlFetchApp.fetchAll(req), quita = {};
   R.forEach(function (r, i) { var c = r.getResponseCode(); if (c === 404 || c === 410) quita[S[i].e] = 1; else if (c >= 300) Logger.log("avisos push " + c + ": " + r.getContentText().slice(0, 200)); });
   if (Object.keys(quita).length) avGuardaSubs(avSubs().filter(function (x) { return !quita[x.e]; }));
+}
+
+/* ---------- avisos al equipo: teléfonos de los vendedores ---------- */
+// Cada teléfono en su propiedad AVV_<huella> = { tag, d (dispositivo), ep, alta }
+function avVend(a, q) {
+  var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+  if (a === "avvclave") return { estado: "ok", clave: avClaves().pub };
+  var props = PropertiesService.getScriptProperties(), d = String(q.d || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40), o = null, ep = "";
+  if (a === "avvsub") {
+    var s = String(q.s || ""); try { while (s.length % 4) s += "="; o = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(s)).getDataAsString("UTF-8")); } catch (e) { return { estado: "error", msg: "Suscripción ilegible" }; }
+    ep = String(o.endpoint || "");
+    if (!/^https:\/\/[a-z0-9.-]+\//i.test(ep) || ep.length > 900) return { estado: "error", msg: "Suscripción no válida" };
+  }
+  avVSubs().forEach(function (x) { if (x.d === d) { props.deleteProperty("AVV_" + x.e); props.deleteProperty("AVM_" + x.e); } });   // un dispositivo, una suscripción
+  if (a === "avvsub") props.setProperty("AVV_" + sha(ep).slice(0, 32), JSON.stringify({ tag: tag, d: d, ep: ep, alta: Math.floor(Date.now() / 1000) }));
+  return { estado: "ok" };
+}
+function avVSubs() {
+  var p = PropertiesService.getScriptProperties().getProperties(), L = [];
+  for (var k in p) if (k.indexOf("AVV_") === 0) { try { var o = JSON.parse(p[k]); o.e = k.slice(4); L.push(o); } catch (e) {} }
+  return L;
+}
+// Manda lo que ya llegó a su hora y no se ha mandado. Cada aviso (por su id) sale una sola vez.
+function avEquipo() {
+  var r = UrlFetchApp.fetch("https://manguito2000.github.io/catalogo-ntx/config.json?t=" + Date.now(), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return 0;
+  var cfg = JSON.parse(r.getContentText()), ahora = Date.now(), props = PropertiesService.getScriptProperties(), toca = [];
+  var vig = (cfg.avisos_equipo || []).filter(function (a) { return a && a.id && a.titulo && ahora >= Date.parse(a.desde) && ahora < Date.parse(a.hasta); });
+  if (!vig.length) return 0;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
+  try {
+    var h = {}; try { h = JSON.parse(props.getProperty("AV_EQ_HECHO") || "{}"); } catch (e) {}
+    toca = vig.filter(function (a) { return !h[a.id]; }); if (!toca.length) return 0;
+    toca.forEach(function (a) { h[a.id] = ahora; });
+    for (var k in h) if (h[k] < ahora - 60 * 86400000) delete h[k];
+    props.setProperty("AV_EQ_HECHO", JSON.stringify(h));
+  } finally { lock.releaseLock(); }
+  var alm = (cfg.almacen || []).map(String);
+  var S = avVSubs().filter(function (s) { var st = VENDEDORES[s.tag] && estado(s.tag); return st && !st.bloq && buscar(st.disp, s.d) && alm.indexOf(s.tag) < 0; });   // solo dispositivos que siguen aprobados
+  var av = toca.map(function (a) { return { n: 1, t: Math.floor(ahora / 1000), ir: "", id: String(a.id).slice(0, 60), ti: String(a.titulo).slice(0, 80), tx: String(a.texto || "").slice(0, 160) }; });
+  var llego = 0, nom = {};
+  if (S.length) {
+    var K = avClaves(), jwts = {};
+    var R = UrlFetchApp.fetchAll(S.map(function (s) {
+      props.setProperty("AVM_" + s.e, JSON.stringify(av));
+      var aud = s.ep.match(/^https:\/\/[^\/]+/i)[0]; if (!jwts[aud]) jwts[aud] = avJwt(aud, K);
+      return { url: s.ep, method: "post", payload: "", muteHttpExceptions: true, headers: { TTL: "43200", Urgency: "high", Authorization: "vapid t=" + jwts[aud] + ", k=" + K.pub } };
+    }));
+    R.forEach(function (x, i) { var c = x.getResponseCode();
+      if (c < 300) { llego++; nom[avPrim(VENDEDORES[S[i].tag].nombre)] = 1; return; }
+      props.deleteProperty("AVM_" + S[i].e);
+      if (c === 404 || c === 410) props.deleteProperty("AVV_" + S[i].e); else Logger.log("avisos al equipo push " + c + ": " + x.getContentText().slice(0, 200)); });
+  }
+  avEmite(toca.map(function (a) { return { ti: "Aviso al equipo: " + a.titulo, tx: llego ? "Enviado a " + Object.keys(nom).join(", ") : "Ningún vendedor tiene los avisos activados todavía; lo ven al abrir la app." }; }));   // confirmación para administración
+  return llego;
 }
 
 /* ---------- VAPID: ES256 (ECDSA P-256 + SHA-256) con BigInt; k determinista (RFC 6979). Probado contra los vectores del RFC. ---------- */

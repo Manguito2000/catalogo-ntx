@@ -1,4 +1,4 @@
-/* Avisos de administración del portal de ventas NTX (2 dic 2026). Solo los usa el teléfono de Mango.
+/* Avisos de administración del portal de ventas NTX (2 dic 2026). Desde el 15 dic 2026 también los avisos al equipo (vendedores).
    No toca la carga de la página (no hay manejador de fetch). El push llega sin contenido: aquí se pide el texto al receptor.
    Registro: sw.js?u=<url /exec del receptor, codificada>. Ver herramientas/AVISOS.md. */
 const SRV = new URL(self.location.href).searchParams.get("u") || "";
@@ -22,10 +22,11 @@ self.addEventListener("push", e => e.waitUntil((async () => {
   let av = null; try{ av = await pendientes(); }catch(_){}
   vent.forEach(c => c.postMessage({ ntxAviso:1, av }));          // con la app abierta: la página suena y refresca ADMIN
   if(vista && !ios) return;                                        // ya lo vio en pantalla (iPhone exige mostrar siempre)
-  let titulo = "Novedades en ADMIN", cuerpo = "Toca para ver la bandeja.";
+  let titulo = "NTX Central", cuerpo = "Hay una novedad. Toca para verla.";          // si no se pudo leer el texto: sirve para administración y para vendedores
   /* aviso de acceso a un vendedor (acceso_apps_script.gs): «Ya puedes entrar» o el rechazo; al tocarlo abre la portada */
-  if(av && av.length === 1 && typeof av[0].ir === "string" && av[0].ir !== "admin"){
-    return self.registration.showNotification(av[0].ti, { body:av[0].tx, icon:ICONO, tag:"ntx-acceso", renotify:true, silent:false, data:{ ir:av[0].ir } });
+  /* y los avisos al equipo (avEquipo), que pueden venir varios juntos: cada uno es su propia notificación */
+  if(av && av.length && av.every(a => typeof a.ir === "string" && a.ir !== "admin")){
+    return Promise.all(av.map(a => self.registration.showNotification(a.ti, { body:a.tx, icon:ICONO, tag:a.id ? "ntx-eq-" + a.id : "ntx-acceso", renotify:true, silent:false, data:{ ir:a.ir } })));
   }
   if(av && av.length === 1){ titulo = av[0].ti; cuerpo = av[0].tx; }
   else if(av && av.length > 1){ titulo = av.length + " novedades en ADMIN"; cuerpo = av.slice(-4).reverse().map(a => "• " + a.ti).join("\n"); }

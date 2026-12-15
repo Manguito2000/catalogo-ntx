@@ -28,3 +28,10 @@ Ventana: lo de los últimos 3 días. Lo ya avisado queda en `AV_VISTOS` (huellas
 5. En el teléfono: portal › ADMIN › «Activar avisos en este teléfono» › Permitir › Probar.
 
 Prueba: `node herramientas/pruebas_pagina/prueba_avisos.js`.
+
+# Avisos al equipo — notificaciones a los vendedores (15 dic 2026)
+- **Un solo lugar:** `config.json › avisos_equipo` = `[{ id, desde, hasta, titulo, texto }]` (hora con zona, `-04:00`). La app lo muestra cada vez que se abre, y el receptor manda la notificación al teléfono al llegar la hora `desde` (puede tardar hasta 5 min). Cada `id` sale una sola vez: para mandar otro aviso, otro `id`. El archivo es público: nada privado.
+- **Receptor** (`avisos_apps_script.gs`): `avEquipo` corre con `avRevisar`. Teléfonos de vendedores en `AVV_<huella>`; texto por entregar en `AVM_<huella>`; ids enviados en `AV_EQ_HECHO`. Solo a dispositivos que siguen aprobados; nunca al almacén ni nada de administración. Mango recibe la confirmación «Aviso al equipo: … · Enviado a …».
+- **App** (bloque `/*AVISO-EQUIPO*/`): tarjeta «Recibe los avisos de administración» en el catálogo y «Avisos en este teléfono» en el perfil. No aparece mientras el receptor no tenga la versión nueva (`avvclave`). En iPhone, solo desde el ícono de la pantalla de inicio. Cerrar sesión da de baja el teléfono.
+- **Arreglo del mismo día:** el disparador de 5 min pasa un objeto como primer dato y `avRevisar` lo tomaba como «silencio»: marcaba la novedad como vista sin avisar. Ahora compara con `true`.
+- **Instalar:** reemplazar el archivo «avisos» en Apps Script y publicar una versión nueva. No hay que correr `avInstalar`.

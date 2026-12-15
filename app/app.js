@@ -3278,7 +3278,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden && S.a
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
   const d = e.data || {};
   if(d.ntxAviso) avPoll();
-  if(d.ntxIr === "admin"){ if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); }
+  if(d.ntxIr === "admin" && S.adm){ if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); }
 });
 
 /* notificaciones push en este teléfono */
@@ -3379,6 +3379,59 @@ document.addEventListener("visibilitychange", () => {
   eqMira(); eqBaja();
 });
 setInterval(eqMira, 3000); eqBaja();
+
+/* Notificación en el teléfono del vendedor para esos mismos avisos, con la app cerrada. Cada quien la activa una vez por teléfono, desde la tarjeta
+   del catálogo o desde su perfil. Solo aparece si el receptor ya la tiene (avvclave). Administración usa la suya, la de ADMIN. */
+const LSEA = "ntx-eqav";   // { on, alta, no: «Ahora no» }
+const EA = { clave:"", on:false, busy:false, msg:"", listo:false };
+const eaLee = () => { try{ return JSON.parse(localStorage.getItem(LSEA) || "{}") || {}; }catch(e){ return {}; } };
+const eaGuarda = o => { try{ localStorage.setItem(LSEA, JSON.stringify(Object.assign(eaLee(), o))); }catch(e){} };
+const eaVa = () => EXT && S.rol === "vendedor" && !!S.yo && !S.adm && !f4Alm();
+const eaEspera = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("el teléfono no respondió")), ms))]);
+async function eaSub(){
+  await avReg(); const reg = await eaEspera(navigator.serviceWorker.ready, 15000), k = avB64u(EA.clave); let sub = await reg.pushManager.getSubscription();
+  const o = sub && sub.options && sub.options.applicationServerKey; if(sub && o && new Uint8Array(o).join() !== k.join()){ try{ await sub.unsubscribe(); }catch(_){} sub = null; }
+  if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:k });
+  const r = await cbSrv("avvsub", { s:avAB64u(JSON.stringify({ endpoint:sub.endpoint })) });
+  if(!r || r.estado !== "ok") throw new Error((r && r.msg) || "no se guardó este teléfono"); eaGuarda({ on:true, alta:Date.now() }); EA.on = true;
+}
+async function eaArranca(){
+  if(EA.listo || !eaVa() || navigator.onLine === false) return; EA.listo = true;
+  try{ const r = await cbSrv("avvclave"); if(!r || r.estado !== "ok" || !r.clave) return; EA.clave = r.clave; }catch(e){ EA.listo = false; return; }
+  const g = eaLee();
+  if(g.on && avPuedePush() && Notification.permission === "granted"){ EA.on = true; if(Date.now() - (g.alta || 0) > 3 * 864e5) try{ await eaSub(); }catch(e){} }   // el teléfono puede cambiar su dirección: se renueva cada 3 días
+  eaPinta();
+}
+async function eaActiva(){
+  if(EA.busy) return; EA.busy = true; EA.msg = "Activando…";
+  const pide = Notification.requestPermission(); eaPinta();                       // el permiso se pide dentro del toque (lo exige el iPhone)
+  try{
+    const p = await pide;
+    if(p !== "granted") EA.msg = p === "denied" ? "El teléfono tiene bloqueadas las notificaciones de la app. Actívalas en Ajustes › Notificaciones y vuelve a tocar el botón." : "No se activó: hay que tocar «Permitir».";
+    else { await eaSub(); EA.msg = "Listo: los avisos llegarán a este teléfono aunque la app esté cerrada."; }
+  }catch(e){ EA.msg = "No se pudo activar. Revisa la señal y vuelve a intentarlo."; }
+  EA.busy = false; eaPinta();
+}
+async function eaApaga(){
+  if(EA.busy) return; EA.busy = true; EA.msg = "Apagando…"; eaPinta();
+  try{ const r = await cbSrv("avvbaja"); if(!r || r.estado !== "ok") throw 0; EA.on = false; eaGuarda({ on:false, no:1 }); EA.msg = "Avisos apagados en este teléfono."; }
+  catch(e){ EA.msg = "No se pudo apagar. Revisa la señal y vuelve a intentarlo."; }
+  EA.busy = false; eaPinta();
+}
+function eaPinta(){
+  const c = $("eqAct"), p = $("pfAv"); if(!c || !p) return;
+  const va = eaVa() && !!EA.clave, puede = va && avPuedePush(), ios = va && !puede && avIos() && !avInstalada(), dis = EA.busy ? " disabled" : "", m = EA.msg ? `<p class="avm" role="status">${esc(EA.msg)}</p>` : "";
+  const act = `<button class="mini avon" type="button" data-ea="si"${dis}>Activar avisos</button>`;
+  c.hidden = !(puede && !eaLee().no && (EA.msg || (!EA.on && Notification.permission !== "denied")));
+  if(!c.hidden) c.innerHTML = EA.on ? `<b>Avisos de administración</b>${m}<div class="avx"><button class="mini" type="button" data-ea="ok">Entendido</button></div>`
+    : `<b>Recibe los avisos de administración</b><p class="avm">Por ejemplo, cuándo hay alguien en el almacén. Te llegan al teléfono aunque la app esté cerrada.</p>${m}<div class="avx">${act}<button class="mini" type="button" data-ea="no"${dis}>Ahora no</button></div>`;
+  p.hidden = !(puede || ios);
+  if(!p.hidden) p.innerHTML = ios ? `<p class="avm">Para recibir avisos en el iPhone, agrega la app a la pantalla de inicio (Compartir › Agregar a inicio) y ábrela desde ese ícono.</p>`
+    : `<div class="avx"><b>Avisos en este teléfono</b>${EA.on ? `<button class="mini" type="button" data-ea="off"${dis}>Apagar</button>` : act}</div>${m}`;
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ea]"); if(!b) return; const k = b.dataset.ea;
+  if(k === "si") eaActiva(); else if(k === "off") eaApaga(); else { if(k === "no") eaGuarda({ no:1 }); EA.msg = ""; eaPinta(); } });
+setInterval(eaArranca, 3000);
 /*FIN-AVISO-EQUIPO*/
 /*FASE1*/
 /* Fase 1 del dictamen de diseño (3 dic 2026). Se aplica al final con aplicar_fase1.py.
@@ -3479,7 +3532,7 @@ function f1Perfil(abre, porGesto){
   $("pfF").innerHTML = f.map(([a, b]) => `<div class="fil"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
   h.hidden = false; $("pfX").focus();
 }
-$("btnPerfil").addEventListener("click", () => f1Perfil(true));
+$("btnPerfil").addEventListener("click", () => { EA.msg = ""; eaPinta(); f1Perfil(true); });
 /* bienvenida de tres líneas la primera vez; después se vuelve a ver en el perfil › «Cómo usar la app» */
 function f1Bienv(){ const b = $("bienv"); if(!b) return; let visto = false; try{ visto = localStorage.getItem("ntx-bienv") === "1"; }catch(e){} b.hidden = !(VISTA === "catalogo" && S.rol === "vendedor" && !visto); }
 $("bienvOk").addEventListener("click", () => { try{ localStorage.setItem("ntx-bienv", "1"); }catch(e){} f1Bienv(); });
@@ -3490,8 +3543,9 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("pfH").h
 { let t = null; $("pfSalir").addEventListener("click", () => {
   const s = $("pfSalir");
   if(!s.classList.contains("sure")){ s.classList.add("sure"); s.textContent = "Toca otra vez para cerrar sesión"; clearTimeout(t); t = setTimeout(() => { s.classList.remove("sure"); s.textContent = "Cerrar sesión"; }, 4000); return; }
+  const bajaAv = EA.on ? Promise.race([cbSrv("avvbaja").catch(() => {}), new Promise(r => setTimeout(r, 3000))]) : null; eaGuarda({ on:false });   // deja de recibir avisos en este teléfono (la petición ya salió con su código)
   try{ localStorage.removeItem(LSC); }catch(_){}
-  Promise.resolve(window.NTX_PASE_BORRA ? window.NTX_PASE_BORRA() : null).catch(() => {}).finally(() => location.replace(location.pathname)); }); }
+  Promise.resolve(bajaAv).then(() => window.NTX_PASE_BORRA ? window.NTX_PASE_BORRA() : null).catch(() => {}).finally(() => location.replace(location.pathname)); }); }
 
 /* ---------- abierta sin señal (la portada abrió con la llave guardada): se avisa junto a la hora de los datos ---------- */
 const _f1DataMsg = dataMsg;

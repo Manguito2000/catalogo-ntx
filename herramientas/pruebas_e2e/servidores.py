@@ -28,6 +28,8 @@ class Mock(http.server.BaseHTTPRequestHandler):
             self.send_response(400); self.end_headers(); return
         if a == '_pend': PEND['v'] = int(q.get('v', 0)); r = {'estado': 'ok'}
         elif a == 'espera': r = {'estado': 'ok'}
+        elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
+        elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
         elif a == 'entrar':
             c = q.get('cod')
             if c == 'PRUEBAAAAABBBBCCCC' and PEND['v']: r = {'estado': 'pendiente', 'nombre': 'Vendedor Prueba', 'push': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
