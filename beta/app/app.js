@@ -3842,9 +3842,19 @@ function f2Repetir(num){
 /*FASE3*/
 /* ---------- Fase 3: convertir pedido en nota, imprimirla, descuento BCV, equipo y entregas de efectivo con acta.
    Receptor: herramientas/fase3_apps_script.gs (acciones f3…). Los botones usan data-f3 para no cruzarse con los de cobranzas y ADMIN. ---------- */
-const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false, sin:null };
-const f3Sure = (b, txt) => { if(b.dataset.sure) return true; b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
-function f3ConvBtn(v){ return v.tipo === "pedido" ? `<button class="btnp" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Convertir en nota</button>` : ""; }
+const F3 = { ult:null, msg:"", bcvOk:{}, pdf:{}, eq:null, eqMsg:"", ent:null, entPaso:null, entMsg:"", entAdm:null, otro:null, busy:false, sin:null, convId:"", verbo:"", lento:false };
+const f3Sure = (b, txt) => { if(b.dataset.sure){ delete b.dataset.sure; return true; } b.dataset.sure = "1"; b.dataset.t0 = b.textContent; b.textContent = txt; setTimeout(() => { if(b.isConnected && b.dataset.sure){ delete b.dataset.sure; b.textContent = b.dataset.t0; } }, 6000); return false; };
+function f3ConvBtn(v){ if(v.tipo !== "pedido") return "";
+  if(F3.busy && F3.convId === v.id) return `<button class="btnp adivon btbusy" disabled aria-busy="true" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}"><span class="adspin" aria-hidden="true"></span>Convirtiendo en nota…</button>${F3.lento ? `<div class="btlento" role="status">Sigue trabajando; no cierres la app.</div>` : ""}`;
+  return `<button class="btnp" data-f3="conv" data-id="${esc(v.id)}" data-num="${esc(v.num)}"${F3.busy ? " disabled" : ""}>Convertir en nota</button>`; }
+/* Mantiene el estado «ocupado» hasta que el sistema contestó Y la lista ya se recargó (antes volvía a «Convertir en nota» mientras la lista aún mostraba el pedido). */
+async function f3Ocupa(id, verbo, trabajo){
+  F3.busy = true; F3.convId = id; F3.verbo = verbo; F3.lento = false; F3.msg = ""; F3.ok = "";
+  const tl = setTimeout(() => { if(F3.busy && F3.convId === id){ F3.lento = true; admRender(); } }, 8000);
+  admRender();
+  try{ await trabajo(); }
+  finally{ window.scrollTo(0, 0); try{ await admCarga(true); }catch(_){} clearTimeout(tl); F3.busy = false; F3.convId = ""; F3.lento = false; admRender(); }
+}
 /* estado del descuento BCV de una nota: "si" puesto, "no" falta, "" no se sabe (el descuento real viene de la bandeja; F3.bcvOk recuerda lo aplicado en esta sesión) */
 const f3BcvEst = x => !x || !x.bcv ? "" : F3.bcvOk[x.notaId] ? "si" : x.dg == null ? "" : x.dg >= DBCV - 0.01 ? "si" : "no";
 function f3NotaBtns(id, num, bcv, est){
@@ -3855,7 +3865,7 @@ function f3NotaBtns(id, num, bcv, est){
 function f3HechoAcc(x){ return x.notaId ? `<div class="f">${f3NotaBtns(x.notaId, x.nota || "", !!x.bcv, f3BcvEst(x))}</div>` : ""; }
 function f3ArribaHtml(){
   if(AD.tab !== "ped" && AD.tab !== "pre") return "";
-  let h = (F3.sin ? `<div class="msg"><b>${esc(F3.sin.msg)}</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="txt" data-f3="consin" data-id="${esc(F3.sin.id)}">Convertir sin lo que falta</button><button class="txt" data-f3="conens" data-id="${esc(F3.sin.id)}">Probar primero (ensayo)</button><button class="txt" data-f3="sinx" style="color:var(--mut)">Esperar</button></div><small class="hint">La nota sale sin esas líneas y lo que faltó queda en «Avísame» del vendedor.</small></div>` : "") + (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
+  let h = (F3.sin ? `<div class="msg"><b>${esc(F3.sin.msg)}</b><div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">${F3.busy ? `<button class="btnp adivon btbusy" disabled aria-busy="true"><span class="adspin" aria-hidden="true"></span>${esc(F3.verbo || "Convirtiendo…")}</button>` : `<button class="txt" data-f3="consin" data-id="${esc(F3.sin.id)}">Convertir sin lo que falta</button><button class="txt" data-f3="conens" data-id="${esc(F3.sin.id)}">Probar primero (ensayo)</button><button class="txt" data-f3="sinx" style="color:var(--mut)">Esperar</button>`}</div><small class="hint">La nota sale sin esas líneas y lo que faltó queda en «Avísame» del vendedor.</small></div>` : "") + (F3.msg ? `<div class="msg">${esc(F3.msg)}</div>` : "") + (F3.ok ? `<div class="okb">${esc(F3.ok)}</div>` : "");
   const u = F3.ult; if(u) h += `<div class="okb f3ok"><b>Nota ${esc(u.nota)} creada</b> · ${esc(u.cliente || "")} · ${money(u.total || 0)}${u.dias ? " · vence a " + u.dias + " días" : ""}
     ${(u.avisos || []).map(a => `<div class="mot">${esc(a)}</div>`).join("")}<div class="f">${f3NotaBtns(u.notaId, u.nota, !!u.bcv)}<button class="txt" data-f3="cerrar">Listo</button></div></div>`;
   return h;
@@ -4058,21 +4068,20 @@ function f3PdfComparte(id){
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-f3]"); if(!b) return; const k = b.dataset.f3, id = b.dataset.id;
-  if(k === "conv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: crea la nota en Holded")) return; F3.busy = true; b.textContent = "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
+  if(k === "conv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: crea la nota en Holded")) return;
     F3.sin = null;
-    try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else if(r.estado === "stock" && r.puede) F3.sin = { id, msg:r.msg }; else F3.msg = r.msg || "No se pudo convertir."; }
-    catch(_){ F3.msg = "Sin conexión: no se convirtió. Inténtalo otra vez."; }
-    F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
+    await f3Ocupa(id, "Convirtiendo en nota…", async () => {
+      try{ const r = await admSrv("f3conv", { id }); if(r.estado === "ok" || r.estado === "ya"){ F3.ult = r.estado === "ok" ? r : null; if(r.estado === "ya") F3.msg = r.msg; } else if(r.estado === "stock" && r.puede) F3.sin = { id, msg:r.msg }; else F3.msg = r.msg || "No se pudo convertir."; }
+      catch(_){ F3.msg = "Sin conexión: no se sabe si se convirtió. Mira la lista antes de intentarlo otra vez."; } }); }
   else if(k === "sinx"){ F3.sin = null; admRender(); }
   else if(k === "conens" || k === "consin"){
     const ens = k === "conens"; if(F3.busy || (!ens && !f3Sure(b, "Toca otra vez: crea la nota SIN las líneas sin stock"))) return;
-    F3.busy = true; b.textContent = ens ? "Probando…" : "Convirtiendo…"; b.disabled = true; F3.msg = ""; F3.ok = "";
-    try{ const r = await admSrv("f3conv", { id, sin:ens ? "ens" : "1" });
-      if(r.estado === "ok"){ F3.sin = null; F3.ult = r; }
-      else if(r.estado === "ensayo"){ F3.ok = r.msg; }
-      else { F3.sin = null; F3.msg = r.msg || "No se pudo convertir."; } }
-    catch(_){ F3.msg = "Sin conexión: no se sabe si se convirtió. Mira la lista antes de intentarlo otra vez."; }
-    F3.busy = false; window.scrollTo(0, 0); await admCarga(true); admRender(); }
+    await f3Ocupa(id, ens ? "Probando…" : "Convirtiendo…", async () => {
+      try{ const r = await admSrv("f3conv", { id, sin:ens ? "ens" : "1" });
+        if(r.estado === "ok"){ F3.sin = null; F3.ult = r; }
+        else if(r.estado === "ensayo"){ F3.ok = r.msg; }
+        else { F3.sin = null; F3.msg = r.msg || "No se pudo convertir."; } }
+      catch(_){ F3.msg = "Sin conexión: no se sabe si se convirtió. Mira la lista antes de intentarlo otra vez."; } }); }
   else if(k === "pdf") f3Pdf(b);
   else if(k === "pdfya") f3PdfComparte(id);
   else if(k === "bcv"){ if(F3.busy || !f3Sure(b, "Toca otra vez: aplica el descuento en Holded")) return; F3.busy = true; b.textContent = "Aplicando…"; b.disabled = true;
