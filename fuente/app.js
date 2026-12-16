@@ -4322,14 +4322,15 @@ const TA = { d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"",
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
-    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; } }catch(e){}
+    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; TA.err = ""; } else TA.err = "No se pudieron cargar las tareas."; }catch(e){ TA.err = "Sin conexión: no se pudieron cargar las tareas."; }
 }
 const taCodDesc = c => { const i = BY[c]; return i ? String(i.m || "").split(" · ").slice(0, 2).join(" · ") : ""; };
 function taHtml(){
-  const d = TA.d; if(!d) return "";
+  /* van arriba de los despachos y siempre dicen algo (cargando, error o sin tareas): antes, si fallaban, no se veía nada */
+  const d = TA.d, tit = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`; if(!d) return tit + `<div class="${TA.err ? "msg" : "box"}">${TA.err ? esc(TA.err) : `<p class="hint">Cargando…</p>`}</div>`;
   const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {}, nh = cn ? cn.codigos.filter(c => hechos[c] != null).length : 0;
-  if(!d.fija.on && !l.length && !cn) return "";
-  let h = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`;
+  if(!d.fija.on && !l.length && !cn) return tit + `<div class="box"><p class="hint">Hoy no tienes tareas.</p></div>`;
+  let h = tit;
   if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${(cn.pend || []).length ? " (" + cn.pend.length + " pendientes de antes)" : ""}${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
   if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
   h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
@@ -4463,7 +4464,7 @@ async function f4DespCarga(adm){
 function f4DesRender(){
   const el = $("vDes"); if(!el || el.hidden) return;
   if(!(f4Alm() || (f4Ok() && S.adm))){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es del almacén.</p></div>`; return; }
-  el.innerHTML = CA.vista === "cambio" ? caHtml() : TA.vista === "conteo" ? taContarHtml() : faHead() + f4DespHtml(false) + taHtml() + `<p class="hint">Se actualiza sola cada minuto.</p>`;
+  el.innerHTML = CA.vista === "cambio" ? caHtml() : TA.vista === "conteo" ? taContarHtml() : faHead() + taHtml() + f4DespHtml(false) + `<p class="hint">Se actualiza sola cada minuto.</p>`;
 }
 const _f4Route = route;
 route = function(){
@@ -4472,7 +4473,7 @@ route = function(){
   _f4Route();
   const v = $("vDes"); if(!es){ if(v) v.hidden = true; return; }
   VISTA = "despachos"; ["vCat", "vPed", "vEnv", "vCob", "vCli"].forEach(i => { const e = $(i); if(e) e.hidden = true; }); v.hidden = false;
-  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "DESPACHOS"; $("bar").hidden = true;
+  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "ALMACÉN"; $("bar").hidden = true;
   f4DesRender(); f4DespCarga(false); f1Sync();
 };
 window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "despachos") route(); else { const v = $("vDes"); if(v) v.hidden = true; } });
