@@ -4386,7 +4386,8 @@ const caRes = c => c.l.map(x => `${esc(x.c)} ${x.ped}→${x.hay}`).join(" · ");
 function caEstadoHtml(d){
   const c = caDe(d.id); if(!c) return ""; const ahora = Date.now() / 1000;
   if(c.est === "pendiente") return `<div class="box fa-ca"><b>Esperando a Reinhard</b><p class="hint">${caRes(c)}</p></div>`;
-  if(c.est === "aprobada" && ahora - c.res < 3 * 86400) return `<div class="okb"><b>Reinhard aprobó el cambio</b><p class="hint">${caRes(c)}. La nota se corrige y te avisamos para imprimirla.</p></div>`;
+  if(c.est === "aprobada" && c.corr === "ok" && d.est === "por despachar") return `<div class="okb"><b>Nota corregida · ya puedes imprimirla</b><p class="hint">${caRes(c)}. Imprime la nota nueva en la Epson antes de despacharla.</p></div>`;
+  if(c.est === "aprobada" && c.corr !== "ok" && ahora - c.res < 3 * 86400) return `<div class="box fa-ca"><b>Reinhard aprobó el cambio</b><p class="hint">${caRes(c)}. Falta corregir la nota: espera el aviso para imprimirla.</p></div>`;
   if(c.est === "rechazada" && ahora - c.res < 86400) return `<div class="msg"><b>Reinhard no aprobó el cambio.</b> Despacha lo que dice la nota o vuelve a intentarlo.</div>`;
   return "";
 }
@@ -4401,15 +4402,15 @@ function caHtml(){
     + `<button class="send" data-ca="envia"${cambia ? "" : " disabled"}>ENVIAR A REINHARD</button><p class="hint">${cambia ? "Reinhard recibe el aviso, lo revisa contigo y aprueba." : "Baja al menos una cantidad para poder enviarlo."}</p>`;
 }
 function caAdmHtml(){
-  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Cambios por aprobar</h2><p class="hint">Cuando al almacén no le alcanza algo de una nota. Al aprobar, la nota se corrige a la cantidad nueva.</p>`;
+  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Cambios por aprobar</h2><p class="hint">Cuando al almacén no le alcanza algo de una nota. Al aprobar, la app corrige la nota en el sistema a la cantidad nueva y avisa al vendedor y al almacén.</p>`;
   if(!CA.l) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   const pend = CA.l.filter(c => c.est === "pendiente"), res = CA.l.filter(c => c.est !== "pendiente");
   h += pend.length ? pend.map(c => `<div class="box"><div class="h"><b class="bs num">${esc(c.num)}</b><span class="st low">Por aprobar</span></div><p><b>${esc(c.cli)}</b> <span class="hint">· ${esc(c.ven)}</span></p>
     ${c.l.map(x => `<p class="f4l"><b class="num">${esc(x.c)}</b>: pedida ${x.ped} → <b>${x.hay}</b></p>`).join("")}<p class="hint">${esc(c.mo || "Sin motivo")}${c.co ? " · " + esc(c.co) : ""} · pide ${esc(c.quien)} a las ${esc(faHora(c.t))}</p>
-    ${c.fis ? `<div class="msg"><b>Esta nota tiene factura fiscal (${esc(c.fis)}).</b> Si apruebas, la factura también habrá que corregirla.</div>` : ""}
+    ${c.fis ? `<div class="msg"><b>Esta nota tiene factura fiscal (${esc(c.fis)}).</b> Si apruebas, la nota se corrige sola; la factura habrá que corregirla aparte (pídemelo).</div>` : ""}
     <label class="f"><input type="checkbox" data-ca="inv" data-id="${esc(c.id)}"${CA.inv[c.id] ? " checked" : ""}><span>Ajustar también el inventario a lo que hay <span class="hint">(déjalo apagado si quizá aparezca)</span></span></label>
     <div class="f"><button class="send" data-ca="ok" data-id="${esc(c.id)}">Aprobar</button><button class="ghost" data-ca="no" data-id="${esc(c.id)}">No aprobar</button></div></div>`).join("") : `<div class="box"><p class="hint">Nada por aprobar.</p></div>`;
-  if(res.length) h += `<h2 class="bs" style="margin-top:14px">Resueltos hace poco</h2>` + res.map(c => `<div class="box"><div class="h"><b class="num">${esc(c.num)}</b><span class="st ${c.est === "aprobada" ? "ok" : "no"}">${c.est === "aprobada" ? "Aprobado" : "No aprobado"}</span></div><p class="hint">${esc(c.cli)} · ${caRes(c)}${c.inv ? " · con ajuste de inventario" : ""}${c.est === "aprobada" ? " · falta corregir la nota" : ""}</p></div>`).join("");
+  if(res.length) h += `<h2 class="bs" style="margin-top:14px">Resueltos hace poco</h2>` + res.map(c => `<div class="box"><div class="h"><b class="num">${esc(c.num)}</b><span class="st ${c.est === "aprobada" && c.corr === "ok" ? "ok" : "no"}">${c.est !== "aprobada" ? "No aprobado" : c.corr === "ok" ? "Nota corregida" : c.corr === "trabajando" ? "Corrigiendo…" : "Sin corregir"}</span></div><p class="hint">${esc(c.cli)} · ${caRes(c)}${c.inv ? " · con ajuste de inventario" : ""}</p>${c.cmsg ? `<p class="hint">${esc(c.cmsg)}</p>` : ""}${c.est === "aprobada" && c.corr === "error" ? `<div class="f"><button class="send" data-ca="ok" data-id="${esc(c.id)}">Reintentar la corrección</button></div>` : ""}</div>`).join("");
   return h;
 }
 document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-cac]"); if(i) CA.co = i.value; });
@@ -4428,8 +4429,8 @@ document.addEventListener("click", async e => {
     try{ const r = await f4Srv()("f4camnew", { id:CA.id, l:JSON.stringify(l), mo:CA.mo, co:CA.co }); if(r && r.estado === "ok"){ CA.l = r.cams; CA.vista = ""; CA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo enviar."); }catch(_){ bt.mal("Sin conexión: no se envió. Inténtalo con señal."); }
     CA.busy = false; f4DesRender(); return; }
   if(k === "cam"){ AD.tab = "cam"; admRender(); window.scrollTo(0, 0); caCarga().then(() => admRender()); return; }
-  if(k === "ok" || k === "no"){ if(!f3Sure(b, k === "ok" ? "Toca otra vez: aprueba el cambio" : "Toca otra vez: no lo aprueba")) return; CA.busy = true; const bt = btOcupa(b, "Guardando…", "Listo");
-    try{ const r = await admSrv("f4camres", { id, r:k, inv: CA.inv[id] ? 1 : 0 }); if(r && r.estado === "ok"){ CA.l = r.cams; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
+  if(k === "ok" || k === "no"){ if(!f3Sure(b, k === "ok" ? "Toca otra vez: aprueba el cambio" : "Toca otra vez: no lo aprueba")) return; CA.busy = true; const bt = btOcupa(b, k === "ok" ? "Corrigiendo la nota…" : "Guardando…", "Listo");
+    try{ const r = await admSrv("f4camres", { id, r:k === "no" ? "no" : "ok", inv: CA.inv[id] ? 1 : 0 }); if(r && r.estado === "ok"){ CA.l = r.cams; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
     CA.busy = false; admRender(); return; }
 });
 /* cola de despachos: la usan administración (adm = true) y el almacén */
@@ -4440,7 +4441,7 @@ function f4DespHtml(adm){
   const por = D.filter(d => d.est === "por despachar"), sal = D.filter(d => d.est !== "por despachar");
   h += por.length ? por.map(d => { const ah = Math.max(0, (Date.now() / 1000 - d.t) / 3600), e = ah < 24 ? 0 : ah < 48 ? 1 : 2, dd = Math.floor(ah / 24),
       ed = e === 0 ? `<span class="st ok">${ah < 1 ? "Hace minutos" : "Hace " + Math.floor(ah) + " h"}</span>` : e === 1 ? `<span class="st low">Hace 1 día</span>` : `<span class="st dif">Hace ${dd} días</span>`;
-    return `<div class="box f4p e${e}"><div class="h"><b class="bs num">${esc(d.num)}</b>${ed}</div>
+    return `<div class="box f4p e${e}"><div class="h"><b class="bs num">${esc(d.num)}</b>${d.corr ? `<span class="st low">Corregida · a imprimir</span>` : ed}</div>
       <p><b>${esc(d.cli)}</b>${d.ven ? ` <span class="hint">· ${esc(d.ven)}</span>` : ""}</p><p class="f4l">${f4Lin(d.l)}</p>
       <input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
       ${caEstadoHtml(d)}<div class="f">${(caDe(d.id) || {}).est === "pendiente" ? "" : `<button class="ghost" data-ca="abre" data-id="${esc(d.id)}">NO ALCANZA</button>`}${(caDe(d.id) || {}).est === "pendiente" ? "" : d.listo ? `<span class="st ok">Lista para retirar desde las ${esc(faHora(d.listo))}</span><button class="txt" data-f4="nolisto" data-id="${esc(d.id)}">Deshacer</button>` : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}${(caDe(d.id) || {}).est === "pendiente" ? "" : `<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button>`}</div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")

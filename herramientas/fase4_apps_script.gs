@@ -25,7 +25,7 @@
 //     ?a=f4despx&id=<nota>                              la saca de la cola (agregada por error)
 
 var F4_DEM = ["Fecha", "Vendedor", "Código", "Cantidad", "Cliente", "Estado", "ts", "id", "tag", "tsa"];
-var F4_DESP = ["Nota", "Cliente", "Vendedor", "Líneas", "Total $", "Estado", "Entró", "Salió", "Retira", "id", "tag", "ts", "tss", "quien", "listo"];
+var F4_DESP = ["Nota", "Cliente", "Vendedor", "Líneas", "Total $", "Estado", "Entró", "Salió", "Retira", "id", "tag", "ts", "tss", "quien", "listo", "corr"];
 
 function f4Ruta(q) {
   var a = String(q.a || "");
@@ -152,7 +152,7 @@ function f4DemOk(q) {
 function f4DespFila(x) {
   var l = []; try { l = JSON.parse(String(x["Líneas"] || "[]")); } catch (e) {}
   return { id: String(x.id), num: String(x.Nota), cli: String(x.Cliente), ven: String(x.Vendedor), tag: String(x.tag), l: l, tot: Number(x["Total $"]) || 0,
-    est: String(x.Estado), t: Number(x.ts) || 0, ts: Number(x.tss) || 0, ret: String(x.Retira || ""), quien: String(x.quien || ""), listo: Number(x.listo) || 0 };
+    est: String(x.Estado), t: Number(x.ts) || 0, ts: Number(x.tss) || 0, ret: String(x.Retira || ""), quien: String(x.quien || ""), listo: Number(x.listo) || 0, corr: Number(x.corr) || 0 };
 }
 /* alta desde una nota de Holded (la de f3Convertir o la de «agregar a mano»); no repite una nota que ya está */
 function f4DespAlta(n) {
@@ -341,11 +341,12 @@ function f4Listos(tag) {
      ?a=f4camnew&id=<nota>&l=[["C154A",4]]&mo=&co=   pide el cambio: l = [código, cantidad que sí hay]  (almacén y administración)
      ?a=f4cams                                        los cambios pendientes y los resueltos hace poco
      ?a=f4camres&id=<cambio>&r=ok|no&inv=0|1          aprueba o no (solo administración); inv=1 ajusta también el inventario                      */
-var F4_CAM = ["Nota", "Cliente", "Vendedor", "Líneas", "Motivo", "Comentario", "Estado", "Pidió", "Resolvió", "id", "tag", "quien", "ajusteInv", "fiscal", "ts"];
+var F4_CAM = ["Nota", "Cliente", "Vendedor", "Líneas", "Motivo", "Comentario", "Estado", "Pidió", "Resolvió", "id", "tag", "quien", "ajusteInv", "fiscal", "ts", "corr", "corrMsg"];
 function f4CamFila(x) {
   var l = []; try { l = JSON.parse(String(x["Líneas"] || "[]")); } catch (e) {}
   return { id: String(x.id), num: String(x.Nota), cli: String(x.Cliente), ven: String(x.Vendedor), tag: String(x.tag), l: l, mo: String(x.Motivo || ""), co: String(x.Comentario || ""),
-    est: String(x.Estado), t: Number(x["Pidió"]) || 0, res: Number(x["Resolvió"]) || 0, quien: String(x.quien || ""), inv: String(x.ajusteInv) === "1", fis: String(x.fiscal || "") };
+    est: String(x.Estado), t: Number(x["Pidió"]) || 0, res: Number(x["Resolvió"]) || 0, quien: String(x.quien || ""), inv: String(x.ajusteInv) === "1", fis: String(x.fiscal || ""),
+    corr: String(x.corr || ""), cmsg: String(x.corrMsg || "") };
 }
 // ¿Esa nota tiene factura fiscal pedida o emitida desde el portal? («pedida» / «emitida <número>» / ""). Las facturas hechas por fuera del portal no se ven aquí.
 function f4FiscalDe(num, notaId) {
@@ -380,11 +381,108 @@ function f4CamNueva(q, quien) {
   return f4CamLista(q, quien);
 }
 function f4CamRes(q) {
-  var id = f4Id(q.id), r = String(q.r) === "ok" ? "aprobada" : "rechazada", lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var id = f4Id(q.id), r = String(q.r) === "ok" ? "aprobada" : "rechazada", lock = LockService.getScriptLock(), f = null;
+  lock.waitLock(20000);
   try {
-    var h = pdHoja("Cambios", F4_CAM), f = pdFilas(h, F4_CAM).filter(function (x) { return String(x.id) === id && String(x.Estado) === "pendiente"; })[0];
+    var h = pdHoja("Cambios", F4_CAM);
+    f4Cabeza(h, F4_CAM, ["corr", "corrMsg"]);
+    // pendiente → se decide; aprobada sin corregir → «Reintentar» la corrección
+    f = pdFilas(h, F4_CAM).filter(function (x) { return String(x.id) === id && (String(x.Estado) === "pendiente" || (String(x.Estado) === "aprobada" && String(x.corr) !== "ok")); })[0];
     if (!f) return { estado: "error", msg: "Ese cambio ya no está pendiente" };
-    pdPon(h, F4_CAM, f.fila, { "Estado": r, "Resolvió": f4Ahora(), "ajusteInv": r === "aprobada" && String(q.inv) === "1" ? "1" : "" });
+    if (String(f.Estado) === "pendiente") pdPon(h, F4_CAM, f.fila, { "Estado": r, "Resolvió": f4Ahora(), "ajusteInv": r === "aprobada" && String(q.inv) === "1" ? "1" : "" });
+    if (r === "aprobada") pdPon(h, F4_CAM, f.fila, { "corr": "trabajando", "corrMsg": "" });
   } finally { lock.releaseLock(); }
+  if (r === "aprobada") {
+    var c = f4CamFila(pdFilas(pdHoja("Cambios", F4_CAM), F4_CAM).filter(function (x) { return String(x.id) === id && String(x.Estado) === "aprobada"; })[0]), res;
+    try { res = f4Corrige(c); } catch (e) { res = { ok: false, msg: "Error: " + (e && e.message || e) + ". La nota no se tocó o hay que revisarla." }; }
+    var h2 = pdHoja("Cambios", F4_CAM), f2 = pdFilas(h2, F4_CAM).filter(function (x) { return String(x.id) === id && String(x.Estado) === "aprobada"; })[0];
+    if (f2) pdPon(h2, F4_CAM, f2.fila, { "corr": res.ok ? "ok" : "error", "corrMsg": String(res.msg || "").slice(0, 480) });
+    try { avEmite([{ ti: (res.ok ? "Nota corregida · " : "No pude corregir · ") + c.num, tx: String(res.msg || "").slice(0, 150) }]); } catch (e) {}
+  }
   return f4CamLista(q, "admin");
+}
+function f4Cabeza(h, cols, nuevas) { nuevas.forEach(function (k) { var i = cols.indexOf(k) + 1; if (i && !h.getRange(1, i).getValue()) h.getRange(1, i).setValue(k); }); }
+
+/* ---------- 4.7 parte 2 (16 dic 2026): al aprobar, se corrige la nota en Holded ----------
+   1) Se lee la nota y se comprueba que cada línea a cambiar todavía tiene la cantidad pedida (si alguien ya la editó, no se toca nada).
+   2) Se mandan TODAS las líneas (las cambiadas con la cantidad nueva; las que quedan en 0 se quitan) con fecha, vencimiento, descripción, etiquetas y
+      descuento general (un PUT sin «discount» lo pone en 0). Se relee y se comparan líneas, cliente, etiquetas, descuento y total; si algo no cuadra se
+      vuelven a poner las líneas originales. Es la misma rutina probada de «quitar líneas sin stock» (fase 3).
+   3) Si se pidió, se ajusta el inventario: la nota corregida devuelve al stock lo que no salió, pero eso no está en el estante, así que se resta
+      (API v2, variación relativa, con motivo). 4) Se actualiza la cola de despachos, se avisa al vendedor y al almacén («ya puedes imprimir»).
+   Factura fiscal: no se toca aquí (va en otro sistema); queda el aviso para corregirla. Llamadas a Holded: 3 por corrección (+1 por código si hay ajuste). */
+function f4Corrige(c) {
+  var nid = f3Id(c.id); if (nid.length !== 24) return { ok: false, msg: "La nota no tiene un id válido: no toqué nada." };
+  var nota = pdGet("documents/invoice/" + nid), L = nota.products || [], num = String(nota.docNumber || c.num);
+  var cam = {}; c.l.forEach(function (x) { cam[f4Cod(x.c)] = x; });
+  var hallados = {}, mal0 = [];
+  L.forEach(function (l) { var k = f4Cod(pdSku(l)); if (cam[k]) { hallados[k] = (hallados[k] || 0) + 1; if (Number(l.units) !== Number(cam[k].ped)) mal0.push(k + " tiene " + l.units + " (se esperaba " + cam[k].ped + ")"); } });
+  Object.keys(cam).forEach(function (k) { if (hallados[k] !== 1) mal0.push(k + (hallados[k] ? " aparece " + hallados[k] + " veces" : " no está en la nota")); });
+  if (mal0.length) return { ok: false, msg: "No toqué la nota " + num + ": " + mal0.join("; ") + "." };
+  var nuevas = []; L.forEach(function (l) { var k = f4Cod(pdSku(l)); if (!cam[k]) { nuevas.push(l); return; } if (cam[k].hay > 0) { var m = JSON.parse(JSON.stringify(l)); m.units = cam[k].hay; nuevas.push(m); } });
+  if (!nuevas.length) return { ok: false, msg: "Con el cambio la nota " + num + " quedaría vacía: no la toqué. Hay que anularla a mano." };
+  var desc = Number(nota.discount) || 0, due = Number(nota.dueDate) || 0, d = String(nota.desc || ""), K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId"];
+  var cuerpo = function (its) { var o = { date: Number(nota.date), discount: desc, tags: (nota.tags || []).slice(), items: its }; if (due) o.dueDate = due; if (d) o.desc = d; return o; };
+  var esperado = 0; nuevas.forEach(function (l) { esperado += (Number(l.units) || 0) * (Number(l.price) || 0) * (1 - (Number(l.discount) || 0) / 100) * (1 + (Number(l.tax) || 0) / 100); });
+  esperado = Math.round(esperado * (1 - desc / 100) * 100) / 100;
+  var r = pdHttp("put", "documents/invoice/" + nid, cuerpo(nuevas.map(f3ItemDe))), n2 = null, mal = [];
+  if (r.codigo === 200 || r.codigo === 201) {
+    n2 = pdGet("documents/invoice/" + nid); var L2 = n2.products || [];
+    if (L2.length !== nuevas.length) mal.push("quedaron " + L2.length + " líneas (se esperaban " + nuevas.length + ")");
+    else nuevas.forEach(function (a, i) { var b = L2[i]; K.forEach(function (k) { if (String(a[k] == null ? "" : a[k]) !== String(b[k] == null ? "" : b[k])) mal.push(String(a.name) + ": quedó distinto " + k); }); });
+    if (String(n2.contact) !== String(nota.contact)) mal.push("cambió el cliente");
+    if ((n2.tags || []).slice().sort().join(",") !== (nota.tags || []).slice().sort().join(",")) mal.push("cambiaron las etiquetas");
+    if (Math.abs((Number(n2.discount) || 0) - desc) > 0.009) mal.push("cambió el descuento general");
+    if (Math.abs(Number(n2.total) - esperado) > 0.05) mal.push("el total quedó en " + din(n2.total) + " y debía ser " + din(esperado));
+  } else mal.push("el sistema no aceptó el cambio (respondió " + r.codigo + ")");
+  if (mal.length) {
+    var rv = pdHttp("put", "documents/invoice/" + nid, cuerpo(L.map(f3ItemDe))), n3 = null; try { n3 = pdGet("documents/invoice/" + nid); } catch (e) {}
+    var vuelta = (rv.codigo === 200 || rv.codigo === 201) && n3 && (n3.products || []).length === L.length && Math.abs(Number(n3.total) - Number(nota.total)) < 0.02;
+    return { ok: false, msg: "No pude corregir la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "La nota quedó como estaba." : "NO pude dejarla como estaba: revísala en Holded YA.") };
+  }
+  var partes = ["Nota " + num + " corregida (" + c.l.map(function (x) { return x.c + " " + x.ped + "→" + x.hay; }).join(", ") + "), total " + din(n2.total) + "."];
+  // 3) inventario
+  if (c.inv) {
+    var inv = f4AjustaInv(L, cam, num); partes.push(inv);
+  }
+  if (c.fis) partes.push("OJO: tiene factura fiscal (" + c.fis + "): hay que corregirla también.");
+  // 4) cola de despachos, vendedor y almacén
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Despachos", F4_DESP); f4Cabeza(h, F4_DESP, ["listo", "corr"]);
+    var f = pdFilas(h, F4_DESP).filter(function (x) { return String(x.id) === nid; })[0];
+    if (f) pdPon(h, F4_DESP, f.fila, { "Líneas": JSON.stringify(nuevas.map(function (l) { return [pdSku(l), Number(l.units)]; })), "Total $": Number(n2.total) || 0, "corr": f4Ahora() });
+  } finally { lock.releaseLock(); }
+  try {
+    var todos = Object.keys(VENDEDORES), al = (cfgPortal().almacen || []).map(f4Tag), tag = f4Tag(c.tag), cambio = c.l.map(function (x) { return x.c + " " + x.ped + "→" + x.hay; }).join(", ");
+    if (tag) avEnviaEquipo([{ n: 1, t: f4Ahora(), ir: "", id: "cor-" + nid, ti: "Tu nota " + num + " cambió", tx: String(c.cli).slice(0, 50) + " · " + cambio + " (no alcanzó en el almacén)" }], todos.filter(function (k) { return f4Tag(k) !== tag; }));
+    // al almacén: avEnviaEquipo nunca manda a las etiquetas de la lista que recibe, y los del almacén son vendedores con etiqueta propia
+    var alVend = todos.filter(function (k) { return al.indexOf(f4Tag(k)) >= 0; });
+    if (alVend.length) f4EnviaA(alVend, [{ n: 1, t: f4Ahora(), ir: "", id: "imp-" + nid, ti: "Ya puedes imprimir la nota " + num, tx: "Quedó corregida: " + cambio }]);
+  } catch (e) { Logger.log("aviso nota corregida: " + (e && e.message || e)); }
+  return { ok: true, msg: partes.join(" ") };
+}
+// Manda un aviso solo a esas etiquetas (aunque sean del almacén): avEnviaEquipo excluye la lista que recibe, así que se le pasa todo lo demás
+// y se saca a esas etiquetas de la lista del almacén por un momento.
+function f4EnviaA(tags, av) {
+  var otras = Object.keys(VENDEDORES).filter(function (k) { return tags.map(f4Tag).indexOf(f4Tag(k)) < 0; });
+  return avEnviaEquipo(av, otras).llego;
+}
+// Resta del inventario lo que la nota ya no lleva (pedido − hay), con la API v2 (variación relativa). Devuelve un texto para el aviso.
+function f4AjustaInv(L, cam, num) {
+  var P = PropertiesService.getScriptProperties(), wh = P.getProperty("F4_ALMACEN_ID") || "";
+  if (!wh) {
+    var rw = f3V2("get", "warehouses"), lw = rw && rw.datos ? (rw.datos.data || rw.datos.items || rw.datos) : [];
+    if (rw.codigo !== 200 || !Array.isArray(lw) || !lw.length) return "No pude ajustar el inventario: no encontré el almacén en el sistema (respondió " + rw.codigo + "). Ajústalo a mano.";
+    var w = lw.filter(function (x) { return x.default || x.isDefault || x["default_warehouse"]; })[0] || lw[0]; wh = String(w.id || w._id || ""); if (lw.length > 1 && !(w.default || w.isDefault || w["default_warehouse"])) return "No ajusté el inventario: hay varios almacenes y no sé cuál es el principal. Ajústalo a mano.";
+    if (wh) P.setProperty("F4_ALMACEN_ID", wh);
+  }
+  var ok = [], mal = [];
+  L.forEach(function (l) {
+    var k = f4Cod(pdSku(l)), x = cam[k]; if (!x) return; var dv = -(Number(x.ped) - Number(x.hay)); if (!dv) return;
+    var pid = f3Id(l.productId); if (pid.length !== 24) { mal.push(k + " (sin producto)"); return; }
+    var r = f3V2("put", "products/" + pid + "/stock", { warehouse_id: wh, stock_variation: dv, description: "No alcanzó en el almacén · nota " + num });
+    if (r.codigo === 200 || r.codigo === 201 || r.codigo === 204) ok.push(k + " " + dv); else mal.push(k + " (respondió " + r.codigo + ")");
+  });
+  return (ok.length ? "Inventario ajustado: " + ok.join(", ") + "." : "") + (mal.length ? " No pude ajustar el inventario de " + mal.join(", ") + ": hazlo a mano." : "");
 }
