@@ -345,7 +345,7 @@ function guardaPos(){
 }
 function vuelvePos(){
   if(!POS) return; const p = POS;
-  const f = () => { const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
+  const f = () => { if(p.y <= 2){ window.scrollTo(0, 0); return; } const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
   f(); requestAnimationFrame(f); setTimeout(f, 120);
 }
 function route(){
@@ -3458,7 +3458,7 @@ setInterval(eaArranca, 3000);
    4) «Pedidos» muestra el recorrido real de cada pedido: recibido → pedido SO → nota NE → cobrada (receptor: ?a=misped).
    Si el receptor todavía no tiene la versión nueva (pedidos_apps_script.gs del 3 dic), el envío sigue como antes (pestaña). */
 const F1 = { d:0, v:null, ign:false, pop:false, desdeCat:false, last:null, catUlt:"catalogo" };
-const F1_TIT = { catalogo:"", pedido:"Pedido nuevo", enviados:"Mis pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Despachos" };
+const F1_TIT = { catalogo:"", pedido:"Pedido nuevo", enviados:"Mis pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Almacén" };
 const f1Tab = v => v === "enviados" ? "mis" : v === "cobros" ? "cob" : v === "admin" ? "adm" : "cat";
 const LSV2 = "ntx-rcv2";
 S.rcv2 = (() => { try{ return localStorage.getItem(LSV2) === "1"; }catch(e){ return false; } })();
@@ -4256,8 +4256,7 @@ function f4Ban(){
   const L = f4Llegaron(); let h = "";
   if(L.length) h += `<div class="okb f4ll"><b>Ya hay stock de lo que pediste que te avisáramos</b>${L.map(c => `<button class="tg asp" data-act="goto" data-c="${esc(c)}">${esc(c)} · ${stock(c)} disp. ›</button>`).join(" ")}<div class="f"><button class="txt" data-f4="llok">Entendido</button></div></div>`;
   if(LI.l.length && !f4Alm()) h += `<div class="okb f4ll"><b>Listo para retirar en el almacén (${LI.l.length})</b>${LI.l.map(d => `<p class="hint"><b class="num">${esc(d.num)}</b> · ${esc(d.cli)} · desde las ${esc(faHora(d.listo))}</p>`).join("")}</div>`;
-  if(f4Alm()) h += `<button class="send" data-f4="irdesp">POR DESPACHAR${F4.desp ? " (" + F4.desp.filter(d => d.est === "por despachar").length + ")" : ""}</button>`;
-  el.innerHTML = h; el.hidden = !h;
+  el.innerHTML = h; el.hidden = !h; mdSync();
 }
 const _f4Grid = renderGrid;
 renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
@@ -4284,6 +4283,33 @@ function f4DemHtml(){
 }
 /* ---------- «Hoy en el almacén» (16 dic 2026): inicio del almacén con «Estoy en el almacén» ---------- */
 const FA = { aqui:false, t:0, nom:"", busy:false, prueba:false, msg:"", conf:false, pend:false, vence:0, gracia:90 };
+/* ---------- Dos módulos al mismo nivel: Almacén | Ventas (16 dic 2026) ----------
+   Interruptor fijo en el encabezado, igual en los dos lados (solo para quien es del almacén, o administración en «Ver la app como Emerson»).
+   Al cambiar, la pantalla gira y muestra el otro lado. En Almacén no sale la barra de abajo: esa barra es de Ventas. */
+const MD = { gira:false, ult:"catalogo" };
+const mdVa = () => f4Alm() || (f4Ok() && !!S.adm && FA.prueba);
+function mdSync(){
+  const el = $("modo"); if(!el) return; if(VISTA === "admin") FA.prueba = false;
+  const va = mdVa(), alm = VISTA === "despachos"; el.hidden = !va; document.body.classList.toggle("mAlm", va && alm); if(!va){ el.innerHTML = ""; el.dataset.h = ""; return; }
+  if(!alm && VISTA && VISTA !== "admin") MD.ult = VISTA === "clientes" || VISTA === "cobros" || VISTA === "enviados" || VISTA === "pedido" ? VISTA : "catalogo";
+  const n = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0;
+  const h = [["alm", "Almacén", "camion", alm], ["ven", "Ventas", "bolsa", !alm]].map(([k, l, i, on]) => `<button type="button" data-md="${k}" aria-pressed="${on}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg>${l}${k === "alm" && n && !on ? `<em class="num" aria-label="${n} por despachar">${n}</em>` : ""}</button>`).join("");
+  if(el.dataset.h !== h){ el.innerHTML = h; el.dataset.h = h; }
+}
+async function mdCambia(k){
+  const alm = VISTA === "despachos"; if(MD.gira || (k === "alm") === alm) return;
+  const m = document.querySelector("main.wrap"), dest = k === "alm" ? "despachos" : MD.ult, s = k === "alm" ? -1 : 1;
+  const gira = m && m.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!gira){ go(dest); return; }
+  MD.gira = true; const eje = () => { m.style.transformOrigin = "50% " + Math.max(0, window.innerHeight / 2 - m.getBoundingClientRect().top) + "px"; };
+  const P = g => ({ transform:`perspective(1100px) rotateY(${g}deg)` });
+  try{ eje(); await m.animate([P(0), P(90 * s)], { duration:190, easing:"ease-in", fill:"forwards" }).finished; go(dest); await new Promise(r => setTimeout(r, 40)); if(k === "alm") window.scrollTo(0, 0); eje();
+    m.getAnimations().forEach(a => a.cancel()); await m.animate([P(-90 * s), P(0)], { duration:230, easing:"ease-out" }).finished; }
+  catch(e){ if((VISTA === "despachos") !== (k === "alm")) go(dest); }
+  finally{ m.getAnimations().forEach(a => a.cancel()); m.style.transformOrigin = ""; MD.gira = false; mdSync(); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-md]"); if(b) mdCambia(b.dataset.md); });
+window.addEventListener("hashchange", () => setTimeout(mdSync, 0));
 const faHora = t => t ? new Date(t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }) : "";
 function faAplica(r){ FA.aqui = !!r.aqui; FA.t = r.t || 0; FA.nom = r.nom || FA.nom; FA.pend = !!r.pend; FA.gracia = r.gracia || FA.gracia; FA.vence = FA.pend ? Date.now() + (r.falta || 0) * 1000 : 0; }
 async function faEstado(){
@@ -4303,8 +4329,7 @@ function faHead(){
   const pr = !!S.adm, fecha = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" });
   return (pr ? `<div class="okb fapr"><b>Vista de prueba</b> Así lo ve Emerson. Aquí no se avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
     + `<p class="hint" style="margin:0">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</p><h2 class="bs">Hoy en el almacén</h2>`
-    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "") + faCaja()
-    + `<button class="ghost" data-f4="alcat">Salir a vender</button>`;
+    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "") + faCaja();
 }
 setInterval(() => { if(!(FA.aqui && FA.pend) || VISTA !== "despachos") return; if(faFalta() > 0) f4DesRender(); else if(S.adm){ FA.pend = false; f4DesRender(); } else if(!FA.chk){ FA.chk = 1; faEstado().then(() => { FA.chk = 0; f4DesRender(); }); } }, 1000);
 document.addEventListener("click", async e => {
@@ -4474,7 +4499,7 @@ route = function(){
   const v = $("vDes"); if(!es){ if(v) v.hidden = true; return; }
   VISTA = "despachos"; ["vCat", "vPed", "vEnv", "vCob", "vCli"].forEach(i => { const e = $(i); if(e) e.hidden = true; }); v.hidden = false;
   $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "ALMACÉN"; $("bar").hidden = true;
-  f4DesRender(); f4DespCarga(false); f1Sync();
+  f4DesRender(); f4DespCarga(false); f1Sync(); mdSync();
 };
 window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "despachos") route(); else { const v = $("vDes"); if(v) v.hidden = true; } });
 setInterval(() => { if(VISTA === "despachos" && !document.hidden && !(document.activeElement && document.activeElement.matches("input"))) f4DespCarga(false); }, 60000);
@@ -4488,10 +4513,8 @@ document.addEventListener("click", async e => {
   else if(k === "avok") f4Anota(b.dataset.c);
   else if(k === "avx") f4Quita(b.dataset.c);
   else if(k === "llok"){ f4Llegaron().forEach(c => { delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }); f4Save(); f4Ban(); f4Sync(); }
-  else if(k === "irdesp") go("despachos");
   else if(k === "emer"){ FA.prueba = true; go("despachos"); }
   else if(k === "aladm") go("admin");
-  else if(k === "alcat") go("catalogo");
   else if(k === "cam"){ AD.tab = "cam"; admRender(); window.scrollTo(0, 0); caCarga().then(() => admRender()); }
   else if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); }
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }

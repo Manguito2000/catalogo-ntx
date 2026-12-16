@@ -79,3 +79,4 @@ Si una nota se edita después de convertirla, «Por despachar» toma los renglon
 
 ## ADMIN › Hoy sin repetidos (16 dic 2026)
 - «Te toca a ti» (`admPend`): solo lo que espera a administración; su suma = número rojo de la pestaña Admin. «Almacén» y «Equipo y demanda»: secciones sin pestaña propia. Cada cosa sale una sola vez: «Cambios» y «Devoluciones» suben arriba mientras tengan algo por resolver. Presupuestos solo en su pestaña. «Ver la app como Emerson» está dentro de «Tareas de Emerson».
+- **Almacén | Ventas** (`mdSync`, `mdCambia`): interruptor en el encabezado, igual en los dos módulos; la pantalla gira al cambiar (sin giro si el teléfono pide menos movimiento). Reemplaza «Salir a vender» y el botón POR DESPACHAR del catálogo; la cantidad por despachar sale junto a «Almacén» cuando se está en Ventas.
