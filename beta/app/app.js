@@ -1982,8 +1982,7 @@ const admVenOk = s => !AD.ven ? true : AD.ven === "__yo" ? admEsYo(s) : admNorm(
 const admVenTxt = s => admEsYo(s) ? "Reinhard" : s;
 function admBadge(){
   const b = $("admN"); if(!b) return;
-  const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
-  const n = AD.ped.length + AD.rev.length + AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length + stock + (AD.cb ? admCobN() : 0) + (typeof f5Pend === "function" ? f5Pend() : 0);
+  const n = admPend().reduce((t, x) => t + x[3], 0);   // lo mismo que suma «Te toca a ti» en Hoy
   b.hidden = !n; b.textContent = n; ntxBadge(n);
 }
 function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.retx = r.retx || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
@@ -2220,27 +2219,32 @@ function admFacturas(){
 }
 /* ---------- ADMIN › Hoy (Fase 3): vendido, cobrado, por cobrar y vencido por tramos, por vendedor, y comisiones a la vista.
    Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py 4 veces al día desde Holded). Ver panel_hoy() allí. ---------- */
-/* arriba de «Hoy»: todo lo que espera una acción tuya, con su icono y un toque para ir a cada lista */
-function admEsperan(){
-  const nC = AD.cb ? admCobN() : 0, nP = AD.ped.length, nQ = AD.pre.filter(v => !v.vencido).length;
-  const nF = AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length;
-  const nB = AD.hechos ? AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600 && admVenOk(h.vend)).length : 0;
-  const nD = typeof f5Pend === "function" ? f5Pend() : 0, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nCam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
-  const L = [["ad", "ped", "Pedidos por convertir", nP, "bolsa"], ["ad", "pre", "Presupuestos", nQ, "doc"], ["ad", "cob", "Cobros por registrar", nC, "cobro"], ["ad", "fac", "Facturas y retenciones", nF, "factura"], ["ad", "ped", "Notas BCV sin descuento", nB, "cobro"],
-    ["f4", "cam", "Cambios por aprobar (no alcanza)", nCam, "lista"], ["f5", "dev", "Devoluciones por aprobar", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"]].filter(x => x[3] > 0);
-  if(!L.length) return `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`;
-  return `<div class="box esp"><span class="lbl">Te esperan</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+/* «Hoy» (16 dic 2026): cada cosa sale UNA sola vez, según a quién le toca.
+   1) «Te toca a ti»: solo lo que espera una acción de administración (con cantidad); su suma es el número rojo de la pestaña Admin.
+   2) «Almacén» y «Equipo y demanda»: las secciones que no tienen pestaña propia. Cambios y Devoluciones suben a «Te toca a ti» mientras tengan algo
+   por resolver y entonces no se repiten abajo. Los presupuestos esperan al cliente: se ven en su pestaña. */
+function admPend(){
+  const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
+  const bcv = AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600).length;
+  const cam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
+  return [["ad", "ped", "Pedidos por convertir", AD.ped.length, "bolsa"], ["ad", "ped", "Pedidos por revisar", AD.rev.length, "bolsa"], ["ad", "ped", "Notas con stock por corregir", stock, "doc"], ["ad", "ped", "Notas BCV sin descuento", bcv, "doc"],
+    ["ad", "cob", "Cobros por registrar", AD.cb ? admCobN() : 0, "cobro"], ["ad", "fac", "Facturas y retenciones", AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length, "factura"],
+    ["f4", "cam", "Cambios por aprobar", cam, "lista"], ["f5", "dev", "Devoluciones por resolver", typeof f5Pend === "function" ? f5Pend() : 0, "devol"]].filter(x => x[3] > 0);
 }
-/* accesos fijos en «Hoy» (aunque el panel aún no tenga cifras): las listas que no tienen pestaña propia */
-function admAccesos(){
+const admFila = ([a, k, l, n, i, sub], rojo) => `<button class="esf" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n ? `<em class="num${rojo ? " rj" : ""}">${n}</em>` : ""}<i aria-hidden="true">›</i></button>`;
+function admInicio(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
-  const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null, nCam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : null;
-  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "cam", "Cambios por aprobar", nCam, "lista"], ["f4", "tar", "Tareas de Emerson", null, "lista"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
-  return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+  const P = admPend(), hay = k => P.some(x => x[1] === k), caja = (t, L, r) => `<div class="box esp"><span class="lbl">${t}</span><div class="esl">${L.map(x => admFila(x, r)).join("")}</div></div>`;
+  const nX = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nM = F4.dem ? F4.dem.length : 0;
+  const alm = [["f4", "desp", "Por despachar", nX, "camion", "Notas que faltan por entregar"], ["f4", "tar", "Tareas de Emerson", 0, "lista", "Sus tareas y el conteo del día"]];
+  if(!hay("cam")) alm.push(["f4", "cam", "Cambios en notas", 0, "doc", "Cuando la mercancía no alcanza"]);
+  if(!hay("dev")) alm.push(["f5", "dev", "Devoluciones y garantías", 0, "devol", "Casos y garantías por modelo"]);
+  return (P.length ? caja("Te toca a ti", P, true) : `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`)
+    + caja("Almacén", alm) + caja("Equipo y demanda", [["f3", "eq", "Equipo", 0, "gente", "Vendedores y sus teléfonos"], ["f4", "dem", "Demanda sin stock", nM, "bolsa", "Lo que pidieron y no había"]]);
 }
 function admHoy(){
   const H = S.hoy;
-  if(!H || !Array.isArray(H.v)) return admEsperan() + admAccesos() + `<div class="box"><p class="hint">Las cifras del día aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40). Mientras tanto puedes usar los accesos de arriba.</p></div>`;
+  if(!H || !Array.isArray(H.v)) return admInicio() + `<div class="box"><p class="hint">Las cifras del día aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40). Mientras tanto puedes usar los accesos de arriba.</p></div>`;
   const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
   const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
   const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
@@ -2263,7 +2267,7 @@ function admHoy(){
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (sobre la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return admEsperan() + admAccesos() + chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
+  return admInicio() + chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -4262,7 +4266,7 @@ renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
 async function f4AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F4.ult < 120000)) return; F4.ult = Date.now();
   try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
-  if(VISTA === "admin") admRender();
+  admBadge(); if(VISTA === "admin") admRender();
 }
 function f4HoyBtns(){
   f4AdmCarga();
@@ -4364,7 +4368,7 @@ document.addEventListener("click", async e => {
     TA.busy = false; admRender(); return; }
 });
 function taAdmHtml(){
-  const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2>`;
+  const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2><button class="ghost" data-f4="emer" style="justify-self:start">Ver la app como Emerson</button>`;
   if(!d) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
   h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
@@ -4688,7 +4692,7 @@ async function f5Plan(id){
   P.busy = false; admRender();
 }
 function f5DevHtml(){
-  const A = F5.adm; let h = `<h2 class="bs">Devoluciones y garantías</h2>`;
+  const A = F5.adm; let h = `<h2 class="bs">Devoluciones y garantías</h2><button class="ghost" data-f5="gar" style="justify-self:start">Garantías por modelo</button>`;
   h += A.pend.length ? A.pend.map(c => { const r = f5Res0(c), P = F5_PROP[c.tipo];
     return `<div class="box f5c">${f5CasoCab(c)}<p class="hint">El vendedor propone: ${esc(P[c.prop] || P.a)}.</p>${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}
       <p class="hint" style="margin:8px 0 4px"><b>¿Cómo se resuelve?</b></p><div class="f5pr">${["d", "c", "m"].map(k => `<button class="tg" data-f5="res" data-id="${esc(c.id)}" data-v="${k}" aria-pressed="${r === k}">${esc(P[k])}</button>`).join("")}</div>

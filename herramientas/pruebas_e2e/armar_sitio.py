@@ -11,6 +11,7 @@ os.makedirs(E + '/capturas', exist_ok=True)
 os.makedirs(S + '/herramientas'); shutil.copytree(R + '/fuente', S + '/fuente'); shutil.copy(R + '/herramientas/armar.py', S + '/herramientas/')
 for d in ['img', 'fonts', 'ocr', 'catalogos']: os.symlink(f'{R}/{d}', f'{S}/{d}')
 for f in ['icono-180.png', 'icono-192.png', 'manifest.webmanifest', 'config.json']: shutil.copy(f'{R}/{f}', S)
+import json as _j; _c = _j.load(open(f'{S}/config.json', encoding='utf-8')); _c['avisos_equipo'] = []; _j.dump(_c, open(f'{S}/config.json', 'w', encoding='utf-8'), ensure_ascii=False)   # sin avisos reales: el cartel taparía botones de la prueba
 MOCK = 'http://localhost:8702/exec'
 for n in ['portada_script.html', 'app.js']:
     p = f'{S}/fuente/{n}'; t = open(p, encoding='utf-8').read()

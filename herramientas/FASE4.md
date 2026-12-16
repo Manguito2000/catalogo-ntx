@@ -76,3 +76,6 @@ La tarjeta «Cliente nuevo» de Admin tiene ahora: ver la foto del RIF (`f3rif`)
 
 ## La cola sigue a la nota (16 dic 2026)
 Si una nota se edita después de convertirla, «Por despachar» toma los renglones y el total actuales (`f4DespSinc`, al pedir `f4desps`): una llamada a Holded como mucho cada 5 minutos y solo si hay notas por despachar. Marca «Corregida · a imprimir» y, si entró mercancía de más, quita «lista para retirar». Prueba: `node herramientas/fase4_pruebas.js`.
+
+## ADMIN › Hoy sin repetidos (16 dic 2026)
+- «Te toca a ti» (`admPend`): solo lo que espera a administración; su suma = número rojo de la pestaña Admin. «Almacén» y «Equipo y demanda»: secciones sin pestaña propia. Cada cosa sale una sola vez: «Cambios» y «Devoluciones» suben arriba mientras tengan algo por resolver. Presupuestos solo en su pestaña. «Ver la app como Emerson» está dentro de «Tareas de Emerson».
