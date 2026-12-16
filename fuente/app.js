@@ -4317,18 +4317,19 @@ async function faEstado(){
   try{ const r = await f4Srv()("avalm", { m:"estado" }); if(r && r.estado === "ok") faAplica(r); }catch(e){}
 }
 const faFalta = () => Math.max(0, Math.ceil((FA.vence - Date.now()) / 1000));
+/* La jornada (16 dic 2026): la llegada no es una tarea más. Va en un panel verde de ancho completo, con la fecha y un botón redondeado blanco;
+   al confirmarse se encoge a una franja fina y las tareas (tarjetas con botón rojo) pasan a ser lo principal. */
+const JO_ICO = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function faCaja(){
-  const pr = !!S.adm;
-  if(FA.conf) return `<div class="box faq conf"><div><b>¿Avisar que llegaste?</b><p class="hint">Al confirmar, <b>los vendedores recibirán una notificación</b> en su teléfono. Tendrás ${FA.gracia} segundos para deshacerlo.</p></div><div class="faB"><button class="send" data-fa="si">SÍ, AVISAR</button><button class="ghost" data-fa="no">Cancelar</button></div></div>`;
+  const pr = !!S.adm, f0 = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" }), fecha = esc(f0.charAt(0).toUpperCase() + f0.slice(1));
+  if(FA.conf) return `<section class="jor" aria-label="Tu jornada"><h2 class="bs">¿Avisar que llegaste?</h2><p>Los vendedores recibirán una notificación en su teléfono. Tendrás ${FA.gracia} segundos para deshacerlo.</p><button class="jorB" data-fa="si">SÍ, AVISAR</button><button class="jorN" data-fa="no">Cancelar</button></section>`;
   if(FA.aqui && FA.pend){ const f = faFalta();
-    return `<div class="box faq on pend"><div><b>Aviso en camino</b><p class="hint">Sale en <b>${f}</b> s hacia los vendedores${pr ? " (prueba: no sale nada)" : ""}. ¿Fue sin querer?</p></div><button class="ghost" data-fa="fuera">DESHACER</button></div>`; }
-  if(FA.aqui) return `<div class="box faq on"><div><b>Estoy en el almacén</b><p class="hint">Desde las ${esc(faHora(FA.t))}${pr ? " (prueba: nadie fue avisado)" : ". Los vendedores ya fueron avisados."}</p></div><button class="ghost" data-fa="fuera">Ya me voy</button></div>`;
-  return `<div class="box faq"><div><b>Estoy en el almacén</b><p class="hint">Toca cuando llegues. Antes de avisar te pedimos confirmar.</p></div><button class="send" data-fa="aqui">YA LLEGUÉ</button></div>`;
+    return `<section class="jor pend" aria-label="Tu jornada"><h2 class="bs">Aviso en camino</h2><p>Sale en <b class="num">${f}</b> s hacia los vendedores${pr ? " (prueba: no sale nada)" : ""}. ¿Fue sin querer?</p><i class="jorP"><s style="width:${Math.round(f * 100 / (FA.gracia || 90))}%"></s></i><button class="jorB" data-fa="fuera">DESHACER</button></section>`; }
+  if(FA.aqui) return `<section class="jor mini1" aria-label="Tu jornada"><i class="jorD" aria-hidden="true"></i><div><b>Estás en el almacén</b><small>${esc(faHora(FA.t))} · ${pr ? "prueba, sin aviso" : "vendedores avisados"}</small></div><button class="jorN" data-fa="fuera">Ya me voy</button></section>`;
+  return `<section class="jor" aria-label="Tu jornada"><small>${fecha}</small><h2 class="bs">Empieza tu jornada</h2><p>Avisa a los vendedores que ya estás en el almacén.</p><button class="jorB" data-fa="aqui">${JO_ICO('<path d="M14 4h5v16h-5"/><path d="M4 12h10M10 8l4 4-4 4"/>')}YA LLEGUÉ</button></section>`;
 }
 function faHead(){
-  const pr = !!S.adm, fecha = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" });
-  return (pr ? `<div class="okb fapr"><b>Vista de prueba</b> Así lo ve Emerson. Aquí no se avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
-    + `<p class="hint" style="margin:0">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</p><h2 class="bs">Hoy en el almacén</h2>`
+  return (S.adm ? `<div class="fapr"><b>Vista de prueba:</b> así lo ve Emerson. No se avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
     + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "") + faCaja();
 }
 setInterval(() => { if(!(FA.aqui && FA.pend) || VISTA !== "despachos") return; if(faFalta() > 0) f4DesRender(); else if(S.adm){ FA.pend = false; f4DesRender(); } else if(!FA.chk){ FA.chk = 1; faEstado().then(() => { FA.chk = 0; f4DesRender(); }); } }, 1000);
