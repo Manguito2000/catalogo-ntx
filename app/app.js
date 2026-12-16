@@ -345,7 +345,7 @@ function guardaPos(){
 }
 function vuelvePos(){
   if(!POS) return; const p = POS;
-  const f = () => { const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
+  const f = () => { if(p.y <= 2){ window.scrollTo(0, 0); return; } const el = p.c && document.getElementById(p.c); if(el) window.scrollBy(0, el.getBoundingClientRect().top - p.off); else window.scrollTo(0, p.y); };
   f(); requestAnimationFrame(f); setTimeout(f, 120);
 }
 function route(){
@@ -1982,8 +1982,7 @@ const admVenOk = s => !AD.ven ? true : AD.ven === "__yo" ? admEsYo(s) : admNorm(
 const admVenTxt = s => admEsYo(s) ? "Reinhard" : s;
 function admBadge(){
   const b = $("admN"); if(!b) return;
-  const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
-  const n = AD.ped.length + AD.rev.length + AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length + stock + (AD.cb ? admCobN() : 0) + (typeof f5Pend === "function" ? f5Pend() : 0);
+  const n = admPend().reduce((t, x) => t + x[3], 0);   // lo mismo que suma «Te toca a ti» en Hoy
   b.hidden = !n; b.textContent = n; ntxBadge(n);
 }
 function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret = r.ret || []; AD.retx = r.retx || []; AD.err = ""; AD.cargado = true; return true; } AD.err = (r && r.msg) || "No se pudo leer la bandeja de facturas."; return false; }
@@ -2220,27 +2219,32 @@ function admFacturas(){
 }
 /* ---------- ADMIN › Hoy (Fase 3): vendido, cobrado, por cobrar y vencido por tramos, por vendedor, y comisiones a la vista.
    Datos: S.hoy (solo en el paquete de Mango; lo arma refrescar_datos.py 4 veces al día desde Holded). Ver panel_hoy() allí. ---------- */
-/* arriba de «Hoy»: todo lo que espera una acción tuya, con su icono y un toque para ir a cada lista */
-function admEsperan(){
-  const nC = AD.cb ? admCobN() : 0, nP = AD.ped.length, nQ = AD.pre.filter(v => !v.vencido).length;
-  const nF = AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length;
-  const nB = AD.hechos ? AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600 && admVenOk(h.vend)).length : 0;
-  const nD = typeof f5Pend === "function" ? f5Pend() : 0, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nCam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
-  const L = [["ad", "ped", "Pedidos por convertir", nP, "bolsa"], ["ad", "pre", "Presupuestos", nQ, "doc"], ["ad", "cob", "Cobros por registrar", nC, "cobro"], ["ad", "fac", "Facturas y retenciones", nF, "factura"], ["ad", "ped", "Notas BCV sin descuento", nB, "cobro"],
-    ["f4", "cam", "Cambios por aprobar (no alcanza)", nCam, "lista"], ["f5", "dev", "Devoluciones por aprobar", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"]].filter(x => x[3] > 0);
-  if(!L.length) return `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`;
-  return `<div class="box esp"><span class="lbl">Te esperan</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+/* «Hoy» (16 dic 2026): cada cosa sale UNA sola vez, según a quién le toca.
+   1) «Te toca a ti»: solo lo que espera una acción de administración (con cantidad); su suma es el número rojo de la pestaña Admin.
+   2) «Almacén» y «Equipo y demanda»: las secciones que no tienen pestaña propia. Cambios y Devoluciones suben a «Te toca a ti» mientras tengan algo
+   por resolver y entonces no se repiten abajo. Los presupuestos esperan al cliente: se ven en su pestaña. */
+function admPend(){
+  const stock = AD.hechos.filter(h => !h.ok && !h.visto && /STOCK:/.test(String(h.avisos || ""))).length;
+  const bcv = AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600).length;
+  const cam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
+  return [["ad", "ped", "Pedidos por convertir", AD.ped.length, "bolsa"], ["ad", "ped", "Pedidos por revisar", AD.rev.length, "bolsa"], ["ad", "ped", "Notas con stock por corregir", stock, "doc"], ["ad", "ped", "Notas BCV sin descuento", bcv, "doc"],
+    ["ad", "cob", "Cobros por registrar", AD.cb ? admCobN() : 0, "cobro"], ["ad", "fac", "Facturas y retenciones", AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length, "factura"],
+    ["f4", "cam", "Cambios por aprobar", cam, "lista"], ["f5", "dev", "Devoluciones por resolver", typeof f5Pend === "function" ? f5Pend() : 0, "devol"]].filter(x => x[3] > 0);
 }
-/* accesos fijos en «Hoy» (aunque el panel aún no tenga cifras): las listas que no tienen pestaña propia */
-function admAccesos(){
+const admFila = ([a, k, l, n, i, sub], rojo) => `<button class="esf" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n ? `<em class="num${rojo ? " rj" : ""}">${n}</em>` : ""}<i aria-hidden="true">›</i></button>`;
+function admInicio(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
-  const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null, nCam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : null;
-  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "cam", "Cambios por aprobar", nCam, "lista"], ["f4", "tar", "Tareas de Emerson", null, "lista"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
-  return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
+  const P = admPend(), hay = k => P.some(x => x[1] === k), caja = (t, L, r) => `<div class="box esp"><span class="lbl">${t}</span><div class="esl">${L.map(x => admFila(x, r)).join("")}</div></div>`;
+  const nX = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nM = F4.dem ? F4.dem.length : 0;
+  const alm = [["f4", "desp", "Por despachar", nX, "camion", "Notas que faltan por entregar"], ["f4", "tar", "Tareas de Emerson", 0, "lista", "Sus tareas y el conteo del día"]];
+  if(!hay("cam")) alm.push(["f4", "cam", "Cambios en notas", 0, "doc", "Cuando la mercancía no alcanza"]);
+  if(!hay("dev")) alm.push(["f5", "dev", "Devoluciones y garantías", 0, "devol", "Casos y garantías por modelo"]);
+  return (P.length ? caja("Te toca a ti", P, true) : `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`)
+    + caja("Almacén", alm) + caja("Equipo y demanda", [["f3", "eq", "Equipo", 0, "gente", "Vendedores y sus teléfonos"], ["f4", "dem", "Demanda sin stock", nM, "bolsa", "Lo que pidieron y no había"]]);
 }
 function admHoy(){
   const H = S.hoy;
-  if(!H || !Array.isArray(H.v)) return admEsperan() + admAccesos() + `<div class="box"><p class="hint">Las cifras del día aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40). Mientras tanto puedes usar los accesos de arriba.</p></div>`;
+  if(!H || !Array.isArray(H.v)) return admInicio() + `<div class="box"><p class="hint">Las cifras del día aparecen después de la próxima actualización de datos (9:40, 12:40, 15:40 o 18:40). Mientras tanto puedes usar los accesos de arriba.</p></div>`;
   const p = AD.hp, P = ["Hoy", "7 días", "Este mes", "Mes anterior"], V = H.v, sum = f => V.reduce((s, r) => s + f(r), 0), m = n => "$" + Math.round(n).toLocaleString("es-VE");
   const vd = sum(r => r[2][p]), nn = sum(r => r[3][p]), cb = sum(r => r[4][p]), pc = sum(r => r[5]), np = sum(r => r[7]), vt = [0, 1, 2, 3].map(i => sum(r => r[6][i])), ve = vt.reduce((a, b) => a + b, 0);
   const chips = `<div class="seg" role="group" aria-label="Periodo" style="margin-bottom:10px">${P.map((t, i) => `<button data-ad="hp" data-k="${i}" aria-pressed="${p === i}">${t}</button>`).join("")}</div>`;
@@ -2263,7 +2267,7 @@ function admHoy(){
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (sobre la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";
-  return admEsperan() + admAccesos() + chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
+  return admInicio() + chips + tiles + tramos + tabla + com + `<p class="hint">Datos de Holded${corte ? " al " + esc(corte.replace(/\.$/, "")) : ""}. Se actualizan 4 veces al día (9:40, 12:40, 15:40 y 18:40); montos en dólares reales (notas BCV con su descuento).</p>`;
 }
 function admRender(){
   const el = $("vCob"); if(!el) return;
@@ -3454,7 +3458,7 @@ setInterval(eaArranca, 3000);
    4) «Pedidos» muestra el recorrido real de cada pedido: recibido → pedido SO → nota NE → cobrada (receptor: ?a=misped).
    Si el receptor todavía no tiene la versión nueva (pedidos_apps_script.gs del 3 dic), el envío sigue como antes (pestaña). */
 const F1 = { d:0, v:null, ign:false, pop:false, desdeCat:false, last:null, catUlt:"catalogo" };
-const F1_TIT = { catalogo:"", pedido:"Pedido nuevo", enviados:"Mis pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Despachos" };
+const F1_TIT = { catalogo:"", pedido:"Pedido nuevo", enviados:"Mis pedidos", cobros:"Cobros", admin:"Admin", clientes:"Clientes", devol:"Devoluciones", despachos:"Almacén" };
 const f1Tab = v => v === "enviados" ? "mis" : v === "cobros" ? "cob" : v === "admin" ? "adm" : "cat";
 const LSV2 = "ntx-rcv2";
 S.rcv2 = (() => { try{ return localStorage.getItem(LSV2) === "1"; }catch(e){ return false; } })();
@@ -4252,8 +4256,7 @@ function f4Ban(){
   const L = f4Llegaron(); let h = "";
   if(L.length) h += `<div class="okb f4ll"><b>Ya hay stock de lo que pediste que te avisáramos</b>${L.map(c => `<button class="tg asp" data-act="goto" data-c="${esc(c)}">${esc(c)} · ${stock(c)} disp. ›</button>`).join(" ")}<div class="f"><button class="txt" data-f4="llok">Entendido</button></div></div>`;
   if(LI.l.length && !f4Alm()) h += `<div class="okb f4ll"><b>Listo para retirar en el almacén (${LI.l.length})</b>${LI.l.map(d => `<p class="hint"><b class="num">${esc(d.num)}</b> · ${esc(d.cli)} · desde las ${esc(faHora(d.listo))}</p>`).join("")}</div>`;
-  if(f4Alm()) h += `<button class="send" data-f4="irdesp">POR DESPACHAR${F4.desp ? " (" + F4.desp.filter(d => d.est === "por despachar").length + ")" : ""}</button>`;
-  el.innerHTML = h; el.hidden = !h;
+  el.innerHTML = h; el.hidden = !h; mdSync();
 }
 const _f4Grid = renderGrid;
 renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
@@ -4262,7 +4265,7 @@ renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
 async function f4AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F4.ult < 120000)) return; F4.ult = Date.now();
   try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
-  if(VISTA === "admin") admRender();
+  admBadge(); if(VISTA === "admin") admRender();
 }
 function f4HoyBtns(){
   f4AdmCarga();
@@ -4280,6 +4283,33 @@ function f4DemHtml(){
 }
 /* ---------- «Hoy en el almacén» (16 dic 2026): inicio del almacén con «Estoy en el almacén» ---------- */
 const FA = { aqui:false, t:0, nom:"", busy:false, prueba:false, msg:"", conf:false, pend:false, vence:0, gracia:90 };
+/* ---------- Dos módulos al mismo nivel: Almacén | Ventas (16 dic 2026) ----------
+   Interruptor fijo en el encabezado, igual en los dos lados (solo para quien es del almacén, o administración en «Ver la app como Emerson»).
+   Al cambiar, la pantalla gira y muestra el otro lado. En Almacén no sale la barra de abajo: esa barra es de Ventas. */
+const MD = { gira:false, ult:"catalogo" };
+const mdVa = () => f4Alm() || (f4Ok() && !!S.adm && FA.prueba);
+function mdSync(){
+  const el = $("modo"); if(!el) return; if(VISTA === "admin") FA.prueba = false;
+  const va = mdVa(), alm = VISTA === "despachos"; el.hidden = !va; document.body.classList.toggle("mAlm", va && alm); if(!va){ el.innerHTML = ""; el.dataset.h = ""; return; }
+  if(!alm && VISTA && VISTA !== "admin") MD.ult = VISTA === "clientes" || VISTA === "cobros" || VISTA === "enviados" || VISTA === "pedido" ? VISTA : "catalogo";
+  const n = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0;
+  const h = [["alm", "Almacén", "camion", alm], ["ven", "Ventas", "bolsa", !alm]].map(([k, l, i, on]) => `<button type="button" data-md="${k}" aria-pressed="${on}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg>${l}${k === "alm" && n && !on ? `<em class="num" aria-label="${n} por despachar">${n}</em>` : ""}</button>`).join("");
+  if(el.dataset.h !== h){ el.innerHTML = h; el.dataset.h = h; }
+}
+async function mdCambia(k){
+  const alm = VISTA === "despachos"; if(MD.gira || (k === "alm") === alm) return;
+  const m = document.querySelector("main.wrap"), dest = k === "alm" ? "despachos" : MD.ult, s = k === "alm" ? -1 : 1;
+  const gira = m && m.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!gira){ go(dest); return; }
+  MD.gira = true; const eje = () => { m.style.transformOrigin = "50% " + Math.max(0, window.innerHeight / 2 - m.getBoundingClientRect().top) + "px"; };
+  const P = g => ({ transform:`perspective(1100px) rotateY(${g}deg)` });
+  try{ eje(); await m.animate([P(0), P(90 * s)], { duration:190, easing:"ease-in", fill:"forwards" }).finished; go(dest); await new Promise(r => setTimeout(r, 40)); if(k === "alm") window.scrollTo(0, 0); eje();
+    m.getAnimations().forEach(a => a.cancel()); await m.animate([P(-90 * s), P(0)], { duration:230, easing:"ease-out" }).finished; }
+  catch(e){ if((VISTA === "despachos") !== (k === "alm")) go(dest); }
+  finally{ m.getAnimations().forEach(a => a.cancel()); m.style.transformOrigin = ""; MD.gira = false; mdSync(); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-md]"); if(b) mdCambia(b.dataset.md); });
+window.addEventListener("hashchange", () => setTimeout(mdSync, 0));
 const faHora = t => t ? new Date(t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }) : "";
 function faAplica(r){ FA.aqui = !!r.aqui; FA.t = r.t || 0; FA.nom = r.nom || FA.nom; FA.pend = !!r.pend; FA.gracia = r.gracia || FA.gracia; FA.vence = FA.pend ? Date.now() + (r.falta || 0) * 1000 : 0; }
 async function faEstado(){
@@ -4287,20 +4317,20 @@ async function faEstado(){
   try{ const r = await f4Srv()("avalm", { m:"estado" }); if(r && r.estado === "ok") faAplica(r); }catch(e){}
 }
 const faFalta = () => Math.max(0, Math.ceil((FA.vence - Date.now()) / 1000));
+/* La jornada (16 dic 2026): la llegada no es una tarea más. Va en un panel verde de ancho completo, con la fecha y un botón redondeado blanco;
+   al confirmarse se encoge a una franja fina y las tareas (tarjetas con botón rojo) pasan a ser lo principal. */
+const JO_ICO = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function faCaja(){
-  const pr = !!S.adm;
-  if(FA.conf) return `<div class="box faq conf"><div><b>¿Avisar que llegaste?</b><p class="hint">Al confirmar, <b>los vendedores recibirán una notificación</b> en su teléfono. Tendrás ${FA.gracia} segundos para deshacerlo.</p></div><div class="faB"><button class="send" data-fa="si">SÍ, AVISAR</button><button class="ghost" data-fa="no">Cancelar</button></div></div>`;
+  const pr = !!S.adm, f0 = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" }), fecha = esc(f0.charAt(0).toUpperCase() + f0.slice(1));
+  if(FA.conf) return `<section class="jor" aria-label="Tu jornada"><h2 class="bs">¿Avisar que llegaste?</h2><p>Los vendedores recibirán una notificación en su teléfono. Tendrás ${FA.gracia} segundos para deshacerlo.</p><button class="jorB" data-fa="si">SÍ, AVISAR</button><button class="jorN" data-fa="no">Cancelar</button></section>`;
   if(FA.aqui && FA.pend){ const f = faFalta();
-    return `<div class="box faq on pend"><div><b>Aviso en camino</b><p class="hint">Sale en <b>${f}</b> s hacia los vendedores${pr ? " (prueba: no sale nada)" : ""}. ¿Fue sin querer?</p></div><button class="ghost" data-fa="fuera">DESHACER</button></div>`; }
-  if(FA.aqui) return `<div class="box faq on"><div><b>Estoy en el almacén</b><p class="hint">Desde las ${esc(faHora(FA.t))}${pr ? " (prueba: nadie fue avisado)" : ". Los vendedores ya fueron avisados."}</p></div><button class="ghost" data-fa="fuera">Ya me voy</button></div>`;
-  return `<div class="box faq"><div><b>Estoy en el almacén</b><p class="hint">Toca cuando llegues. Antes de avisar te pedimos confirmar.</p></div><button class="send" data-fa="aqui">YA LLEGUÉ</button></div>`;
+    return `<section class="jor pend" aria-label="Tu jornada"><h2 class="bs">Aviso en camino</h2><p>Sale en <b class="num">${f}</b> s hacia los vendedores${pr ? " (prueba: no sale nada)" : ""}. ¿Fue sin querer?</p><i class="jorP"><s style="width:${Math.round(f * 100 / (FA.gracia || 90))}%"></s></i><button class="jorB" data-fa="fuera">DESHACER</button></section>`; }
+  if(FA.aqui) return `<section class="jor mini1" aria-label="Tu jornada"><i class="jorD" aria-hidden="true"></i><div><b>Estás en el almacén</b><small>${esc(faHora(FA.t))} · ${pr ? "prueba, sin aviso" : "vendedores avisados"}</small></div><button class="jorN" data-fa="fuera">Ya me voy</button></section>`;
+  return `<section class="jor" aria-label="Tu jornada"><small>${fecha}</small><h2 class="bs">Empieza tu jornada</h2><p>Avisa a los vendedores que ya estás en el almacén.</p><button class="jorB" data-fa="aqui">${JO_ICO('<path d="M14 4h5v16h-5"/><path d="M4 12h10M10 8l4 4-4 4"/>')}YA LLEGUÉ</button></section>`;
 }
 function faHead(){
-  const pr = !!S.adm, fecha = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" });
-  return (pr ? `<div class="okb fapr"><b>Vista de prueba</b> Así lo ve Emerson. Aquí no se avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
-    + `<p class="hint" style="margin:0">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</p><h2 class="bs">Hoy en el almacén</h2>`
-    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "") + faCaja()
-    + `<button class="ghost" data-f4="alcat">Salir a vender</button>`;
+  return (S.adm ? `<div class="fapr"><b>Vista de prueba:</b> así lo ve Emerson. No se avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
+    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "") + faCaja();
 }
 setInterval(() => { if(!(FA.aqui && FA.pend) || VISTA !== "despachos") return; if(faFalta() > 0) f4DesRender(); else if(S.adm){ FA.pend = false; f4DesRender(); } else if(!FA.chk){ FA.chk = 1; faEstado().then(() => { FA.chk = 0; f4DesRender(); }); } }, 1000);
 document.addEventListener("click", async e => {
@@ -4318,14 +4348,15 @@ const TA = { d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"",
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
-    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; } }catch(e){}
+    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; TA.err = ""; } else TA.err = "No se pudieron cargar las tareas."; }catch(e){ TA.err = "Sin conexión: no se pudieron cargar las tareas."; }
 }
 const taCodDesc = c => { const i = BY[c]; return i ? String(i.m || "").split(" · ").slice(0, 2).join(" · ") : ""; };
 function taHtml(){
-  const d = TA.d; if(!d) return "";
+  /* van arriba de los despachos y siempre dicen algo (cargando, error o sin tareas): antes, si fallaban, no se veía nada */
+  const d = TA.d, tit = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`; if(!d) return tit + `<div class="${TA.err ? "msg" : "box"}">${TA.err ? esc(TA.err) : `<p class="hint">Cargando…</p>`}</div>`;
   const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {}, nh = cn ? cn.codigos.filter(c => hechos[c] != null).length : 0;
-  if(!d.fija.on && !l.length && !cn) return "";
-  let h = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`;
+  if(!d.fija.on && !l.length && !cn) return tit + `<div class="box"><p class="hint">Hoy no tienes tareas.</p></div>`;
+  let h = tit;
   if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${(cn.pend || []).length ? " (" + cn.pend.length + " pendientes de antes)" : ""}${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
   if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
   h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
@@ -4364,7 +4395,7 @@ document.addEventListener("click", async e => {
     TA.busy = false; admRender(); return; }
 });
 function taAdmHtml(){
-  const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2>`;
+  const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2><button class="ghost" data-f4="emer" style="justify-self:start">Ver la app como Emerson</button>`;
   if(!d) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
   h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
@@ -4459,7 +4490,7 @@ async function f4DespCarga(adm){
 function f4DesRender(){
   const el = $("vDes"); if(!el || el.hidden) return;
   if(!(f4Alm() || (f4Ok() && S.adm))){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es del almacén.</p></div>`; return; }
-  el.innerHTML = CA.vista === "cambio" ? caHtml() : TA.vista === "conteo" ? taContarHtml() : faHead() + f4DespHtml(false) + taHtml() + `<p class="hint">Se actualiza sola cada minuto.</p>`;
+  el.innerHTML = CA.vista === "cambio" ? caHtml() : TA.vista === "conteo" ? taContarHtml() : faHead() + taHtml() + f4DespHtml(false) + `<p class="hint">Se actualiza sola cada minuto.</p>`;
 }
 const _f4Route = route;
 route = function(){
@@ -4468,8 +4499,8 @@ route = function(){
   _f4Route();
   const v = $("vDes"); if(!es){ if(v) v.hidden = true; return; }
   VISTA = "despachos"; ["vCat", "vPed", "vEnv", "vCob", "vCli"].forEach(i => { const e = $(i); if(e) e.hidden = true; }); v.hidden = false;
-  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "DESPACHOS"; $("bar").hidden = true;
-  f4DesRender(); f4DespCarga(false); f1Sync();
+  $("tools").hidden = true; $("btnBack").hidden = true; $("btnEnv").hidden = true; $("btnSalir").hidden = true; $("lin").hidden = true; $("ttl").hidden = false; $("ttl").textContent = "ALMACÉN"; $("bar").hidden = true;
+  f4DesRender(); f4DespCarga(false); f1Sync(); mdSync();
 };
 window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") === "despachos") route(); else { const v = $("vDes"); if(v) v.hidden = true; } });
 setInterval(() => { if(VISTA === "despachos" && !document.hidden && !(document.activeElement && document.activeElement.matches("input"))) f4DespCarga(false); }, 60000);
@@ -4483,10 +4514,8 @@ document.addEventListener("click", async e => {
   else if(k === "avok") f4Anota(b.dataset.c);
   else if(k === "avx") f4Quita(b.dataset.c);
   else if(k === "llok"){ f4Llegaron().forEach(c => { delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }); f4Save(); f4Ban(); f4Sync(); }
-  else if(k === "irdesp") go("despachos");
   else if(k === "emer"){ FA.prueba = true; go("despachos"); }
   else if(k === "aladm") go("admin");
-  else if(k === "alcat") go("catalogo");
   else if(k === "cam"){ AD.tab = "cam"; admRender(); window.scrollTo(0, 0); caCarga().then(() => admRender()); }
   else if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); }
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
@@ -4688,7 +4717,7 @@ async function f5Plan(id){
   P.busy = false; admRender();
 }
 function f5DevHtml(){
-  const A = F5.adm; let h = `<h2 class="bs">Devoluciones y garantías</h2>`;
+  const A = F5.adm; let h = `<h2 class="bs">Devoluciones y garantías</h2><button class="ghost" data-f5="gar" style="justify-self:start">Garantías por modelo</button>`;
   h += A.pend.length ? A.pend.map(c => { const r = f5Res0(c), P = F5_PROP[c.tipo];
     return `<div class="box f5c">${f5CasoCab(c)}<p class="hint">El vendedor propone: ${esc(P[c.prop] || P.a)}.</p>${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}
       <p class="hint" style="margin:8px 0 4px"><b>¿Cómo se resuelve?</b></p><div class="f5pr">${["d", "c", "m"].map(k => `<button class="tg" data-f5="res" data-id="${esc(c.id)}" data-v="${k}" aria-pressed="${r === k}">${esc(P[k])}</button>`).join("")}</div>
