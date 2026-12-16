@@ -80,3 +80,10 @@ Si una nota se edita después de convertirla, «Por despachar» toma los renglon
 ## ADMIN › Hoy sin repetidos (16 dic 2026)
 - «Te toca a ti» (`admPend`): solo lo que espera a administración; su suma = número rojo de la pestaña Admin. «Almacén» y «Equipo y demanda»: secciones sin pestaña propia. Cada cosa sale una sola vez: «Cambios» y «Devoluciones» suben arriba mientras tengan algo por resolver. Presupuestos solo en su pestaña. «Ver la app como Emerson» está dentro de «Tareas de Emerson».
 - **Almacén | Ventas** (`mdSync`, `mdCambia`): interruptor en el encabezado, igual en los dos módulos; la pantalla gira al cambiar (sin giro si el teléfono pide menos movimiento). Reemplaza «Salir a vender» y el botón POR DESPACHAR del catálogo; la cantidad por despachar sale junto a «Almacén» cuando se está en Ventas.
+
+## Conteo que corrige el inventario (16 dic 2026)
+- Criterio: negativo en el sistema, mucha venta (notas de 60 días, 25 % más alto) y/o existencia para 30 días o menos. `config.json › conteo` = `{ id, codigos, porque }` o `{ id, auto:8 }` (los elige el receptor).
+- El almacén cuenta sin ver el sistema; al guardar se compara con el stock de «NTX Almacén» + notas por despachar. Si no cuadra, segundo conteo. Confirmada: «Te toca a ti › Diferencias de inventario»; avisa al teléfono solo si es importante (≥ $20, o ≥ 2 unidades y ≥ 20 %, o stock negativo).
+- Administración: corregir (variación relativa en Holded con explicación y fecha), que lo cuente otra vez, o dejarlo. Agrega códigos en «Tareas de Emerson». El almacén pide lotes de 5 al terminar.
+- Historial: hoja «Inventario contado». Detalle en `fase4_apps_script.gs` (4.5b). Prueba: `node herramientas/conteo_pruebas.js`.
+- Cuando administración diga «mañana va Emerson»: además del aviso, `conteo = { "id": "<fecha>", "auto": 8 }`.

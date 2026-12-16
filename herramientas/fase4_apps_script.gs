@@ -55,11 +55,11 @@ function f4Ruta(q) {
     var qc = f4Quien(q); if (!qc) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return a === "f4cams" ? f4CamLista(q, qc) : f4CamNueva(q, qc); }));
   }
-  if (a === "f4tars" || a === "f4tarok" || a === "f4cont" || a === "f4conts") {   // tareas y conteo del almacén: lo usan el almacén y administración
+  if (a === "f4tars" || a === "f4tarok" || a === "f4cont" || a === "f4conts" || a === "f4contmas") {   // tareas y conteo del almacén: lo usan el almacén y administración
     var qn = f4Quien(q); if (!qn) return json({ estado: "no", msg: "No autorizado" });
-    return json(pdSeguro(function () { return { f4tars: f4TarLista, f4tarok: f4TarOk, f4cont: f4ContGuarda, f4conts: f4ContLista }[a](q, qn); }));
+    return json(pdSeguro(function () { return { f4tars: f4TarLista, f4tarok: f4TarOk, f4cont: f4ContGuarda, f4conts: f4ContLista, f4contmas: f4ContMas }[a](q, qn); }));
   }
-  var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita, f4tarnew: f4TarNueva, f4tarx: f4TarQuita, f4tarfija: f4TarFija, f4camres: f4CamRes }[a];
+  var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita, f4tarnew: f4TarNueva, f4tarx: f4TarQuita, f4tarfija: f4TarFija, f4camres: f4CamRes, f4contadd: f4ContAgrega, f4contx: f4ContQuita, f4difres: f4DifRes }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
@@ -242,24 +242,24 @@ function f4DespQuita(q) {
      ?a=f4tarnew&ti=&no=&dia=   tarea libre nueva (solo administración; dia = aaaa-mm-dd opcional)
      ?a=f4tarx&id=              quita una tarea libre (solo administración)
      ?a=f4tarfija&on=1|0        activa o apaga «Archivar las notas cobradas» (solo administración)
-     ?a=f4cont&cod=&n=          guarda lo contado de un código (almacén)
-     ?a=f4conts                 lo contado del conteo vigente                                                                      */
+     Conteo e inventario: ver 4.5b                                                                                                 */
 var F4_TAR = ["id", "Tarea", "Nota", "Estado", "Creada", "Hecha", "Para", "quien", "ts"];   // «ts»: pdHoja oculta desde esa columna
-var F4_CNT = ["id", "Código", "Contado", "t", "quien", "ts"];
+// La hoja convierte «2026-12-17» en fecha: se devuelve siempre como texto aaaa-mm-dd.
+function f4DiaTxt(v) { return v && typeof v.getTime === "function" ? Utilities.formatDate(v, SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA") || "").getSpreadsheetTimeZone(), "yyyy-MM-dd") : String(v || ""); }
 function f4Hoy() { return Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd"); }
 function f4Arch() { var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty("F4_ARCH") || "{}"); } catch (e) {} return o; }
 function f4TarLista(q, quien) {
   var hoy = f4Hoy(), ar = f4Arch(), l = [];
   pdFilas(pdHoja("Tareas", F4_TAR), F4_TAR).forEach(function (f) {
-    var est = String(f.Estado), para = String(f.Para || ""), hecha = est === "hecha";
+    var est = String(f.Estado), para = f4DiaTxt(f.Para), hecha = est === "hecha";
     if (est === "quitada") return;
     if (para && para > hoy) return;                                                    // todavía no es su día
     if (hecha && Utilities.formatDate(new Date(Number(f.Hecha) * 1000), "America/Caracas", "yyyy-MM-dd") !== hoy) return;   // las hechas se ven solo el día en que se hicieron
     l.push({ id: String(f.id), ti: String(f.Tarea), no: String(f.Nota || ""), hecha: hecha, para: para, t: Number(f.Creada) || 0 });
   });
   l.sort(function (a, b) { return (a.hecha === b.hecha ? 0 : a.hecha ? 1 : -1) || a.t - b.t; });
-  var cn = null; try { var cv = f4ContVigente(); if (cv) cn = { id: cv.id, codigos: cv.cod, pend: cv.pend }; } catch (e) {}
-  return { estado: "ok", fija: { on: !!ar.on, hecha: ar.dia === hoy }, libres: l, conteo: cn, hoy: hoy, admin: quien === "admin" };
+  var cn = null; try { var cv = f4ContVigente(); if (cv) cn = f4ContSale(cv); } catch (e) { Logger.log("conteo: " + (e && e.message || e)); }
+  return { estado: "ok", fija: { on: !!ar.on, hecha: ar.dia === hoy }, libres: l, conteo: cn, v: 2, hoy: hoy, admin: quien === "admin" };
 }
 function f4TarOk(q, quien) {
   var id = f4Id(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -276,7 +276,7 @@ function f4TarOk(q, quien) {
 function f4TarNueva(q) {
   var ti = String(q.ti || "").replace(/\s+/g, " ").trim().slice(0, 120); if (!ti) return { estado: "error", msg: "Escribe la tarea" };
   var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(q.dia || "")) ? String(q.dia) : "", lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { pdHoja("Tareas", F4_TAR).appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), ti, String(q.no || "").slice(0, 300), "abierta", f4Ahora(), "", dia, ""]); }
+  try { pdHoja("Tareas", F4_TAR).appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), ti, String(q.no || "").slice(0, 300), "abierta", f4Ahora(), "", dia ? "'" + dia : "", ""]); }
   finally { lock.releaseLock(); }
   return f4TarLista(q, "admin");
 }
@@ -291,40 +291,178 @@ function f4TarFija(q) {
   try { var ar = f4Arch(); ar.on = String(q.on) === "1"; PropertiesService.getScriptProperties().setProperty("F4_ARCH", JSON.stringify(ar)); } finally { lock.releaseLock(); }
   return f4TarLista(q, "admin");
 }
-// El conteo lo arma Claude para cada visita (config.json › conteo = { id: "aaaa-mm-dd", codigos: [...] }). Lo que no alcanzó a contar queda pendiente y se suma solo al conteo siguiente.
+
+/* ---------- 4.5b Conteo que lleva a corregir el inventario (16 dic 2026) ----------
+   Qué se cuenta: lo que más se vende, lo que ya queda poco y lo que está en negativo (f4Rank: notas de 60 días + stock del almacén).
+     config.json › conteo = { id:"aaaa-mm-dd", codigos:[...], porque:{código:texto} }  o  { id, auto:8 } (los elige f4Sugeridos).
+     Lo que no se contó queda pendiente. Además: lo que Reinhard agrega y los lotes que pide el almacén (propiedad F4_CONT_X).
+   Cómo: 1) el almacén cuenta sin ver el sistema; 2) al guardar se compara con el stock del ALMACÉN PRINCIPAL + lo de notas por despachar (ya bajó del sistema,
+     pero sigue en el estante); 3) si no cuadra, cuenta otra vez; 4) si se confirma, queda como «diferencia» y, si es importante, avisa a administración;
+     5) administración corrige el inventario (variación relativa por la API v2, con la explicación y la fecha), pide recontar o lo deja así.
+     ?a=f4cont&cod=&n=          guarda un conteo               ?a=f4conts      lo de hoy (administración: además «difs»)
+     ?a=f4contmas               lote de 5 más                   ?a=f4contadd&pc=A,B  agrega códigos (admin; pc=auto: 5 sugeridos)
+     ?a=f4contx&pc=             quita un agregado (admin)       ?a=f4difres&id=&r=ok|no|rec&mo=   resuelve una diferencia (admin)
+   Llamadas a Holded: 1 por conteo (se reusa 1 min), 3 por corrección y unas 5 al armar sugerencias (se reusan 12 h). Historial: hoja «Inventario contado». */
+var F4_INV = ["Fecha", "Código", "Contó", "Sistema", "Sin despachar", "Diferencia", "Estado", "Explicación", "Quién contó", "Primer conteo", "Porqué", "ts", "id", "dia", "t", "tr", "imp"];
+function f4Prop(k, def) { try { var v = JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || "null"); return v == null ? def : v; } catch (e) { return def; } }
+function f4PropPon(k, v) { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(v)); }
+function f4InvFilas() { return pdFilas(pdHoja("Inventario contado", F4_INV), F4_INV).map(function (f) { f.dia = f4DiaTxt(f.dia); return f; }); }
+var F4_FIN = { cuadra: 1, diferencia: 1, corregido: 1, "sin corregir": 1, trabajando: 1, revisar: 1 };   // conteos terminados (los demás hay que volver a contarlos)
+
+// Almacén principal (no el de «carencias / en revisión»)
+function f4Almacen() {
+  var P = PropertiesService.getScriptProperties(), k = "F4_ALMACEN_ID2", wh = P.getProperty(k); if (wh) return wh;
+  var l = pdGet("warehouses"), w = l.filter(function (x) { return x["default"] === true; })[0] || (l.length === 1 ? l[0] : null);
+  if (!w) throw new Error("No sé cuál es el almacén principal"); wh = String(w.id); P.setProperty(k, wh); return wh;
+}
+function f4Ids() {   // código → [id del producto, precio]
+  var ca = CacheService.getScriptCache(), v = ca.get("F4_IDS"); if (v) return JSON.parse(v);
+  var i = pdProductos(), o = {}; Object.keys(i).forEach(function (c) { o[c] = [String(i[c].id), i[c].usd]; });
+  try { ca.put("F4_IDS", JSON.stringify(o), 21600); } catch (e) {} return o;
+}
+function f4Estante(fresco) {   // id del producto → stock en el almacén principal
+  var ca = CacheService.getScriptCache(), v = fresco ? null : ca.get("F4_EST"); if (v) return JSON.parse(v);
+  var d = pdGet("warehouses/" + f4Almacen() + "/stock"), L = d && d.warehouse && d.warehouse.products; if (!Array.isArray(L)) throw new Error("El sistema no devolvió el inventario");
+  var o = {}; L.forEach(function (p) { o[String(p.product_id)] = Number(p.stock) || 0; });
+  try { ca.put("F4_EST", JSON.stringify(o), 60); } catch (e) {} return o;
+}
+function f4SinDespachar(c) {
+  f4DespSinc(); var t = 0;
+  pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).forEach(function (f) { if (String(f.Estado) !== "por despachar") return; try { JSON.parse(String(f["Líneas"] || "[]")).forEach(function (x) { if (f4Cod(x[0]) === c) t += Number(x[1]) || 0; }); } catch (e) {} });
+  return t;
+}
+// Orden de importancia: negativo en el sistema, luego mucha venta y poca existencia, luego mucha venta.
+function f4Rank() {
+  var g = f4Prop("F4_RANK", null), ahora = f4Ahora(); if (g && ahora - g.t < 43200) return g.l;
+  var ids = f4Ids(), est = f4Estante(), N = {}, U = {};
+  pdGet("documents/invoice?starttmp=" + (ahora - 60 * 86400) + "&endtmp=" + (ahora + 86400)).forEach(function (n) {
+    if (n.draft || !n.docNumber) return; var v = {};
+    (n.products || []).forEach(function (p) { var c = pdSku(p); if (!ids[c]) return; U[c] = (U[c] || 0) + (Number(p.units) || 0); if (!v[c]) { v[c] = 1; N[c] = (N[c] || 0) + 1; } });
+  });
+  var ns = Object.keys(N).map(function (c) { return N[c]; }).sort(function (a, b) { return a - b; }), corte = Math.max(3, ns[Math.floor(ns.length * 0.75)] || 3), l = [];
+  Object.keys(ids).forEach(function (c) {
+    var s = est[ids[c][0]]; if (s == null) return;
+    if (s < 0) { l.push([c, 3000, "El sistema está en negativo"]); return; }
+    if (!N[c] || s === 0) return;
+    var rota = N[c] >= corte, poco = U[c] > 0 && s / (U[c] / 60) <= 30;
+    if (rota || poco) l.push([c, (rota ? 1000 : 0) + (poco ? 1000 : 0) + N[c], rota && poco ? "Se vende mucho y queda poco" : rota ? "Se vende mucho" : "Queda poco"]);
+  });
+  l.sort(function (a, b) { return b[1] - a[1]; }); l = l.slice(0, 120).map(function (x) { return [x[0], x[2]]; });
+  f4PropPon("F4_RANK", { t: ahora, l: l }); return l;
+}
+function f4Sugeridos(n, fuera) {
+  var lim = f4Ahora() - 21 * 86400, no = {}, por = {}, tope = Math.ceil(n / 2), out = [];
+  (fuera || []).forEach(function (c) { no[c] = 1; });
+  f4InvFilas().forEach(function (f) { if (F4_FIN[String(f.Estado)] && Number(f.t) > lim) no[String(f["Código"])] = 1; });
+  f4Rank().forEach(function (x) { var fam = (String(x[0]).match(/^[A-Z]+/) || ["#"])[0]; if (out.length >= n || no[x[0]] || (por[fam] || 0) >= tope) return; por[fam] = (por[fam] || 0) + 1; out.push({ c: x[0], pq: x[1] }); });
+  return out;
+}
 function f4ContVigente() {
-  var c = cfgPortal().conteo, props = PropertiesService.getScriptProperties(), hist = {};
-  try { hist = JSON.parse(props.getProperty("F4_CONT_HIST") || "{}"); } catch (e) {}
-  if (c && c.id && Array.isArray(c.codigos)) {
-    var id = String(c.id).slice(0, 40), cods = c.codigos.map(f4Cod).filter(String).slice(0, 15);
-    if (JSON.stringify(hist[id] || []) !== JSON.stringify(cods)) {   // conteo nuevo (o cambiado): se guarda lo asignado, solo los últimos 8
-      hist[id] = cods; var ks = Object.keys(hist).sort(); while (ks.length > 8) delete hist[ks.shift()];
-      props.setProperty("F4_CONT_HIST", JSON.stringify(hist));
-    }
+  var c = cfgPortal().conteo, hoy = f4Hoy(), hist = f4Prop("F4_CONT_HIST", {}), pq = f4Prop("F4_CONT_PQ", {}), cambio = false;
+  if (c && c.id) {
+    var id = String(c.id).slice(0, 40), nue = null;
+    if (Array.isArray(c.codigos) && c.codigos.length) { nue = c.codigos.map(f4Cod).filter(String).slice(0, 15); if (c.porque) nue.forEach(function (k) { if (c.porque[k]) pq[k] = String(c.porque[k]).slice(0, 80); }); if (JSON.stringify(hist[id] || []) === JSON.stringify(nue)) nue = null; }
+    else if (c.auto && !hist[id]) nue = f4Sugeridos(Math.min(15, Number(c.auto) || 8), []).map(function (x) { pq[x.c] = x.pq; return x.c; });
+    if (nue) { hist[id] = nue; var ks = Object.keys(hist).sort(); while (ks.length > 8) delete hist[ks.shift()]; cambio = true; }
   }
-  var ids = Object.keys(hist).sort(); if (!ids.length) return null;
-  var cur = c && c.id && hist[String(c.id).slice(0, 40)] ? String(c.id).slice(0, 40) : ids[ids.length - 1];
-  var contado = {};   // código → último conteo (id) en que se contó
-  pdFilas(pdHoja("Conteos", F4_CNT), F4_CNT).forEach(function (f) { var k = String(f["Código"]), i = String(f.id); if (!contado[k] || contado[k] < i) contado[k] = i; });
-  var cod = hist[cur].slice(), pend = [];
-  ids.forEach(function (i) { if (i >= cur) return; hist[i].forEach(function (k) { if ((!contado[k] || contado[k] < i) && cod.indexOf(k) < 0) { cod.push(k); pend.push(k); } }); });
-  return { id: cur, cod: cod.slice(0, 25), pend: pend };
+  if (cambio) { f4PropPon("F4_CONT_HIST", hist); f4PropPon("F4_CONT_PQ", pq); }
+  var X = f4Prop("F4_CONT_X", []), ids = Object.keys(hist).sort(); if (!ids.length && !X.length) return null;
+  var cur = c && c.id && hist[String(c.id).slice(0, 40)] ? String(c.id).slice(0, 40) : ids.length ? ids[ids.length - 1] : hoy;
+  var dia = {}, tt = {}; f4InvFilas().forEach(function (f) { if (!F4_FIN[String(f.Estado)]) return; var k = String(f["Código"]), d = String(f.dia); if (!dia[k] || dia[k] < d) dia[k] = d; tt[k] = Math.max(tt[k] || 0, Number(f.t) || 0); });
+  var cod = [], pend = [], ext = [], mete = function (k, l) { if (cod.indexOf(k) >= 0) return; cod.push(k); if (l) l.push(k); };
+  X.forEach(function (x) { if (!(tt[x.c] >= x.t) || dia[x.c] === hoy) { mete(x.c, ext); if (x.pq) pq[x.c] = x.pq; } });
+  (hist[cur] || []).forEach(function (k) { if (!dia[k] || dia[k] < cur || dia[k] === hoy) mete(k); });
+  ids.forEach(function (i) { if (i < cur) hist[i].forEach(function (k) { if (!dia[k] || dia[k] < i) mete(k, pend); }); });
+  if (!cod.length) return null;
+  return { id: cur, cod: cod.slice(0, 40), pend: pend, ext: ext, pq: pq };
+}
+function f4ContSale(v) { var p = {}; v.cod.forEach(function (k) { if (v.pq[k]) p[k] = v.pq[k]; }); return { id: v.id, codigos: v.cod, pend: v.pend, ext: v.ext, pq: p }; }
+function f4InvFila(f) {
+  return { id: String(f.id), c: String(f["Código"]), n: Number(f["Contó"]), n1: Number(f["Primer conteo"]), sis: Number(f.Sistema), des: Number(f["Sin despachar"]) || 0, dif: Number(f.Diferencia) || 0,
+    est: String(f.Estado), ex: String(f["Explicación"] || ""), quien: String(f["Quién contó"] || ""), dia: String(f.dia), t: Number(f.t) || 0, tr: Number(f.tr) || 0, imp: String(f.imp) === "1" };
 }
 function f4ContLista(q, quien) {
-  var v = f4ContVigente(); if (!v) return { estado: "ok", conteo: null, hechos: {} };
-  var hechos = {}; pdFilas(pdHoja("Conteos", F4_CNT), F4_CNT).forEach(function (f) { if (String(f.id) === v.id) hechos[String(f["Código"])] = { n: Number(f.Contado), t: Number(f.t) || 0, quien: String(f.quien || "") }; });
-  return { estado: "ok", conteo: { id: v.id, codigos: v.cod, pend: v.pend }, hechos: hechos };
+  var v = f4ContVigente(), hoy = f4Hoy(), hechos = {}, F = f4InvFilas().map(f4InvFila), r = { estado: "ok", v: 2, conteo: v ? f4ContSale(v) : null, hechos: hechos };
+  F.forEach(function (f) { if (f.dia === hoy && ["recontar", "reemplazado"].indexOf(f.est) < 0) hechos[f.c] = f; });
+  if (quien === "admin") { var lim = f4Ahora() - 45 * 86400; r.difs = F.filter(function (f) { return ["diferencia", "trabajando", "revisar"].indexOf(f.est) >= 0 || (["corregido", "sin corregir"].indexOf(f.est) >= 0 && f.tr > lim); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 80); }
+  return r;
 }
 function f4ContGuarda(q, quien) {
-  var v = f4ContVigente(), c = f4Cod(q.cod), n = Number(q.n);
+  var v = f4ContVigente(), c = f4Cod(q.cod), n = Number(q.n), hoy = f4Hoy(), avisa = null;
   if (!v || v.cod.indexOf(c) < 0) return { estado: "error", msg: "Ese código no está en el conteo de hoy" };
-  if (!isFinite(n) || n < 0 || n > 99999 || Math.floor(n) !== n) return { estado: "error", msg: "Escribe un número entero (0 si no hay)" };
+  if (String(q.n || "") === "" || !isFinite(n) || n < 0 || n > 99999 || Math.floor(n) !== n) return { estado: "error", msg: "Escribe un número entero (0 si no hay)" };
+  var p = f4Ids()[c]; if (!p) return { estado: "error", msg: "Ese código no está en el sistema" };
+  var est; try { est = f4Estante(); } catch (e) { return { estado: "error", msg: "No se pudo comparar con el sistema. Toca GUARDAR otra vez en un minuto." }; }
+  var sis = Number(est[p[0]]) || 0, des = f4SinDespachar(c), esp = sis + des, dif = n - esp, ab = Math.abs(dif);
+  var imp = dif !== 0 && (sis < 0 || ab * (Number(p[1]) || 0) >= 20 || (ab >= 2 && ab >= 0.2 * Math.max(1, esp))), nom = quien === "admin" ? "administración" : f4Nombre(quien);
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var h = pdHoja("Conteos", F4_CNT), f = pdFilas(h, F4_CNT).filter(function (x) { return String(x.id) === v.id && String(x["Código"]) === c; })[0], nom = quien === "admin" ? "administración" : f4Nombre(quien);
-    if (f) pdPon(h, F4_CNT, f.fila, { "Contado": n, "t": f4Ahora(), "quien": nom }); else h.appendRow([v.id, c, n, f4Ahora(), nom]);
+    var h = pdHoja("Inventario contado", F4_INV), F = pdFilas(h, F4_INV).filter(function (x) { return String(x["Código"]) === c; });
+    if (F.some(function (x) { return String(x.Estado) === "trabajando" && f4Ahora() - Number(x.tr) < 300; })) return { estado: "error", msg: "Reinhard está corrigiendo ese código ahora mismo. Espera un momento." };
+    var f = F.filter(function (x) { return f4DiaTxt(x.dia) === hoy && ["cuadra", "confirmar", "diferencia"].indexOf(String(x.Estado)) >= 0; })[0];
+    var e = dif === 0 ? "cuadra" : f && String(f.Estado) !== "cuadra" ? "diferencia" : "confirmar";
+    var vals = { "Contó": n, "Sistema": sis, "Sin despachar": des, "Diferencia": dif, "Estado": e, "Quién contó": nom, "t": f4Ahora(), "imp": imp ? "1" : "" };
+    if (f) pdPon(h, F4_INV, f.fila, vals);
+    else { vals.Fecha = hoy.split("-").reverse().join("/"); vals["Código"] = c; vals["Primer conteo"] = n; vals["Porqué"] = v.pq[c] || ""; vals.ts = f4Ahora(); vals.id = "i" + Utilities.getUuid().replace(/-/g, "").slice(0, 12); vals.dia = hoy; h.appendRow(pdFila(F4_INV, vals)); }
+    if (e !== "confirmar") F.forEach(function (x) { if ((!f || x.fila !== f.fila) && String(x.Estado) === "diferencia") pdPon(h, F4_INV, x.fila, { "Estado": "reemplazado", "Explicación": "Se contó otra vez el " + hoy }); });   // nunca dos correcciones por lo mismo
+    if (e === "diferencia" && imp && !(f && String(f.Estado) === "diferencia")) avisa = { ti: "Diferencia de inventario · " + c, tx: nom + " contó " + n + " y debían ser " + esp + " (" + (dif > 0 ? "sobran " : "faltan ") + ab + "). Lo contó dos veces." };
   } finally { lock.releaseLock(); }
+  if (avisa) try { avEmite([avisa]); } catch (e2) { Logger.log("aviso diferencia: " + (e2 && e2.message || e2)); }
   return f4ContLista(q, quien);
+}
+function f4ContMete(L) {   // agrega códigos a la lista: [{c, pq}]
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var hoy = f4Hoy(), tt = {}; f4InvFilas().forEach(function (f) { if (F4_FIN[String(f.Estado)]) tt[String(f["Código"])] = [Number(f.t) || 0, String(f.dia)]; });
+    var X = f4Prop("F4_CONT_X", []).filter(function (x) { return !(tt[x.c] && tt[x.c][0] >= x.t && tt[x.c][1] !== hoy); });
+    L.forEach(function (a) { X = X.filter(function (x) { return x.c !== a.c; }); X.push({ c: a.c, pq: a.pq || "", t: f4Ahora() }); });
+    f4PropPon("F4_CONT_X", X.slice(-40));
+  } finally { lock.releaseLock(); }
+}
+function f4ContMas(q, quien) {
+  var v = f4ContVigente(), cod = v ? v.cod : [], hoy = f4Hoy(), ok = {}; f4InvFilas().forEach(function (f) { if (F4_FIN[String(f.Estado)] && String(f.dia) === hoy) ok[String(f["Código"])] = 1; });
+  if (cod.filter(function (k) { return !ok[k]; }).length) return { estado: "error", msg: "Primero termina los que te faltan; después pides más." };
+  var L = f4Sugeridos(5, cod); if (!L.length) return { estado: "error", msg: "Por ahora no hay más artículos importantes por contar." };
+  f4ContMete(L); return f4ContLista(q, quien);
+}
+function f4ContAgrega(q) {
+  var v = f4ContVigente(), cod = v ? v.cod : [], L;
+  if (String(q.pc) === "auto") { L = f4Sugeridos(5, cod); if (!L.length) return { estado: "error", msg: "No hay más sugeridos: todo lo importante se contó en las últimas 3 semanas" }; }
+  else {
+    var ids = f4Ids(), mal = []; L = String(q.pc || "").split(/[\s,;]+/).map(f4Cod).filter(String).slice(0, 15).map(function (c) { if (!ids[c]) mal.push(c); return { c: c, pq: "Lo pidió Reinhard" }; });
+    if (!L.length) return { estado: "error", msg: "Escribe uno o varios códigos" }; if (mal.length) return { estado: "error", msg: "No encontré en el sistema: " + mal.join(", ") };
+  }
+  f4ContMete(L); return f4ContLista(q, "admin");
+}
+function f4ContQuita(q) {
+  var c = f4Cod(q.pc), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { f4PropPon("F4_CONT_X", f4Prop("F4_CONT_X", []).filter(function (x) { return x.c !== c; })); } finally { lock.releaseLock(); }
+  return f4ContLista(q, "admin");
+}
+function f4DifRes(q) {
+  var id = f4Id(q.id), r = String(q.r), mo = String(q.mo || "").replace(/\s+/g, " ").trim().slice(0, 200), f = null, lock = LockService.getScriptLock(); if (["ok", "no", "rec"].indexOf(r) < 0) return { estado: "error", msg: "Acción no válida" };
+  var pon = function (vals) { var h = pdHoja("Inventario contado", F4_INV), x = pdFilas(h, F4_INV).filter(function (y) { return String(y.id) === id; })[0]; if (x) pdPon(h, F4_INV, x.fila, vals); };
+  lock.waitLock(20000);
+  try {
+    f = f4InvFilas().filter(function (x) { return String(x.id) === id; })[0]; var e = f ? String(f.Estado) : "";
+    if (!(e === "diferencia" || ((e === "revisar" || (e === "trabajando" && f4Ahora() - Number(f.tr) > 300)) && r !== "ok"))) return { estado: "error", msg: "Esa diferencia ya se atendió" };
+    f = f4InvFila(f); pon(r === "ok" ? { "Estado": "trabajando", "tr": f4Ahora() } : { "Estado": r === "no" ? "sin corregir" : "recontar", "Explicación": mo || (r === "no" ? "Se dejó como estaba" : "Reinhard pidió contarlo otra vez"), "tr": f4Ahora() });
+  } finally { lock.releaseLock(); }
+  if (r === "rec") f4ContMete([{ c: f.c, pq: "Reinhard pide contarlo otra vez" }]);
+  if (r !== "ok") return f4ContLista(q, "admin");
+  // corregir: se suma o resta la diferencia (no se pone un total), así lo vendido después del conteo no se pierde
+  var tx = "Conteo físico del " + f.dia.split("-").reverse().join("/") + " (" + f.quien + "): contó " + f.n + "; el sistema decía " + f.sis + (f.des ? " y " + f.des + " de notas sin despachar" : "") + ". Diferencia " + (f.dif > 0 ? "+" : "") + f.dif + "." + (mo ? " " + mo : ""), msg = "", est = "diferencia", envio = false;
+  try {
+    var p = f4Ids()[f.c], pid = p ? f3Id(p[0]) : ""; if (pid.length !== 24) throw new Error("no encontré el producto en el sistema");
+    var antes = Number(f4Estante(true)[pid]) || 0; if (antes + f.dif < 0) throw new Error("quedaría en negativo (hoy hay " + antes + "): pide contarlo otra vez");
+    envio = true; var rr = f3V2("put", "products/" + pid + "/stock", { warehouse_id: f4Almacen(), stock_variation: f.dif, description: tx.slice(0, 250) });
+    var desp = Number(f4Estante(true)[pid]) || 0, bien = [200, 201, 204].indexOf(rr.codigo) >= 0;
+    if (desp === antes + f.dif) { est = "corregido"; msg = tx + " Inventario: " + antes + " → " + desp + "."; }
+    else if (!bien && desp === antes) msg = "El sistema no aceptó la corrección (respondió " + rr.codigo + "). No cambió nada.";
+    else { est = "revisar"; msg = "Revisa " + f.c + " en el sistema: había " + antes + ", debía quedar en " + (antes + f.dif) + " y marca " + desp + "."; }
+  } catch (e3) { est = envio ? "revisar" : "diferencia"; msg = envio ? "Se cortó la conexión al corregir: revisa el stock de " + f.c + " antes de repetir." : "No se corrigió: " + (e3 && e3.message || e3) + "."; }
+  lock = LockService.getScriptLock(); lock.waitLock(20000); try { pon({ "Estado": est, "Explicación": msg, "tr": f4Ahora() }); } finally { lock.releaseLock(); }
+  var out = f4ContLista(q, "admin"); if (est !== "corregido") { out.estado = "error"; out.msg = msg; } return out;
 }
 
 
@@ -497,13 +635,7 @@ function f4EnviaA(tags, av) {
 }
 // Resta del inventario lo que la nota ya no lleva (pedido − hay), con la API v2 (variación relativa). Devuelve un texto para el aviso.
 function f4AjustaInv(L, cam, num) {
-  var P = PropertiesService.getScriptProperties(), wh = P.getProperty("F4_ALMACEN_ID") || "";
-  if (!wh) {
-    var rw = f3V2("get", "warehouses"), lw = rw && rw.datos ? (rw.datos.data || rw.datos.items || rw.datos) : [];
-    if (rw.codigo !== 200 || !Array.isArray(lw) || !lw.length) return "No pude ajustar el inventario: no encontré el almacén en el sistema (respondió " + rw.codigo + "). Ajústalo a mano.";
-    var w = lw.filter(function (x) { return x.default || x.isDefault || x["default_warehouse"]; })[0] || lw[0]; wh = String(w.id || w._id || ""); if (lw.length > 1 && !(w.default || w.isDefault || w["default_warehouse"])) return "No ajusté el inventario: hay varios almacenes y no sé cuál es el principal. Ajústalo a mano.";
-    if (wh) P.setProperty("F4_ALMACEN_ID", wh);
-  }
+  var wh = ""; try { wh = f4Almacen(); } catch (e) { return "No pude ajustar el inventario: no encontré el almacén principal. Ajústalo a mano."; }
   var ok = [], mal = [];
   L.forEach(function (l) {
     var k = f4Cod(pdSku(l)), x = cam[k]; if (!x) return; var dv = -(Number(x.ped) - Number(x.hay)); if (!dv) return;

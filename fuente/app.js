@@ -2229,14 +2229,14 @@ function admPend(){
   const cam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
   return [["ad", "ped", "Pedidos por convertir", AD.ped.length, "bolsa"], ["ad", "ped", "Pedidos por revisar", AD.rev.length, "bolsa"], ["ad", "ped", "Notas con stock por corregir", stock, "doc"], ["ad", "ped", "Notas BCV sin descuento", bcv, "doc"],
     ["ad", "cob", "Cobros por registrar", AD.cb ? admCobN() : 0, "cobro"], ["ad", "fac", "Facturas y retenciones", AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length, "factura"],
-    ["f4", "cam", "Cambios por aprobar", cam, "lista"], ["f5", "dev", "Devoluciones por resolver", typeof f5Pend === "function" ? f5Pend() : 0, "devol"]].filter(x => x[3] > 0);
+    ["f4", "cam", "Cambios por aprobar", cam, "lista"], ["ta", "difs", "Diferencias de inventario", taPend().length, "lista"], ["f5", "dev", "Devoluciones por resolver", typeof f5Pend === "function" ? f5Pend() : 0, "devol"]].filter(x => x[3] > 0);
 }
 const admFila = ([a, k, l, n, i, sub], rojo) => `<button class="esf" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n ? `<em class="num${rojo ? " rj" : ""}">${n}</em>` : ""}<i aria-hidden="true">›</i></button>`;
 function admInicio(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
   const P = admPend(), hay = k => P.some(x => x[1] === k), caja = (t, L, r) => `<div class="box esp"><span class="lbl">${t}</span><div class="esl">${L.map(x => admFila(x, r)).join("")}</div></div>`;
   const nX = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nM = F4.dem ? F4.dem.length : 0;
-  const alm = [["f4", "desp", "Por despachar", nX, "camion", "Notas que faltan por entregar"], ["f4", "tar", "Tareas de Emerson", 0, "lista", "Sus tareas y el conteo del día"]];
+  const alm = [["f4", "desp", "Por despachar", nX, "camion", "Notas que faltan por entregar"], ["f4", "tar", "Tareas de Emerson", 0, "lista", "Sus tareas y qué debe contar"]];
   if(!hay("cam")) alm.push(["f4", "cam", "Cambios en notas", 0, "doc", "Cuando la mercancía no alcanza"]);
   if(!hay("dev")) alm.push(["f5", "dev", "Devoluciones y garantías", 0, "devol", "Casos y garantías por modelo"]);
   return (P.length ? caja("Te toca a ti", P, true) : `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`)
@@ -2277,8 +2277,8 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "cam", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "cam", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "dif", "cam", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "dif", "cam", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "dif" ? difAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
   if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
   else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
@@ -4264,7 +4264,7 @@ renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
 /* --- Administración: demanda sin stock y cola de despachos --- */
 async function f4AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F4.ult < 120000)) return; F4.ult = Date.now();
-  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
+  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null, taCarga()]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
   admBadge(); if(VISTA === "admin") admRender();
 }
 function f4HoyBtns(){
@@ -4344,45 +4344,86 @@ document.addEventListener("click", async e => {
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
-const TA = { d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"" } };
+const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"" } };
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
-    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; TA.err = ""; } else TA.err = "No se pudieron cargar las tareas."; }catch(e){ TA.err = "Sin conexión: no se pudieron cargar las tareas."; }
+    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; if(c && Array.isArray(c.difs)) TA.difs = c.difs; TA.err = ""; } else TA.err = "No se pudieron cargar las tareas."; }catch(e){ TA.err = "Sin conexión: no se pudieron cargar las tareas."; }
 }
 const taCodDesc = c => { const i = BY[c]; return i ? String(i.m || "").split(" · ").slice(0, 2).join(" · ") : ""; };
 function taHtml(){
   /* van arriba de los despachos y siempre dicen algo (cargando, error o sin tareas): antes, si fallaban, no se veía nada */
   const d = TA.d, tit = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`; if(!d) return tit + `<div class="${TA.err ? "msg" : "box"}">${TA.err ? esc(TA.err) : `<p class="hint">Cargando…</p>`}</div>`;
-  const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {}, nh = cn ? cn.codigos.filter(c => hechos[c] != null).length : 0;
-  if(!d.fija.on && !l.length && !cn) return tit + `<div class="box"><p class="hint">Hoy no tienes tareas.</p></div>`;
-  let h = tit;
-  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${(cn.pend || []).length ? " (" + cn.pend.length + " pendientes de antes)" : ""}${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
+  const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {};
+  const fin = cn ? cn.codigos.filter(c => taFin(hechos[c])).length : 0, todo = cn && fin === cn.codigos.length, mas = d.v >= 2 ? `<button class="ghost" data-ta="mas">Dame 5 artículos para contar</button>` : "";
+  if(!d.fija.on && !l.length && !cn) return tit + `<div class="box"><p class="hint">Hoy no tienes tareas pendientes.${mas ? " Si te queda tiempo, pide un lote corto para revisar el inventario." : ""}</p>${mas}</div>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  let h = tit + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${todo ? "Contaste los " + cn.codigos.length + " artículos. ¡Gracias!" : `${cn.codigos.length} ${cn.codigos.length === 1 ? "artículo importante" : "artículos importantes"}${fin ? " · " + fin + " listos" : ""}`}</p></div><button class="${todo ? "ghost" : "send"}" data-ta="cnt">${todo ? "Revisar" : "CONTAR"}</button></div>`;
   if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
   h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
   return h;
 }
+/* un conteo está listo si cuadró o si ya confirmó la diferencia (el receptor anterior no mandaba «est»: guardado = listo) */
+const taFin = x => !!x && (!x.est || x.est !== "confirmar");
+const taDif = n => n > 0 ? "Sobran " + n : "Faltan " + Math.abs(n);
+const taCmp = x => `<div class="cmp"><span><small>${VISTA === "admin" ? "Contó" : "Contaste"}</small><b class="bs num">${esc(x.n)}</b></span><span><small>Debe haber</small><b class="bs num">${esc(x.sis + x.des)}</b></span><span class="${x.dif ? "mal" : "bien"}"><small>${x.dif ? (x.dif > 0 ? "Sobran" : "Faltan") : "Diferencia"}</small><b class="bs num">${Math.abs(x.dif)}</b></span></div>${x.des ? `<p class="hint">El sistema dice ${esc(x.sis)}, más ${esc(x.des)} de notas que no han salido.</p>` : ""}`;
 function taContarHtml(){
-  const d = TA.d, cn = d && d.conteo; if(!cn) return `<div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
-  return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2><p class="hint">Cuenta lo que hay en el estante y escribe el número, aunque sea 0. No necesitas saber lo que dice el sistema.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "")
-    + cn.codigos.map(c => { const h = (d.hechos || {})[c], v = TA.num[c] != null ? TA.num[c] : (h ? h.n : "");
-      return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${h ? `<span class="st ok">Guardado</span>` : (cn.pend || []).indexOf(c) >= 0 ? `<span class="st no">Pendiente de antes</span>` : ""}</div><p class="hint">${esc(taCodDesc(c))}</p><div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(v)}" placeholder="Cantidad" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${h ? "CAMBIAR" : "GUARDAR"}</button></div></div>`; }).join("");
+  const d = TA.d, cn = d && d.conteo; if(!cn) return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
+  const H = d.hechos || {}, v2 = d.v >= 2, fin = cn.codigos.filter(c => taFin(H[c])).length, todo = fin === cn.codigos.length;
+  let h = `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2>`;
+  h += `<div class="box porq"><b>Por qué estos artículos</b><p>No salen al azar: son los que más se venden, los que ya quedan pocos o los que tienen el inventario en duda. Si el número está mal, prometemos lo que no hay o dejamos de vender lo que sí tenemos. Tu conteo lo corrige.</p>`
+    + (v2 ? `<ol><li>Cuenta <b>todo</b> lo que hay, también lo apartado de notas que no han salido.</li><li>Al guardar verás lo que dice el sistema.</li><li>Si no coincide, cuenta otra vez. Reinhard recibe la diferencia.</li></ol>` : "") + `</div>`;
+  h += `<p class="hint num">${fin} de ${cn.codigos.length} listos</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  h += cn.codigos.map(c => { const x = H[c], conf = x && x.est === "confirmar", listo = x && taFin(x), ed = TA.num[c], abre = !listo || ed != null, pq = (cn.pq || {})[c] || ((cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "");
+    const pill = conf ? `<span class="st low">Cuenta otra vez</span>` : listo ? (x.est === "diferencia" ? `<span class="st dif">${taDif(x.dif)} · avisado</span>` : x.est === "corregido" ? `<span class="st ok">Corregido</span>` : x.est === "cuadra" ? `<span class="st ok">Coincide</span>` : `<span class="st ok">Guardado</span>`) : "";
+    const cmp = x && x.est ? taCmp(x) : "";
+    return `<div class="box cnt1${conf ? " conf" : listo ? " fin" : ""}"><div class="h"><b class="bs">${esc(c)}</b>${pill}</div><p class="hint">${esc(taCodDesc(c))}${pq ? `${taCodDesc(c) ? " · " : ""}<b>${esc(pq)}</b>` : ""}</p>${cmp}`
+      + (conf ? `<p><b>No coincide.</b> Revisa otros estantes, cajas y lo apartado, y escribe lo que hay.</p>` : "")
+      + (abre ? `<div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(ed != null ? ed : "")}" placeholder="${conf ? "Segundo conteo" : "Cuántos hay"}" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${conf ? "CONFIRMAR" : "GUARDAR"}</button></div>${conf ? `<button class="txt" data-ta="igual" data-c="${esc(c)}">Ya lo revisé: son ${esc(x.n)}</button>` : ""}` : ["corregido", "sin corregir", "trabajando", "revisar"].indexOf(x.est) < 0 ? `<button class="txt" data-ta="edita" data-c="${esc(c)}">Cambiar</button>` : "") + `</div>`; }).join("");
+  if(todo && v2) h += `<div class="box masc"><b>Terminaste el conteo</b><p class="hint">Si te queda tiempo, pide otro lote corto de artículos importantes.</p><button class="send" data-ta="mas">DAME 5 MÁS</button></div>`;
+  return h;
 }
-document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
+/* administración: diferencias por resolver y lo ya corregido */
+const taPend = () => (TA.difs || []).filter(x => ["diferencia", "trabajando", "revisar"].indexOf(x.est) >= 0);
+function difAdmHtml(){
+  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Inventario contado</h2><p class="hint">Emerson contó dos veces cada uno de estos. Al corregir, la app suma o resta la diferencia en Holded y deja escrita la explicación con la fecha.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  if(!TA.difs) return h + `<div class="box"><p class="hint">${TA.err ? esc(TA.err) : TA.d ? "Falta pegar la versión nueva del archivo «fase4» en Apps Script." : "Cargando…"}</p></div>`;
+  const P = taPend(), R = TA.difs.filter(x => P.indexOf(x) < 0), fe = x => x.dia.split("-").reverse().join("/");
+  h += P.length ? P.map(x => `<div class="box cnt1 conf"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.imp ? "dif" : "low"}">${taDif(x.dif)}${x.imp ? " · importante" : ""}</span></div><p class="hint">${esc(taCodDesc(x.c))} · ${esc(x.quien)}, ${esc(fe(x))}${x.n1 !== x.n ? ` · primer conteo: ${esc(x.n1)}` : ""}</p>${taCmp(x)}${x.ex ? `<div class="msg">${esc(x.ex)}</div>` : ""}`
+    + (x.est === "diferencia" ? `<input class="fld" data-tamo="${esc(x.id)}" value="${esc(TA.mo[x.id] || "")}" placeholder="Motivo, si lo sabes (opcional)" aria-label="Motivo"><button class="send" data-ta="dif" data-r="ok" data-id="${esc(x.id)}">CORREGIR INVENTARIO (${x.dif > 0 ? "+" : "−"}${Math.abs(x.dif)})</button>` : x.est === "trabajando" ? `<p class="hint">Corrigiendo… Si sigue así en 5 minutos, revisa el stock en Holded.</p>` : "")
+    + `<div class="f"><button class="txt" data-ta="dif" data-r="rec" data-id="${esc(x.id)}">Que lo cuente otra vez</button><button class="txt" data-ta="dif" data-r="no" data-id="${esc(x.id)}">${x.est === "diferencia" ? "Dejar como está" : "Ya lo revisé"}</button></div></div>`).join("") : `<div class="box"><p class="hint">No hay diferencias por resolver.</p></div>`;
+  if(R.length) h += `<h2 class="bs" style="margin-top:14px">Resueltas · últimos 45 días</h2>` + R.map(x => `<div class="box cnt1"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.est === "corregido" ? "ok" : "low"}">${x.est === "corregido" ? "Corregido " + (x.dif > 0 ? "+" : "−") + Math.abs(x.dif) : "Sin corregir"}</span></div><p class="hint">${esc(x.ex)}</p></div>`).join("");
+  return h;
+}
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; if(e.target.id === "taAdd") TA.add = e.target.value; if(e.target.dataset && e.target.dataset.tamo) TA.mo[e.target.dataset.tamo] = e.target.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-ta]"); if(!b || TA.busy) return; const k = b.dataset.ta, adm = VISTA === "admin";
   const redib = () => { if(adm) admRender(); else f4DesRender(); };
   if(k === "cnt"){ TA.vista = "conteo"; TA.msg = ""; f4DesRender(); window.scrollTo(0, 0); return; }
   if(k === "vuelve"){ TA.vista = ""; f4DesRender(); return; }
-  if((k === "ok" || k === "guarda") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
+  if(k === "edita"){ TA.num[b.dataset.c] = ""; f4DesRender(); const i = $("vDes").querySelector('[data-tan="' + b.dataset.c + '"]'); if(i) i.focus(); return; }
+  if((k === "ok" || k === "guarda" || k === "igual" || k === "mas") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
   if(k === "ok"){ TA.busy = true; const id = b.dataset.id;
     try{ const r = await taSrv()("f4tarok", { id }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; if(!r.conteo) TA.d.conteo = null; } else TA.msg = (r && r.msg) || "No se pudo guardar."; }catch(_){ TA.msg = "Sin conexión: no se guardó."; }
     TA.busy = false; await taCarga(); redib(); return; }
-  if(k === "guarda"){ const c = b.dataset.c, v = String(TA.num[c] != null ? TA.num[c] : (($("vDes").querySelector('[data-tan="' + c + '"]') || {}).value || "")).trim(); if(v === ""){ TA.msg = "Escribe la cantidad de " + c + " (0 si no hay)."; f4DesRender(); return; }
+  if(k === "mas"){ TA.busy = true; const bt = btOcupa(b, "Buscando…", "Listo");
+    try{ const r = await taSrv()("f4contmas"); if(r && r.estado === "ok"){ TA.d.conteo = r.conteo; TA.d.hechos = r.hechos || {}; TA.msg = ""; TA.vista = "conteo"; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo. Intenta de nuevo."); }catch(_){ bt.mal("Sin conexión."); }
+    TA.busy = false; f4DesRender(); return; }
+  if(k === "guarda" || k === "igual"){ const c = b.dataset.c, v = k === "igual" ? String(TA.d.hechos[c].n) : String(TA.num[c] != null ? TA.num[c] : (($("vDes").querySelector('[data-tan="' + c + '"]') || {}).value || "")).trim(); if(v === ""){ TA.msg = "Escribe la cantidad de " + c + " (0 si no hay)."; f4DesRender(); return; }
     TA.busy = true; const bt = btOcupa(b, "Guardando…", "Guardado");
-    try{ const r = await taSrv()("f4cont", { cod:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
+    try{ const r = await taSrv()("f4cont", { cod:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; if(r.conteo) TA.d.conteo = r.conteo; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
     TA.busy = false; f4DesRender(); return; }
   // administración
+  if(k === "difs"){ AD.tab = "dif"; TA.msg = ""; admRender(); window.scrollTo(0, 0); taCarga().then(() => { admBadge(); admRender(); }); return; }
+  if(k === "cadd" || k === "cauto" || k === "cx" || k === "dif"){
+    const re = b.dataset.r, sure = k === "dif" ? (re === "ok" ? "Toca otra vez: corrige el inventario" : re === "no" ? "Toca otra vez: no se corrige" : "") : ""; if(sure && !f3Sure(b, sure)) return;
+    if(k === "cadd" && !TA.add.trim()){ TA.msg = "Escribe uno o varios códigos."; admRender(); return; }
+    TA.busy = true; const bt = btOcupa(b, k === "dif" && re === "ok" ? "Corrigiendo…" : "Guardando…", "Listo");
+    try{ const r = k === "dif" ? await admSrv("f4difres", { id:b.dataset.id, r:re, mo:TA.mo[b.dataset.id] || "" }) : await admSrv(k === "cx" ? "f4contx" : "f4contadd", { pc:k === "cauto" ? "auto" : k === "cx" ? b.dataset.c : TA.add });
+      if(r && r.difs) TA.difs = r.difs; if(r && r.hechos && TA.d){ TA.d.conteo = r.conteo; TA.d.hechos = r.hechos; }
+      if(r && r.estado === "ok"){ TA.msg = ""; if(k === "cadd") TA.add = ""; await bt.ok(); } else { TA.msg = (r && r.msg) || "No se pudo guardar."; bt.mal("No se pudo"); } }
+    catch(_){ TA.msg = k === "dif" ? "Sin respuesta. Vuelve a abrir esta pantalla antes de repetir." : "Sin conexión."; bt.mal("Sin respuesta"); }
+    TA.busy = false; admBadge(); admRender(); return; }
   if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); return; }
   if(k === "fija"){ TA.busy = true; const bt = btOcupa(b, "Guardando…", "Listo");
     try{ const r = await admSrv("f4tarfija", { on: TA.d && TA.d.fija.on ? 0 : 1 }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
@@ -4400,11 +4441,11 @@ function taAdmHtml(){
   h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
   h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
   const l = d.libres || []; h += l.length ? l.map(t => `<div class="box faq"><div><b>${esc(t.ti)}</b><p class="hint">${t.hecha ? "Hecha hoy" : "Pendiente"}${t.para ? " · para " + esc(t.para) : ""}${t.no ? " · " + esc(t.no) : ""}</p></div><button class="txt" data-ta="quita" data-id="${esc(t.id)}">Quitar</button></div>`).join("") : `<div class="box"><p class="hint">No hay tareas libres abiertas.</p></div>`;
-  h += `<h2 class="bs" style="margin-top:14px">Conteo del día</h2>`;
-  const cn = d.conteo; if(!cn) return h + `<div class="box"><p class="hint">No hay conteo armado. Dime «arma el conteo» y yo elijo los códigos.</p></div>`;
-  const hh = d.hechos || {};
-  h += `<p class="hint">Conteo ${esc(cn.id)} · ${Object.keys(hh).length} de ${cn.codigos.length} contados. Lo que dice el sistema se muestra solo aquí.</p>` + cn.codigos.map(c => { const x = hh[c], sk = typeof stock === "function" ? stock(c) : null, dif = x && sk != null ? x.n - sk : null;
-    return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${dif === 0 ? "ok" : dif == null ? "ok" : "no"}">${dif === 0 ? "Coincide" : dif == null ? "Contado" : "Diferencia " + (dif > 0 ? "+" : "") + dif}</span>` : `<span class="st">${(cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "Sin contar"}</span>`}</div><p class="hint">${esc(taCodDesc(c))}</p><p class="hint">Contó: <b>${x ? esc(x.n) : "—"}</b> · Sistema: <b>${sk != null ? esc(sk) : "—"}</b>${x && x.quien ? " · " + esc(x.quien) : ""}</p></div>`; }).join("");
+  h += `<h2 class="bs" style="margin-top:14px">Artículos para contar</h2>`; const cn = d.conteo, hh = d.hechos || {}, np = taPend().length;
+  if(d.v >= 2) h += `<div class="box"><p class="hint">Agrega los que quieras que verifique (varios separados por coma), o pide 5 sugeridos: los que más se venden o ya quedan pocos.</p><div class="f"><input class="fld" id="taAdd" value="${esc(TA.add)}" placeholder="MT608, C154A" autocapitalize="characters" autocomplete="off" aria-label="Códigos para contar"><button class="send" data-ta="cadd">AGREGAR</button></div><button class="ghost" data-ta="cauto" style="margin-top:8px">+ 5 sugeridos</button></div><button class="ghost" data-ta="difs">Inventario contado${np ? " · " + np + " por resolver" : ""}</button>`;
+  if(!cn) return h + `<div class="box"><p class="hint">No hay nada por contar ahora mismo.</p></div>`;
+  h += `<p class="hint">${cn.codigos.filter(c => taFin(hh[c])).length} de ${cn.codigos.length} listos</p>` + cn.codigos.map(c => { const x = hh[c], pq = (cn.pq || {})[c] || "", ext = (cn.ext || []).indexOf(c) >= 0;
+    return `<div class="box cnt1"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${x.est === "cuadra" || x.est === "corregido" || !x.est ? "ok" : "low"}">${x.est === "cuadra" ? "Coincide" : x.est === "confirmar" ? "Contando otra vez" : x.est === "corregido" ? "Corregido" : x.dif ? taDif(x.dif) : "Contado: " + esc(x.n)}</span>` : `<span class="st">${(cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "Sin contar"}</span>`}</div><p class="hint">${esc(taCodDesc(c))}${pq ? " · " + esc(pq) : ""}</p>${x && x.est ? taCmp(x) : ""}${ext && !x ? `<button class="txt" data-ta="cx" data-c="${esc(c)}">Quitar</button>` : ""}</div>`; }).join("");
   return h;
 }
 /* ---------- «No alcanza» (16 dic 2026, parte 1): el almacén pide bajar una cantidad y administración aprueba ---------- */

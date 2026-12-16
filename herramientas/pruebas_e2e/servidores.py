@@ -20,6 +20,10 @@ def f5adm():
     return {'estado': 'ok', 'pend': [c for c in L if c['est'] == 'p'], 'res': [c for c in L if c['est'] != 'p'], 'rep': sorted([dict(r, casos=len(r['casos'])) for r in rep.values()], key=lambda r: (-r['casos'], -r['pzs']))}
 def f4dem():
     return [{'c': c, 'n': 1, 'u': v['q'], 'v': ['Vendedor Prueba'], 'cl': [v['cli']] if v['cli'] else [], 't': int(time.time()), 'st': 0, 'hay': False} for c, v in F4['av'].items()]
+def cnt_():
+    H = F4.get('cnt', {}); return {'estado': 'ok', 'v': 2, 'conteo': {'id': '2026-12-17', 'codigos': F4.get('ext', []) + ['MT608', 'C154A'], 'pend': [], 'ext': F4.get('ext', []), 'pq': {'MT608': 'Se vende mucho y queda poco', 'C154A': 'Queda poco', 'MT1004': 'Se vende mucho'}},
+        'hechos': {k: v for k, v in H.items() if v['est'] != 'recontar'}, 'difs': [v for v in H.values() if v['est'] in ('diferencia', 'corregido', 'sin corregir')]}
+
 class Mock(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -30,13 +34,20 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'espera': r = {'estado': 'ok'}
         elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
         elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
-        elif a == 'f4tars': r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': {'id': '2026-12-17', 'codigos': ['MT608', 'C154A']}, 'hoy': '2026-12-16', 'admin': False}
+        elif a == 'f4tars': r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': cnt_()['conteo'], 'v': 2, 'hoy': '2026-12-16', 'admin': False}
         elif a == 'f4tarok':
             k_ = 'arch' if q.get('id') == 'archivar' else q.get('id'); F4[k_] = not F4.get(k_)
             r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': None, 'hoy': '2026-12-16'}
-        elif a == 'f4cont':
-            F4.setdefault('cnt', {})[q['cod']] = {'n': int(q['n']), 't': int(time.time()), 'quien': 'Emerson'}; r = {'estado': 'ok', 'conteo': {'id': '2026-12-17', 'codigos': ['MT608', 'C154A']}, 'hechos': F4['cnt']}
-        elif a == 'f4conts': r = {'estado': 'ok', 'conteo': {'id': '2026-12-17', 'codigos': ['MT608', 'C154A']}, 'hechos': F4.get('cnt', {})}
+        elif a == 'f4cont':   # el sistema dice 10 de cada uno y hay 2 de MT608 sin despachar
+            c_, n_ = q['cod'], int(q['n']); H_ = F4.setdefault('cnt', {}); v_ = H_.get(c_); des = 2 if c_ == 'MT608' else 0; dif = n_ - 10 - des
+            e_ = 'cuadra' if not dif else 'diferencia' if v_ and v_['est'] != 'cuadra' else 'confirmar'
+            H_[c_] = {'id': 'i' + c_, 'c': c_, 'n': n_, 'n1': v_['n1'] if v_ else n_, 'sis': 10, 'des': des, 'dif': dif, 'est': e_, 'ex': '', 'quien': 'Emerson', 'dia': '2026-12-17', 't': int(time.time()), 'tr': 0, 'imp': True}; r = cnt_()
+        elif a == 'f4contmas': F4['ext'] = ['MT1004', 'C183A']; r = cnt_()
+        elif a == 'f4contadd': F4.setdefault('ext', []).extend(['MT1200'] if q['pc'] == 'auto' else [q['pc'].upper()]); r = cnt_()
+        elif a == 'f4contx': F4['ext'].remove(q['pc']); r = cnt_()
+        elif a == 'f4difres':
+            x_ = [v for v in F4['cnt'].values() if v['id'] == q['id']][0]; x_['est'] = {'ok': 'corregido', 'no': 'sin corregir', 'rec': 'recontar'}[q['r']]; x_['ex'] = 'Conteo físico del 17/12/2026 (Emerson). ' + q.get('mo', ''); r = cnt_()
+        elif a == 'f4conts': r = cnt_()
         elif a == 'avalm':
             m = q.get('m', 'estado'); G = 4   # gracia corta para la prueba
             if m == 'aqui': F4['alm'] = int(time.time()); F4['almav'] = 0
