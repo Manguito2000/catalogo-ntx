@@ -41,7 +41,7 @@ function f4Ruta(q) {
   }
   if (a === "f4desps" || a === "f4despok") {
     var quien = f4Quien(q); if (!quien) return json({ estado: "no", msg: "No autorizado" });
-    return json(pdSeguro(function () { return a === "f4desps" ? f4DespLista() : f4DespSale(q, quien); }));
+    return json(pdSeguro(function () { if (a === "f4desps") { f4DespSinc(); return f4DespLista(); } return f4DespSale(q, quien); }));
   }
   if (a === "f4listos") {   // los pedidos listos para retirar de ESTE vendedor (administración ve todos)
     var adm2 = String(q.k || "") === ADMIN, tg2 = adm2 ? "admin" : vendedorDe(q); if (!tg2) return json({ estado: "no", msg: "No autorizado" });
@@ -169,6 +169,33 @@ function f4DespAlta(n) {
     h.appendRow(pdFila(F4_DESP, { "Nota": String(n.docNumber || ""), "Cliente": String(n.contactName || ""), "Vendedor": tag ? f4Nombre(tag) : "", "Líneas": JSON.stringify(lineas),
       "Total $": Math.round(Number(n.total) * 100) / 100, "Estado": "por despachar", "Entró": fecha(new Date(ts * 1000).toISOString()), "Salió": "", "Retira": "", id: id, tag: tag, ts: ts, tss: "", quien: "" }));
   } finally { lock.releaseLock(); }
+}
+/* Las notas por despachar se ponen al día con lo que dice la nota en Holded (si administración la editó después de convertirla). Se revisa al abrir
+   la cola, como mucho una vez cada 5 minutos y con UNA sola llamada (la lista de notas). Si algo cambió: renglones y total nuevos y marca
+   «Corregida · a imprimir»; si además subió una cantidad o entró un código, deja de estar «lista para retirar». Si Holded no responde, queda lo que había. */
+function f4DespMapa(l) { var m = {}; (l || []).forEach(function (x) { var c = String(x[0]); m[c] = (m[c] || 0) + (Number(x[1]) || 0); }); return m; }
+function f4DespSinc() {
+  var cache = CacheService.getScriptCache(); if (cache.get("F4_SINC")) return;
+  var lock = null;
+  try {
+    var esPor = function (f) { return String(f.Estado) === "por despachar"; };
+    var pend = pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).filter(esPor); if (!pend.length) return;
+    cache.put("F4_SINC", "1", 300);
+    var ahora = f4Ahora(), desde = Math.min.apply(null, pend.map(function (f) { return Number(f.ts) || ahora; })) - 75 * 86400, N = {};
+    pdGet("documents/invoice?starttmp=" + desde + "&endtmp=" + (ahora + 86400)).forEach(function (n) { N[String(n.id)] = n; });
+    lock = LockService.getScriptLock(); lock.waitLock(20000);
+    var h = pdHoja("Despachos", F4_DESP); f4Cabeza(h, F4_DESP, ["listo", "corr"]);
+    pdFilas(h, F4_DESP).filter(esPor).forEach(function (f) {                                  // se relee dentro del candado: pudo salir mientras tanto
+      var n = N[String(f.id)]; if (!n || !Array.isArray(n.products)) return;
+      var nue = f4DespMapa(n.products.map(function (p) { return [pdSku(p), p.units]; }).filter(function (x) { return x[0] && Number(x[1]) > 0; })), ks = Object.keys(nue); if (!ks.length) return;
+      var l = []; try { l = JSON.parse(String(f["Líneas"] || "[]")); } catch (e) {}
+      var vie = f4DespMapa(l), igual = ks.length === Object.keys(vie).length && ks.every(function (c) { return vie[c] === nue[c]; }); if (igual) return;
+      var v = { "Líneas": JSON.stringify(ks.map(function (c) { return [c, nue[c]]; })), "Total $": Math.round(Number(n.total) * 100) / 100, "corr": f4Ahora() };
+      if (ks.some(function (c) { return nue[c] > (vie[c] || 0); })) v.listo = "";
+      pdPon(h, F4_DESP, f.fila, v);
+    });
+  } catch (e) { Logger.log("poner al día los despachos: " + (e && e.message || e)); }
+  finally { if (lock) try { lock.releaseLock(); } catch (e2) {} }
 }
 function f4DespLista() {
   var lim = f4Ahora() - 10 * 86400;
