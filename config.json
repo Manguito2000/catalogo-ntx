@@ -56,12 +56,25 @@
   "_nota_devoluciones": "Vendedores (etiqueta) que ven «Devoluciones y garantías»; [\"*\"] = todos. Se abre a todos cuando el archivo devoluciones_apps_script.gs ya está pegado en Apps Script.",
   "avisos_equipo": [
     {
-      "id": "emerson-2026-12-15",
-      "desde": "2026-12-15T07:00:00-04:00",
-      "hasta": "2026-12-16T00:00:00-04:00",
+      "id": "emerson-2026-12-17",
+      "desde": "2026-12-17T07:00:00-04:00",
+      "hasta": "2026-12-18T00:00:00-04:00",
       "titulo": "Emerson está hoy en el almacén",
-      "texto": "Martes 15 de diciembre"
+      "texto": "Jueves 17 de diciembre"
     }
   ],
-  "_nota_avisos_equipo": "Mensajes que los vendedores ven cada vez que abren la app, entre 'desde' y 'hasta' (hora de Caracas, -04:00). Vencen solos. Este archivo es público: nada privado aquí."
+  "_nota_avisos_equipo": "Mensajes que los vendedores ven cada vez que abren la app, entre 'desde' y 'hasta' (hora de Caracas, -04:00). Vencen solos. Este archivo es público: nada privado aquí.",
+  "conteo": {
+    "id": "2026-12-17",
+    "codigos": [
+      "C154A",
+      "C267A",
+      "MT608",
+      "MT1203",
+      "MT1001",
+      "R20",
+      "BOB24",
+      "CAR1"
+    ]
+  }
 }
