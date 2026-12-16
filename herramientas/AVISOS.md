@@ -35,3 +35,8 @@ Prueba: `node herramientas/pruebas_pagina/prueba_avisos.js`.
 - **App** (bloque `/*AVISO-EQUIPO*/`): tarjeta «Recibe los avisos de administración» en el catálogo y «Avisos en este teléfono» en el perfil. No aparece mientras el receptor no tenga la versión nueva (`avvclave`). En iPhone, solo desde el ícono de la pantalla de inicio. Cerrar sesión da de baja el teléfono.
 - **Arreglo del mismo día:** el disparador de 5 min pasa un objeto como primer dato y `avRevisar` lo tomaba como «silencio»: marcaba la novedad como vista sin avisar. Ahora compara con `true`.
 - **Instalar:** reemplazar el archivo «avisos» en Apps Script y publicar una versión nueva. No hay que correr `avInstalar`.
+
+## «Hoy en el almacén» y «Emerson ya llegó» (16 dic 2026)
+- **Mañana va Emerson:** se agrega una entrada a `config.json › avisos_equipo` (id único, p. ej. `emerson-2026-12-17`, `desde` 07:00-04:00). Es el recordatorio a los vendedores.
+- **Ya llegó:** en su inicio (`#despachos`) el almacén toca «YA LLEGUÉ» → receptor `avalm` (`m=aqui|fuera|estado`, estado en la propiedad `AV_ALM`). La primera vez del día manda un push a los vendedores (id `alm-AAAA-MM-DD`, nunca al almacén) y a los vendedores con la app abierta les sale el banner «Emerson ya está en el almacén».
+- **Prueba de ADMIN:** ADMIN › Hoy › «Ver como Emerson (prueba)». Como admin no avisa a nadie (el receptor rechaza `aqui/fuera` del admin).

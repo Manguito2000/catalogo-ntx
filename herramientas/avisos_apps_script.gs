@@ -33,6 +33,7 @@ function avRuta(q) {
   try {
     if (a === "avlist" && !adm && q.e) return json(avListaSw(String(q.e)));
     if (a === "avvclave" || a === "avvsub" || a === "avvbaja") return json(avVend(a, q));
+    if (a === "avalm") return json(avAlm(q));
     if (!adm) return json({ estado: "no", msg: "No autorizado" });
     if (a === "avclave") return json({ estado: "ok", clave: avClaves().pub });
     if (a === "avsub") return json(avSuscribe(String(q.s || "")));
@@ -242,8 +243,16 @@ function avEquipo() {
     props.setProperty("AV_EQ_HECHO", JSON.stringify(h));
   } finally { lock.releaseLock(); }
   var alm = (cfg.almacen || []).map(String);
-  var S = avVSubs().filter(function (s) { var st = VENDEDORES[s.tag] && estado(s.tag); return st && !st.bloq && buscar(st.disp, s.d) && alm.indexOf(s.tag) < 0; });   // solo dispositivos que siguen aprobados
   var av = toca.map(function (a) { return { n: 1, t: Math.floor(ahora / 1000), ir: "", id: String(a.id).slice(0, 60), ti: String(a.titulo).slice(0, 80), tx: String(a.texto || "").slice(0, 160) }; });
+  var env = avEnviaEquipo(av, alm), llego = env.llego, nom = env.nom;
+  avEmite(toca.map(function (a) { return { ti: "Aviso al equipo: " + a.titulo, tx: llego ? "Enviado a " + nom.join(", ") : "Ningún vendedor tiene los avisos activados todavía; lo ven al abrir la app." }; }));   // confirmación para administración
+  return llego;
+}
+
+// Manda un aviso (o varios) al teléfono de cada vendedor con la app activada (nunca al almacén). Devuelve { llego, nom: [nombres] }.
+function avEnviaEquipo(av, alm) {
+  var props = PropertiesService.getScriptProperties(), ahora = Date.now();
+  var S = avVSubs().filter(function (s) { var st = VENDEDORES[s.tag] && estado(s.tag); return st && !st.bloq && buscar(st.disp, s.d) && alm.indexOf(s.tag) < 0; });   // solo dispositivos que siguen aprobados
   var llego = 0, nom = {};
   if (S.length) {
     var K = avClaves(), jwts = {};
@@ -257,8 +266,40 @@ function avEquipo() {
       props.deleteProperty("AVM_" + S[i].e);
       if (c === 404 || c === 410) props.deleteProperty("AVV_" + S[i].e); else Logger.log("avisos al equipo push " + c + ": " + x.getContentText().slice(0, 200)); });
   }
-  avEmite(toca.map(function (a) { return { ti: "Aviso al equipo: " + a.titulo, tx: llego ? "Enviado a " + Object.keys(nom).join(", ") : "Ningún vendedor tiene los avisos activados todavía; lo ven al abrir la app." }; }));   // confirmación para administración
-  return llego;
+  return { llego: llego, nom: Object.keys(nom) };
+}
+
+/* ---------- «Estoy en el almacén» (16 dic 2026) ----------
+   El almacén (config.json › almacen) toca «Ya llegué»: se guarda que está (AV_ALM, solo vale el día de hoy, hora de Caracas) y los vendedores reciben
+   «<Nombre> ya llegó al almacén». Una sola vez al día: si se va y vuelve, no repite el aviso. «Ya me voy» lo marca fuera, sin aviso.
+   Los vendedores y administración consultan el estado con m=estado (la app lo muestra al abrir). Acción: ?a=avalm&m=aqui|fuera|estado */
+function avAlm(q) {
+  var adm = !!ADMIN && String(q.k || "") === ADMIN, tag = adm ? "" : vendedorDe(q);
+  if (!adm && !tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+  var m = String(q.m || "estado"), props = PropertiesService.getScriptProperties(), tz = "America/Caracas";
+  var hoy = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd"), o = {}; try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) {}
+  var aqui = !!o.aqui && o.dia === hoy;
+  if (m === "estado") return { estado: "ok", aqui: aqui, t: aqui ? o.t : 0, nom: aqui ? String(o.nom || "") : "" };
+  if (m !== "aqui" && m !== "fuera") return { estado: "error", msg: "Acción desconocida" };
+  if (adm) return { estado: "no", msg: "Solo el almacén marca su llegada" };
+  var cfg = {}; try { var r = UrlFetchApp.fetch("https://manguito2000.github.io/catalogo-ntx/config.json?t=" + Date.now(), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) cfg = JSON.parse(r.getContentText()); } catch (e) {}
+  var alm = (cfg.almacen || []).map(String);
+  if (alm.indexOf(tag) < 0) return { estado: "no", msg: "Solo el almacén" };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { estado: "error", msg: "Ocupado, intenta de nuevo" };
+  try {
+    try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) { o = {}; }
+    aqui = !!o.aqui && o.dia === hoy;
+    var nombre = avPrim(VENDEDORES[tag] && VENDEDORES[tag].nombre) || "El almacén";
+    if (m === "fuera") { o.aqui = false; props.setProperty("AV_ALM", JSON.stringify(o)); return { estado: "ok", aqui: false, t: Number(o.t) || 0, nom: nombre }; }
+    if (aqui) return { estado: "ok", aqui: true, t: o.t, nom: nombre };
+    var t = Math.floor(Date.now() / 1000), yaAvisado = o.dia === hoy && !!o.av, llego = 0;
+    if (!yaAvisado) {
+      var hora = Utilities.formatDate(new Date(), tz, "h:mm a");
+      llego = avEnviaEquipo([{ n: 1, t: t, ir: "", id: "alm-" + hoy, ti: nombre + " ya llegó al almacén", tx: "Está desde las " + hora }], alm).llego;
+    }
+    props.setProperty("AV_ALM", JSON.stringify({ aqui: true, dia: hoy, t: yaAvisado ? (Number(o.t) || t) : t, av: 1, nom: nombre }));
+    return { estado: "ok", aqui: true, t: yaAvisado ? (Number(o.t) || t) : t, nom: nombre, avisados: llego };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- VAPID: ES256 (ECDSA P-256 + SHA-256) con BigInt; k determinista (RFC 6979). Probado contra los vectores del RFC. ---------- */

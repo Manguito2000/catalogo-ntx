@@ -2235,7 +2235,7 @@ function admEsperan(){
 function admAccesos(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
   const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null;
-  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"]];
+  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
   return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
 }
 function admHoy(){
@@ -3361,7 +3361,14 @@ $("vCob").addEventListener("click", e => {
 const EQ = { L:[], visto:{}, fuera:0, ini:Date.now() };
 try{ EQ.L = JSON.parse(localStorage.getItem("ntx-eq") || "[]") || []; }catch(e){}
 const eqBaja = () => fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { EQ.L = j && Array.isArray(j.avisos_equipo) ? j.avisos_equipo : []; try{ localStorage.setItem("ntx-eq", JSON.stringify(EQ.L)); }catch(e){} eqMira(); }).catch(() => {});
-const eqHoy = () => { const t = Date.now(); return EQ.L.find(a => a && a.id && a.titulo && !EQ.visto[a.id] && t >= Date.parse(a.desde) && t < Date.parse(a.hasta)); };
+const eqHoy = () => { const t = Date.now(); return EQ.L.concat(EQ.sint ? [EQ.sint] : []).find(a => a && a.id && a.titulo && !EQ.visto[a.id] && t >= Date.parse(a.desde) && t < Date.parse(a.hasta)); };
+/* «Emerson ya llegó al almacén» (16 dic 2026): lo que el almacén marca con «Ya llegué»; sale como un aviso más, con el mismo «Entendido» */
+EQ.sint = null;
+async function eqAlm(){
+  if(S.rol !== "vendedor" || !S.yo || (typeof f4Alm === "function" && f4Alm()) || navigator.onLine === false) return;
+  try{ const r = await cbSrv("avalm", { m:"estado" });
+    if(r && r.estado === "ok"){ EQ.sint = r.aqui ? { id:"alm-" + r.t, titulo:(r.nom || "El almacén") + " ya está en el almacén", texto:"Desde las " + new Date(r.t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }), desde:new Date(r.t * 1000).toISOString(), hasta:"2099-01-01T00:00:00Z" } : null; eqMira(); } }catch(e){}
+}
 function eqMira(){
   const va = S.rol === "vendedor" && !!S.yo && !document.hidden && !(typeof f4Alm === "function" && f4Alm()), a = va ? eqHoy() : null; let b = $("eqAv");
   if(!a){ if(b) b.remove(); return; }
@@ -3376,9 +3383,9 @@ function eqMira(){
 document.addEventListener("visibilitychange", () => {
   if(document.hidden){ EQ.fuera = Date.now(); return; }
   if(EQ.fuera && Date.now() - EQ.fuera > 120000) EQ.visto = {};
-  eqMira(); eqBaja();
+  eqMira(); eqBaja(); eqAlm();
 });
-setInterval(eqMira, 3000); eqBaja();
+setInterval(eqMira, 3000); eqBaja(); setTimeout(eqAlm, 2500); setInterval(eqAlm, 120000);
 
 /* Notificación en el teléfono del vendedor para esos mismos avisos, con la app cerrada. Cada quien la activa una vez por teléfono, desde la tarjeta
    del catálogo o desde su perfil. Solo aparece si el receptor ya la tiene (avvclave). Administración usa la suya, la de ADMIN. */
@@ -4259,6 +4266,30 @@ function f4DemHtml(){
     <p class="hint">${esc(d.n)} ${d.n === 1 ? "solicitud" : "solicitudes"} · ${esc(d.u)} uds. · ${esc(d.v.join(", "))}${d.cl.length ? "<br>Clientes: " + esc(d.cl.join(", ")) : ""}</p>
     <div class="f"><button class="txt" data-f4="demok" data-c="${esc(d.c)}">${d.hay ? "Ya les avisé / atendido" : "Quitar de la lista"}</button></div></div>`).join("");
 }
+/* ---------- «Hoy en el almacén» (16 dic 2026): inicio del almacén con «Estoy en el almacén» ---------- */
+const FA = { aqui:false, t:0, nom:"", busy:false, prueba:false, msg:"" };
+const faHora = t => t ? new Date(t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }) : "";
+async function faEstado(){
+  if(!f4Ok()) return;
+  try{ const r = await f4Srv()("avalm", { m:"estado" }); if(r && r.estado === "ok" && !(FA.prueba && S.adm && FA.aqui)){ FA.aqui = !!r.aqui; FA.t = r.t || 0; FA.nom = r.nom || ""; } }catch(e){}
+}
+function faHead(){
+  const pr = !!S.adm, fecha = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" });
+  return (pr ? `<div class="okb fapr"><b>Vista de prueba</b> Así lo ve Emerson. «Ya llegué» aquí no avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
+    + `<p class="hint" style="margin:0">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</p><h2 class="bs">Hoy en el almacén</h2>`
+    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "")
+    + `<div class="box faq${FA.aqui ? " on" : ""}"><div><b>Estoy en el almacén</b><p class="hint">${FA.aqui ? "Desde las " + esc(faHora(FA.t)) + (pr ? " (prueba: nadie fue avisado)" : ". Los vendedores ya lo saben.") : "Toca cuando llegues: los vendedores reciben el aviso."}</p></div>`
+    + `<button class="${FA.aqui ? "ghost" : "send"}" data-fa="${FA.aqui ? "fuera" : "aqui"}">${FA.aqui ? "Ya me voy" : "YA LLEGUÉ"}</button></div>`
+    + `<button class="ghost" data-f4="alcat">Salir a vender</button>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-fa]"); if(!b || FA.busy) return; const m = b.dataset.fa; FA.busy = true; FA.msg = "";
+  const bt = btOcupa(b, "Avisando…", "Listo"); let ok = false;
+  if(S.adm){ FA.aqui = m === "aqui"; FA.t = Math.floor(Date.now() / 1000); ok = true; }   // prueba de administración: se ve igual, pero no avisa a nadie
+  else { try{ const r = await cbSrv("avalm", { m }); if(r && r.estado === "ok"){ FA.aqui = !!r.aqui; FA.t = r.t || FA.t; FA.nom = r.nom || FA.nom; ok = true; } else bt.mal((r && r.msg) || "No se pudo avisar. Intenta de nuevo."); }
+    catch(_){ bt.mal("Sin conexión: no se avisó. Inténtalo con señal."); } }
+  FA.busy = false; if(ok){ await bt.ok(); f4DesRender(); }
+});
 /* cola de despachos: la usan administración (adm = true) y el almacén */
 function f4DespHtml(adm){
   const D = F4.desp; let h = adm ? `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` : "";
@@ -4279,13 +4310,13 @@ function f4DespHtml(adm){
 const f4Srv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);   // administración usa su llave; el almacén, su código y dispositivo
 async function f4DespCarga(adm){
   try{ const r = await f4Srv()("f4desps"); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; } else if(r && r.estado === "no") F4.msg = "Este teléfono no tiene permiso para ver los despachos."; }catch(e){ F4.msg = F4.desp ? "Sin conexión: se muestra lo último que llegó." : "Sin conexión."; }
-  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else f4DesRender();
+  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else { f4DesRender(); faEstado().then(f4DesRender); }
 }
 /* pantalla del almacén (#despachos) */
 function f4DesRender(){
   const el = $("vDes"); if(!el || el.hidden) return;
   if(!(f4Alm() || (f4Ok() && S.adm))){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es del almacén.</p></div>`; return; }
-  el.innerHTML = f4DespHtml(false) + `<button class="ghost" data-f4="alcat">Ver el catálogo</button><p class="hint">Se actualiza sola cada minuto.</p>`;
+  el.innerHTML = faHead() + f4DespHtml(false) + `<p class="hint">Se actualiza sola cada minuto.</p>`;
 }
 const _f4Route = route;
 route = function(){
@@ -4310,6 +4341,8 @@ document.addEventListener("click", async e => {
   else if(k === "avx") f4Quita(b.dataset.c);
   else if(k === "llok"){ f4Llegaron().forEach(c => { delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); }); f4Save(); f4Ban(); f4Sync(); }
   else if(k === "irdesp") go("despachos");
+  else if(k === "emer"){ FA.prueba = true; go("despachos"); }
+  else if(k === "aladm") go("admin");
   else if(k === "alcat") go("catalogo");
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
   else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }

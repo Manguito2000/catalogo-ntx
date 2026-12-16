@@ -30,6 +30,11 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'espera': r = {'estado': 'ok'}
         elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
         elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
+        elif a == 'avalm':
+            m = q.get('m', 'estado')
+            if m == 'aqui': F4['alm'] = int(time.time())
+            if m == 'fuera': F4['alm'] = 0
+            r = {'estado': 'ok', 'aqui': bool(F4.get('alm')), 't': F4.get('alm', 0), 'nom': 'Emerson'}
         elif a == 'entrar':
             c = q.get('cod')
             if c == 'PRUEBAAAAABBBBCCCC' and PEND['v']: r = {'estado': 'pendiente', 'nombre': 'Vendedor Prueba', 'push': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
