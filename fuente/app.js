@@ -2225,17 +2225,17 @@ function admEsperan(){
   const nC = AD.cb ? admCobN() : 0, nP = AD.ped.length, nQ = AD.pre.filter(v => !v.vencido).length;
   const nF = AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length;
   const nB = AD.hechos ? AD.hechos.filter(h => f3BcvEst(h) === "no" && !h.visto && admAhora() - (h.primera || 0) > 3600 && admVenOk(h.vend)).length : 0;
-  const nD = typeof f5Pend === "function" ? f5Pend() : 0, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0;
+  const nD = typeof f5Pend === "function" ? f5Pend() : 0, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nCam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
   const L = [["ad", "ped", "Pedidos por convertir", nP, "bolsa"], ["ad", "pre", "Presupuestos", nQ, "doc"], ["ad", "cob", "Cobros por registrar", nC, "cobro"], ["ad", "fac", "Facturas y retenciones", nF, "factura"], ["ad", "ped", "Notas BCV sin descuento", nB, "cobro"],
-    ["f5", "dev", "Devoluciones por aprobar", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"]].filter(x => x[3] > 0);
+    ["f4", "cam", "Cambios por aprobar (no alcanza)", nCam, "lista"], ["f5", "dev", "Devoluciones por aprobar", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"]].filter(x => x[3] > 0);
   if(!L.length) return `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`;
   return `<div class="box esp"><span class="lbl">Te esperan</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n}</b><span>${l}</span></button>`).join("")}</div></div>`;
 }
 /* accesos fijos en «Hoy» (aunque el panel aún no tenga cifras): las listas que no tienen pestaña propia */
 function admAccesos(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
-  const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null;
-  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "tar", "Tareas de Emerson", null, "lista"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
+  const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null, nCam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : null;
+  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "cam", "Cambios por aprobar", nCam, "lista"], ["f4", "tar", "Tareas de Emerson", null, "lista"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
   return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
 }
 function admHoy(){
@@ -2273,8 +2273,8 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "cam", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "cam", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
   if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
   else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
@@ -4261,7 +4261,7 @@ renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
 /* --- Administración: demanda sin stock y cola de despachos --- */
 async function f4AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F4.ult < 120000)) return; F4.ult = Date.now();
-  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps")]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
+  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
   if(VISTA === "admin") admRender();
 }
 function f4HoyBtns(){
@@ -4376,6 +4376,62 @@ function taAdmHtml(){
     return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${dif === 0 ? "ok" : dif == null ? "ok" : "no"}">${dif === 0 ? "Coincide" : dif == null ? "Contado" : "Diferencia " + (dif > 0 ? "+" : "") + dif}</span>` : `<span class="st">${(cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "Sin contar"}</span>`}</div><p class="hint">${esc(taCodDesc(c))}</p><p class="hint">Contó: <b>${x ? esc(x.n) : "—"}</b> · Sistema: <b>${sk != null ? esc(sk) : "—"}</b>${x && x.quien ? " · " + esc(x.quien) : ""}</p></div>`; }).join("");
   return h;
 }
+/* ---------- «No alcanza» (16 dic 2026, parte 1): el almacén pide bajar una cantidad y administración aprueba ---------- */
+const CA = { l:null, vista:"", id:"", vals:{}, mo:"", co:"", msg:"", busy:false, inv:{} };
+const caPaso = c => { const i = BY[c]; return i && i.l === "conectores" ? 4 : 1; };   // los conectores van de 4 en 4
+const caMax = (c, ped) => { const p = caPaso(c); return Math.max(0, Math.floor((ped - 1) / p) * p); };   // la mayor cantidad menor a la pedida que respeta el múltiplo
+async function caCarga(){ try{ const r = await f4Srv()("f4cams"); if(r && r.estado === "ok") CA.l = r.cams; }catch(e){} }
+const caDe = id => (CA.l || []).filter(c => c.id === id).sort((a, b) => b.t - a.t)[0];
+const caRes = c => c.l.map(x => `${esc(x.c)} ${x.ped}→${x.hay}`).join(" · ");
+function caEstadoHtml(d){
+  const c = caDe(d.id); if(!c) return ""; const ahora = Date.now() / 1000;
+  if(c.est === "pendiente") return `<div class="box fa-ca"><b>Esperando a Reinhard</b><p class="hint">${caRes(c)}</p></div>`;
+  if(c.est === "aprobada" && ahora - c.res < 3 * 86400) return `<div class="okb"><b>Reinhard aprobó el cambio</b><p class="hint">${caRes(c)}. La nota se corrige y te avisamos para imprimirla.</p></div>`;
+  if(c.est === "rechazada" && ahora - c.res < 86400) return `<div class="msg"><b>Reinhard no aprobó el cambio.</b> Despacha lo que dice la nota o vuelve a intentarlo.</div>`;
+  return "";
+}
+function caHtml(){
+  const d = (F4.desp || []).filter(x => x.id === CA.id)[0]; if(!d) return `<button class="txt" data-ca="vuelve" style="justify-self:start">‹ Volver</button><div class="box"><p class="hint">Esa nota ya no está por despachar.</p></div>`;
+  const hay = x => CA.vals[x[0]] != null ? CA.vals[x[0]] : Number(x[1]), cambia = d.l.filter(x => hay(x) < Number(x[1])).length;
+  const mot = ["No lo encontré", "Estaba dañado", "Otro motivo"];
+  return `<button class="txt" data-ca="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">No alcanza · ${esc(d.num)}</h2><p class="hint">${esc(d.cli)}. Baja la cantidad de lo que no alcanza. Lo que no toques sigue igual.</p>` + (CA.msg ? `<div class="msg">${esc(CA.msg)}</div>` : "")
+    + d.l.map(x => { const c = x[0], ped = Number(x[1]), v = hay(x), p = caPaso(c);
+      return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b><span class="st ${v < ped ? "no" : "ok"}">Pedida ${ped}</span></div><div style="display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:8px"><button class="ghost" data-ca="mm" data-c="${esc(c)}" aria-label="Menos" style="font-size:28px">−</button><b class="bs" style="text-align:center;font-size:36px">${v}</b><button class="ghost" data-ca="mas" data-c="${esc(c)}" aria-label="Más" style="font-size:28px">+</button></div><p class="hint" style="margin-top:6px">${p > 1 ? "de " + p + " en " + p + " · " : ""}${v < ped ? "encontraste " + v : "sin cambio"}</p></div>`; }).join("")
+    + `<div class="box"><p class="hint">Motivo</p><div class="f">${mot.map(m => `<button class="${CA.mo === m ? "send" : "ghost"}" data-ca="mot" data-m="${esc(m)}">${esc(m)}</button>`).join("")}</div><input class="fld" data-cac="co" placeholder="Comentario (opcional)" value="${esc(CA.co)}" aria-label="Comentario"></div>`
+    + `<button class="send" data-ca="envia"${cambia ? "" : " disabled"}>ENVIAR A REINHARD</button><p class="hint">${cambia ? "Reinhard recibe el aviso, lo revisa contigo y aprueba." : "Baja al menos una cantidad para poder enviarlo."}</p>`;
+}
+function caAdmHtml(){
+  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Cambios por aprobar</h2><p class="hint">Cuando al almacén no le alcanza algo de una nota. Al aprobar, la nota se corrige a la cantidad nueva.</p>`;
+  if(!CA.l) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
+  const pend = CA.l.filter(c => c.est === "pendiente"), res = CA.l.filter(c => c.est !== "pendiente");
+  h += pend.length ? pend.map(c => `<div class="box"><div class="h"><b class="bs num">${esc(c.num)}</b><span class="st low">Por aprobar</span></div><p><b>${esc(c.cli)}</b> <span class="hint">· ${esc(c.ven)}</span></p>
+    ${c.l.map(x => `<p class="f4l"><b class="num">${esc(x.c)}</b>: pedida ${x.ped} → <b>${x.hay}</b></p>`).join("")}<p class="hint">${esc(c.mo || "Sin motivo")}${c.co ? " · " + esc(c.co) : ""} · pide ${esc(c.quien)} a las ${esc(faHora(c.t))}</p>
+    ${c.fis ? `<div class="msg"><b>Esta nota tiene factura fiscal (${esc(c.fis)}).</b> Si apruebas, la factura también habrá que corregirla.</div>` : ""}
+    <label class="f"><input type="checkbox" data-ca="inv" data-id="${esc(c.id)}"${CA.inv[c.id] ? " checked" : ""}><span>Ajustar también el inventario a lo que hay <span class="hint">(déjalo apagado si quizá aparezca)</span></span></label>
+    <div class="f"><button class="send" data-ca="ok" data-id="${esc(c.id)}">Aprobar</button><button class="ghost" data-ca="no" data-id="${esc(c.id)}">No aprobar</button></div></div>`).join("") : `<div class="box"><p class="hint">Nada por aprobar.</p></div>`;
+  if(res.length) h += `<h2 class="bs" style="margin-top:14px">Resueltos hace poco</h2>` + res.map(c => `<div class="box"><div class="h"><b class="num">${esc(c.num)}</b><span class="st ${c.est === "aprobada" ? "ok" : "no"}">${c.est === "aprobada" ? "Aprobado" : "No aprobado"}</span></div><p class="hint">${esc(c.cli)} · ${caRes(c)}${c.inv ? " · con ajuste de inventario" : ""}${c.est === "aprobada" ? " · falta corregir la nota" : ""}</p></div>`).join("");
+  return h;
+}
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-cac]"); if(i) CA.co = i.value; });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-ca]"); if(!b || CA.busy) return; const k = b.dataset.ca, id = b.dataset.id, adm = VISTA === "admin";
+  if(S.adm && !adm && (k === "envia")){ CA.msg = "Prueba: aquí no se envía nada."; f4DesRender(); return; }
+  if(k === "abre"){ CA.id = id; CA.vals = {}; CA.mo = ""; CA.co = ""; CA.msg = ""; CA.vista = "cambio"; f4DesRender(); window.scrollTo(0, 0); return; }
+  if(k === "vuelve"){ CA.vista = ""; f4DesRender(); return; }
+  if(k === "mm" || k === "mas"){ const d = (F4.desp || []).filter(x => x.id === CA.id)[0], l = d && d.l.filter(x => x[0] === b.dataset.c)[0]; if(!l) return; const c = l[0], ped = Number(l[1]), p = caPaso(c), v = CA.vals[c] != null ? CA.vals[c] : ped;
+    CA.vals[c] = k === "mm" ? (v >= ped ? caMax(c, ped) : Math.max(0, v - p)) : Math.min(ped, v + p >= ped ? ped : v + p); f4DesRender(); return; }
+  if(k === "mot"){ CA.mo = CA.mo === b.dataset.m ? "" : b.dataset.m; f4DesRender(); return; }
+  if(k === "inv"){ CA.inv[id] = b.checked; return; }
+  if(k === "envia"){ const d = (F4.desp || []).filter(x => x.id === CA.id)[0]; if(!d) return;
+    const l = d.l.filter(x => CA.vals[x[0]] != null && CA.vals[x[0]] < Number(x[1])).map(x => [x[0], CA.vals[x[0]]]); if(!l.length) return;
+    CA.busy = true; const bt = btOcupa(b, "Enviando…", "Enviado");
+    try{ const r = await f4Srv()("f4camnew", { id:CA.id, l:JSON.stringify(l), mo:CA.mo, co:CA.co }); if(r && r.estado === "ok"){ CA.l = r.cams; CA.vista = ""; CA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo enviar."); }catch(_){ bt.mal("Sin conexión: no se envió. Inténtalo con señal."); }
+    CA.busy = false; f4DesRender(); return; }
+  if(k === "cam"){ AD.tab = "cam"; admRender(); window.scrollTo(0, 0); caCarga().then(() => admRender()); return; }
+  if(k === "ok" || k === "no"){ if(!f3Sure(b, k === "ok" ? "Toca otra vez: aprueba el cambio" : "Toca otra vez: no lo aprueba")) return; CA.busy = true; const bt = btOcupa(b, "Guardando…", "Listo");
+    try{ const r = await admSrv("f4camres", { id, r:k, inv: CA.inv[id] ? 1 : 0 }); if(r && r.estado === "ok"){ CA.l = r.cams; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
+    CA.busy = false; admRender(); return; }
+});
 /* cola de despachos: la usan administración (adm = true) y el almacén */
 function f4DespHtml(adm){
   const D = F4.desp; let h = adm ? `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` : "";
@@ -4387,7 +4443,7 @@ function f4DespHtml(adm){
     return `<div class="box f4p e${e}"><div class="h"><b class="bs num">${esc(d.num)}</b>${ed}</div>
       <p><b>${esc(d.cli)}</b>${d.ven ? ` <span class="hint">· ${esc(d.ven)}</span>` : ""}</p><p class="f4l">${f4Lin(d.l)}</p>
       <input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
-      <div class="f">${d.listo ? `<span class="st ok">Lista para retirar desde las ${esc(faHora(d.listo))}</span><button class="txt" data-f4="nolisto" data-id="${esc(d.id)}">Deshacer</button>` : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button></div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")
+      ${caEstadoHtml(d)}<div class="f">${(caDe(d.id) || {}).est === "pendiente" ? "" : `<button class="ghost" data-ca="abre" data-id="${esc(d.id)}">NO ALCANZA</button>`}${(caDe(d.id) || {}).est === "pendiente" ? "" : d.listo ? `<span class="st ok">Lista para retirar desde las ${esc(faHora(d.listo))}</span><button class="txt" data-f4="nolisto" data-id="${esc(d.id)}">Deshacer</button>` : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}${(caDe(d.id) || {}).est === "pendiente" ? "" : `<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button>`}</div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")
     : `<div class="box"><p class="hint">Nada por despachar. Todo lo convertido en nota ya salió.</p></div>`;
   if(adm) h += `<div class="box"><p class="hint">¿Una nota que no pasó por el portal? Escribe su número para agregarla.</p><div class="f"><input class="fld" id="f4num" placeholder="NE1234" value="${esc(F4.num)}" aria-label="Número de la nota"><button class="txt" data-f4="agrega">Agregar</button></div></div>`;
   if(sal.length) h += `<h2 class="bs" style="margin-top:14px">Salieron hace poco</h2>` + sal.map(d => `<div class="box f4s"><div class="h"><b class="num">${esc(d.num)}</b><span class="st ok">Salió ${esc(cbHora(d.ts))}</span></div><p class="hint">${esc(d.cli)}${d.ret ? " · retira: " + esc(d.ret) : ""}${d.quien ? " · lo marcó " + esc(d.quien) : ""}</p><p class="f4l hint">${f4Lin(d.l)}</p></div>`).join("");
@@ -4396,13 +4452,13 @@ function f4DespHtml(adm){
 const f4Srv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);   // administración usa su llave; el almacén, su código y dispositivo
 async function f4DespCarga(adm){
   try{ const r = await f4Srv()("f4desps"); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; } else if(r && r.estado === "no") F4.msg = "Este teléfono no tiene permiso para ver los despachos."; }catch(e){ F4.msg = F4.desp ? "Sin conexión: se muestra lo último que llegó." : "Sin conexión."; }
-  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else { f4DesRender(); faEstado().then(f4DesRender); if(!(document.activeElement && document.activeElement.matches("input"))) taCarga().then(f4DesRender); }
+  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else { f4DesRender(); faEstado().then(f4DesRender); if(!(document.activeElement && document.activeElement.matches("input"))) taCarga().then(f4DesRender); caCarga().then(f4DesRender); }
 }
 /* pantalla del almacén (#despachos) */
 function f4DesRender(){
   const el = $("vDes"); if(!el || el.hidden) return;
   if(!(f4Alm() || (f4Ok() && S.adm))){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es del almacén.</p></div>`; return; }
-  el.innerHTML = TA.vista === "conteo" ? taContarHtml() : faHead() + f4DespHtml(false) + taHtml() + `<p class="hint">Se actualiza sola cada minuto.</p>`;
+  el.innerHTML = CA.vista === "cambio" ? caHtml() : TA.vista === "conteo" ? taContarHtml() : faHead() + f4DespHtml(false) + taHtml() + `<p class="hint">Se actualiza sola cada minuto.</p>`;
 }
 const _f4Route = route;
 route = function(){
@@ -4430,6 +4486,7 @@ document.addEventListener("click", async e => {
   else if(k === "emer"){ FA.prueba = true; go("despachos"); }
   else if(k === "aladm") go("admin");
   else if(k === "alcat") go("catalogo");
+  else if(k === "cam"){ AD.tab = "cam"; admRender(); window.scrollTo(0, 0); caCarga().then(() => admRender()); }
   else if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); }
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
   else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }

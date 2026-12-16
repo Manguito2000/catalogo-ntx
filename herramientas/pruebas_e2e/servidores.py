@@ -67,13 +67,23 @@ class Mock(http.server.BaseHTTPRequestHandler):
                 if d_['id'] == q['id']: d_['listo'] = int(time.time()) if q.get('m') != '0' else 0
             F4['lis'] = [d_ for d_ in F4['desp'] if d_.get('listo')]; r = {'estado': 'ok', 'desp': F4['desp'], 'avisados': 1}
         elif a == 'f4listos': r = {'estado': 'ok', 'listos': [{'id': d_['id'], 'num': d_['num'], 'cli': d_['cli'], 'l': d_['l'], 'listo': d_['listo']} for d_ in F4['desp'] if d_.get('listo') and d_['est'] == 'por despachar']}
+        elif a == 'f4camnew':
+            import json as _j
+            d_ = [x for x in F4['desp'] if x['id'] == q['id']][0]; ped_ = {x[0]: x[1] for x in d_['l']}
+            F4.setdefault('cams', []).append({'id': q['id'], 'num': d_['num'], 'cli': d_['cli'], 'ven': 'Vendedor Prueba', 'tag': 'x', 'l': [{'c': c_, 'ped': ped_[c_], 'hay': n_} for c_, n_ in _j.loads(q['l'])], 'mo': q.get('mo', ''), 'co': q.get('co', ''), 'est': 'pendiente', 't': int(time.time()), 'res': 0, 'quien': 'Emerson', 'inv': False, 'fis': 'pedida'})
+            r = {'estado': 'ok', 'cams': F4['cams']}
+        elif a == 'f4cams': r = {'estado': 'ok', 'cams': F4.get('cams', [])}
+        elif a == 'f4camres':
+            for c_ in F4.get('cams', []):
+                if c_['id'] == q['id'] and c_['est'] == 'pendiente': c_['est'] = 'aprobada' if q['r'] == 'ok' else 'rechazada'; c_['res'] = int(time.time()); c_['inv'] = q.get('inv') == '1'
+            r = {'estado': 'ok', 'cams': F4.get('cams', [])}
         elif a == 'f4desps': r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despok':
             for d in F4['desp']:
                 if d['id'] == q.get('id') and d['est'] == 'por despachar': d.update({'est': 'salió', 'ts': int(time.time()), 'ret': q.get('n', ''), 'quien': 'prueba'})
             r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despx': F4['desp'] = [d for d in F4['desp'] if d['id'] != q.get('id')]; r = {'estado': 'ok', 'desp': F4['desp']}
-        elif a == 'f4despadd': F4['desp'].append({'id': 'x' + q['num'], 'num': q['num'], 'cli': 'CLIENTE MANUAL', 'ven': '', 'tag': '', 'l': [['EV1500', 1]], 'tot': 50, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == 'f4despadd': F4['desp'].append({'id': 'x' + q['num'], 'num': q['num'], 'cli': 'CLIENTE MANUAL', 'ven': '', 'tag': '', 'l': __import__('json').loads(q['lj']) if 'lj' in q else [['EV1500', 1]], 'tot': 50, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'dvnueva':
             x = q.get('x', ''); d = json.loads(base64.urlsafe_b64decode(x + '=' * (-len(x) % 4)).decode())
             if not any(c['id'] == d['id'] for c in F5['casos']): F5['casos'].append(d)

@@ -51,11 +51,15 @@ function f4Ruta(q) {
     var qn2 = f4Quien(q); if (!qn2) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return f4DespListo(q, qn2); }));
   }
+  if (a === "f4camnew" || a === "f4cams") {   // «No alcanza»: el almacén pide cambiar cantidades; administración las aprueba
+    var qc = f4Quien(q); if (!qc) return json({ estado: "no", msg: "No autorizado" });
+    return json(pdSeguro(function () { return a === "f4cams" ? f4CamLista(q, qc) : f4CamNueva(q, qc); }));
+  }
   if (a === "f4tars" || a === "f4tarok" || a === "f4cont" || a === "f4conts") {   // tareas y conteo del almacén: lo usan el almacén y administración
     var qn = f4Quien(q); if (!qn) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return { f4tars: f4TarLista, f4tarok: f4TarOk, f4cont: f4ContGuarda, f4conts: f4ContLista }[a](q, qn); }));
   }
-  var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita, f4tarnew: f4TarNueva, f4tarx: f4TarQuita, f4tarfija: f4TarFija }[a];
+  var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita, f4tarnew: f4TarNueva, f4tarx: f4TarQuita, f4tarfija: f4TarFija, f4camres: f4CamRes }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
@@ -328,4 +332,59 @@ function f4Listos(tag) {
   var t = f4Tag(tag), l = pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).filter(function (f) { return String(f.Estado) === "por despachar" && Number(f.listo) > 0 && (tag === "admin" || f4Tag(f.tag) === t); }).map(f4DespFila);
   l.sort(function (a, b) { return b.listo - a.listo; });
   return { estado: "ok", listos: l.map(function (d) { return { id: d.id, num: d.num, cli: d.cli, l: d.l, listo: d.listo }; }) };
+}
+
+
+/* ---------- 4.7 «No alcanza» (16 dic 2026, parte 1: pedido de cambio y aprobación; la corrección de la nota en el sistema es la parte 2) ----------
+   El almacén, al preparar una nota, ve que de algún artículo no alcanza: cambia la cantidad (hacia abajo) y lo envía. Administración recibe la alerta, aprueba o no,
+   y decide si además se ajusta el inventario (apagado por defecto: quizá luego aparezca). Hoja «Cambios». No llama a Holded.
+     ?a=f4camnew&id=<nota>&l=[["C154A",4]]&mo=&co=   pide el cambio: l = [código, cantidad que sí hay]  (almacén y administración)
+     ?a=f4cams                                        los cambios pendientes y los resueltos hace poco
+     ?a=f4camres&id=<cambio>&r=ok|no&inv=0|1          aprueba o no (solo administración); inv=1 ajusta también el inventario                      */
+var F4_CAM = ["Nota", "Cliente", "Vendedor", "Líneas", "Motivo", "Comentario", "Estado", "Pidió", "Resolvió", "id", "tag", "quien", "ajusteInv", "fiscal", "ts"];
+function f4CamFila(x) {
+  var l = []; try { l = JSON.parse(String(x["Líneas"] || "[]")); } catch (e) {}
+  return { id: String(x.id), num: String(x.Nota), cli: String(x.Cliente), ven: String(x.Vendedor), tag: String(x.tag), l: l, mo: String(x.Motivo || ""), co: String(x.Comentario || ""),
+    est: String(x.Estado), t: Number(x["Pidió"]) || 0, res: Number(x["Resolvió"]) || 0, quien: String(x.quien || ""), inv: String(x.ajusteInv) === "1", fis: String(x.fiscal || "") };
+}
+// ¿Esa nota tiene factura fiscal pedida o emitida desde el portal? («pedida» / «emitida <número>» / ""). Las facturas hechas por fuera del portal no se ven aquí.
+function f4FiscalDe(num, notaId) {
+  try {
+    var o = fcFilas(fcHoja("Solicitudes factura", FC_SOL), FC_SOL).filter(function (x) { return String(x.Nota).toUpperCase() === String(num).toUpperCase() || (notaId && String(x.notaId) === String(notaId)); })[0];
+    if (!o) return ""; var fac = String(o.Factura || "").trim(); return fac ? "emitida " + fac : "pedida";
+  } catch (e) { return ""; }
+}
+function f4CamLista(q, quien) {
+  var lim = f4Ahora() - 3 * 86400;
+  var l = pdFilas(pdHoja("Cambios", F4_CAM), F4_CAM).filter(function (f) { return String(f.Estado) === "pendiente" || Number(f["Resolvió"]) >= lim; }).map(f4CamFila);
+  l.sort(function (a, b) { return (a.est === "pendiente" ? 0 : 1) - (b.est === "pendiente" ? 0 : 1) || b.t - a.t; });
+  return { estado: "ok", cams: l };
+}
+function f4CamNueva(q, quien) {
+  var id = f4Id(q.id), nuevas = [], cam = null, lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var f = pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).filter(function (x) { return String(x.id) === id; })[0];
+    if (!f) return { estado: "error", msg: "Nota no encontrada en la cola" };
+    if (String(f.Estado) !== "por despachar") return { estado: "error", msg: "Esa nota ya salió" };
+    var ped = {}; try { JSON.parse(String(f["Líneas"] || "[]")).forEach(function (x) { ped[f4Cod(x[0])] = Number(x[1]) || 0; }); } catch (e) {}
+    var pedido = []; try { pedido = JSON.parse(String(q.l || "[]")); } catch (e) { return { estado: "error", msg: "Cambio no válido" }; }
+    pedido.forEach(function (x) { var c = f4Cod(x[0]), n = Number(x[1]); if (ped[c] != null && isFinite(n) && n >= 0 && Math.floor(n) === n && n < ped[c]) nuevas.push({ c: c, ped: ped[c], hay: n }); });
+    if (!nuevas.length) return { estado: "error", msg: "No hay ninguna cantidad menor a la pedida" };
+    var h = pdHoja("Cambios", F4_CAM), filas = pdFilas(h, F4_CAM), ya = filas.filter(function (x) { return String(x.id) === id && String(x.Estado) === "pendiente"; })[0];
+    var vals = { "Líneas": JSON.stringify(nuevas), "Motivo": String(q.mo || "").slice(0, 60), "Comentario": String(q.co || "").slice(0, 300), "Pidió": f4Ahora(), "quien": f4Nombre(quien === "admin" ? "administración" : quien) };
+    if (ya) pdPon(h, F4_CAM, ya.fila, vals);
+    else h.appendRow([f.Nota, f.Cliente, f.Vendedor, vals["Líneas"], vals["Motivo"], vals["Comentario"], "pendiente", vals["Pidió"], "", id, String(f.tag || ""), vals["quien"], "", f4FiscalDe(String(f.Nota), id), ""]);
+    cam = { num: String(f.Nota), cli: String(f.Cliente), quien: vals["quien"], res: nuevas.map(function (n) { return n.c + " " + n.ped + "→" + n.hay; }).join(", ") };
+  } finally { lock.releaseLock(); }
+  try { avEmite([{ ti: "No alcanza · " + cam.num, tx: cam.cli + " · " + cam.res + " · pide " + cam.quien }]); } catch (e) { Logger.log("aviso no alcanza: " + (e && e.message || e)); }
+  return f4CamLista(q, quien);
+}
+function f4CamRes(q) {
+  var id = f4Id(q.id), r = String(q.r) === "ok" ? "aprobada" : "rechazada", lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Cambios", F4_CAM), f = pdFilas(h, F4_CAM).filter(function (x) { return String(x.id) === id && String(x.Estado) === "pendiente"; })[0];
+    if (!f) return { estado: "error", msg: "Ese cambio ya no está pendiente" };
+    pdPon(h, F4_CAM, f.fila, { "Estado": r, "Resolvió": f4Ahora(), "ajusteInv": r === "aprobada" && String(q.inv) === "1" ? "1" : "" });
+  } finally { lock.releaseLock(); }
+  return f4CamLista(q, "admin");
 }

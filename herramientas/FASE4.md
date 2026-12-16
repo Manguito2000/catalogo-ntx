@@ -67,3 +67,9 @@ La tarjeta «Cliente nuevo» de Admin tiene ahora: ver la foto del RIF (`f3rif`)
 - Al vendedor le sale además, en el catálogo, la lista «Listo para retirar en el almacén» (rutas `f4listos`, solo sus notas) hasta que el almacén marque YA SALIÓ. Los vendedores la consultan cada 5 min con la app abierta (solo hojas, sin Holded).
 - El push reutiliza `avEnviaEquipo` (archivo «avisos») excluyendo a todos menos al vendedor de la nota. Requiere tener pegada la versión de «avisos» con `avEnviaEquipo`.
 - En la vista de prueba de ADMIN («Ver como Emerson») estos botones no avisan a nadie.
+
+## 4.7 «No alcanza» (16 dic 2026) — parte 1: pedido de cambio y aprobación
+- En cada nota por despachar el almacén tiene **NO ALCANZA**: baja la cantidad de lo que no alcanza (los conectores de 4 en 4), elige un motivo, comenta y **ENVIAR A REINHARD**. La nota queda «Esperando a Reinhard» (sin YA SALIÓ).
+- Administración recibe la alerta (campana/push de ADMIN) y en **ADMIN › Hoy › «Cambios por aprobar»** ve la comparación pedida → hay, la advertencia roja si la nota tiene factura fiscal pedida o emitida desde el portal («Solicitudes factura»), y el interruptor «Ajustar también el inventario» (apagado por defecto). **Aprobar** o **No aprobar**.
+- Hoja `Cambios` (la crea el receptor): Estado `pendiente → aprobada / rechazada`. Rutas: `f4camnew`, `f4cams` (almacén y admin), `f4camres` (solo admin). Solo hojas: **no llama a Holded**.
+- **Parte 2 (pendiente, necesita modelo mayor):** al aprobar, corregir la nota en el sistema (líneas), ajustar el inventario si `ajusteInv = 1`, corregir/avisar la factura fiscal, avisar al vendedor y dejar la nota lista para imprimir en la Epson.
