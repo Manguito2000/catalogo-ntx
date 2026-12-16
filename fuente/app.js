@@ -4317,7 +4317,7 @@ function taHtml(){
   const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {}, nh = cn ? cn.codigos.filter(c => hechos[c] != null).length : 0;
   if(!d.fija.on && !l.length && !cn) return "";
   let h = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`;
-  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
+  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${(cn.pend || []).length ? " (" + cn.pend.length + " pendientes de antes)" : ""}${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
   if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
   h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
   return h;
@@ -4326,7 +4326,7 @@ function taContarHtml(){
   const d = TA.d, cn = d && d.conteo; if(!cn) return `<div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
   return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2><p class="hint">Cuenta lo que hay en el estante y escribe el número, aunque sea 0. No necesitas saber lo que dice el sistema.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "")
     + cn.codigos.map(c => { const h = (d.hechos || {})[c], v = TA.num[c] != null ? TA.num[c] : (h ? h.n : "");
-      return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${h ? `<span class="st ok">Guardado</span>` : ""}</div><p class="hint">${esc(taCodDesc(c))}</p><div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(v)}" placeholder="Cantidad" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${h ? "CAMBIAR" : "GUARDAR"}</button></div></div>`; }).join("");
+      return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${h ? `<span class="st ok">Guardado</span>` : (cn.pend || []).indexOf(c) >= 0 ? `<span class="st no">Pendiente de antes</span>` : ""}</div><p class="hint">${esc(taCodDesc(c))}</p><div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(v)}" placeholder="Cantidad" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${h ? "CAMBIAR" : "GUARDAR"}</button></div></div>`; }).join("");
 }
 document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
 document.addEventListener("click", async e => {
@@ -4364,7 +4364,7 @@ function taAdmHtml(){
   const cn = d.conteo; if(!cn) return h + `<div class="box"><p class="hint">No hay conteo armado. Dime «arma el conteo» y yo elijo los códigos.</p></div>`;
   const hh = d.hechos || {};
   h += `<p class="hint">Conteo ${esc(cn.id)} · ${Object.keys(hh).length} de ${cn.codigos.length} contados. Lo que dice el sistema se muestra solo aquí.</p>` + cn.codigos.map(c => { const x = hh[c], sk = typeof stock === "function" ? stock(c) : null, dif = x && sk != null ? x.n - sk : null;
-    return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${dif === 0 ? "ok" : dif == null ? "ok" : "no"}">${dif === 0 ? "Coincide" : dif == null ? "Contado" : "Diferencia " + (dif > 0 ? "+" : "") + dif}</span>` : `<span class="st">Sin contar</span>`}</div><p class="hint">${esc(taCodDesc(c))}</p><p class="hint">Contó: <b>${x ? esc(x.n) : "—"}</b> · Sistema: <b>${sk != null ? esc(sk) : "—"}</b>${x && x.quien ? " · " + esc(x.quien) : ""}</p></div>`; }).join("");
+    return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${dif === 0 ? "ok" : dif == null ? "ok" : "no"}">${dif === 0 ? "Coincide" : dif == null ? "Contado" : "Diferencia " + (dif > 0 ? "+" : "") + dif}</span>` : `<span class="st">${(cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "Sin contar"}</span>`}</div><p class="hint">${esc(taCodDesc(c))}</p><p class="hint">Contó: <b>${x ? esc(x.n) : "—"}</b> · Sistema: <b>${sk != null ? esc(sk) : "—"}</b>${x && x.quien ? " · " + esc(x.quien) : ""}</p></div>`; }).join("");
   return h;
 }
 /* cola de despachos: la usan administración (adm = true) y el almacén */

@@ -219,7 +219,7 @@ function f4TarLista(q, quien) {
     l.push({ id: String(f.id), ti: String(f.Tarea), no: String(f.Nota || ""), hecha: hecha, para: para, t: Number(f.Creada) || 0 });
   });
   l.sort(function (a, b) { return (a.hecha === b.hecha ? 0 : a.hecha ? 1 : -1) || a.t - b.t; });
-  var cfg = cfgPortal(), cn = cfg.conteo && cfg.conteo.id && Array.isArray(cfg.conteo.codigos) ? { id: String(cfg.conteo.id).slice(0, 40), codigos: cfg.conteo.codigos.map(f4Cod).filter(String).slice(0, 15) } : null;
+  var cn = null; try { var cv = f4ContVigente(); if (cv) cn = { id: cv.id, codigos: cv.cod, pend: cv.pend }; } catch (e) {}
   return { estado: "ok", fija: { on: !!ar.on, hecha: ar.dia === hoy }, libres: l, conteo: cn, hoy: hoy, admin: quien === "admin" };
 }
 function f4TarOk(q, quien) {
@@ -252,11 +252,29 @@ function f4TarFija(q) {
   try { var ar = f4Arch(); ar.on = String(q.on) === "1"; PropertiesService.getScriptProperties().setProperty("F4_ARCH", JSON.stringify(ar)); } finally { lock.releaseLock(); }
   return f4TarLista(q, "admin");
 }
-function f4ContVigente() { var c = cfgPortal().conteo; return c && c.id && Array.isArray(c.codigos) ? { id: String(c.id).slice(0, 40), cod: c.codigos.map(f4Cod).filter(String) } : null; }
+// El conteo lo arma Claude para cada visita (config.json › conteo = { id: "aaaa-mm-dd", codigos: [...] }). Lo que no alcanzó a contar queda pendiente y se suma solo al conteo siguiente.
+function f4ContVigente() {
+  var c = cfgPortal().conteo, props = PropertiesService.getScriptProperties(), hist = {};
+  try { hist = JSON.parse(props.getProperty("F4_CONT_HIST") || "{}"); } catch (e) {}
+  if (c && c.id && Array.isArray(c.codigos)) {
+    var id = String(c.id).slice(0, 40), cods = c.codigos.map(f4Cod).filter(String).slice(0, 15);
+    if (JSON.stringify(hist[id] || []) !== JSON.stringify(cods)) {   // conteo nuevo (o cambiado): se guarda lo asignado, solo los últimos 8
+      hist[id] = cods; var ks = Object.keys(hist).sort(); while (ks.length > 8) delete hist[ks.shift()];
+      props.setProperty("F4_CONT_HIST", JSON.stringify(hist));
+    }
+  }
+  var ids = Object.keys(hist).sort(); if (!ids.length) return null;
+  var cur = c && c.id && hist[String(c.id).slice(0, 40)] ? String(c.id).slice(0, 40) : ids[ids.length - 1];
+  var contado = {};   // código → último conteo (id) en que se contó
+  pdFilas(pdHoja("Conteos", F4_CNT), F4_CNT).forEach(function (f) { var k = String(f["Código"]), i = String(f.id); if (!contado[k] || contado[k] < i) contado[k] = i; });
+  var cod = hist[cur].slice(), pend = [];
+  ids.forEach(function (i) { if (i >= cur) return; hist[i].forEach(function (k) { if ((!contado[k] || contado[k] < i) && cod.indexOf(k) < 0) { cod.push(k); pend.push(k); } }); });
+  return { id: cur, cod: cod.slice(0, 25), pend: pend };
+}
 function f4ContLista(q, quien) {
   var v = f4ContVigente(); if (!v) return { estado: "ok", conteo: null, hechos: {} };
   var hechos = {}; pdFilas(pdHoja("Conteos", F4_CNT), F4_CNT).forEach(function (f) { if (String(f.id) === v.id) hechos[String(f["Código"])] = { n: Number(f.Contado), t: Number(f.t) || 0, quien: String(f.quien || "") }; });
-  return { estado: "ok", conteo: { id: v.id, codigos: v.cod }, hechos: hechos };
+  return { estado: "ok", conteo: { id: v.id, codigos: v.cod, pend: v.pend }, hechos: hechos };
 }
 function f4ContGuarda(q, quien) {
   var v = f4ContVigente(), c = f4Cod(q.cod), n = Number(q.n);
