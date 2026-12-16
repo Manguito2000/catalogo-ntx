@@ -74,7 +74,7 @@ function avProntoCorre() {
 // Devuelve cuántas novedades encontró. silencio === true: solo las marca como vistas (instalación).
 // (el disparador de cada 5 min pasa un objeto «evento» como primer dato: por eso se compara con true y no basta con «!silencio»)
 function avRevisar(silencio) {
-  if (silencio !== true) { try { avEquipo(); } catch (e) { Logger.log("avisos al equipo: " + (e && e.message || e)); } }
+  if (silencio !== true) { try { avAlmEnvia(); } catch (e) { Logger.log("avisos del almacén: " + (e && e.message || e)); } try { avEquipo(); } catch (e) { Logger.log("avisos al equipo: " + (e && e.message || e)); } }
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
   try {
     var props = PropertiesService.getScriptProperties(), ahora = Math.floor(Date.now() / 1000), desde = ahora - AV.dias * 86400;
@@ -273,33 +273,63 @@ function avEnviaEquipo(av, alm) {
    El almacén (config.json › almacen) toca «Ya llegué»: se guarda que está (AV_ALM, solo vale el día de hoy, hora de Caracas) y los vendedores reciben
    «<Nombre> ya llegó al almacén». Una sola vez al día: si se va y vuelve, no repite el aviso. «Ya me voy» lo marca fuera, sin aviso.
    Los vendedores y administración consultan el estado con m=estado (la app lo muestra al abrir). Acción: ?a=avalm&m=aqui|fuera|estado */
+var AV_GRACIA = 90;   // segundos para arrepentirse: el aviso a los vendedores sale pasado este tiempo
+// Manda el aviso «ya llegó» si ya pasó la gracia y nadie lo deshizo. La llaman: el estado (cuando alguien lo consulta) y avRevisar (cada 5 min).
+function avAlmEnvia() {
+  var props = PropertiesService.getScriptProperties(), tz = "America/Caracas", hoy = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd"), o = {};
+  try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) {}
+  var ahora = Math.floor(Date.now() / 1000);
+  if (!(o.aqui && o.dia === hoy && !o.av && ahora - Number(o.t) >= AV_GRACIA)) return 0;   // lectura barata: casi siempre termina aquí
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
+  try {
+    try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) { o = {}; }
+    if (!(o.aqui && o.dia === hoy && !o.av && ahora - Number(o.t) >= AV_GRACIA)) return 0;
+    var cfg = {}; try { var r = UrlFetchApp.fetch("https://manguito2000.github.io/catalogo-ntx/config.json?t=" + Date.now(), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) cfg = JSON.parse(r.getContentText()); } catch (e) {}
+    var alm = (cfg.almacen || []).map(String), hora = Utilities.formatDate(new Date(Number(o.t) * 1000), tz, "h:mm a");
+    o.av = 1; props.setProperty("AV_ALM", JSON.stringify(o));   // se marca antes de enviar: si algo falla, no se repite
+    return avEnviaEquipo([{ n: 1, t: Number(o.t), ir: "", id: "alm-" + hoy, ti: String(o.nom || "El almacén") + " ya llegó al almacén", tx: "Está desde las " + hora }], alm).llego;
+  } finally { lock.releaseLock(); }
+}
+
+// Llegada del almacén («Estoy en el almacén»). Estado en la propiedad AV_ALM = { aqui, dia, t, av (1 = ya se avisó), nom }.
+//  m=estado (admin, vendedor o almacén) · m=aqui / m=fuera (solo el almacén). «aqui» no avisa de inmediato: hay AV_GRACIA segundos para deshacer con «fuera».
 function avAlm(q) {
   var adm = !!ADMIN && String(q.k || "") === ADMIN, tag = adm ? "" : vendedorDe(q);
   if (!adm && !tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
   var m = String(q.m || "estado"), props = PropertiesService.getScriptProperties(), tz = "America/Caracas";
   var hoy = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd"), o = {}; try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) {}
-  var aqui = !!o.aqui && o.dia === hoy;
-  if (m === "estado") return { estado: "ok", aqui: aqui, t: aqui ? o.t : 0, nom: aqui ? String(o.nom || "") : "" };
+  if (m === "estado") {
+    try { avAlmEnvia(); } catch (e) { Logger.log("avAlmEnvia: " + (e && e.message || e)); }
+    try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) { o = {}; }
+    var aqui = !!o.aqui && o.dia === hoy, ahora = Math.floor(Date.now() / 1000);
+    // el almacén ve su propio estado desde el primer toque (con la cuenta atrás); los vendedores solo cuando el aviso ya salió
+    var cuenta = aqui && !o.av ? Math.max(0, AV_GRACIA - (ahora - Number(o.t))) : 0;
+    var visible = aqui && (!!o.av || (!adm && esAlmacenTag_(tag)));
+    return { estado: "ok", aqui: visible, t: visible ? o.t : 0, nom: visible ? String(o.nom || "") : "", pend: !!(visible && !o.av), falta: cuenta, gracia: AV_GRACIA };
+  }
   if (m !== "aqui" && m !== "fuera") return { estado: "error", msg: "Acción desconocida" };
   if (adm) return { estado: "no", msg: "Solo el almacén marca su llegada" };
-  var cfg = {}; try { var r = UrlFetchApp.fetch("https://manguito2000.github.io/catalogo-ntx/config.json?t=" + Date.now(), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) cfg = JSON.parse(r.getContentText()); } catch (e) {}
-  var alm = (cfg.almacen || []).map(String);
-  if (alm.indexOf(tag) < 0) return { estado: "no", msg: "Solo el almacén" };
+  if (!esAlmacenTag_(tag)) return { estado: "no", msg: "Solo el almacén" };
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { estado: "error", msg: "Ocupado, intenta de nuevo" };
   try {
     try { o = JSON.parse(props.getProperty("AV_ALM") || "{}"); } catch (e) { o = {}; }
-    aqui = !!o.aqui && o.dia === hoy;
-    var nombre = avPrim(VENDEDORES[tag] && VENDEDORES[tag].nombre) || "El almacén";
-    if (m === "fuera") { o.aqui = false; props.setProperty("AV_ALM", JSON.stringify(o)); return { estado: "ok", aqui: false, t: Number(o.t) || 0, nom: nombre }; }
-    if (aqui) return { estado: "ok", aqui: true, t: o.t, nom: nombre };
-    var t = Math.floor(Date.now() / 1000), yaAvisado = o.dia === hoy && !!o.av, llego = 0;
-    if (!yaAvisado) {
-      var hora = Utilities.formatDate(new Date(), tz, "h:mm a");
-      llego = avEnviaEquipo([{ n: 1, t: t, ir: "", id: "alm-" + hoy, ti: nombre + " ya llegó al almacén", tx: "Está desde las " + hora }], alm).llego;
+    var nombre = avPrim(VENDEDORES[tag] && VENDEDORES[tag].nombre) || "El almacén", hayHoy = o.dia === hoy && !!o.aqui;
+    if (m === "fuera") {   // antes de que salga el aviso, deshace la llegada sin avisar a nadie; después, solo marca que se fue
+      var antes = hayHoy && !o.av; o.aqui = false; if (antes) o.av = 0; props.setProperty("AV_ALM", JSON.stringify(o));
+      return { estado: "ok", aqui: false, t: 0, nom: nombre, deshecho: antes };
     }
-    props.setProperty("AV_ALM", JSON.stringify({ aqui: true, dia: hoy, t: yaAvisado ? (Number(o.t) || t) : t, av: 1, nom: nombre }));
-    return { estado: "ok", aqui: true, t: yaAvisado ? (Number(o.t) || t) : t, nom: nombre, avisados: llego };
+    if (hayHoy) return { estado: "ok", aqui: true, t: o.t, nom: nombre, pend: !o.av, falta: o.av ? 0 : Math.max(0, AV_GRACIA - (Math.floor(Date.now() / 1000) - Number(o.t))), gracia: AV_GRACIA };
+    var t = Math.floor(Date.now() / 1000), yaAvisado = o.dia === hoy && !!o.av;   // si ya avisó hoy y se fue y volvió, no se repite el aviso
+    props.setProperty("AV_ALM", JSON.stringify({ aqui: true, dia: hoy, t: yaAvisado ? (Number(o.t) || t) : t, av: yaAvisado ? 1 : 0, nom: nombre }));
+    return { estado: "ok", aqui: true, t: yaAvisado ? (Number(o.t) || t) : t, nom: nombre, pend: !yaAvisado, falta: yaAvisado ? 0 : AV_GRACIA, gracia: AV_GRACIA };
   } finally { lock.releaseLock(); }
+}
+// ¿Esta etiqueta es del almacén? (config.json › almacen; se guarda 10 min para no ir a GitHub en cada consulta)
+function esAlmacenTag_(tag) {
+  var cache = CacheService.getScriptCache(), v = cache.get("AV_ALMTAGS");
+  if (!v) { var cfg = {}; try { var r = UrlFetchApp.fetch("https://manguito2000.github.io/catalogo-ntx/config.json?t=" + Date.now(), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) cfg = JSON.parse(r.getContentText()); } catch (e) {}
+    v = JSON.stringify((cfg.almacen || []).map(String)); if ((cfg.almacen || []).length) cache.put("AV_ALMTAGS", v, 600); }
+  return JSON.parse(v).indexOf(String(tag)) >= 0;
 }
 
 /* ---------- VAPID: ES256 (ECDSA P-256 + SHA-256) con BigInt; k determinista (RFC 6979). Probado contra los vectores del RFC. ---------- */

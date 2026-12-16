@@ -31,10 +31,11 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
         elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
         elif a == 'avalm':
-            m = q.get('m', 'estado')
-            if m == 'aqui': F4['alm'] = int(time.time())
+            m = q.get('m', 'estado'); G = 4   # gracia corta para la prueba
+            if m == 'aqui': F4['alm'] = int(time.time()); F4['almav'] = 0
             if m == 'fuera': F4['alm'] = 0
-            r = {'estado': 'ok', 'aqui': bool(F4.get('alm')), 't': F4.get('alm', 0), 'nom': 'Emerson'}
+            if F4.get('alm') and not F4.get('almav') and time.time() - F4['alm'] >= G: F4['almav'] = 1
+            pend = bool(F4.get('alm')) and not F4.get('almav'); r = {'estado': 'ok', 'aqui': bool(F4.get('alm')) and (m == 'aqui' or bool(F4.get('almav'))), 't': F4.get('alm', 0), 'nom': 'Emerson', 'pend': pend, 'falta': max(0, G - int(time.time() - F4.get('alm', 0))) if pend else 0, 'gracia': G, 'deshecho': m == 'fuera'}
         elif a == 'entrar':
             c = q.get('cod')
             if c == 'PRUEBAAAAABBBBCCCC' and PEND['v']: r = {'estado': 'pendiente', 'nombre': 'Vendedor Prueba', 'push': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}

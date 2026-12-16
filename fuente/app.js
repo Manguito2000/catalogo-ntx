@@ -3364,10 +3364,13 @@ const eqBaja = () => fetch("config.json?" + Date.now(), { cache:"no-store" }).th
 const eqHoy = () => { const t = Date.now(); return EQ.L.concat(EQ.sint ? [EQ.sint] : []).find(a => a && a.id && a.titulo && !EQ.visto[a.id] && t >= Date.parse(a.desde) && t < Date.parse(a.hasta)); };
 /* «Emerson ya llegó al almacén» (16 dic 2026): lo que el almacén marca con «Ya llegué»; sale como un aviso más, con el mismo «Entendido» */
 EQ.sint = null;
+EQ.almDia = "";   // día (Caracas) en que ya se vio el aviso de llegada: ese día no se vuelve a consultar
 async function eqAlm(){
-  if(S.rol !== "vendedor" || !S.yo || (typeof f4Alm === "function" && f4Alm()) || navigator.onLine === false) return;
+  if(S.rol !== "vendedor" || !S.yo || (typeof f4Alm === "function" && f4Alm()) || navigator.onLine === false || document.hidden) return;
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone:"America/Caracas" }), hh = Number(new Date().toLocaleTimeString("en-GB", { hour:"2-digit", hour12:false, timeZone:"America/Caracas" }));
+  if(EQ.almDia === hoy || hh < 6 || hh >= 20) return;   // solo en horario de trabajo y hasta ver la llegada
   try{ const r = await cbSrv("avalm", { m:"estado" });
-    if(r && r.estado === "ok"){ EQ.sint = r.aqui ? { id:"alm-" + r.t, titulo:(r.nom || "El almacén") + " ya está en el almacén", texto:"Desde las " + new Date(r.t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }), desde:new Date(r.t * 1000).toISOString(), hasta:"2099-01-01T00:00:00Z" } : null; eqMira(); } }catch(e){}
+    if(r && r.estado === "ok"){ if(r.aqui){ EQ.almDia = hoy; EQ.sint = { id:"alm-" + r.t, titulo:(r.nom || "El almacén") + " ya está en el almacén", texto:"Desde las " + new Date(r.t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }), desde:new Date(r.t * 1000).toISOString(), hasta:"2099-01-01T00:00:00Z" }; eqMira(); } } }catch(e){}
 }
 function eqMira(){
   const va = S.rol === "vendedor" && !!S.yo && !document.hidden && !(typeof f4Alm === "function" && f4Alm()), a = va ? eqHoy() : null; let b = $("eqAv");
@@ -3385,7 +3388,7 @@ document.addEventListener("visibilitychange", () => {
   if(EQ.fuera && Date.now() - EQ.fuera > 120000) EQ.visto = {};
   eqMira(); eqBaja(); eqAlm();
 });
-setInterval(eqMira, 3000); eqBaja(); setTimeout(eqAlm, 2500); setInterval(eqAlm, 120000);
+setInterval(eqMira, 3000); eqBaja(); setTimeout(eqAlm, 2500); setInterval(eqAlm, 300000);
 
 /* Notificación en el teléfono del vendedor para esos mismos avisos, con la app cerrada. Cada quien la activa una vez por teléfono, desde la tarjeta
    del catálogo o desde su perfil. Solo aparece si el receptor ya la tiene (avvclave). Administración usa la suya, la de ADMIN. */
@@ -4267,28 +4270,39 @@ function f4DemHtml(){
     <div class="f"><button class="txt" data-f4="demok" data-c="${esc(d.c)}">${d.hay ? "Ya les avisé / atendido" : "Quitar de la lista"}</button></div></div>`).join("");
 }
 /* ---------- «Hoy en el almacén» (16 dic 2026): inicio del almacén con «Estoy en el almacén» ---------- */
-const FA = { aqui:false, t:0, nom:"", busy:false, prueba:false, msg:"" };
+const FA = { aqui:false, t:0, nom:"", busy:false, prueba:false, msg:"", conf:false, pend:false, vence:0, gracia:90 };
 const faHora = t => t ? new Date(t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }) : "";
+function faAplica(r){ FA.aqui = !!r.aqui; FA.t = r.t || 0; FA.nom = r.nom || FA.nom; FA.pend = !!r.pend; FA.gracia = r.gracia || FA.gracia; FA.vence = FA.pend ? Date.now() + (r.falta || 0) * 1000 : 0; }
 async function faEstado(){
-  if(!f4Ok()) return;
-  try{ const r = await f4Srv()("avalm", { m:"estado" }); if(r && r.estado === "ok" && !(FA.prueba && S.adm && FA.aqui)){ FA.aqui = !!r.aqui; FA.t = r.t || 0; FA.nom = r.nom || ""; } }catch(e){}
+  if(!f4Ok() || S.adm) return;   // la prueba de administración no consulta ni avisa
+  try{ const r = await f4Srv()("avalm", { m:"estado" }); if(r && r.estado === "ok") faAplica(r); }catch(e){}
+}
+const faFalta = () => Math.max(0, Math.ceil((FA.vence - Date.now()) / 1000));
+function faCaja(){
+  const pr = !!S.adm;
+  if(FA.conf) return `<div class="box faq conf"><div><b>¿Avisar que llegaste?</b><p class="hint">Al confirmar, <b>los vendedores recibirán una notificación</b> en su teléfono. Tendrás ${FA.gracia} segundos para deshacerlo.</p></div><div class="faB"><button class="send" data-fa="si">SÍ, AVISAR</button><button class="ghost" data-fa="no">Cancelar</button></div></div>`;
+  if(FA.aqui && FA.pend){ const f = faFalta();
+    return `<div class="box faq on pend"><div><b>Aviso en camino</b><p class="hint">Sale en <b>${f}</b> s hacia los vendedores${pr ? " (prueba: no sale nada)" : ""}. ¿Fue sin querer?</p></div><button class="ghost" data-fa="fuera">DESHACER</button></div>`; }
+  if(FA.aqui) return `<div class="box faq on"><div><b>Estoy en el almacén</b><p class="hint">Desde las ${esc(faHora(FA.t))}${pr ? " (prueba: nadie fue avisado)" : ". Los vendedores ya fueron avisados."}</p></div><button class="ghost" data-fa="fuera">Ya me voy</button></div>`;
+  return `<div class="box faq"><div><b>Estoy en el almacén</b><p class="hint">Toca cuando llegues. Antes de avisar te pedimos confirmar.</p></div><button class="send" data-fa="aqui">YA LLEGUÉ</button></div>`;
 }
 function faHead(){
   const pr = !!S.adm, fecha = new Date().toLocaleDateString("es-VE", { weekday:"long", day:"numeric", month:"long", timeZone:"America/Caracas" });
-  return (pr ? `<div class="okb fapr"><b>Vista de prueba</b> Así lo ve Emerson. «Ya llegué» aquí no avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
+  return (pr ? `<div class="okb fapr"><b>Vista de prueba</b> Así lo ve Emerson. Aquí no se avisa a nadie. <button class="txt" data-f4="aladm">‹ Volver a ADMIN</button></div>` : "")
     + `<p class="hint" style="margin:0">${esc(fecha.charAt(0).toUpperCase() + fecha.slice(1))}</p><h2 class="bs">Hoy en el almacén</h2>`
-    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "")
-    + `<div class="box faq${FA.aqui ? " on" : ""}"><div><b>Estoy en el almacén</b><p class="hint">${FA.aqui ? "Desde las " + esc(faHora(FA.t)) + (pr ? " (prueba: nadie fue avisado)" : ". Los vendedores ya lo saben.") : "Toca cuando llegues: los vendedores reciben el aviso."}</p></div>`
-    + `<button class="${FA.aqui ? "ghost" : "send"}" data-fa="${FA.aqui ? "fuera" : "aqui"}">${FA.aqui ? "Ya me voy" : "YA LLEGUÉ"}</button></div>`
+    + (FA.msg ? `<div class="msg">${esc(FA.msg)}</div>` : "") + faCaja()
     + `<button class="ghost" data-f4="alcat">Salir a vender</button>`;
 }
+setInterval(() => { if(!(FA.aqui && FA.pend) || VISTA !== "despachos") return; if(faFalta() > 0) f4DesRender(); else if(S.adm){ FA.pend = false; f4DesRender(); } else if(!FA.chk){ FA.chk = 1; faEstado().then(() => { FA.chk = 0; f4DesRender(); }); } }, 1000);
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-fa]"); if(!b || FA.busy) return; const m = b.dataset.fa; FA.busy = true; FA.msg = "";
-  const bt = btOcupa(b, "Avisando…", "Listo"); let ok = false;
-  if(S.adm){ FA.aqui = m === "aqui"; FA.t = Math.floor(Date.now() / 1000); ok = true; }   // prueba de administración: se ve igual, pero no avisa a nadie
-  else { try{ const r = await cbSrv("avalm", { m }); if(r && r.estado === "ok"){ FA.aqui = !!r.aqui; FA.t = r.t || FA.t; FA.nom = r.nom || FA.nom; ok = true; } else bt.mal((r && r.msg) || "No se pudo avisar. Intenta de nuevo."); }
-    catch(_){ bt.mal("Sin conexión: no se avisó. Inténtalo con señal."); } }
-  FA.busy = false; if(ok){ await bt.ok(); f4DesRender(); }
+  const b = e.target.closest("[data-fa]"); if(!b || FA.busy) return; const m = b.dataset.fa; FA.msg = "";
+  if(m === "aqui"){ FA.conf = true; f4DesRender(); return; }
+  if(m === "no"){ FA.conf = false; f4DesRender(); return; }
+  FA.busy = true; const acc = m === "si" ? "aqui" : "fuera", bt = btOcupa(b, m === "si" ? "Avisando…" : "Deshaciendo…", "Listo"); let ok = false;
+  if(S.adm){ if(acc === "aqui"){ FA.aqui = true; FA.pend = true; FA.t = Math.floor(Date.now() / 1000); FA.vence = Date.now() + FA.gracia * 1000; } else { FA.aqui = false; FA.pend = false; } ok = true; }   // prueba: se ve igual, pero no avisa a nadie
+  else { try{ const r = await cbSrv("avalm", { m:acc }); if(r && r.estado === "ok"){ faAplica(r); ok = true; if(r.deshecho) FA.msg = "Listo, no se avisó a nadie."; } else bt.mal((r && r.msg) || "No se pudo. Intenta de nuevo."); }
+    catch(_){ bt.mal("Sin conexión: no se hizo. Inténtalo con señal."); } }
+  FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* cola de despachos: la usan administración (adm = true) y el almacén */
 function f4DespHtml(adm){
