@@ -2235,7 +2235,7 @@ function admEsperan(){
 function admAccesos(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
   const nD = typeof f5Pend === "function" ? f5Pend() : null, nX = F4 && F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nM = F4 && F4.dem ? F4.dem.length : null;
-  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
+  const L = [["f5", "dev", "Devoluciones", nD, "devol"], ["f4", "desp", "Por despachar", nX, "camion"], ["f4", "dem", "Demanda sin stock", nM, "lista"], ["f3", "eq", "Equipo", null, "gente"], ["f4", "tar", "Tareas de Emerson", null, "lista"], ["f4", "emer", "Ver como Emerson (prueba)", null, "camion"]];
   return `<div class="box esp"><span class="lbl">Ir a</span><div class="espl">${L.map(([a, k, l, n, i]) => `<button class="esp1" data-${a}="${k}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><b class="bs num">${n == null ? "›" : n}</b><span>${l}</span></button>`).join("")}</div></div>`;
 }
 function admHoy(){
@@ -2273,8 +2273,8 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
   if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
   else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
@@ -4304,6 +4304,69 @@ document.addEventListener("click", async e => {
     catch(_){ bt.mal("Sin conexión: no se hizo. Inténtalo con señal."); } }
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
+/* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
+const TA = { d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"" } };
+const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
+async function taCarga(){
+  try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
+    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; } }catch(e){}
+}
+const taCodDesc = c => { const i = BY[c]; return i ? String(i.m || "").split(" · ").slice(0, 2).join(" · ") : ""; };
+function taHtml(){
+  const d = TA.d; if(!d) return "";
+  const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {}, nh = cn ? cn.codigos.filter(c => hechos[c] != null).length : 0;
+  if(!d.fija.on && !l.length && !cn) return "";
+  let h = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`;
+  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
+  if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
+  h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
+  return h;
+}
+function taContarHtml(){
+  const d = TA.d, cn = d && d.conteo; if(!cn) return `<div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
+  return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2><p class="hint">Cuenta lo que hay en el estante y escribe el número, aunque sea 0. No necesitas saber lo que dice el sistema.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "")
+    + cn.codigos.map(c => { const h = (d.hechos || {})[c], v = TA.num[c] != null ? TA.num[c] : (h ? h.n : "");
+      return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${h ? `<span class="st ok">Guardado</span>` : ""}</div><p class="hint">${esc(taCodDesc(c))}</p><div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(v)}" placeholder="Cantidad" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${h ? "CAMBIAR" : "GUARDAR"}</button></div></div>`; }).join("");
+}
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-ta]"); if(!b || TA.busy) return; const k = b.dataset.ta, adm = VISTA === "admin";
+  const redib = () => { if(adm) admRender(); else f4DesRender(); };
+  if(k === "cnt"){ TA.vista = "conteo"; TA.msg = ""; f4DesRender(); window.scrollTo(0, 0); return; }
+  if(k === "vuelve"){ TA.vista = ""; f4DesRender(); return; }
+  if((k === "ok" || k === "guarda") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
+  if(k === "ok"){ TA.busy = true; const id = b.dataset.id;
+    try{ const r = await taSrv()("f4tarok", { id }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; if(!r.conteo) TA.d.conteo = null; } else TA.msg = (r && r.msg) || "No se pudo guardar."; }catch(_){ TA.msg = "Sin conexión: no se guardó."; }
+    TA.busy = false; await taCarga(); redib(); return; }
+  if(k === "guarda"){ const c = b.dataset.c, v = String(TA.num[c] != null ? TA.num[c] : (($("vDes").querySelector('[data-tan="' + c + '"]') || {}).value || "")).trim(); if(v === ""){ TA.msg = "Escribe la cantidad de " + c + " (0 si no hay)."; f4DesRender(); return; }
+    TA.busy = true; const bt = btOcupa(b, "Guardando…", "Guardado");
+    try{ const r = await taSrv()("f4cont", { cod:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
+    TA.busy = false; f4DesRender(); return; }
+  // administración
+  if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); return; }
+  if(k === "fija"){ TA.busy = true; const bt = btOcupa(b, "Guardando…", "Listo");
+    try{ const r = await admSrv("f4tarfija", { on: TA.d && TA.d.fija.on ? 0 : 1 }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
+    TA.busy = false; admRender(); return; }
+  if(k === "nueva"){ const t = TA.nueva; if(!t.ti.trim()){ TA.msg = "Escribe la tarea."; admRender(); return; } TA.busy = true; const bt = btOcupa(b, "Agregando…", "Agregada");
+    try{ const r = await admSrv("f4tarnew", { ti:t.ti, no:t.no, dia:t.dia }); if(r && r.estado === "ok"){ TA.nueva = { ti:"", no:"", dia:"" }; TA.msg = ""; await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo agregar."); }catch(_){ bt.mal("Sin conexión."); }
+    TA.busy = false; admRender(); return; }
+  if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la quita")) return; TA.busy = true; const bt = btOcupa(b, "Quitando…", "Quitada");
+    try{ const r = await admSrv("f4tarx", { id:b.dataset.id }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo quitar."); }catch(_){ bt.mal("Sin conexión."); }
+    TA.busy = false; admRender(); return; }
+});
+function taAdmHtml(){
+  const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2>`;
+  if(!d) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
+  h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
+  h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
+  const l = d.libres || []; h += l.length ? l.map(t => `<div class="box faq"><div><b>${esc(t.ti)}</b><p class="hint">${t.hecha ? "Hecha hoy" : "Pendiente"}${t.para ? " · para " + esc(t.para) : ""}${t.no ? " · " + esc(t.no) : ""}</p></div><button class="txt" data-ta="quita" data-id="${esc(t.id)}">Quitar</button></div>`).join("") : `<div class="box"><p class="hint">No hay tareas libres abiertas.</p></div>`;
+  h += `<h2 class="bs" style="margin-top:14px">Conteo del día</h2>`;
+  const cn = d.conteo; if(!cn) return h + `<div class="box"><p class="hint">No hay conteo armado. Dime «arma el conteo» y yo elijo los códigos.</p></div>`;
+  const hh = d.hechos || {};
+  h += `<p class="hint">Conteo ${esc(cn.id)} · ${Object.keys(hh).length} de ${cn.codigos.length} contados. Lo que dice el sistema se muestra solo aquí.</p>` + cn.codigos.map(c => { const x = hh[c], sk = typeof stock === "function" ? stock(c) : null, dif = x && sk != null ? x.n - sk : null;
+    return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${dif === 0 ? "ok" : dif == null ? "ok" : "no"}">${dif === 0 ? "Coincide" : dif == null ? "Contado" : "Diferencia " + (dif > 0 ? "+" : "") + dif}</span>` : `<span class="st">Sin contar</span>`}</div><p class="hint">${esc(taCodDesc(c))}</p><p class="hint">Contó: <b>${x ? esc(x.n) : "—"}</b> · Sistema: <b>${sk != null ? esc(sk) : "—"}</b>${x && x.quien ? " · " + esc(x.quien) : ""}</p></div>`; }).join("");
+  return h;
+}
 /* cola de despachos: la usan administración (adm = true) y el almacén */
 function f4DespHtml(adm){
   const D = F4.desp; let h = adm ? `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` : "";
@@ -4324,13 +4387,13 @@ function f4DespHtml(adm){
 const f4Srv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);   // administración usa su llave; el almacén, su código y dispositivo
 async function f4DespCarga(adm){
   try{ const r = await f4Srv()("f4desps"); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; } else if(r && r.estado === "no") F4.msg = "Este teléfono no tiene permiso para ver los despachos."; }catch(e){ F4.msg = F4.desp ? "Sin conexión: se muestra lo último que llegó." : "Sin conexión."; }
-  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else { f4DesRender(); faEstado().then(f4DesRender); }
+  f4Ban(); if(adm){ if(VISTA === "admin" && AD.tab === "desp") admRender(); } else { f4DesRender(); faEstado().then(f4DesRender); if(!(document.activeElement && document.activeElement.matches("input"))) taCarga().then(f4DesRender); }
 }
 /* pantalla del almacén (#despachos) */
 function f4DesRender(){
   const el = $("vDes"); if(!el || el.hidden) return;
   if(!(f4Alm() || (f4Ok() && S.adm))){ el.innerHTML = `<div class="box"><p class="hint">Esta sección es del almacén.</p></div>`; return; }
-  el.innerHTML = faHead() + f4DespHtml(false) + `<p class="hint">Se actualiza sola cada minuto.</p>`;
+  el.innerHTML = TA.vista === "conteo" ? taContarHtml() : faHead() + f4DespHtml(false) + taHtml() + `<p class="hint">Se actualiza sola cada minuto.</p>`;
 }
 const _f4Route = route;
 route = function(){
@@ -4358,6 +4421,7 @@ document.addEventListener("click", async e => {
   else if(k === "emer"){ FA.prueba = true; go("despachos"); }
   else if(k === "aladm") go("admin");
   else if(k === "alcat") go("catalogo");
+  else if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); }
   else if(k === "dem"){ AD.tab = "dem"; admRender(); window.scrollTo(0, 0); f4AdmCarga(true); }
   else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }
   else if(k === "demok"){ const bt = btOcupa(b, "Guardando…", "Atendida");

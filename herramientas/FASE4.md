@@ -53,3 +53,11 @@ La tarjeta «Cliente nuevo» de Admin tiene ahora: ver la foto del RIF (`f3rif`)
 ## 11 dic 2026 (noche): «Corregir» en pagos de varias notas y «Convertir sin lo que falta»
 - **Corregir un pago de varias notas** (mientras administración no lo haya registrado): se reabre el formulario compartido con las mismas notas y los montos puestos; la captura anterior se vuelve a traer. Al guardar se anula el recibo viejo (todas sus notas) y sale uno nuevo. Prueba: `pruebas_pagina/prueba_corregir_multi.js`.
 - **Convertir sin lo que falta** (`f3conv` con `sin:"1"`, o `sin:"ens"` para ensayo): si un pedido tiene líneas sin stock, ADMIN ofrece convertir lo que sí hay. Se convierte el pedido completo y se le quitan a la nota las líneas sin stock con un PUT que lleva fecha, vencimiento, descripción, etiquetas y descuento; se relee y se compara cada línea que queda, cliente, etiquetas, descuento y total; si algo no cuadra se vuelven a poner las líneas originales. Lo que faltó se anota en la hoja Demanda («Avísame») del vendedor del pedido. El ensayo hace lo mismo con un BORRADOR y lo borra, sin anotar nada. Pruebas con Holded simulado en `fase3_pruebas.js` (51). NO verificado contra Holded real.
+
+## 4.5 Tareas del almacén y conteo del día (16 dic 2026)
+- Solo hojas de Google (`Tareas`, `Conteos`, que el receptor crea solas) y la propiedad `F4_ARCH`: **no llama a Holded**.
+- **Tareas libres:** las pone administración (ADMIN › Hoy › «Tareas de Emerson»), con día opcional. Salen en «Tareas de hoy» del almacén; las hechas se ven solo el día en que se hicieron.
+- **Tarea fija «Archivar las notas cobradas»:** interruptor en esa misma pantalla; informativa, él solo la marca como hecha (se reinicia cada día).
+- **Conteo del día:** `config.json › conteo = { "id": "2026-12-17", "codigos": ["MT608", "C154A", …] }` (5 a 10 códigos). El almacén cuenta a ciegas (no ve el stock del sistema); administración ve lo contado contra el stock con la diferencia. Sin la clave `conteo` no sale nada.
+- Rutas (almacén y admin): `f4tars`, `f4tarok`, `f4cont`, `f4conts`; solo admin: `f4tarnew`, `f4tarx`, `f4tarfija`. Pegar `fase4_apps_script.gs` en Apps Script y publicar versión nueva.
+- En la vista de prueba de ADMIN («Ver como Emerson») marcar tareas o guardar conteos no escribe nada.

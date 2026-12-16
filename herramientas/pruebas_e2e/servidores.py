@@ -30,6 +30,13 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'espera': r = {'estado': 'ok'}
         elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
         elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
+        elif a == 'f4tars': r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': {'id': '2026-12-17', 'codigos': ['MT608', 'C154A']}, 'hoy': '2026-12-16', 'admin': False}
+        elif a == 'f4tarok':
+            k_ = 'arch' if q.get('id') == 'archivar' else q.get('id'); F4[k_] = not F4.get(k_)
+            r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': None, 'hoy': '2026-12-16'}
+        elif a == 'f4cont':
+            F4.setdefault('cnt', {})[q['cod']] = {'n': int(q['n']), 't': int(time.time()), 'quien': 'Emerson'}; r = {'estado': 'ok', 'conteo': {'id': '2026-12-17', 'codigos': ['MT608', 'C154A']}, 'hechos': F4['cnt']}
+        elif a == 'f4conts': r = {'estado': 'ok', 'conteo': {'id': '2026-12-17', 'codigos': ['MT608', 'C154A']}, 'hechos': F4.get('cnt', {})}
         elif a == 'avalm':
             m = q.get('m', 'estado'); G = 4   # gracia corta para la prueba
             if m == 'aqui': F4['alm'] = int(time.time()); F4['almav'] = 0

@@ -43,7 +43,11 @@ function f4Ruta(q) {
     var quien = f4Quien(q); if (!quien) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return a === "f4desps" ? f4DespLista() : f4DespSale(q, quien); }));
   }
-  var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita }[a];
+  if (a === "f4tars" || a === "f4tarok" || a === "f4cont" || a === "f4conts") {   // tareas y conteo del almacén: lo usan el almacén y administración
+    var qn = f4Quien(q); if (!qn) return json({ estado: "no", msg: "No autorizado" });
+    return json(pdSeguro(function () { return { f4tars: f4TarLista, f4tarok: f4TarOk, f4cont: f4ContGuarda, f4conts: f4ContLista }[a](q, qn); }));
+  }
+  var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita, f4tarnew: f4TarNueva, f4tarx: f4TarQuita, f4tarfija: f4TarFija }[a];
   if (!f) return null;
   if (String(q.k || "") !== ADMIN) return json({ estado: "no", msg: "No autorizado" });
   return json(pdSeguro(function () { return f(q); }));
@@ -188,4 +192,80 @@ function f4DespQuita(q) {
     if (f) h.deleteRow(f.fila);
     return f4DespLista();
   } finally { lock.releaseLock(); }
+}
+
+
+/* ---------- 4.5 tareas del almacén y conteo del día (16 dic 2026) ----------
+   Solo hojas de Google: no llama a Holded. Tareas libres (las pone administración) + la fija «Archivar las notas cobradas» (informativa, se activa con un interruptor).
+   El conteo lo define config.json › conteo = { id, codigos: [...] } (5 a 10 códigos por visita); el almacén cuenta a ciegas y administración compara con el stock.
+     ?a=f4tars                  tareas de hoy + conteo vigente (almacén y administración)
+     ?a=f4tarok&id=<id>         marca o desmarca una tarea como hecha (id «archivar» = la fija); almacén y administración
+     ?a=f4tarnew&ti=&no=&dia=   tarea libre nueva (solo administración; dia = aaaa-mm-dd opcional)
+     ?a=f4tarx&id=              quita una tarea libre (solo administración)
+     ?a=f4tarfija&on=1|0        activa o apaga «Archivar las notas cobradas» (solo administración)
+     ?a=f4cont&cod=&n=          guarda lo contado de un código (almacén)
+     ?a=f4conts                 lo contado del conteo vigente                                                                      */
+var F4_TAR = ["id", "Tarea", "Nota", "Estado", "Creada", "Hecha", "Para", "quien", "ts"];   // «ts»: pdHoja oculta desde esa columna
+var F4_CNT = ["id", "Código", "Contado", "t", "quien", "ts"];
+function f4Hoy() { return Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd"); }
+function f4Arch() { var o = {}; try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty("F4_ARCH") || "{}"); } catch (e) {} return o; }
+function f4TarLista(q, quien) {
+  var hoy = f4Hoy(), ar = f4Arch(), l = [];
+  pdFilas(pdHoja("Tareas", F4_TAR), F4_TAR).forEach(function (f) {
+    var est = String(f.Estado), para = String(f.Para || ""), hecha = est === "hecha";
+    if (est === "quitada") return;
+    if (para && para > hoy) return;                                                    // todavía no es su día
+    if (hecha && Utilities.formatDate(new Date(Number(f.Hecha) * 1000), "America/Caracas", "yyyy-MM-dd") !== hoy) return;   // las hechas se ven solo el día en que se hicieron
+    l.push({ id: String(f.id), ti: String(f.Tarea), no: String(f.Nota || ""), hecha: hecha, para: para, t: Number(f.Creada) || 0 });
+  });
+  l.sort(function (a, b) { return (a.hecha === b.hecha ? 0 : a.hecha ? 1 : -1) || a.t - b.t; });
+  var cfg = cfgPortal(), cn = cfg.conteo && cfg.conteo.id && Array.isArray(cfg.conteo.codigos) ? { id: String(cfg.conteo.id).slice(0, 40), codigos: cfg.conteo.codigos.map(f4Cod).filter(String).slice(0, 15) } : null;
+  return { estado: "ok", fija: { on: !!ar.on, hecha: ar.dia === hoy }, libres: l, conteo: cn, hoy: hoy, admin: quien === "admin" };
+}
+function f4TarOk(q, quien) {
+  var id = f4Id(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var hoy = f4Hoy();
+    if (id === "archivar") { var ar = f4Arch(); ar.dia = ar.dia === hoy ? "" : hoy; PropertiesService.getScriptProperties().setProperty("F4_ARCH", JSON.stringify(ar)); return f4TarLista(q, quien); }
+    var h = pdHoja("Tareas", F4_TAR), f = pdFilas(h, F4_TAR).filter(function (x) { return String(x.id) === id; })[0];
+    if (!f || String(f.Estado) === "quitada") return { estado: "error", msg: "Esa tarea ya no existe" };
+    var hecha = String(f.Estado) === "hecha";
+    pdPon(h, F4_TAR, f.fila, { "Estado": hecha ? "abierta" : "hecha", "Hecha": hecha ? "" : f4Ahora(), "quien": quien === "admin" ? "administración" : f4Nombre(quien) });
+    return f4TarLista(q, quien);
+  } finally { lock.releaseLock(); }
+}
+function f4TarNueva(q) {
+  var ti = String(q.ti || "").replace(/\s+/g, " ").trim().slice(0, 120); if (!ti) return { estado: "error", msg: "Escribe la tarea" };
+  var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(q.dia || "")) ? String(q.dia) : "", lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { pdHoja("Tareas", F4_TAR).appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), ti, String(q.no || "").slice(0, 300), "abierta", f4Ahora(), "", dia, ""]); }
+  finally { lock.releaseLock(); }
+  return f4TarLista(q, "admin");
+}
+function f4TarQuita(q) {
+  var id = f4Id(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var h = pdHoja("Tareas", F4_TAR), f = pdFilas(h, F4_TAR).filter(function (x) { return String(x.id) === id; })[0]; if (f) pdPon(h, F4_TAR, f.fila, { "Estado": "quitada" }); }
+  finally { lock.releaseLock(); }
+  return f4TarLista(q, "admin");
+}
+function f4TarFija(q) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var ar = f4Arch(); ar.on = String(q.on) === "1"; PropertiesService.getScriptProperties().setProperty("F4_ARCH", JSON.stringify(ar)); } finally { lock.releaseLock(); }
+  return f4TarLista(q, "admin");
+}
+function f4ContVigente() { var c = cfgPortal().conteo; return c && c.id && Array.isArray(c.codigos) ? { id: String(c.id).slice(0, 40), cod: c.codigos.map(f4Cod).filter(String) } : null; }
+function f4ContLista(q, quien) {
+  var v = f4ContVigente(); if (!v) return { estado: "ok", conteo: null, hechos: {} };
+  var hechos = {}; pdFilas(pdHoja("Conteos", F4_CNT), F4_CNT).forEach(function (f) { if (String(f.id) === v.id) hechos[String(f["Código"])] = { n: Number(f.Contado), t: Number(f.t) || 0, quien: String(f.quien || "") }; });
+  return { estado: "ok", conteo: { id: v.id, codigos: v.cod }, hechos: hechos };
+}
+function f4ContGuarda(q, quien) {
+  var v = f4ContVigente(), c = f4Cod(q.cod), n = Number(q.n);
+  if (!v || v.cod.indexOf(c) < 0) return { estado: "error", msg: "Ese código no está en el conteo de hoy" };
+  if (!isFinite(n) || n < 0 || n > 99999 || Math.floor(n) !== n) return { estado: "error", msg: "Escribe un número entero (0 si no hay)" };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Conteos", F4_CNT), f = pdFilas(h, F4_CNT).filter(function (x) { return String(x.id) === v.id && String(x["Código"]) === c; })[0], nom = quien === "admin" ? "administración" : f4Nombre(quien);
+    if (f) pdPon(h, F4_CNT, f.fila, { "Contado": n, "t": f4Ahora(), "quien": nom }); else h.appendRow([v.id, c, n, f4Ahora(), nom]);
+  } finally { lock.releaseLock(); }
+  return f4ContLista(q, quien);
 }
