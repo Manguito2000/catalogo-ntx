@@ -62,6 +62,11 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'f4dems': r = {'estado': 'ok', 'dem': [{'c': c, 'q': v['q'], 'cli': v['cli'], 't': 0} for c, v in F4['av'].items()]}
         elif a == 'f4dema': r = {'estado': 'ok', 'dem': f4dem()}
         elif a == 'f4demok': F4['av'].pop(q['pc'], None); r = {'estado': 'ok', 'dem': f4dem()}
+        elif a == 'f4desplisto':
+            for d_ in F4['desp']:
+                if d_['id'] == q['id']: d_['listo'] = int(time.time()) if q.get('m') != '0' else 0
+            F4['lis'] = [d_ for d_ in F4['desp'] if d_.get('listo')]; r = {'estado': 'ok', 'desp': F4['desp'], 'avisados': 1}
+        elif a == 'f4listos': r = {'estado': 'ok', 'listos': [{'id': d_['id'], 'num': d_['num'], 'cli': d_['cli'], 'l': d_['l'], 'listo': d_['listo']} for d_ in F4['desp'] if d_.get('listo') and d_['est'] == 'por despachar']}
         elif a == 'f4desps': r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despok':
             for d in F4['desp']:

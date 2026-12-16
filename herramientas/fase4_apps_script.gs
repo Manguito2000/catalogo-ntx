@@ -25,7 +25,7 @@
 //     ?a=f4despx&id=<nota>                              la saca de la cola (agregada por error)
 
 var F4_DEM = ["Fecha", "Vendedor", "Código", "Cantidad", "Cliente", "Estado", "ts", "id", "tag", "tsa"];
-var F4_DESP = ["Nota", "Cliente", "Vendedor", "Líneas", "Total $", "Estado", "Entró", "Salió", "Retira", "id", "tag", "ts", "tss", "quien"];
+var F4_DESP = ["Nota", "Cliente", "Vendedor", "Líneas", "Total $", "Estado", "Entró", "Salió", "Retira", "id", "tag", "ts", "tss", "quien", "listo"];
 
 function f4Ruta(q) {
   var a = String(q.a || "");
@@ -42,6 +42,14 @@ function f4Ruta(q) {
   if (a === "f4desps" || a === "f4despok") {
     var quien = f4Quien(q); if (!quien) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return a === "f4desps" ? f4DespLista() : f4DespSale(q, quien); }));
+  }
+  if (a === "f4listos") {   // los pedidos listos para retirar de ESTE vendedor (administración ve todos)
+    var adm2 = String(q.k || "") === ADMIN, tg2 = adm2 ? "admin" : vendedorDe(q); if (!tg2) return json({ estado: "no", msg: "No autorizado" });
+    return json(pdSeguro(function () { return f4Listos(tg2); }));
+  }
+  if (a === "f4desplisto") {
+    var qn2 = f4Quien(q); if (!qn2) return json({ estado: "no", msg: "No autorizado" });
+    return json(pdSeguro(function () { return f4DespListo(q, qn2); }));
   }
   if (a === "f4tars" || a === "f4tarok" || a === "f4cont" || a === "f4conts") {   // tareas y conteo del almacén: lo usan el almacén y administración
     var qn = f4Quien(q); if (!qn) return json({ estado: "no", msg: "No autorizado" });
@@ -140,7 +148,7 @@ function f4DemOk(q) {
 function f4DespFila(x) {
   var l = []; try { l = JSON.parse(String(x["Líneas"] || "[]")); } catch (e) {}
   return { id: String(x.id), num: String(x.Nota), cli: String(x.Cliente), ven: String(x.Vendedor), tag: String(x.tag), l: l, tot: Number(x["Total $"]) || 0,
-    est: String(x.Estado), t: Number(x.ts) || 0, ts: Number(x.tss) || 0, ret: String(x.Retira || ""), quien: String(x.quien || "") };
+    est: String(x.Estado), t: Number(x.ts) || 0, ts: Number(x.tss) || 0, ret: String(x.Retira || ""), quien: String(x.quien || ""), listo: Number(x.listo) || 0 };
 }
 /* alta desde una nota de Holded (la de f3Convertir o la de «agregar a mano»); no repite una nota que ya está */
 function f4DespAlta(n) {
@@ -286,4 +294,38 @@ function f4ContGuarda(q, quien) {
     if (f) pdPon(h, F4_CNT, f.fila, { "Contado": n, "t": f4Ahora(), "quien": nom }); else h.appendRow([v.id, c, n, f4Ahora(), nom]);
   } finally { lock.releaseLock(); }
   return f4ContLista(q, quien);
+}
+
+
+/* ---------- 4.6 «Lista para retirar» (16 dic 2026) ----------
+   El almacén toca «LISTO PARA RETIRAR» en una nota por despachar: se guarda la hora (columna «listo» de Despachos) y el vendedor de esa nota recibe
+   un aviso en el teléfono («Tu pedido está listo para retirar»). También le sale una lista «Listos para retirar» en el catálogo. Solo hojas: no llama a Holded.
+     ?a=f4desplisto&id=<nota>&m=1|0   marca (1) o desmarca (0) como lista; el aviso sale solo la primera vez (almacén y administración)
+     ?a=f4listos                     las notas listas y aún no entregadas del vendedor (cada vendedor ve las suyas)                      */
+function f4DespListo(q, quien) {
+  var id = f4Id(q.id), m = String(q.m) === "0" ? 0 : 1, lock = LockService.getScriptLock(), nota = null, aviso = 0;
+  lock.waitLock(20000);
+  try {
+    var h = pdHoja("Despachos", F4_DESP), f = pdFilas(h, F4_DESP).filter(function (x) { return String(x.id) === id; })[0];
+    if (!f) return { estado: "error", msg: "Nota no encontrada en la cola" };
+    if (String(f.Estado) !== "por despachar") return { estado: "error", msg: "Esa nota ya salió" };
+    var col = F4_DESP.indexOf("listo") + 1; if (!h.getRange(1, col).getValue()) h.getRange(1, col).setValue("listo");   // hojas creadas antes de esta columna
+    var antes = Number(f.listo) || 0;
+    pdPon(h, F4_DESP, f.fila, { "listo": m ? (antes || f4Ahora()) : "" });
+    if (m && !antes) nota = f;
+  } finally { lock.releaseLock(); }
+  if (nota) { try { aviso = f4AvisaListo(nota); } catch (e) { Logger.log("aviso listo para retirar: " + (e && e.message || e)); } }
+  var r = f4DespLista(); r.avisados = aviso; return r;
+}
+// Aviso al teléfono del vendedor de la nota (solo a él). avEnviaEquipo manda a todos menos a las etiquetas que se le excluyen: se excluyen todas las demás.
+function f4AvisaListo(f) {
+  var tag = f4Tag(f.tag); if (!tag) return 0;
+  var otras = Object.keys(VENDEDORES).filter(function (k) { return f4Tag(k) !== tag; });
+  var av = [{ n: 1, t: f4Ahora(), ir: "", id: "lis-" + String(f.id).slice(0, 40), ti: "Tu pedido está listo para retirar", tx: String(f.Nota) + " · " + String(f.Cliente).slice(0, 60) }];
+  return avEnviaEquipo(av, otras).llego;
+}
+function f4Listos(tag) {
+  var t = f4Tag(tag), l = pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).filter(function (f) { return String(f.Estado) === "por despachar" && Number(f.listo) > 0 && (tag === "admin" || f4Tag(f.tag) === t); }).map(f4DespFila);
+  l.sort(function (a, b) { return b.listo - a.listo; });
+  return { estado: "ok", listos: l.map(function (d) { return { id: d.id, num: d.num, cli: d.cli, l: d.l, listo: d.listo }; }) };
 }

@@ -3368,7 +3368,9 @@ EQ.almDia = "";   // día (Caracas) en que ya se vio el aviso de llegada: ese d�
 async function eqAlm(){
   if(S.rol !== "vendedor" || !S.yo || (typeof f4Alm === "function" && f4Alm()) || navigator.onLine === false || document.hidden) return;
   const hoy = new Date().toLocaleDateString("en-CA", { timeZone:"America/Caracas" }), hh = Number(new Date().toLocaleTimeString("en-GB", { hour:"2-digit", hour12:false, timeZone:"America/Caracas" }));
-  if(EQ.almDia === hoy || hh < 6 || hh >= 20) return;   // solo en horario de trabajo y hasta ver la llegada
+  if(hh < 6 || hh >= 20) return;   // solo en horario de trabajo
+  liCarga();
+  if(EQ.almDia === hoy) return;   // la llegada ya se vio hoy
   try{ const r = await cbSrv("avalm", { m:"estado" });
     if(r && r.estado === "ok"){ if(r.aqui){ EQ.almDia = hoy; EQ.sint = { id:"alm-" + r.t, titulo:(r.nom || "El almacén") + " ya está en el almacén", texto:"Desde las " + new Date(r.t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }), desde:new Date(r.t * 1000).toISOString(), hasta:"2099-01-01T00:00:00Z" }; eqMira(); } } }catch(e){}
 }
@@ -4239,10 +4241,17 @@ function f4Quita(c){ delete F4.av[c]; F4.cola.push({ op:"f4demx", c }); F4.edit 
 async function f4Trae(){ if(!f4Ok() || navigator.onLine === false) return; await f4Sync(); try{ const r = await cbSrv("f4dems"); if(r && r.estado === "ok"){ (r.dem || []).forEach(d => { if(!F4.av[d.c] && !F4.cola.some(o => o.c === d.c)) F4.av[d.c] = { q:d.q, cli:d.cli || "", t:(d.t || 0) * 1000 }; }); f4Save(); f4Ban(); } }catch(e){} }
 /* banner del catálogo: ya hay stock de lo que pidieron que les avisaran; y, para el almacén, el acceso a los despachos */
 const f4Llegaron = () => f4Ok() && S.precios ? Object.keys(F4.av).filter(c => BY[c] && stock(c) != null && !sinStock(c)) : [];
+/* «Listos para retirar» del vendedor (16 dic 2026): sus notas que el almacén ya dejó listas; salen en el catálogo hasta que salgan del almacén */
+const LI = { l:[] };
+async function liCarga(){
+  if(S.rol !== "vendedor" || !S.yo || (typeof f4Alm === "function" && f4Alm()) || navigator.onLine === false) return;
+  try{ const r = await cbSrv("f4listos"); if(r && r.estado === "ok"){ const antes = JSON.stringify(LI.l); LI.l = r.listos || []; if(JSON.stringify(LI.l) !== antes) f4Ban(); } }catch(e){}
+}
 function f4Ban(){
   let el = $("f4ban"); if(!el){ el = document.createElement("div"); el.id = "f4ban"; const v = $("vCat"); if(!v) return; v.insertBefore(el, v.firstChild); }
   const L = f4Llegaron(); let h = "";
   if(L.length) h += `<div class="okb f4ll"><b>Ya hay stock de lo que pediste que te avisáramos</b>${L.map(c => `<button class="tg asp" data-act="goto" data-c="${esc(c)}">${esc(c)} · ${stock(c)} disp. ›</button>`).join(" ")}<div class="f"><button class="txt" data-f4="llok">Entendido</button></div></div>`;
+  if(LI.l.length && !f4Alm()) h += `<div class="okb f4ll"><b>Listo para retirar en el almacén (${LI.l.length})</b>${LI.l.map(d => `<p class="hint"><b class="num">${esc(d.num)}</b> · ${esc(d.cli)} · desde las ${esc(faHora(d.listo))}</p>`).join("")}</div>`;
   if(f4Alm()) h += `<button class="send" data-f4="irdesp">POR DESPACHAR${F4.desp ? " (" + F4.desp.filter(d => d.est === "por despachar").length + ")" : ""}</button>`;
   el.innerHTML = h; el.hidden = !h;
 }
@@ -4378,7 +4387,7 @@ function f4DespHtml(adm){
     return `<div class="box f4p e${e}"><div class="h"><b class="bs num">${esc(d.num)}</b>${ed}</div>
       <p><b>${esc(d.cli)}</b>${d.ven ? ` <span class="hint">· ${esc(d.ven)}</span>` : ""}</p><p class="f4l">${f4Lin(d.l)}</p>
       <input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
-      <div class="f"><button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button></div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")
+      <div class="f">${d.listo ? `<span class="st ok">Lista para retirar desde las ${esc(faHora(d.listo))}</span><button class="txt" data-f4="nolisto" data-id="${esc(d.id)}">Deshacer</button>` : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button></div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")
     : `<div class="box"><p class="hint">Nada por despachar. Todo lo convertido en nota ya salió.</p></div>`;
   if(adm) h += `<div class="box"><p class="hint">¿Una nota que no pasó por el portal? Escribe su número para agregarla.</p><div class="f"><input class="fld" id="f4num" placeholder="NE1234" value="${esc(F4.num)}" aria-label="Número de la nota"><button class="txt" data-f4="agrega">Agregar</button></div></div>`;
   if(sal.length) h += `<h2 class="bs" style="margin-top:14px">Salieron hace poco</h2>` + sal.map(d => `<div class="box f4s"><div class="h"><b class="num">${esc(d.num)}</b><span class="st ok">Salió ${esc(cbHora(d.ts))}</span></div><p class="hint">${esc(d.cli)}${d.ret ? " · retira: " + esc(d.ret) : ""}${d.quien ? " · lo marcó " + esc(d.quien) : ""}</p><p class="f4l hint">${f4Lin(d.l)}</p></div>`).join("");
@@ -4426,6 +4435,13 @@ document.addEventListener("click", async e => {
   else if(k === "desp"){ AD.tab = "desp"; F4.msg = ""; admRender(); window.scrollTo(0, 0); f4DespCarga(true); }
   else if(k === "demok"){ const bt = btOcupa(b, "Guardando…", "Atendida");
     try{ const r = await admSrv("f4demok", { pc:b.dataset.c }); if(r && r.estado === "ok"){ F4.dem = r.dem; await bt.ok(); admRender(); } else bt.mal((r && r.msg) || "No se pudo guardar. Intenta de nuevo."); }catch(_){ bt.mal("Sin conexión: no se guardó."); } }
+  else if(k === "listo" || k === "nolisto"){
+    if(S.adm && !adm){ F4.msg = "Prueba: aquí no se avisa a nadie."; f4DesRender(); return; }
+    if(k === "listo" && !f3Sure(b, "Toca otra vez: avisa al vendedor")) return;
+    if(F4.busy) return; F4.busy = true; const bt = btOcupa(b, k === "listo" ? "Avisando…" : "Deshaciendo…", "Listo"); let ok = false;
+    try{ const r = await f4Srv()("f4desplisto", { id, m: k === "listo" ? 1 : 0 }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = k === "listo" ? (r.avisados ? "Listo: el vendedor ya recibió el aviso." : "Marcada como lista. (El vendedor no tiene los avisos activados: la verá al abrir la app.)") : ""; ok = true; } else bt.mal((r && r.msg) || "No se pudo guardar."); }
+    catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }
+    F4.busy = false; if(ok){ await bt.ok(); if(adm) admRender(); else f4DesRender(); } }
   else if(k === "sale"){ if(F4.busy || !f3Sure(b, "Toca otra vez: confirma que salió")) return; F4.busy = true; const bt = btOcupa(b, "Guardando…", "Salió"); let ok = false;
     try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; ok = true; } else bt.mal((r && r.msg) || "No se pudo guardar."); }
     catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }

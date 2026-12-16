@@ -61,3 +61,9 @@ La tarjeta «Cliente nuevo» de Admin tiene ahora: ver la foto del RIF (`f3rif`)
 - **Conteo del día:** `config.json › conteo = { "id": "2026-12-17", "codigos": ["MT608", "C154A", …] }` (5 a 10 códigos). El almacén cuenta a ciegas (no ve el stock del sistema); administración ve lo contado contra el stock con la diferencia. Claude arma el conteo para cada visita; lo que Emerson no alcanza a contar queda **pendiente** y se suma solo al conteo siguiente (el receptor guarda los últimos 8 conteos en `F4_CONT_HIST`). Usar el día como `id` (aaaa-mm-dd).
 - Rutas (almacén y admin): `f4tars`, `f4tarok`, `f4cont`, `f4conts`; solo admin: `f4tarnew`, `f4tarx`, `f4tarfija`. Pegar `fase4_apps_script.gs` en Apps Script y publicar versión nueva.
 - En la vista de prueba de ADMIN («Ver como Emerson») marcar tareas o guardar conteos no escribe nada.
+
+## 4.6 «Lista para retirar» (16 dic 2026)
+- El almacén toca **LISTO PARA RETIRAR** (pide tocar dos veces) en una nota por despachar: se guarda la hora en la columna `listo` de la hoja `Despachos` (el receptor agrega el encabezado si falta) y el **vendedor de esa nota** recibe una notificación («Tu pedido está listo para retirar», con número de nota y cliente). Solo sale la primera vez; «Deshacer» la desmarca sin avisar.
+- Al vendedor le sale además, en el catálogo, la lista «Listo para retirar en el almacén» (rutas `f4listos`, solo sus notas) hasta que el almacén marque YA SALIÓ. Los vendedores la consultan cada 5 min con la app abierta (solo hojas, sin Holded).
+- El push reutiliza `avEnviaEquipo` (archivo «avisos») excluyendo a todos menos al vendedor de la nota. Requiere tener pegada la versión de «avisos» con `avEnviaEquipo`.
+- En la vista de prueba de ADMIN («Ver como Emerson») estos botones no avisan a nadie.
