@@ -2526,7 +2526,16 @@ function admAgrupa(regs){
   out.forEach(g => { if(g.length > 1){ const o = String(g[0].gn || "").split(" + "); g.sort((a, b) => o.indexOf(a.nn) - o.indexOf(b.nn)); } });
   return out;
 }
-const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
+/* (17 dic 2026, Mango 4 semanas fuera de la oficina) el efectivo que aún traen los vendedores no es trabajo de hoy: en «Por registrar» va al final, plegado en una línea,
+   y no suma en los globos. Se recibe como siempre en «Efectivo». Sigue a la vista lo que sí pide algo: pagos mixtos (efectivo + banco), descuentos por aprobar, cobros en revisión o a medio registrar. */
+const admSoloEf = g => g.every(c => c.est === "cobrado" && !(c.reg || []).length && (c.partes || []).length && c.partes.every(p => p.k === "ef") && !(c.dc > 0 && c.dce === "por aprobar"));
+function admEfPleg(L){
+  if(!L.length) return "";
+  const ab = !!AD.fold.regef, tot = r2(L.reduce((s, g) => s + g.reduce((t, c) => t + c.partes.reduce((u, p) => u + p.m, 0), 0), 0));
+  return `<button class="afold" data-ad="fold" data-k="regef" aria-expanded="${ab}"><span>Efectivo por recibir · ${L.length} ${L.length === 1 ? "cobro" : "cobros"} · ${money(tot)}</span>${ADM_SVG.cv}</button>` +
+    (ab ? `<p class="hint">Lo traen los vendedores. Para recibir todo lo de uno de una vez, usa «Efectivo».</p>` + L.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : "");
+}
+const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).filter(g => !admSoloEf(g)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
 async function admCobCarga(forzar){
   if(!S.adm || AD.cb.cargando || (!forzar && AD.cb.t && Date.now() - AD.cb.t < 25000)) return; AD.cb.cargando = true;
   try{ const r = await admSrv("adcob");
@@ -2823,18 +2832,19 @@ function admCobros(){
     <label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input type="search" id="admQ" aria-label="Buscar nota o cliente" placeholder="Nota o cliente" autocomplete="off" value="${esc(AD.cb.q)}"></label>${msgs}<div id="admPk" class="adpkl">${admPicker()}</div>`;
   if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
-  const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
+  const todos = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), regs = todos.filter(g => !admSoloEf(g)), regEf = todos.filter(admSoloEf), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
   const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
   if(AD.cb.sub === "ef" && AD.ef.ven && !(AD.cb.q2 || "").trim()) return (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs + efHtml();   // con un vendedor abierto se quita todo lo demás: el total queda arriba
   let h = admTasaHtml() + `<div class="box adbus"><label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input type="search" id="admQ2" aria-label="Registrar un cobro: número de nota o cliente" placeholder="Registrar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
-      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "az", "Lo que traen los vendedores"], ["reg", "Por registrar", regs.length, "az", "Pagos por meter en Holded"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif", "Algo no cuadra con Holded"], ["car", "Por anotar", nCar, "am", "Ya en Holded: falta la nota de papel"], ["iva", "IVA", ivp.length, "am", "IVA por confirmar en facturas"]].map(([k, l, n, c, d]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}"><span>${l}${cntB(n, n ? c : "")}</span><small>${d}</small></button>`).join("")}</div>`;
+      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "", "Lo que traen los vendedores"], ["reg", "Por registrar", regs.length, "az", "Pagos por meter en Holded"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif", "Algo no cuadra con Holded"], ["car", "Por anotar", nCar, "am", "Ya en Holded: falta la nota de papel"], ["iva", "IVA", ivp.length, "am", "IVA por confirmar en facturas"]].map(([k, l, n, c, d]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}"><span>${l}${cntB(n, n ? c : "")}</span><small>${d}</small></button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
   if(AD.cb.sub === "ef"){ h += efHtml(); }
   else if(AD.cb.sub === "reg"){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
       <button class="ghost" data-ad="cbnew">+ REGISTRAR UN COBRO</button>`;
-    h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">No hay cobros por registrar.</div>`;
+    h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">${regEf.length ? "No hay pagos por banco, Zelle o USDT por registrar." : "No hay cobros por registrar."}</div>`;
+    h += admEfPleg(regEf);
   } else if(AD.cb.sub === "dif"){
     h += `<div class="adhd"><h2 class="bs">CON DIFERENCIA</h2><p class="hint">Cobros cuya cuenta o monto en Holded no coincide con el recibo, pagos que quedaron en una cuenta archivada y notas que quedaron con centavos.</p></div>`;
     h += difs.length || arch.length || cent.length ? difs.map(admDifCard).join("") + arch.map(admArchCard).join("") + cent.map(admCentCard).join("") : `<div class="adok">Nada con diferencia.</div>`;
