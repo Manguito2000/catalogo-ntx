@@ -126,6 +126,15 @@ const V = { cod: "GAB", d: "dispositivo123456" };
   eq("8 aprobado", r.cobro.dce, "aprobado"); si("8 registrado", r.reg && r.reg.ok); eq("8 saldada", W.H.notas[N1].paymentsPending, 0); }
 
 
+// 9b) (17 dic 2026) otros pagos de la nota: recibos no anulados (nunca él mismo) y pagos directos en Holded
+{ const W = mundo(); const fz = menosHabiles(3); W.H.notas[N1] = nota(N1, "NE5001", menosHabiles(6), 400);
+  W.H.notas[N1].paymentsDetail.push({ id: "f".repeat(24), amount: 50, date: sec(fz), bankId: "x" }); W.H.notas[N1].paymentsTotal = 50; W.H.notas[N1].paymentsPending = 350;
+  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-00000091", n: N1, ze: 100, ab: 100, fp: fz }) });
+  const hj = W.ctx.hojaCobros(), v = hj.getDataRange().getValues(), cab = v[0], mas = o => { const r = v[v.length - 1].slice(); Object.keys(o).forEach(k => { r[cab.indexOf(k)] = o[k]; }); hj.appendRow(r); };
+  mas({ uid: "otro-01", Recibo: "G-9901", Estado: "confirmado", "Monto Bs": 295801.36, "IVA cobrado $": 43.77, Captura: "https://drive/x · https://drive/y" }); mas({ uid: "otro-02", Recibo: "G-9902", Estado: "anulado" });
+  const c = W.ctx.cobranzas({ a: "adcob", k: "ADM" }).cob.find(c => c.id === "uid-00000091");
+  eq("9b otro pago, no el anulado", c.prev.map(p => [p.id, p.rec, p.est, p.bsb, p.iv, p.cap]), [["otro-01", "G-9901", "confirmado", 295801.36, 43.77, 2]]); eq("9b directo en Holded", c.dir.map(p => p[0]), [50]); }
+
 // 9) Fechas: el efectivo lleva el día en que administración lo recibe (hoy); lo de la captura lleva su fecha. «Por anotar en carpeta» muestra esas mismas.
 { const W = mundo(); const fz = menosHabiles(3), fe = menosHabiles(5);
   W.H.notas[N1] = nota(N1, "NE5001", menosHabiles(6), 400); W.H.notas[N2] = nota(N2, "NE5002", menosHabiles(6), 500);
@@ -135,13 +144,6 @@ const V = { cod: "GAB", d: "dispositivo123456" };
   eq("9 efectivo: la tarjeta dice hoy", c92.fh, hoyCcs); eq("9 zelle: la tarjeta dice la fecha de la captura", v0.cob.find(c => c.id === "uid-00000091").fh, fz);
   W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-00000091" }); W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-00000092" });
   eq("9 pago Zelle en Holded", W.H.pays.find(p => p.amount === 400).date, sec(fz)); eq("9 pago efectivo en Holded", W.H.pays.find(p => p.amount === 500).date, sec(hoyCcs));
-  // (17 dic 2026) otros pagos de la nota: recibos no anulados (nunca él mismo) y pagos directos en Holded
-  { const filas = W.ctx.leerCobros(W.ctx.hojaCobros()); si("92 otros pagos", v0.cob.every(c => Array.isArray(c.dir) && JSON.stringify(c.prev.map(p => p.id).sort()) === JSON.stringify(filas.filter(f => f.notaId === c.n && f.uid !== c.id && f.estado !== "anulado").map(f => f.uid).sort())));
-    const hj = W.ctx.hojaCobros(), f9 = filas.find(f => f.uid === v0.cob[0].id), otra = hj.getDataRange().getValues()[f9.fila - 1].slice(), na = otra.slice(), cab = hj.getDataRange().getValues()[0];
-    const pon = (r, o) => { Object.keys(o).forEach(k => { r[cab.indexOf(k)] = o[k]; }); hj.appendRow(r); };
-    pon(otra, { uid: "otro-pago-01", Recibo: "G-9901", Estado: "confirmado", "Monto Bs": 295801.36, "IVA cobrado $": 43.77, Captura: "https://drive/x · https://drive/y" }); pon(na, { uid: "otro-pago-02", Recibo: "G-9902", Estado: "anulado" });
-    const c9 = W.ctx.cobranzas({ a: "adcob", k: "ADM" }).cob.find(c => c.id === f9.uid);
-    eq("92 sale el otro pago, no el anulado", c9.prev.map(p => [p.id, p.rec, p.est, p.bsb, p.iv, p.cap]), [["otro-pago-01", "G-9901", "confirmado", 295801.36, 43.77, 2]]); const fl = W.ctx.leerCobros(hj).find(f => f.uid === "otro-pago-01").fila; hj.getRange(fl, cab.indexOf("Estado") + 1, 1, 1).setValue("anulado"); }
   const car = W.ctx.cobranzas({ a: "adcob", k: "ADM" }).car;
   eq("9 carpeta Zelle", car.find(p => p.nn === "NE5001").f, sec(fz)); eq("9 carpeta efectivo", car.find(p => p.nn === "NE5002").f, sec(hoyCcs)); }
 

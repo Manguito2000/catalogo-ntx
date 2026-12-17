@@ -1456,7 +1456,7 @@ function adVista(hoja, filas, notas, tags) {
   // 3b) (17 dic 2026, NE4263) los otros pagos de la misma nota: recibos de la app (con su captura, ?a=adcap&id=) y pagos directos en Holded
   cob.forEach(function (v) {
     v.prev = filas.filter(function (f) { return f.notaId === v.n && f.uid !== v.id && f.estado !== "anulado"; }).map(function (f) {
-      return { id: f.uid, rec: f.recibo, t: f.ts, fp: f.fp, nom: f.nominal, iv: f.iv, bsb: f.bsb, est: f.estado, cap: capLinks(f.cap).length }; });
+      return { id: f.uid, rec: f.recibo, t: f.ts, fp: f.fp, nom: f.nominal, iv: f.iv, bs: f.bs, bsb: f.bsb, est: f.estado, cap: capLinks(f.cap).length }; });
     v.dir = porId[v.n] ? porId[v.n].pg.filter(function (p) { return !recl[p[0]] && !esAjuste(p[3]); }).map(function (p) { return [p[1], p[2], (ctas[p[3]] || [""])[0]]; }) : [];
   });
   var arch = [];

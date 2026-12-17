@@ -2568,10 +2568,12 @@ const admFacHtml = c => { const e = admFacEst(c); return e ? `<span class="st ${
 /* otros pagos de la misma nota (c.prev: recibos de la app · c.dir: pagos puestos directo en Holded), cada uno con su captura, y aviso si este cobro es el mismo pago */
 const admBs = v => "Bs " + (Number(v) || 0).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
 const admIgual = c => (c.prev || []).find(p => Number(c.bsb) > 0 && Math.abs(Number(p.bsb) - Number(c.bsb)) < 1 && (!p.fp || !c.fp || p.fp === c.fp)) || null;
+/* sin el monto en Bs en uno de los dos (E-0026) no se puede comparar el monto, pero la misma fecha de un pago en bolívares ya es señal */
+const admMismaFecha = c => Number(c.bs) > 0 && c.fp ? (c.prev || []).find(p => p.fp === c.fp && Number(p.bs) > 0 && !(Number(p.bsb) > 0 && Number(c.bsb) > 0)) || null : null;
 function admPrevHtml(c){
   const P = c.prev || [], D = c.dir || []; if(!P.length && !D.length) return "";
-  const ig = admIgual(c), est = { confirmado:"En Holded", cobrado:"Por registrar", revisar:"Por revisar" };
-  return (ig ? `<div class="msg"><b>Parece el mismo pago que ${esc(ig.rec)}:</b> mismo monto (${esc(admBs(ig.bsb))})${ig.fp && ig.fp === c.fp ? " y misma fecha" : ""}. Compara las dos capturas.</div>` : "") +
+  const ig = admIgual(c), mf = ig ? null : admMismaFecha(c), est = { confirmado:"En Holded", cobrado:"Por registrar", revisar:"Por revisar" };
+  return (ig ? `<div class="msg"><b>Parece el mismo pago que ${esc(ig.rec)}:</b> mismo monto (${esc(admBs(ig.bsb))})${ig.fp && ig.fp === c.fp ? " y misma fecha" : ""}. Compara las dos capturas.</div>` : mf ? `<div class="msg"><b>Puede ser el mismo pago que ${esc(mf.rec)}:</b> los dos tienen fecha ${esc(cbFecha2(mf.fp))}. Compara las dos capturas.</div>` : "") +
     `<div class="prevp"><b class="prevt">${P.length + D.length === 1 ? "Otro pago de esta nota" : "Otros pagos de esta nota"}</b>` +
     P.map(p => `<div class="prevr"><span><b>${esc(p.rec || "Sin número")}</b> · ${esc(p.fp ? cbFecha2(p.fp) : rcDia(p.t))} · ${esc(est[p.est] || p.est)}<small>${money(p.nom)}${c.tb === "b" ? " BCV" : ""}${Number(p.bsb) > 0 ? " · " + esc(admBs(p.bsb)) : ""}${c.fa ? (Number(p.iv) > 0 ? " · incluye IVA " + money(p.iv) : " · sin IVA anotado") : ""}</small></span>${Number(p.cap) > 0 ? `<button class="mini" data-ad="cbcap" data-id="${esc(p.id)}">Ver captura</button>` : `<small>Sin captura</small>`}</div>`).join("") +
     D.map(p => `<div class="prevr"><span><b>${money(p[0])}</b> · ${esc(admDia(p[1]))}<small>Directo en Holded${p[2] ? " · " + esc(p[2]) : ""}, sin recibo</small></span></div>`).join("") + `</div>`;
@@ -2696,7 +2698,7 @@ function admRegCard(c){
   let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(c))}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
     <span class="adm">${cbMetHtml(c, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <div class="adbx">${partes.map(p => `<span class="mtl">${mtChip(p.k)}${hechas.indexOf(p.k) >= 0 ? "Ya está en Holded" : "Va a la nota"}</span><b class="num">${money(p.m)}</b><small>en ${esc(p.cta)}${esc(admParteTxt(c, p))}</small>`).join("")}
-      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : c.fa ? `<small>Este cobro no trae IVA anotado: solo el neto.</small>` : ""}
+      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : c.fa ? `<small>El vendedor no anotó IVA en este cobro. Confírmalo con la captura.</small>` : ""}
       ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
       ${admFpHtml(c)}</div>
     ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}`;
