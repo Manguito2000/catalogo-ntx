@@ -1262,7 +1262,7 @@ function cbPendHtml(){
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
     <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
     <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
-  if(cbDevOk() && lista.length) h += `<div class="cbdevh" role="note"><b>Toca una nota para cobrarla o devolver una pieza</b><span><i>El cliente pagó</i><i>El cliente devuelve una pieza</i></span></div>`;
+  if(cbDevOk() && lista.length) h += `<div class="cbdevh" role="note"><b>Toca una nota para registrar un pago o una devolución</b><span><i>Un pago</i><i>Una devolución de pieza</i></span></div>`;
   if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const g = {}; lista.forEach(x => (g[x.n.cid] = g[x.n.cid] || []).push(x));
   const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
@@ -1481,7 +1481,7 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
   const pasos = `<ol class="cbpasos" aria-label="Paso ${P} de 3">${L.map((t, i) => `<li class="${i + 1 < P ? "hecho" : i + 1 === P ? "ahora" : ""}"${i + 1 === P ? ` aria-current="step"` : ""}>${i + 1 < P ? CB_CHK + esc(t.slice(4)) : esc(t)}</li>`).join("")}</ol>`;
   const fac = n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : "";
   return `<div class="box cbp3w" data-paso="${P}">${pasos}
-    <div class="cbp cbp1">${cbDevElige(n)}<span class="lbl">${mios.length ? "Registrar otro cobro" : CB.dev ? "Si el cliente también pagó" : "Registrar cobro"}</span>
+    <div class="cbp cbp1">${cbDevElige(n)}<span class="lbl">${mios.length ? "Registrar otro cobro" : CB.dev ? "Si el cliente también realizó un pago" : "Registrar pago"}</span>
       <p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. </p><p class="hint cbsinc"><b>¿Pagó en efectivo o no tienes captura?</b> Toca el botón rojo «Anotar el pago sin captura»: ahí escribes el monto${bcv ? " en dólares BCV (si paga en divisas, se aplica el descuento)" : " en dólares"}.</p>${cbCapHtml()}</div>
     <div class="cbp cbp2"><span class="lbl">Revisa los montos</span>${fac}${cbFpHtml()}<div class="cbf">${campos}${cbDcHtml(n, x)}</div>${cbDevOk() ? `<div id="cbDevB"></div>` : ""}</div>
     <div class="cbp cbp3"><span class="lbl">Referencia y nota</span><div class="cbf">
@@ -1839,7 +1839,7 @@ async function cbDevCola(n, dev, rec){   // manda la devolución a administraci�
 const cbDevTxt = n => { const d = CB.dev; if(!d || !d.cod) return ""; const v = cbDevValor(n); return "DEVUELVE " + d.q + " " + d.cod + (d.otra ? " (de la " + d.nota + ")" : "") + ", " + (d.falla ? "falló" : "está buena") + (v ? ", " + money(v) : "") + "."; };
 function cbDevElige(n){   // lo primero que ve el vendedor al abrir una nota: pagó o devuelve
   if(!cbDevOk()) return "";
-  return `<div class="cbq"><b>¿Qué pasó con esta nota?</b><div class="f5pr"><button type="button" class="tg" data-cb="devno" aria-pressed="${!CB.dev}">El cliente pagó</button><button type="button" class="tg" data-cb="devon" aria-pressed="${!!CB.dev}">El cliente devuelve una pieza</button></div></div>` + cbDevHtml(n);
+  return `<div class="cbq"><b>¿Qué deseas registrar en esta nota?</b><div class="f5pr"><button type="button" class="tg" data-cb="devno" aria-pressed="${!CB.dev}">Un pago</button><button type="button" class="tg" data-cb="devon" aria-pressed="${!!CB.dev}">Una devolución de pieza</button></div></div>` + cbDevHtml(n);
 }
 function cbDevHtml(n){
   if(!cbDevOk()) return "";
