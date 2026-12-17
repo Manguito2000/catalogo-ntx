@@ -1262,7 +1262,7 @@ function cbPendHtml(){
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
     <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
     <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
-  if(cbDevOk() && lista.length) h += `<p class="hint cbdevh"><b>Cobrar o devolver:</b> toca una nota. Ahí eliges «El cliente pagó» o «El cliente devuelve una pieza».</p>`;
+  if(cbDevOk() && lista.length) h += `<div class="cbdevh" role="note"><b>Toca una nota para cobrarla o devolver una pieza</b><span><i>El cliente pagó</i><i>El cliente devuelve una pieza</i></span></div>`;
   if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const g = {}; lista.forEach(x => (g[x.n.cid] = g[x.n.cid] || []).push(x));
   const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
@@ -1482,7 +1482,7 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
   const fac = n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : "";
   return `<div class="box cbp3w" data-paso="${P}">${pasos}
     <div class="cbp cbp1">${cbDevElige(n)}<span class="lbl">${mios.length ? "Registrar otro cobro" : CB.dev ? "Si el cliente también pagó" : "Registrar cobro"}</span>
-      <p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, lo escribes en el paso 2${bcv ? ", en dólares BCV. Si paga en divisas, se aplica el descuento" : ", en dólares"}.</p>${cbCapHtml()}</div>
+      <p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. </p><p class="hint cbsinc"><b>¿Pagó en efectivo o no tienes captura?</b> Toca el botón rojo «Anotar el pago sin captura»: ahí escribes el monto${bcv ? " en dólares BCV (si paga en divisas, se aplica el descuento)" : " en dólares"}.</p>${cbCapHtml()}</div>
     <div class="cbp cbp2"><span class="lbl">Revisa los montos</span>${fac}${cbFpHtml()}<div class="cbf">${campos}${cbDcHtml(n, x)}</div>${cbDevOk() ? `<div id="cbDevB"></div>` : ""}</div>
     <div class="cbp cbp3"><span class="lbl">Referencia y nota</span><div class="cbf">
       <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
@@ -3912,7 +3912,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]
   if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
 const _f2Sum = cbSum;
 cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || !go) return; const P = Number((nx.closest(".cbp3w") || {dataset:{}}).dataset.paso) || 1, leyendo = cbCapLeyendo();
-  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "Leyendo las capturas…" : "Continuar"; };
+  nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "Leyendo las capturas…" : P === 1 && !(CB.caps || []).length && !CB.dev ? "Anotar el pago sin captura" : "Continuar"; };
 const _f2Render = cobRender;
 cobRender = function(){ if(!CB.nota) CB._pk = null; return _f2Render.apply(this, arguments); };
 /* ---------- Láminas con marca NTX (Fase 2): cotización y estado de cuenta como imagen para WhatsApp ---------- */
