@@ -1,0 +1,65 @@
+"""Pago a varias notas con devolución (17 dic 2026): casillas también en varias notas, la pieza se elige entre las notas del cobro,
+la devolución se descuenta primero de su nota y el pago se reparte sobre lo que queda."""
+import sys
+from playwright.sync_api import sync_playwright
+OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
+fallas = []
+def ok(c, t):
+    print(('   ✔ ' if c else '   ✘ ') + t)
+    if not c: fallas.append(t)
+def ev(pg, e): return pg.evaluate(e)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(); ctx = b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, is_mobile=True, has_touch=True); pg = ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(20000)
+    pg.goto(BASE); pg.fill('#accCod', COD); pg.click('#accBtn'); pg.wait_for_selector('#grid .cd'); pg.wait_for_timeout(2500)
+    pg.evaluate("go('cobros')"); pg.wait_for_timeout(1500)
+    ev(pg, '''(() => { F5.tags = ["*"]; const a = S.nt[0], ts = Math.floor(Date.now() / 1000); const n2 = a.slice(); n2[0] = "n2"; n2[1] = "NE4101"; n2[3] = ts - 40 * 86400; n2[4] = ts + 5 * 86400; n2[5] = 80; n2[7] = 80; n2[10] = 80; S.nt.push(n2); return S.nt.length; })()''')
+    ev(pg, 'cobRender()'); pg.wait_for_timeout(300)
+    pg.click('[data-cb="open"][data-id="n1"]'); pg.wait_for_timeout(400)
+    pg.click('[data-cb="devchkd"]'); pg.wait_for_selector('#cbDevW'); pg.wait_for_timeout(500)
+    ok(pg.locator('[data-cb="multi"]').count() == 1, 'con la devolución marcada sigue el botón «Este pago cubre varias notas»')
+    pg.click('[data-cb="multi"]'); pg.wait_for_timeout(400)
+    ok(ev(pg, 'CB.dev && CB.dev.mn') == 'n1', 'al pasar a varias notas la devolución se conserva, amarrada a la nota de donde vino')
+    pg.click('[data-cb-m="n2"]'); pg.wait_for_timeout(200); pg.click('[data-cb="multiseg"]'); pg.wait_for_timeout(600)
+    t = pg.inner_text('#vCob')
+    ok('¿Qué deseas registrar en este cobro?' in t and ev(pg, 'document.querySelector("[data-cb=devchkd]").getAttribute("aria-checked")') == 'true', 'en varias notas salen las mismas dos casillas, con la devolución marcada')
+    ok(ev(pg, 'document.querySelector("[data-cb=devchkp]").getAttribute("aria-disabled")') == 'true', '«Un pago» queda fijo (varias notas siempre llevan pago)')
+    n = pg.locator('[data-cb="devmpz"]').count(); ok(n >= 3, 'las piezas de TODAS las notas del cobro, cada una con su nota: ' + str(n))
+    ok('NE4101' in pg.inner_text('#cbDevW') and 'NE4180' in pg.inner_text('#cbDevW'), 'cada botón dice de qué nota es')
+    pg.screenshot(path=OUT + 'dm-1-piezas.png', full_page=True)
+    pg.click('[data-cb="devmpz"][data-m="n2"] >> nth=0'); pg.wait_for_timeout(300)
+    ok(ev(pg, 'CB.dev.mn') == 'n2' and ev(pg, 'CB.dev.cod') != '', 'tocar la pieza de la NE4101 fija la nota sola: ' + str(ev(pg, 'CB.dev.cod')))
+    ok('Se descuenta de la NE4101' in pg.inner_text('#cbDevW'), 'dice de qué nota se descuenta')
+    v = ev(pg, 'cbDevMValor()'); ok(v > 0, 'la devolución tiene valor: ' + str(v))
+    # paga lo justo: total − devolución, en efectivo
+    tot = ev(pg, 'cbSaldoNota().saldo'); pago = round(tot - v, 2)
+    pg.click('[data-cb="mon"][data-k="ze"]'); pg.wait_for_timeout(200); pg.fill('#cb_ze', str(pago).replace('.', ',')); pg.wait_for_timeout(400)
+    s = pg.inner_text('#cbSum'); ok('Devuelve' in s and 'NE4101' in s, 'el resumen muestra la devolución con su nota')
+    pg.screenshot(path=OUT + 'dm-2-pago.png', full_page=True)
+    ok(not ev(pg, 'document.getElementById("cbGo").disabled'), 'se puede continuar')
+    pg.click('#cbGo'); pg.wait_for_timeout(600)
+    t = pg.inner_text('#vCob'); ok('Así se aplica el pago' in t, 'llega al reparto')
+    R = ev(pg, 'cbMultiCalc().R.filas.map(f => [f.num, f.bv])'); Ns = ev(pg, 'cbMultiCalc().notas.map(q => [q.num, q.s0, q.dv, q.saldo])')
+    print('     reparto', R, 'notas', Ns)
+    ok(all(abs(q[3] - f[1]) < 0.01 for q, f in zip(Ns, R)), 'cada nota queda en cero: la devolución bajó primero su nota y el pago cubrió lo demás')
+    ok('Devuelve' in t and 'Primero se descuenta la devolución' in t, 'el reparto muestra la devolución en su nota y lo explica')
+    pg.screenshot(path=OUT + 'dm-3-reparto.png', full_page=True)
+    pg.click('#mrGo'); pg.wait_for_function('CB.ok', timeout=15000); pg.wait_for_timeout(1500)
+    nv = ev(pg, '(CB.cobros || []).concat(CB.cola || []).filter(c => c.n === "n2").map(c => c.nv || "").join("|")'); ok('DEVUELVE' in nv, 'la fila de la NE4101 lleva «DEVUELVE…»: ' + nv[:90])
+    ok(ev(pg, 'F5.cola.concat(F5.lista.map(c => ({ x:c }))).some(it => it.x.nota === "NE4101")'), 'la devolución sale a administración con la NE4101')
+    # «otra nota»: pregunta a cuál nota del cobro se descuenta
+    ev(pg, '(() => { CB.ok = null; CB.cola = []; CB.cobros = []; cbMultiAbre("' + 'a' * 24 + '", "n1", false); CB.multi.ids = ["n1", "n2"]; cbMultiSigue(); return 1; })()'); pg.wait_for_timeout(400)
+    ok(ev(pg, 'CB.dev') is None, 'un cobro nuevo empieza sin devolución')
+    pg.click('[data-cb="devchkd"]'); pg.wait_for_timeout(300); pg.click('[data-cb="devotra"]'); pg.wait_for_timeout(300)
+    ok('¿De qué nota es la pieza?' in pg.inner_text('#cbDevW'), '«La pieza es de otra nota» pregunta de cuál')
+    if pg.locator('[data-cb="devnota"]').count():
+        pg.click('[data-cb="devnota"] >> nth=0'); pg.wait_for_timeout(300)
+    ev(pg, '(() => { CB.dev.cod = "MT608"; cobRender(); return 1; })()'); pg.wait_for_timeout(300)
+    ok('¿A cuál nota de este cobro se le descuenta?' in pg.inner_text('#cbDevW') and pg.locator('[data-cb="devmn"]').count() == 2, 'pregunta a cuál de las notas del cobro se le descuenta')
+    ok(ev(pg, 'cbDevMListo()') is False, 'sin elegir la nota no deja continuar')
+    pg.click('[data-cb="devmn"][data-m="n1"]'); pg.wait_for_timeout(300); ok(ev(pg, 'cbDevMListo()') is True, 'al elegirla queda lista')
+    pg.screenshot(path=OUT + 'dm-4-otra.png', full_page=True)
+    pg.click('[data-cb="devchkd"]'); pg.wait_for_timeout(300); ok(ev(pg, 'CB.dev') is None and pg.locator('#cbDevW').count() == 0, 'desmarcar la devolución la quita; el pago sigue')
+    ok(not errs, 'sin errores de página: ' + str(errs[:2]))
+    b.close()
+print('RESULTADO:', 'todo bien' if not fallas else str(len(fallas)) + ' fallas'); sys.exit(1 if fallas else 0)
