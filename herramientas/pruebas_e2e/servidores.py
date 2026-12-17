@@ -4,10 +4,11 @@ S_PRUEBA = 'SPRUEBA00000000000000000000000001'
 PEND = {'v': 0}
 F3 = {'conv': 0, 'ent': [], 'pend': [{'r': 'abc123', 'et': 'iPhone · Safari', 'c': 'CD34', 'f': ''}]}   # con ?a=_pend&v=1 el código de prueba queda «esperando aprobación» (para probar la pantalla de espera)
 F4 = {'av': {}, 'desp': [], 'log': []}
-F5 = {'casos': [], 'fotos': [], 'bor': 0}   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
+F5 = {'casos': [], 'fotos': [], 'bor': 0}
+ADC = {'cob': []}   # Admin › Cobros de mentira   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
 def f5caso(c):
     return dict(id=c['id'], ven='Vendedor Prueba', tag='prueba', t=c.get('t0', 0) or int(time.time()), cli=c['cli'], nota=c.get('nota', ''), tipo=c.get('t', 'g'), l=c['l'], mot=c['mot'], prop=c.get('prop', 'a'),
-                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0), ok=c.get('ok', []), cid=c.get('cid', ''), hdoc=c.get('hdoc', ''), ent=c.get('ent', 0), ea=c.get('ea', ''), en=c.get('en', 0), rm=c.get('rm', 0), rp=c.get('rp', ''), gu=c.get('gu', 0))
+                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0), ok=c.get('ok', []), cid=c.get('cid', ''), hdoc=c.get('hdoc', ''), ent=c.get('ent', 0), ea=c.get('ea', ''), en=c.get('en', 0), rm=c.get('rm', 0), rp=c.get('rp', ''), gu=c.get('gu', 0), rb=c.get('rb', ''), nd=c.get('nd', ''), ndn=c.get('ndn', ''))
 def f5adm():
     L = [f5caso(c) for c in F5['casos']]; rep = {}
     for c in L:
@@ -119,8 +120,17 @@ class Mock(http.server.BaseHTTPRequestHandler):
                 L = [f5caso(x) for x in F5['casos'] if x.get('est', 'p') != 'r' and not x.get('rec', 0)]
                 r = {'estado': 'ok', 'dadas': [x for x in L if x['ent']], 'otras': [x for x in L if not x['ent']]}
             else: r = {'estado': 'ok', 'dev': [f5caso(x) for x in F5['casos']], 'llego': 1}
+        elif a == '_adset': ADC['cob'] = json.loads(q['j']); r = {'estado': 'ok'}
         elif a == '_bor': F5['bor'] = int(q.get('v', 1)); r = {'estado': 'ok'}
         elif a == 'misq': F5['bor'] = 0; r = {'estado': 'ok'}
+        elif a == 'adcob': r = {'estado': 'ok', 'cob': ADC['cob'], 'car': [], 'arch': [], 'ivp': []}
+        elif a == 'adreg':
+            for c in ADC['cob']:
+                if c['id'] == q.get('id'): c['est'] = 'confirmado'; ADC['reg'] = ADC.get('reg', 0) + 1
+            r = {'estado': 'ok', 'reg': {'ok': True}}
+        elif a == 'dvplan' and next((x for x in F5['casos'] if x['id'] == q.get('id')), {}).get('nd'):
+            c = next(x for x in F5['casos'] if x['id'] == q.get('id')); v = 9.5 * c['l'][0][1] if len(c['l']) == 1 else 9.5 * sum(n for _, n in c['l'])
+            r = {'estado': 'ok', 'modo': 'linea', 'ops': [{'acc': 'editar', 'doc': 'invoice', 'id': c['nd'], 'num': c.get('ndn', ''), 'tot0': 120.5, 'tot1': round(120.5 - v, 2)}], 'falta': [] if c.get('est', 'p') == 'a' else ['La devolución no está aprobada.'], 'avisos': [], 'abiertas': [], 'nd': c['nd'], 'pago': {}, 'tipo': c.get('t', 'g'), 'res': 'd'}
         elif a == 'dvplan':
             c = next(x for x in F5['casos'] if x['id'] == q.get('id')); k = c['l'][0][0]; n = c['l'][0][1]
             r = {'estado': 'ok', 'modo': 'nueva', 'ops': [{'acc': 'crear', 'doc': 'invoice', 'num': 'nota nueva', 'despues': [[k, n, 10], ['GARANTÍA ' + k, n, -10]], 'tot0': 0, 'tot1': 0}],

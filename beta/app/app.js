@@ -1271,7 +1271,7 @@ function cbPendHtml(){
     const nm = cbMultiHay(id);
     h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b><span class="bs num">${money(sum(rows))}</span></div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
       const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
-      return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
+      return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${typeof f5DevTram === "function" ? f5DevTram(x.n.id) : ""}${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
         <span class="r"><span class="s bs num">${money(x.saldo)}</span>${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
     }).join("") + `</section>`;
   });
@@ -1868,7 +1868,7 @@ async function cbDevCola(dev, rec){   // manda la devolución a administración 
   const G = {}; dev.l.forEach(x => { const src = x.src || x.tn.num, k = src + "|" + (x.f ? "g" : "e") + "|" + x.tn.id; (G[k] = G[k] || { src, f:x.f, tn:x.tn, l:[] }).l.push([x.c, x.q]); });
   let conFoto = false;
   Object.values(G).forEach(g => { const n = g.tn, ft = g.f && !conFoto ? (conFoto = true, fotos) : [];
-    F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(n.cid), nota:g.src, t:g.f ? "g" : "e", l:g.l, mot:"Devolución " + (rec ? "con el pago de la " + n.num + " (recibo " + rec + "). " : "de la " + n.num + " sin pago. ") + (g.f ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (g.src !== n.num ? " La pieza es de la " + g.src + "; el descuento se aplica a la " + n.num + "." : ""), prop:"d", cid:n.cid }, fotos:ft }); });
+    F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(n.cid), nota:g.src, t:g.f ? "g" : "e", l:g.l, mot:"Devolución " + (rec ? "con el pago de la " + n.num + " (recibo " + rec + "). " : "de la " + n.num + " sin pago. ") + (g.f ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (g.src !== n.num ? " La pieza es de la " + g.src + "; el descuento se aplica a la " + n.num + "." : ""), prop:"d", cid:n.cid, rb:rec || "", nd:n.id, ndn:n.num }, fotos:ft }); });
   f5Save(); f5Flush();
 }
 function cbDevElige(n){   // lo primero que ve el vendedor al abrir una nota: pagó o devuelve
@@ -2838,15 +2838,16 @@ function admRegCard(c){
       ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : c.fa ? `<small>El vendedor no anotó IVA en este cobro. Confírmalo con la captura.</small>` : ""}
       ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}`;
+    ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}${paga ? "" : (typeof admDevHtml === "function" ? admDevHtml : () => "")([c])}`;
   const dcPa = c.dc > 0 && c.dce === "por aprobar";
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
-  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
+  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))}${esc((typeof admDevConf === "function" ? admDevConf : () => "")([c], c.id))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
   else if(paga && AD.cb.anular === c.id) h += `<div class="adcf"><b>¿Anular el recibo ${esc(c.rec || "")}?</b><span>Desaparece de las cuentas por cobrar del vendedor. En Holded no cambia nada.</span><div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbanusi" data-id="${esc(c.id)}">SÍ, ANULAR</button></div></div>`;
   else if(paga) h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbanu" data-id="${esc(c.id)}">ANULAR COBRO REPETIDO</button></div>`;
   else if(AD.cb.corr === c.id) h += `<div class="adcf"><b>¿Corregir ${esc(c.rec || "este cobro")}?</b><span>Se anula y se abre el formulario de la nota ${esc(c.nn || "")} con los mismos montos y ${Number(c.cap) > 0 ? "la misma captura" : "sin captura"}, para que lo arregles (p. ej. pasar el efectivo a bolívares). Al guardar sale un recibo A- nuevo y se registra en Holded de una vez.</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbcorrsi" data-id="${esc(c.id)}">SÍ, CORREGIR</button></div></div>`;
+  else if((typeof admDevCasos === "function" ? admDevCasos : () => "")([c]).length) h += (typeof admDevBtns === "function" ? admDevBtns : () => "")(c, [c], dcPa || AD.cb.busy === c.n);
   else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}"${dcPa || AD.cb.busy === c.n ? " disabled" : ""}>${soloEf ? "RECIBÍ EL EFECTIVO · REGISTRAR" : hechas.length ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED"}</button></div>` +
     (!hechas.length && !c.gr ? `<div class="adbt"><button class="ghost" data-ad="cbcorr" data-id="${esc(c.id)}">Corregir forma de pago o monto</button></div>` : "");
   return h + `</article></div>`;
@@ -2868,10 +2869,11 @@ function admRegGrupo(L){
       return `<span class="mtl"><b>${esc(x.nn)}</b> ${admFacHtml(x)}</span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
       ${u.sfT > 0 ? `<span>Saldo a favor (no va a ninguna nota)</span><b class="num">${money(u.sfT)}</b><small>${esc(sfTxt)} · queda como saldo a favor del cliente</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admPrevHtml(x).replace("de esta nota", "de " + esc(x.nn))).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
+    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admPrevHtml(x).replace("de esta nota", "de " + esc(x.nn))).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}${(typeof admDevHtml === "function" ? admDevHtml : () => "")(L)}`;
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
-  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
+  else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")}${esc((typeof admDevConf === "function" ? admDevConf : () => "")(L, c.id))} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
+  else if((typeof admDevCasos === "function" ? admDevCasos : () => "")(L).length) h += (typeof admDevBtns === "function" ? admDevBtns : () => "")(c, L, false);
   else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}">${L.some(x => (x.reg || []).length) ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED · " + esc(total.toUpperCase())}</button></div>`;
   return h + `</article></div>`;
 }
@@ -2888,6 +2890,7 @@ async function admRegGrupoAcc(c){
     else { AD.cb.msg.push(((r && r.msg) || "No se pudo registrar la nota " + x.nn + ".") + (hechas ? " Las notas anteriores ya quedaron en Holded." : "")); parar = true; break; }
   }
   AD.cb.busy = ""; if(hechas) admToast((c.rec || "Pago") + ": " + hechas + (hechas === 1 ? " nota registrada" : " notas registradas") + " en Holded" + (parar ? " (faltan otras)" : ""));
+  if(AD.cb.dvTodo === c.id){ if(!parar) await admDevTodo(L); AD.cb.dvTodo = ""; }
   await admCobCarga(true); admRender();
 }
 function admDifCard(c){
@@ -3001,7 +3004,7 @@ async function admCobAccion(a, ex, ok){
   AD.cb.busy = ex.id || ""; admRender();
   let r = null; try{ r = await admSrv(a, ex); }catch(e){ AD.cb.msg.push("Sin conexión: no se hizo. Intenta de nuevo."); }
   AD.cb.busy = ""; AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = "";
-  if(r && r.estado === "ok"){ if(ok) ok(r); } else if(r) AD.cb.msg.push(r.msg || "No se pudo.");
+  if(r && r.estado === "ok"){ if(ok) await ok(r); } else if(r) AD.cb.msg.push(r.msg || "No se pudo.");
   await admCobCarga(true); admRender();
 }
 /* ADMIN: ver la captura del cobro; si el vendedor no la subió, administración la puede adjuntar (a=cap con la llave ADMIN) */
@@ -3036,8 +3039,8 @@ $("vCob").addEventListener("click", e => {
   if(k === "cbsub"){ AD.cb.sub = a.dataset.k; AD.cb.conf = ""; admRender(); }
   else if(k.indexOf("ef") === 0 && k !== "efx"){ efClick(a); }
   else if(k === "ivaok"){ if(id) admIvaMarca(id, a.dataset.k); }
-  else if(k === "cbreg"){ AD.cb.conf = id; AD.cb.anular = ""; admRender(); }
-  else if(k === "cbno"){ AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = ""; admRender(); }
+  else if(k === "cbreg"){ AD.cb.conf = id; AD.cb.anular = ""; AD.cb.dvTodo = ""; admRender(); }
+  else if(k === "cbno"){ AD.cb.conf = ""; AD.cb.anular = ""; AD.cb.corr = ""; AD.cb.dvTodo = ""; AD.cb.dvNo = ""; admRender(); }
   else if(k === "cbcorr"){ AD.cb.corr = id; AD.cb.conf = ""; AD.cb.anular = ""; admRender(); }
   else if(k === "cbcorrsi"){ const c = d && d.cob.find(x => x.id === id); if(c) admCorrige(c); }
   else if(k === "cbsi"){ const c = d && d.cob.find(x => x.id === id);
@@ -3045,7 +3048,8 @@ $("vCob").addEventListener("click", e => {
     admCobAccion("adreg", Object.assign({ id }, admAjEx(c), c ? admFpEx(c) : {}), r => { const g = r.reg || {}; if(AD.cb.fp && (g.ok || g.ya)) delete AD.cb.fp[id];
       if(g.ok){ admToast((c ? c.rec + " " : "") + "registrado en Holded"); if(g.aviso) AD.cb.msg.push(g.aviso); }
       else if(g.ya) admToast(g.msg || "Ya estaba en Holded");
-      else if(g.alto) AD.cb.msg.push(g.msg); }); }
+      else if(g.alto) AD.cb.msg.push(g.msg);
+      if(AD.cb.dvTodo === id && c){ AD.cb.dvTodo = ""; if(g.ok || g.ya) return admDevTodo([c]); } }); }
   else if(k === "cbcap") admVerCap(id);
   else if(k === "cbcapadd") admAdjuntaCap(id);
   else if(k === "ajt"){ (AD.cb.aj = AD.cb.aj || {})[id] = a.checked; admRender(); }
@@ -5131,6 +5135,87 @@ document.addEventListener("change", async e => {
   f5Render(); try{ cobRender(); }catch(_){}
 });
 /*FIN-ENTREGA*/
+
+/*COBDEV*/
+/* ---------- Parte 3 (17 dic 2026): el cobro y su devolución en UNA tarjeta de Admin › Cobros ----------
+   El caso de devolución trae el recibo del cobro (rb) y la nota de Holded donde se descuenta (nd). La tarjeta muestra lo que debe la nota, el pago, la
+   devolución (con el valor que calcula el receptor: lo que pagó el cliente por la pieza) y si cuadra. «Aprobar y registrar todo» registra el pago, aprueba
+   la devolución (descontar) y la escribe en esa nota. En un error del pedido, la devolución se escribe en Holded cuando se confirma la pieza. */
+AD.dvp = AD.dvp || {};
+function admDevCasos(L){
+  if(!F5.adm){ if(typeof f5AdmCarga === "function") f5AdmCarga(); return []; }
+  const recs = L.map(c => c.rec).filter(Boolean), vis = {};
+  return F5.adm.pend.concat(F5.adm.res).filter(x => x.rb && recs.indexOf(x.rb) >= 0 && !x.hol && x.est !== "r" && !vis[x.id] && (vis[x.id] = 1));
+}
+async function admDevPlan(x){
+  const P = AD.dvp[x.id]; if(P && (P.busy || Date.now() - P.t < 120000)) return; AD.dvp[x.id] = { busy:true, t:Date.now() };
+  let r = null; try{ r = await f5Srv("dvplan", { id:x.id, nd:x.nd || "", r:"d", m:"{}" }); }catch(e){}
+  AD.dvp[x.id] = { t:Date.now(), p:r && r.estado === "ok" ? r : null, err:r && r.estado !== "ok" ? (r.msg || "") : r ? "" : "sin conexión" };
+  if(VISTA === "admin" && !admEscribiendo()) admRender();
+}
+const admDevVal = x => { const P = AD.dvp[x.id], o = P && P.p && P.p.ops && P.p.ops[0]; return o && o.acc === "editar" ? r2(o.tot0 - o.tot1) : null; };
+function admDevHtml(L){
+  const C = admDevCasos(L); if(!C.length) return "";
+  C.forEach(admDevPlan);
+  const est = x => x.rec ? "pieza confirmada" + (x.rp ? " por " + x.rp : "") : x.ent ? "entregada a " + (x.ea === "reinhard" ? "ti" : x.ea === "enc" ? "la encomienda" : "Emerson") + ", falta confirmarla" : "el vendedor aún no la entrega";
+  let h = `<div class="adbx addev"><span class="lbl" style="grid-column:1/-1">Con devolución</span>`;
+  C.forEach(x => { const v = admDevVal(x), P = AD.dvp[x.id], fal = P && P.p ? (P.p.falta || []).filter(t => !/no está aprobada|confirma que la pieza/.test(t)) : [];
+    h += `<span>Devuelve ${esc(f5Lin(x.l).replace(/<[^>]+>/g, ""))}${x.nota && x.nota !== x.ndn ? " (de la " + esc(x.nota) + ")" : ""}${L.length > 1 && x.ndn ? " · se descuenta de la " + esc(x.ndn) : ""}</span><b class="num">${v != null ? "−" + money(v) : P && P.busy ? "…" : "?"}</b>
+      <small>${x.tipo === "g" ? "Falló: no vuelve a la venta" : "Buena: vuelve al stock"} · ${esc(est(x))}${x.est === "p" ? " · por aprobar" : " · aprobada"}</small>` +
+      (x.tipo === "e" && !x.rec ? `<small class="adret">La devolución se escribe en Holded cuando se confirme la pieza.</small>` : "") +
+      fal.map(t => `<small class="rojo">${esc(t)}</small>`).join("") + (P && P.err ? `<small class="rojo">${esc(P.err)}</small>` : "") + (x.nf ? `<button type="button" class="txt" data-f5="fotos" data-id="${esc(x.id)}">Ver fotos (${esc(x.nf)})</button>` : ""); });
+  // ¿cuadra? por nota: lo que debe en Holded − lo que se registra − la devolución que se descuenta en ella
+  L.forEach(c => { if(c.npen == null) return; const pago = r2((c.partes || []).filter(p => (c.reg || []).indexOf(p.k) < 0).reduce((s, p) => s + p.m, 0)), dv = C.filter(x => x.nd === c.n).map(admDevVal);
+    if(dv.some(v => v == null)) return; const q = r2(c.npen - pago - dv.reduce((s, v) => s + v, 0));
+    h += `<div class="${Math.abs(q) < 0.5 ? "okb" : "msg"}" style="grid-column:1/-1">${L.length > 1 ? esc(c.nn) + ": " : ""}La nota debe ${money(c.npen)} − pago ${money(pago)}${dv.length ? " − devolución " + money(dv.reduce((s, v) => s + v, 0)) : ""} → ${Math.abs(q) < 0.01 ? "<b>cuadra: queda en $0,00</b>" : Math.abs(q) < 0.5 ? "<b>cuadra</b> (centavos " + money(q) + ")" : q > 0 ? "<b>quedan " + money(q) + "</b> por cobrar" : "<b>sobran " + money(-q) + "</b>"}</div>`; });
+  return h + `</div>`;
+}
+function admDevConf(L, id){
+  if(AD.cb.dvTodo !== id) return ""; const C = admDevCasos(L); if(!C.length) return "";
+  return " · y la devolución: " + C.map(x => { const v = admDevVal(x); return f5Lin(x.l).replace(/<[^>]+>/g, "") + (v != null ? " (−" + money(v) + (x.ndn ? " en " + x.ndn : "") + ")" : "") + (x.tipo === "e" && !x.rec ? ", se aprueba y se escribe al confirmar la pieza" : ""); }).join("; ");
+}
+function admDevBtns(c, L, dis){
+  const no = AD.cb.dvNo === c.id;
+  return `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbdevtodo" data-id="${esc(c.id)}"${dis ? " disabled" : ""}>APROBAR Y REGISTRAR TODO</button></div>
+    <div class="adbt"><button class="ghost" data-ad="cbreg" data-id="${esc(c.id)}"${dis ? " disabled" : ""}>Registrar solo el pago</button><button class="ghost" data-ad="cbdevno" data-id="${esc(c.id)}">Rechazar la devolución</button></div>` +
+    (no ? `<div class="adcf"><b>¿Rechazar la devolución?</b><span>El pago no cambia: la nota seguirá debiendo el valor de la pieza. El vendedor ve tu comentario.</span><textarea class="fld" id="admDvNoTx" rows="2" placeholder="Por qué (lo ve el vendedor)">${esc(AD.cb.dvNoTx || "")}</textarea>
+      <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbdevnosi" data-id="${esc(c.id)}">SÍ, RECHAZAR</button></div></div>` : "");
+}
+async function admDevTodo(L){
+  const C = admDevCasos(L), out = [];
+  for(const x of C){
+    const qu = f5Lin(x.l).replace(/<[^>]+>/g, "");
+    try{
+      if(x.est === "p"){ const r = await f5Srv("dvres", { id:x.id, e:"a", cm:"", r:"d" }); if(!(r && r.estado === "ok")){ out.push("La devolución " + qu + " no se aprobó: " + ((r && r.msg) || "intenta de nuevo") + "."); continue; } F5.adm = r; }
+      if(x.tipo === "e" && !x.rec){ out.push("Devolución " + qu + " aprobada. Se escribe en Holded cuando se confirme la pieza (Admin › Devoluciones)."); continue; }
+      const r = await f5Srv("dvhacer", { id:x.id, nd:x.nd || "", m:"{}" });
+      if(r && r.estado === "ok"){ F5.adm = r; out.push("Devolución " + qu + ": " + (r.msg || "registrada en Holded")); } else out.push("Devolución " + qu + " aprobada, pero no se escribió en Holded: " + ((r && r.msg) || "intenta desde Admin › Devoluciones") + ".");
+    }catch(e){ out.push("Sin conexión: la devolución " + qu + " quedó pendiente. Revísala en Admin › Devoluciones."); }
+    delete AD.dvp[x.id];
+  }
+  out.forEach(m => AD.cb.msg.push(m)); if(typeof admBadge === "function") admBadge(); f5AdmCarga(true);
+}
+document.addEventListener("input", e => { if(e.target.id === "admDvNoTx") AD.cb.dvNoTx = e.target.value; });
+document.addEventListener("click", async e => {
+  const a = e.target.closest && e.target.closest("[data-ad]"); if(!a) return; const k = a.dataset.ad, id = a.dataset.id, d = AD.cb.d;
+  if(k === "cbdevtodo"){ AD.cb.conf = id; AD.cb.dvTodo = id; AD.cb.anular = ""; AD.cb.dvNo = ""; admRender(); }
+  else if(k === "cbdevno"){ AD.cb.dvNo = AD.cb.dvNo === id ? "" : id; AD.cb.conf = ""; admRender(); }
+  else if(k === "cbdevnosi"){ const c = d && d.cob.find(x => x.id === id); if(!c) return; const L = c.gr ? d.cob.filter(x => x.gr === c.gr) : [c], C = admDevCasos(L), cm = String(AD.cb.dvNoTx || "").trim();
+    if(cm.length < 3){ AD.cb.msg.push("Escribe por qué rechazas la devolución: el vendedor lo ve."); admRender(); return; }
+    const bt = btOcupa(a, "Rechazando…", "Rechazada");
+    try{ for(const x of C){ const r = await f5Srv("dvres", { id:x.id, e:"r", cm, r:"" }); if(r && r.estado === "ok") F5.adm = r; else throw new Error((r && r.msg) || "no"); } await bt.ok(); AD.cb.dvNo = ""; AD.cb.dvNoTx = ""; admToast("Devolución rechazada"); }
+    catch(err){ bt.mal("No se pudo rechazar: " + String(err && err.message || "sin conexión").slice(0, 80)); }
+    admRender(); }
+});
+/* vendedor: en la lista de cobros, la nota con una devolución que aún no está en el sistema */
+function f5DevTram(nid){
+  if(typeof f5Ok !== "function" || !f5Ok()) return "";
+  const L = F5.lista.filter(x => x.nd === nid && !x.hol && x.est !== "r"); if(!L.length) return "";
+  return `<span class="tg dvt">${L.some(x => x.est === "p") ? "DEVOLUCIÓN POR APROBAR" : "DEVOLUCIÓN EN TRÁMITE"}</span> `;
+}
+/* con devolución, la diferencia del pago la explica la devolución: no se ofrece «cuadrar decimales» (borraría el valor de la pieza de la nota) */
+const _admAjInfoDv = admAjInfo; admAjInfo = function(c){ return admDevCasos([c]).length ? null : _admAjInfoDv.apply(this, arguments); };
+/*FIN-COBDEV*/
 /*FASE4B*/
 /* ---------- Carpeta digital (Fase 4): en el detalle de cada cliente, los PDF de sus últimas notas (5) y presupuestos (3) de los últimos 4 meses.
    Datos: S.cdz = {idCliente: [[t, idDocumento, número, fecha, total]]} (t n = nota, p = presupuesto), comprimido como «uz» (refrescar_datos.py).

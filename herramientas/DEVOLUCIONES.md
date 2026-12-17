@@ -48,3 +48,12 @@ Formulario del vendedor: en «Error del pedido», «Lo que sí debía llevar» (
 Apps Script reserva los parámetros `c` y `sid`: una petición que los lleva falla en el iPhone con «Load failed» y ni aparece en Ejecuciones.
 El comentario de `dvres` va ahora como `cm`, y el código de AVÍSAME (`f4dem`, `f4demx`, `f4demok`) como `pc` (`cod` ya es el código del vendedor).
 Los receptores aceptan los dos nombres. Nunca uses `c` ni `sid` como parámetro.
+
+## Cobro con devolución (17 dic 2026)
+- El vendedor registra la devolución dentro del cobro (una nota o varias notas; varias piezas, de una o varias notas). Se arma un caso por
+  (nota de compra, estado, nota donde se descuenta). Cada caso lleva `rb` (recibo del cobro), `nd`/`ndn` (id y número de la nota de Holded donde se descuenta).
+- Hoja «Devoluciones»: columnas nuevas `recibo`, `ndid`, `ndnum` (se agregan solas).
+- `dvplan` acepta `r=d` para la vista previa de un caso por aprobar; en «descontar» usa por defecto la nota `nd` del caso.
+- Admin › Cobros: la tarjeta del cobro muestra la devolución, si cuadra, y «Aprobar y registrar todo» (registra el pago, aprueba con «descontar»
+  y escribe la devolución en la nota del cobro). Error del pedido: se aprueba, y se escribe en Holded cuando se confirma la pieza (Admin › Devoluciones).
+  Con devolución no se ofrece «Cuadrar decimales».
