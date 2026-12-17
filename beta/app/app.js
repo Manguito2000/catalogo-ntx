@@ -1660,6 +1660,7 @@ function cbSum(){
       `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
     : `<div><span>Cobrado</span><b class="num">${money(c.nom)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${money(Math.max(0, resto))}</b></div>`;
   if(dv > 0) s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>Devuelve ${CB.dev.q} ${esc(CB.dev.cod)}</span><b class="num">−${cbM(dv, n)}</b></div><div class="big">`);
+  const dbt = $("cbDevBtn"); if(dbt) dbt.hidden = !(c.nom > 0);
   const db = $("cbDevB"); if(db) db.innerHTML = !CB.dev && c.nom > 0 && dif >= 0.5 ? `<div class="msg cbdevq"><b>Faltan ${esc(cbM(dif, n))}.</b> ¿El cliente devuelve una pieza? Tócalo aquí abajo. Si le diste un descuento, usa «Descuento manual». Si paga el resto después, solo guarda.</div>` : "";
   if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
     s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
@@ -1834,12 +1835,13 @@ const cbDevTxt = n => { const d = CB.dev; if(!d || !d.cod) return ""; const v = 
 function cbDevHtml(n){
   if(!cbDevOk()) return "";
   const d = CB.dev;
-  if(!d) return `<div id="cbDevB"></div><button type="button" class="ghost w2 cbdevb" data-cb="devon">El cliente devuelve una pieza</button>`;
+  if(!d) return `<div id="cbDevB"></div><button type="button" class="ghost w2 cbdevb" id="cbDevBtn" data-cb="devon" hidden>El cliente devuelve una pieza</button>`;
   const f = cbDevFuente(n), otras = f5NotasDe(cbCliente(n.cid)).filter(q => q.num !== n.num).slice(0, 4), v = cbDevValor(n);
   const pz = !f.num ? (d.otra ? `<p class="hint">Toca la nota donde la compró.</p>` : "")
     : f.l && f.l.length ? `<p class="hint" style="margin:8px 0 4px">Toca la pieza. Son las de la ${esc(f.num)}:</p><div class="f5pr">${f.l.map(x => { const on = d.cod === x[0], p = price(x[0], f.tar);
         return `<button type="button" class="tg cbdp" data-cb="devpz" data-c="${esc(x[0])}" aria-pressed="${on}"><b>${esc(x[0])}</b><small>Llevó ${esc(x[1])}${p ? " · " + esc(cbM(p, n)) + " cada una" : ""}</small></button>`; }).join("")}</div>`
-    : `<p class="hint" style="margin:8px 0 4px">No tengo las piezas de la ${esc(f.num)}. Escribe el código:</p><div class="f5add"><input class="fld" id="cbDevCod" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203" value="${esc(d.cod)}"><button type="button" class="ghost" data-cb="devcod">USAR</button></div>`;
+    : (() => { const top = ((F2.uc && F2.uc[n.cid] && F2.uc[n.cid][1]) || []).slice(0, 8);
+        return `<p class="hint" style="margin:8px 0 4px">No tengo la lista de piezas de la ${esc(f.num)}. ${top.length ? "Toca una que este cliente compra seguido o escribe el código:" : "Escribe el código:"}</p>${top.length ? `<div class="f4l" style="margin-bottom:8px">${top.map(x => `<button type="button" class="tg f5np cbdp1" data-cb="devpz" data-c="${esc(x[0])}" aria-pressed="${d.cod === x[0]}">${esc(x[0])}</button>`).join(" ")}</div>` : ""}<input class="fld" id="cbDevCod" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203" value="${esc(d.cod)}">`; })();
   return `<div class="box cbdevw" id="cbDevW"><div class="h" style="display:flex;justify-content:space-between;align-items:center"><b>¿Qué devuelve?</b><button type="button" class="txt" data-cb="devoff">Quitar</button></div>
     ${d.otra ? `<p class="hint" style="margin:8px 0 4px">¿De qué nota es?</p><div class="f5pr">${otras.map(q => `<button type="button" class="tg" data-cb="devnota" data-n="${esc(q.num)}" aria-pressed="${d.nota === q.num}">${esc(q.num)}${q.t ? " · " + esc(f2Fecha(q.t)) : ""}${q.tot != null ? " · " + esc(money(q.tot)) : ""}</button>`).join("") || `<span class="hint">No tengo otras notas recientes de este cliente.</span>`}</div>` : ""}
     ${pz}
@@ -1858,6 +1860,7 @@ const cbDevAcc = { devon(){ CB.dev = cbDev0(); if(typeof f2Compras === "function
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-cb^='dev']"); if(!a || !CB.nota && a.dataset.cb !== "devon") return; const k = a.dataset.cb;
   if(k === "devfsel"){ const i = $("cbDevF"); if(i) i.click(); return; }
   if(!cbDevAcc[k] || (k !== "devon" && !CB.dev)) return; e.stopPropagation(); cbDevAcc[k](a); cobRender(); const w = $("cbDevW"); if(w && k !== "devoff") w.scrollIntoView({ block:"nearest" }); }, true);
+document.addEventListener("input", e => { if(e.target.id !== "cbDevCod" || !CB.dev) return; const c = String(e.target.value || "").trim().toUpperCase(); if(BY[c] && c !== CB.dev.cod){ CB.dev.cod = c; CB.dev.q = 1; cobRender(); } });
 document.addEventListener("change", e => { if(e.target.id !== "cbDevF" || !CB.dev) return; Array.from(e.target.files || []).slice(0, 3 - CB.dev.fotos.length).forEach(f => CB.dev.fotos.push({ url:URL.createObjectURL(f), file:f })); e.target.value = ""; cobRender(); });
 /*FIN-DEVCOB*/
 
