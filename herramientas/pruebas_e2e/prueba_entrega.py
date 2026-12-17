@@ -1,4 +1,4 @@
-"""Entrega y recibo de la pieza devuelta (17 dic 2026): lista «Piezas por entregar» del vendedor, marcar a quién se la dio, recordatorio, y «Piezas por recibir» del almacén."""
+"""Entrega y recibo de la pieza devuelta (17 dic 2026): lista «Piezas por entregar» del vendedor, marcar a quién se la dio, recordatorio, y «Piezas por confirmar» del almacén."""
 import sys
 from playwright.sync_api import sync_playwright
 OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=OUT + 'ent-1-lista.png')
     ok(pg.locator('[data-f5e="ent"]').count() == 2 and pg.locator('[data-f5g]').count() == 1, 'tres destinos: Emerson, Reinhard y encomienda')
     pg.click('[data-f5e="ent"][data-a="emerson"]'); pg.wait_for_timeout(1200)
-    t = pg.inner_text('#vCob'); ok('Se la diste a Emerson' in t and 'Esperando que la reciba' in t, 'queda «Se la diste a Emerson… esperando»')
+    t = pg.inner_text('#vCob'); ok('Se la diste a Emerson' in t and 'Pendiente de que la confirme' in t, 'queda «Se la diste a Emerson… esperando»')
     ok(pg.locator('[data-f5e="recordar"]').count() == 1, 'ofrece «Recordarle»')
     pg.screenshot(path=OUT + 'ent-2-esperando.png')
     pg.click('[data-f5e="recordar"]'); pg.wait_for_timeout(1200)
@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     # almacén
     ev(pg, '(() => { S.adm = ""; F4.almacen = ["prueba"]; F4.desp = null; F4.dflt = true; F5.tags = ["*"]; return 1; })()')
     pg.evaluate("go('despachos')"); pg.wait_for_selector('#vDes:not([hidden])'); pg.wait_for_timeout(1500)
-    t = pg.inner_text('#vDes'); ok('Piezas por recibir (1)' in t and 'ELECTRIASIA' in t and 'te la entregó' in t, 'el almacén ve la pieza que le entregaron')
+    t = pg.inner_text('#vDes'); ok('Piezas por confirmar (1)' in t and 'ELECTRIASIA' in t and 'te la entregó' in t, 'el almacén ve la pieza que le entregaron')
     ok('Garantía' in t and 'apártala' in t, 'dice qué hacer con la pieza (garantía: apartarla)')
     pg.screenshot(path=OUT + 'ent-3-almacen.png', full_page=True)
     pg.click('[data-f5e="nodada"]'); pg.click('[data-f5e="nodada"]'); pg.wait_for_timeout(1200)
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     pg.click('[data-f5e="ent"][data-a="emerson"]'); pg.wait_for_timeout(1000)
     ev(pg, '(() => { F4.almacen = ["prueba"]; return 1; })()'); pg.evaluate("go('despachos')"); pg.wait_for_timeout(1500)
     pg.click('[data-f5e="tengo"]'); pg.click('[data-f5e="tengo"]'); pg.wait_for_timeout(1200)
-    ok('Piezas por recibir' not in pg.inner_text('#vDes'), '«La tengo» cierra la pieza en el almacén')
+    ok('Piezas por confirmar' not in pg.inner_text('#vDes'), '«La tengo» cierra la pieza en el almacén')
     ev(pg, '(() => { F4.almacen = []; return 1; })()'); pg.evaluate("go('cobros')"); pg.wait_for_timeout(500); ev(pg, 'F5.entUlt = 0; f5Trae().then(cobRender)'); pg.wait_for_timeout(1200)
     ok('Piezas por entregar' not in pg.inner_text('#vCob'), 'al recibirla desaparece de la lista del vendedor')
     ok(not errs, 'sin errores de página: ' + str(errs[:2]))

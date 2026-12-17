@@ -11,7 +11,7 @@
 //   ?a=dvrecordar&id=<caso>              «Recordarle»: aviso al teléfono de quien debe recibirla; máximo uno cada 18 horas por caso
 //   POST {a:"dvfoto", ..., x:{id, g:1}}  foto de la guía de la encomienda (columna guia)
 // Almacén (código y dispositivo del almacén) o administración (k):
-//   ?a=dvpor                             piezas por recibir: las que le entregaron (Emerson o encomienda) y las aún sin marcar
+//   ?a=dvpor                             piezas por confirmar: las que le entregaron (Emerson o encomienda) y las aún sin marcar
 //   ?a=dvrecibe&id=<caso>&v=1|0          «La tengo» (v=0 lo deshace) · ?a=dvnodada&id=<caso>   «No me la han dado»: vuelve a la lista del vendedor
 //   POST {a:"dvfoto", cod, d, x:{id, i}, tipo, b64}    foto del caso (hasta 3), la manda el teléfono ya reducida (doPost en cobranzas_apps_script.gs)
 // Administración (llave k = ADMIN):
@@ -231,7 +231,7 @@ function dvEnt(q, tag) {
     if (String(f.Estado) === "rechazada") return { estado: "error", msg: "Esa devolución fue rechazada: no hay pieza que entregar" };
     if (Number(f.recibida)) return dvMias(tag);   // ya la recibieron
     pdPon(h, DV_COLS, f.fila, { entregada: dvAhora(), entA: a, entNo: "", recordado: "" });
-    if (a === "reinhard") { try { avEmite([{ ti: dvNombre(tag) + " te entregó una pieza", tx: String(f.Cliente) + " · " + dvPiezas(f) + ". Márcala como recibida en Cobros." }]); } catch (e) {} }
+    if (a === "reinhard") { try { avEmite([{ ti: dvNombre(tag) + " te entregó una pieza", tx: String(f.Cliente) + " · " + dvPiezas(f) + ". Confírmala en Cobros cuando la tengas." }]); } catch (e) {} }
     return dvMias(tag);
   } finally { lock.releaseLock(); }
 }
@@ -241,12 +241,12 @@ function dvRecordar(q, tag) {
   try {
     var h = dvHoja(), f = dvPropio(q.id, tag);
     if (!f) return { estado: "error", msg: "No encontré el caso" };
-    if (!Number(f.entregada) || Number(f.recibida)) return { estado: "error", msg: "Esa pieza no está esperando recibo" };
+    if (!Number(f.entregada) || Number(f.recibida)) return { estado: "error", msg: "Esa pieza no está pendiente de confirmación" };
     var ya = Number(f.recordado) || 0, ahora = dvAhora();
     if (ya && ahora - ya < DV_RECORDAR) return { estado: "error", msg: "Ya se lo recordaste hoy. Puedes volver a hacerlo mañana." };
     pdPon(h, DV_COLS, f.fila, { recordado: ahora });
     var para = String(f.entA) === "reinhard" ? "admin" : "almacen", llego = 0;
-    var ti = dvNombre(tag) + " te recuerda una pieza", tx = String(f.Cliente) + " · " + dvPiezas(f) + ". Márcala como recibida si ya la tienes.";
+    var ti = dvNombre(tag) + " te recuerda una pieza", tx = String(f.Cliente) + " · " + dvPiezas(f) + ". Confírmala si ya la tienes.";
     try { if (para === "admin") { avEmite([{ ti: ti, tx: tx }]); llego = 1; } else llego = dvPushAlmacen([{ n: 1, t: ahora, ir: "", id: "dvr-" + dvId(f.id) + "-" + ahora, ti: ti, tx: tx }]); } catch (e) {}
     var r = dvMias(tag); r.llego = llego; return r;
   } finally { lock.releaseLock(); }

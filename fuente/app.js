@@ -3565,7 +3565,7 @@ function eaPinta(){
   const act = `<button class="mini avon" type="button" data-ea="si"${dis}>Activar avisos</button>`;
   c.hidden = !(puede && !eaLee().no && (EA.msg || (!EA.on && Notification.permission !== "denied")));
   if(!c.hidden) c.innerHTML = EA.on ? `<b>Avisos de administración</b>${m}<div class="avx"><button class="mini" type="button" data-ea="ok">Entendido</button></div>`
-    : `<b>Recibe los avisos de administración</b><p class="avm">${f4Alm() ? "Para saber cuándo un vendedor te recuerda una pieza por recibir." : "Por ejemplo, cuándo hay alguien en el almacén."} Te llegan al teléfono aunque la app esté cerrada.</p>${m}<div class="avx">${act}<button class="mini" type="button" data-ea="no"${dis}>Ahora no</button></div>`;
+    : `<b>Recibe los avisos de administración</b><p class="avm">${f4Alm() ? "Para saber cuándo un vendedor te recuerda una pieza por confirmar." : "Por ejemplo, cuándo hay alguien en el almacén."} Te llegan al teléfono aunque la app esté cerrada.</p>${m}<div class="avx">${act}<button class="mini" type="button" data-ea="no"${dis}>Ahora no</button></div>`;
   p.hidden = !(puede || ios);
   if(!p.hidden) p.innerHTML = ios ? `<p class="avm">Para recibir avisos en el iPhone, agrega la app a la pantalla de inicio (Compartir › Agregar a inicio) y ábrela desde ese ícono.</p>`
     : `<div class="avx"><b>Avisos en este teléfono</b>${EA.on ? `<button class="mini" type="button" data-ea="off"${dis}>Apagar</button>` : act}</div>${m}`;
@@ -4814,7 +4814,7 @@ function f5ListaHtml(){
   const L = F5.lista.filter(c => !F5.cola.some(it => it.x.id === c.id && !it.sent));
   h += pend + (L.length ? L.map(c => `<div class="box f5c"><div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b>${f5Chip(c)}</div>
       <p class="hint">${esc(f5Tipo(c.tipo))}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Dia(c.t))}</p><p class="f4l">${f5Lin(c.l)}</p>
-      ${c.est === "a" ? `<p><b>Aprobada:</b> ${esc(F5_RES[c.res] || "")}.</p><p class="${c.rec ? "hint" : ""}">${c.rec ? "Pieza recibida" + (c.rp ? " por " + esc(c.rp) : "") + " ✓" : c.ent ? "Entregada a " + esc(f5EntA(c.ea)) + ": esperando que la reciba." : "<b>Pendiente:</b> entrega la pieza (la lista está en Cobros)."}</p>` : c.est === "r" ? `<p><b>Rechazada.</b></p>` : `<p class="hint">Administración la está revisando.</p>`}
+      ${c.est === "a" ? `<p><b>Aprobada:</b> ${esc(F5_RES[c.res] || "")}.</p><p class="${c.rec ? "hint" : ""}">${c.rec ? "Pieza confirmada" + (c.rp ? " por " + esc(c.rp) : "") + " ✓" : c.ent ? "Entregada a " + esc(f5EntA(c.ea)) + ": falta que la confirme." : "<b>Pendiente:</b> entrega la pieza (la lista está en Cobros)."}</p>` : c.est === "r" ? `<p><b>Rechazada.</b></p>` : `<p class="hint">Administración la está revisando.</p>`}
       ${c.com ? `<p class="hint">«${esc(c.com)}»</p>` : ""}${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}</div>`).join("")
     : (pend ? "" : `<div class="box"><p class="hint">Todavía no has registrado devoluciones.</p></div>`));
   return h;
@@ -4846,8 +4846,8 @@ f4HoyBtns = function(){ f5AdmCarga(); return _f5Hoy() + `<button class="ghost" d
 function f5RecHtml(){
   const L = f5PorRec(); if(!L.length) return "";
   const por = {}; L.forEach(c => { (por[c.ven] = por[c.ven] || []).push(c); });
-  return `<div class="box f5rec"><h2 class="bs" style="margin:0 0 4px">Piezas por recibir (${L.length})</h2><p class="hint" style="margin:0 0 8px">Devoluciones aprobadas cuya pieza el vendedor aún no ha traído. Márcala cuando te la entregue.</p>` +
-    Object.keys(por).sort().map(v => `<p style="margin:8px 0 2px"><b>${esc(v)}</b></p>` + por[v].map(c => `<div class="f5rc"><div><span class="hint">${esc(c.cli)}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Tipo(c.tipo))}</span><br><span class="f4l">${f5Lin(c.l)}</span></div>${c.ent && c.ea === "reinhard" ? `<br><span class="st ok">${esc(c.ven)} dice que te la entregó</span>` : c.ent ? `<br><span class="hint">Entregada a ${esc(c.ea === "enc" ? "la encomienda" : "Emerson")}</span>` : ""}</div><div class="f"><button class="ghost" data-f5="rec" data-id="${esc(c.id)}" data-v="1">RECIBÍ LA PIEZA</button>${c.ent && c.ea === "reinhard" ? `<button class="txt" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}</div></div>`).join("")).join("") + `</div>`;
+  return `<div class="box f5rec"><h2 class="bs" style="margin:0 0 4px">Piezas por confirmar (${L.length})</h2><p class="hint" style="margin:0 0 8px">Devoluciones aprobadas cuya pieza aún no has confirmado. Márcala cuando la tengas en la mano.</p>` +
+    Object.keys(por).sort().map(v => `<p style="margin:8px 0 2px"><b>${esc(v)}</b></p>` + por[v].map(c => `<div class="f5rc"><div><span class="hint">${esc(c.cli)}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Tipo(c.tipo))}</span><br><span class="f4l">${f5Lin(c.l)}</span></div>${c.ent && c.ea === "reinhard" ? `<br><span class="st ok">${esc(c.ven)} dice que te la entregó</span>` : c.ent ? `<br><span class="hint">Entregada a ${esc(c.ea === "enc" ? "la encomienda" : "Emerson")}</span>` : ""}</div><div class="f"><button class="ghost" data-f5="rec" data-id="${esc(c.id)}" data-v="1">LA TENGO</button>${c.ent && c.ea === "reinhard" ? `<button class="txt" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}</div></div>`).join("")).join("") + `</div>`;
 }
 const _f5Arriba = typeof f3ArribaHtml === "function" ? f3ArribaHtml : null;
 if(_f5Arriba) f3ArribaHtml = function(){ return _f5Arriba.apply(this, arguments) + (["hoy", "cob", "dev"].indexOf(AD.tab) >= 0 ? f5RecHtml() : ""); };
@@ -4987,7 +4987,7 @@ document.addEventListener("click", async e => {
       if(r && r.estado === "ok"){ F5.adm = r; delete F5.plan[id]; F5.admMsg = r.msg || ""; F5.admOk = !!r.ok; } else { P.busy = false; P.err = (r && r.msg) || "No se pudo registrar."; P.p = null; } }
     catch(_){ P.busy = false; P.err = "Sin conexión: no sé si llegó a Holded. Revisa la nota antes de intentar otra vez."; P.p = null; }
     admRender(); window.scrollTo(0, 0); }
-  else if(k === "rec"){ if(b.dataset.v === "1" && !f3Sure(b, "Toca otra vez: la recibiste")) return; const bt = btOcupa(b, "Guardando…", b.dataset.v === "1" ? "Recibida" : "Deshecho");
+  else if(k === "rec"){ if(b.dataset.v === "1" && !f3Sure(b, "Toca otra vez: ya la tienes")) return; const bt = btOcupa(b, "Guardando…", b.dataset.v === "1" ? "Recibida" : "Deshecho");
     try{ const x = await f5Srv("dvrec", { id, v:b.dataset.v }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; await bt.ok(); admBadge(); admRender(); } else bt.mal((x && x.msg) || "No se pudo guardar. Intenta de nuevo."); }catch(_){ bt.mal(f5Err(_)); } }
   else if(k === "mq"){ b.disabled = true; b.textContent = "Quitando…"; S.pedOc = S.pedOc || [];
     try{ const r = await cbSrv("misq", { id }); if(r && (r.estado === "ok")){ S.pedOc.push(id); try{ localStorage.setItem("ntx-pedoc", JSON.stringify(S.pedOc.slice(-200))); }catch(_){} S.misSrv = (S.misSrv || []).filter(x => x.id !== id); } else { b.disabled = false; b.textContent = (r && r.msg) || "No se pudo quitar"; } }catch(_){ b.disabled = false; b.textContent = "Sin conexión"; }
@@ -5012,12 +5012,12 @@ function f5EntHtml(){
   const L = f5Pendientes(); if(!L.length){ F5.entMsg = ""; return ""; }
   const hoy = Date.now() / 1000;
   return `<div class="box f5ent" role="region" aria-label="Piezas por entregar"><h2 class="bs" style="margin:0 0 4px">Piezas por entregar (${L.length})</h2>
-    <p class="hint" style="margin:0 0 8px">Cuando le des la pieza a quien la recibe, márcalo aquí. Así queda claro que ya cumpliste.</p>${F5.entMsg ? `<div class="okb">${esc(F5.entMsg)}</div>` : ""}` +
+    <p class="hint" style="margin:0 0 8px">Cuando le des la pieza a la persona, márcalo aquí. Así queda claro que ya cumpliste.</p>${F5.entMsg ? `<div class="okb">${esc(F5.entMsg)}</div>` : ""}` +
     L.map(c => {
       const uso = c.ent ? (c.rm && hoy - c.rm < 18 * 3600 ? `<span class="hint">Ya se lo recordaste hoy.</span>` : `<button class="ghost" data-f5e="recordar" data-id="${esc(c.id)}">Recordarle</button>`) : "";
       const dias = c.ent ? Math.floor((hoy - c.ent) / 86400) : 0;
       return `<div class="f5ec"><div><b>${esc(c.cli)}</b>${c.nota ? ` <span class="hint">· ${esc(c.nota)}</span>` : ""}<br><span class="f4l">${f5Lin(c.l)}</span></div>` +
-        (c.ent && !F5.cambia[c.id] ? `<p style="margin:6px 0 4px">Se la diste a <b>${esc(f5EntA(c.ea))}</b> el ${esc(f5Fecha(c.ent))}. <span class="hint">Esperando que la reciba${dias >= 2 ? " (van " + dias + " días)" : ""}.</span></p><div class="f">${uso}<button class="txt" data-f5e="cambia" data-id="${esc(c.id)}">Me equivoqué de persona</button></div>`
+        (c.ent && !F5.cambia[c.id] ? `<p style="margin:6px 0 4px">Se la diste a <b>${esc(f5EntA(c.ea))}</b> el ${esc(f5Fecha(c.ent))}. <span class="hint">Pendiente de que la confirme${dias >= 2 ? " (van " + dias + " días)" : ""}.</span></p><div class="f">${uso}<button class="txt" data-f5e="cambia" data-id="${esc(c.id)}">Me equivoqué de persona</button></div>`
         : `${c.en ? `<p class="hint" style="margin:6px 0 2px"><b>Dicen que aún no la tienen.</b> Revisa a quién se la diste.</p>` : ""}<p style="margin:6px 0 4px">¿A quién se la diste?</p>
           <div class="f f5ea"><button class="ghost" data-f5e="ent" data-id="${esc(c.id)}" data-a="emerson">Emerson</button><button class="ghost" data-f5e="ent" data-id="${esc(c.id)}" data-a="reinhard">Reinhard</button>
           <label class="ghost f5enc">Encomienda<input type="file" accept="image/*" capture="environment" hidden data-f5g="${esc(c.id)}"></label></div><p class="hint" style="margin:4px 0 0">Encomienda: toma la foto de la guía.</p>`) + `</div>`;
@@ -5035,7 +5035,7 @@ function f5PorHtml(){
   const nota = c => c.tipo === "e" ? "Error del pedido: si está buena, va al estante." : "Garantía: pieza con falla, apártala (no va al estante).";
   const fila = (c, dada) => `<div class="f5ec"><div><b>${esc(c.cli)}</b>${c.nota ? ` <span class="hint">· ${esc(c.nota)}</span>` : ""}<br><span class="f4l">${f5Lin(c.l)}</span><br><span class="hint">${esc(c.ven)}${dada ? " te la entregó el " + esc(f5Fecha(c.ent)) + (c.ea === "enc" ? " (por encomienda)" : "") : " aún no marca que te la entregó"} · ${esc(nota(c))}</span></div>
     <div class="f"><button class="send" data-f5e="tengo" data-id="${esc(c.id)}">LA TENGO</button>${dada ? `<button class="ghost" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}${dada && c.ea === "enc" && c.gu ? `<button class="txt" data-f5e="guia" data-id="${esc(c.id)}">Ver foto de la guía</button>` : ""}</div></div>`;
-  return `<div class="box f5ent"><h2 class="bs" style="margin:0 0 4px">Piezas por recibir (${D.length})</h2>${D.length ? D.map(c => fila(c, 1)).join("") : `<p class="hint">Ninguna entregada todavía.</p>`}` +
+  return `<div class="box f5ent"><h2 class="bs" style="margin:0 0 4px">Piezas por confirmar (${D.length})</h2>${D.length ? D.map(c => fila(c, 1)).join("") : `<p class="hint">Ninguna entregada todavía.</p>`}` +
     (O.length ? `<h3 class="bs" style="margin:10px 0 2px;font-size:var(--f16)">Devoluciones registradas, sin entregar</h3><p class="hint" style="margin:0 0 6px">Si ya tienes la pieza, toca «La tengo».</p>` + O.map(c => fila(c, 0)).join("") : "") + `</div>`;
 }
 const _f5DesRender = f4DesRender; f4DesRender = function(){ _f5DesRender.apply(this, arguments); const el = $("vDes"), h = f5PorHtml(); if(el && !el.hidden && h && !el.querySelector(".f5ent")) el.insertAdjacentHTML("afterbegin", h); };
