@@ -112,7 +112,8 @@ r = R({ a: "f3bcv", k: "ADM", id: H.inv[0].id });
 ok(r.estado === "ok" && r.antes === 100 && r.total === 85 && r.pct === 15, "aplica el 15 % BCV y la nota queda en $85: " + JSON.stringify(r));
 const put = llamadas.find(c => c.m === "put"); ok(put && put.body.discount === 15 && put.body.date && put.body.dueDate && Array.isArray(put.body.tags), "el cambio lleva fecha, vencimiento y etiquetas (no se pierden)");
 r = R({ a: "f3bcv", k: "ADM", id: H.inv[0].id }); ok(r.estado === "ya", "no aplica el descuento dos veces");
-H.inv[0].discount = 0; H.inv[0].paymentsTotal = 10; r = R({ a: "f3bcv", k: "ADM", id: H.inv[0].id }); ok(r.estado === "error" && /pagos/.test(r.msg), "con pagos registrados no lo toca");
+H.inv[0].discount = 0; H.inv[0].total = 100; H.inv[0].paymentsTotal = 90; r = R({ a: "f3bcv", k: "ADM", id: H.inv[0].id }); ok(r.estado === "error" && /pagos/.test(r.msg) && H.inv[0].discount === 0, "si lo pagado pasa del total con el ajuste, no lo toca");
+H.inv[0].paymentsTotal = 85; r = R({ a: "f3bcv", k: "ADM", id: H.inv[0].id }); ok(r.estado === "ok" && r.total === 85 && H.inv[0].paymentsTotal === 85, "con el pago justo (NE4263) sí lo aplica"); H.inv[0].discount = 0; H.inv[0].total = 100;
 H.inv[0].paymentsTotal = 0; H.so.notes = "Pedido desde Pedidos NTX"; H.inv[0].products[0].price = 40; r = R({ a: "f3bcv", k: "ADM", id: H.inv[0].id });
 ok(r.estado === "error" && /no es de tarifa BCV/.test(r.msg), "a una nota en USD no le pone descuento BCV");
 // --- contado: vence a 3 días ---

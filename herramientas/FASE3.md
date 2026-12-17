@@ -6,7 +6,7 @@ Pruebas: `node herramientas/fase3_pruebas.js` (receptor real con Holded y Google
 - **Hoy** (ADMIN): datos de `refrescar_datos.py` → campo `hoy` del paquete de `rm` (9:40, 12:40, 15:40 y 18:40). Comisiones sobre la base del mes (5 %), con las notas sin cobrar resaltadas.
 - **Convertir en nota** (ADMIN › Pedidos): `?a=f3conv` usa la API v2 de Holded (`documents/convert`, salesorder → invoice), que deja la nota enlazada al pedido como al convertir en pantalla. Después corre `pdRevisarNotas` (envío del pedido para que baje el stock, vencimiento, descuento, nota del vendedor). No convierte si el pedido ya tiene nota, si es de CLIENTE NUEVO o si falta stock (conectores: 8 o menos = sin stock).
 - **Imprimir** (`f3pdf`): PDF de Holded; el teléfono lo comparte (Imprimir está en la hoja de compartir).
-- **Descuento BCV** (`f3bcv`): solo en notas BCV sin descuento y sin pagos. PUT con fecha, vencimiento, etiquetas y descripción (lección NE4244) y relectura.
+- **Descuento BCV** (`f3bcv`): solo en notas BCV sin descuento; con pagos, solo si lo pagado no pasa del total con el ajuste. También sale en la tarjeta del cobro por registrar (ADMIN › Cobros, `data-ad="cbbcv"`). PUT con fecha, vencimiento, etiquetas y descripción (lección NE4244) y relectura.
 - **Equipo** (ADMIN › Hoy › Equipo): dispositivos y solicitudes; aprobar usa `acDecidir` (avisa al vendedor).
 - **Entregas de efectivo**: el vendedor arma la entrega en Cobros › Por entregar (hoja «Entregas efectivo»); administración la confirma en ADMIN › Cobros; las dos partes pueden compartir el acta (imagen).
 

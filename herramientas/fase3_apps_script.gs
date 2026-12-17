@@ -266,19 +266,23 @@ function f3Bcv(q) {
   try {
     var n = pdGet("documents/invoice/" + id), pct = descuentoBcv();
     if ((Number(n.discount) || 0) > 0) return { estado: "ya", msg: "La nota " + n.docNumber + " ya tiene " + n.discount + " % de descuento." };
-    if ((Number(n.paymentsTotal) || 0) > 0) return { estado: "error", msg: "La nota " + n.docNumber + " ya tiene pagos registrados: aplica el descuento en Holded." };
-    if (!f3EsBcv(n)) return { estado: "error", msg: "La nota " + n.docNumber + " no es de tarifa BCV." };
+    // (17 dic 2026, NE4263) con pagos ya registrados también se puede, mientras lo pagado no pase del total con el ajuste
+    var pagado = Number(n.paymentsTotal) || 0, queda = Math.round(Number(n.total) * (1 - pct / 100) * 100) / 100;
+    if (pagado > queda + 0.02) return { estado: "error", msg: "La nota " + n.docNumber + " ya tiene " + din(pagado) + " en pagos y con el ajuste BCV quedaría en " + din(queda) + ": revísala en Holded." };
+    if (!/TARIFA BCV/.test(String(n.desc || "") + " " + String(n.notes || "")) && !f3EsBcv(n)) return { estado: "error", msg: "La nota " + n.docNumber + " no es de tarifa BCV." };
     // Ojo (NE4244): un PUT sin "discount" lo pone en 0, y uno con dueDate sin date da «Wrong date». Se manda todo y se relee.
     var antes = { t: Number(n.total), desc: String(n.desc || ""), tags: n.tags || [], due: Number(n.dueDate) || 0 };
     var put = { date: Number(n.date), discount: pct, tags: antes.tags }; if (antes.due) put.dueDate = antes.due; if (antes.desc) put.desc = antes.desc;
     var r = pdHttp("put", "documents/invoice/" + id, put);
     if (r.codigo !== 200) return { estado: "error", msg: "Holded no aceptó el cambio (respondió " + r.codigo + ")." };
+    try { var ch = CacheService.getScriptCache(); ch.remove("COB_TODAS"); ch.remove("COB_NT"); } catch (e) {}   // para que Cobros vea el total nuevo enseguida
     var nn = pdGet("documents/invoice/" + id), malo = [], esperado = Math.round(antes.t * (1 - pct / 100) * 100) / 100;
     if (Math.abs((Number(nn.discount) || 0) - pct) > 0.001) malo.push("el descuento quedó en " + (Number(nn.discount) || 0) + " %");
     if (Math.abs(Number(nn.total) - esperado) >= 0.02) malo.push("el total quedó en " + din(nn.total) + " y debía ser " + din(esperado));
     if (String(nn.desc || "") !== antes.desc) malo.push("cambió la descripción");
     if ((nn.tags || []).join() !== antes.tags.join()) malo.push("cambiaron las etiquetas");
     if (antes.due && Math.abs(Number(nn.dueDate) - antes.due) >= 3600) malo.push("cambió el vencimiento");
+    if (Math.abs((Number(nn.paymentsTotal) || 0) - pagado) > 0.01) malo.push("cambiaron los pagos");
     if (malo.length) return { estado: "error", msg: "Revisa la nota " + n.docNumber + " en Holded: " + malo.join(", ") + "." };
     return { estado: "ok", nota: n.docNumber, antes: Math.round(antes.t * 100) / 100, total: Math.round(Number(nn.total) * 100) / 100, pct: pct };
   } finally { lock.releaseLock(); }
