@@ -6,7 +6,13 @@
 // Del vendedor (con su código y dispositivo; el almacén no usa esto):
 //   ?a=dvnueva&x=<caso en base64>        crea el caso (x = {id, cli, nota, t:"g"|"e", l:[[código, cantidad]], mot, prop:"d"|"c"|"m"|"a"}); repetir el mismo id no duplica
 //   ?a=dvmias                            sus casos de los últimos 120 días
-//   ?a=dvfotov&id=<caso>&i=<n>           una foto de su caso (base64)
+//   ?a=dvfotov&id=<caso>&i=<n>           una foto de su caso (base64); i=g es la foto de la guía de encomienda
+//   ?a=dvent&id=<caso>&a2=emerson|reinhard|enc   (17 dic 2026) «Ya la entregué»: marca a quién se la dio (nunca «a»: nombre reservado de la ruta → va como a2). Sirve en casos pendientes o aprobados
+//   ?a=dvrecordar&id=<caso>              «Recordarle»: aviso al teléfono de quien debe recibirla; máximo uno cada 18 horas por caso
+//   POST {a:"dvfoto", ..., x:{id, g:1}}  foto de la guía de la encomienda (columna guia)
+// Almacén (código y dispositivo del almacén) o administración (k):
+//   ?a=dvpor                             piezas por recibir: las que le entregaron (Emerson o encomienda) y las aún sin marcar
+//   ?a=dvrecibe&id=<caso>&v=1|0          «La tengo» (v=0 lo deshace) · ?a=dvnodada&id=<caso>   «No me la han dado»: vuelve a la lista del vendedor
 //   POST {a:"dvfoto", cod, d, x:{id, i}, tipo, b64}    foto del caso (hasta 3), la manda el teléfono ya reducida (doPost en cobranzas_apps_script.gs)
 // Administración (llave k = ADMIN):
 //   ?a=dvadm                             pendientes, resueltos de los últimos 60 días y el reporte «Garantías por modelo»
@@ -17,7 +23,7 @@
 // Estados: pendiente · aprobada · rechazada. Tipo: g = garantía (la pieza defectuosa NO vuelve a la venta) · e = error del pedido (la pieza vuelve al stock).
 // Propuesta / resolución: d = descontar de una nota abierta del cliente · c = cambiar (reemplazo) · m = devolver el dinero · a = que decida administración (solo propuesta).
 
-var DV_COLS = ["Fecha", "Vendedor", "Cliente", "Nota", "Tipo", "Líneas", "Motivo", "Propuesta", "Estado", "Comentario", "Resolución", "Fotos", "ts", "id", "tag", "tsr", "holded", "recibida", "Correcto", "cid", "Holded doc"];
+var DV_COLS = ["Fecha", "Vendedor", "Cliente", "Nota", "Tipo", "Líneas", "Motivo", "Propuesta", "Estado", "Comentario", "Resolución", "Fotos", "ts", "id", "tag", "tsr", "holded", "recibida", "Correcto", "cid", "Holded doc", "entregada", "entA", "entNo", "recordado", "recPor", "guia"];
 // Casos de garantía de antes de este portal (cuenta 41990001 de Holded, julio–diciembre 2026), para que el reporte los cuente desde el primer día.
 var DV_HIST = [
   { n: "NE3942", c: "MT1203", q: 1 }, { n: "NE3996", c: "S919", q: 1 }, { n: "NE4078", c: "C166A", q: 30 },
@@ -27,13 +33,20 @@ var DV_HIST = [
 function dvRuta(q) {
   var a = String(q.a || "");
   if (a.indexOf("dv") !== 0) return null;
-  if (a === "dvnueva" || a === "dvmias") {
+  if (a === "dvnueva" || a === "dvmias" || a === "dvent" || a === "dvrecordar") {
     var tag = vendedorDe(q); if (!tag) return json({ estado: "no", msg: "Dispositivo o código no autorizado" });
     if (dvAlmacen(tag)) return json({ estado: "no", msg: "Esta sección no es del almacén" });
-    return json(pdSeguro(function () { return a === "dvnueva" ? dvNueva(q, tag) : dvMias(tag); }));
+    return json(pdSeguro(function () { return a === "dvnueva" ? dvNueva(q, tag) : a === "dvmias" ? dvMias(tag) : a === "dvent" ? dvEnt(q, tag) : dvRecordar(q, tag); }));
+  }
+  if (a === "dvpor" || a === "dvrecibe" || a === "dvnodada") {   // las atiende el almacén o administración
+    var esAdm = String(q.k || "") === ADMIN, tg = esAdm ? "" : vendedorDe(q);
+    if (!esAdm && !(tg && dvAlmacen(tg))) return json({ estado: "no", msg: "No autorizado" });
+    var quien = esAdm ? "Reinhard" : dvNombre(tg);
+    return json(pdSeguro(function () { return a === "dvpor" ? dvPor(esAdm) : dvRecibe(q, quien, esAdm, a === "dvnodada"); }));
   }
   if (a === "dvfotov") {
     var adm = String(q.k || "") === ADMIN, t = adm ? "admin" : vendedorDe(q); if (!t) return json({ estado: "no", msg: "No autorizado" });
+    if (!adm && dvAlmacen(t)) { if (String(q.i) !== "g") return json({ estado: "no", msg: "No autorizado" }); t = "almacen"; }   // el almacén solo ve la foto de la guía
     return json(pdSeguro(function () { return dvFotoVer(q, t); }));
   }
   var f = { dvadm: dvAdm, dvres: dvRes, dvhol: dvHol, dvrec: dvRec, dvplan: dvPlanQ, dvhacer: dvHacer }[a];
@@ -58,7 +71,8 @@ function dvCaso(x) {
   var est = String(x.Estado || "pendiente");
   return { id: String(x.id), ven: String(x.Vendedor), tag: String(x.tag), t: Number(x.ts) || 0, cli: String(x.Cliente), nota: String(x.Nota), tipo: String(x.Tipo) === "e" ? "e" : "g",
     l: l, mot: String(x.Motivo), prop: String(x.Propuesta || "a"), est: est === "aprobada" ? "a" : est === "rechazada" ? "r" : "p", com: String(x.Comentario || ""),
-    res: String(x["Resolución"] || ""), nf: String(x.Fotos || "").split(",").filter(Boolean).length, hol: String(x.holded) === "1" ? 1 : 0, tsr: Number(x.tsr) || 0, rec: Number(x.recibida) || 0, ok: dvJ(x.Correcto), cid: String(x.cid || ""), hdoc: String(x["Holded doc"] || "") };
+    res: String(x["Resolución"] || ""), nf: String(x.Fotos || "").split(",").filter(Boolean).length, hol: String(x.holded) === "1" ? 1 : 0, tsr: Number(x.tsr) || 0, rec: Number(x.recibida) || 0, ok: dvJ(x.Correcto), cid: String(x.cid || ""), hdoc: String(x["Holded doc"] || ""),
+    ent: Number(x.entregada) || 0, ea: String(x.entA || ""), en: Number(x.entNo) || 0, rm: Number(x.recordado) || 0, rp: String(x.recPor || ""), gu: String(x.guia || "") ? 1 : 0 };
 }
 function dvJ(t) { try { var v = JSON.parse(String(t || "[]")); return Array.isArray(v) ? v : []; } catch (e) { return []; }
 }
@@ -117,6 +131,10 @@ function dvFoto(b) {
     var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
     if (!f) return { estado: "error", msg: "El caso todavía no llegó" };                        // el teléfono lo reintenta
     if (!adm && String(f.tag) !== tag) return { estado: "no", msg: "No autorizado" };
+    if (x.g) {   // foto de la guía de la encomienda: columna aparte, no cuenta entre las 3 fotos del caso
+      var ag = dvCarpeta().createFile(Utilities.newBlob(bytes, tipo, "GUIA_" + dvTxt(f.Cliente, 40).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") + "_" + String(f.Vendedor) + "_" + id.slice(0, 6) + "." + ext));
+      pdPon(h, DV_COLS, f.fila, { "guia": ag.getId() }); return { estado: "ok", g: 1 };
+    }
     var ids = String(f.Fotos || "").split(",").filter(Boolean);
     var nombre = "DEV_" + dvTxt(f.Cliente, 40).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") + "_" + String(f.Vendedor) + "_" + id.slice(0, 6) + "_" + (i + 1) + "." + ext;
     var arch = dvCarpeta().createFile(Utilities.newBlob(bytes, tipo, nombre));
@@ -128,8 +146,11 @@ function dvFoto(b) {
 function dvFotoVer(q, quien) {
   var id = dvId(q.id), i = Math.max(0, Math.round(Number(q.i) || 0));
   var f = pdFilas(dvHoja(), DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
-  if (!f || (quien !== "admin" && String(f.tag) !== quien)) return { estado: "error", msg: "No encontré el caso" };
-  var ids = String(f.Fotos || "").split(",").filter(Boolean); if (!ids[i]) return { estado: "error", msg: "No hay foto" };
+  if (!f || (quien !== "admin" && quien !== "almacen" && String(f.tag) !== quien)) return { estado: "error", msg: "No encontré el caso" };
+  var ids = String(f.Fotos || "").split(",").filter(Boolean);
+  if (String(q.i) === "g") ids = [String(f.guia || "")];   // la guía de la encomienda
+  else if (quien === "almacen") return { estado: "no", msg: "No autorizado" };
+  if (!ids[i]) return { estado: "error", msg: "No hay foto" };
   var blob = DriveApp.getFileById(ids[i]).getBlob();
   return { estado: "ok", n: ids.length, tipo: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) };
 }
@@ -185,11 +206,79 @@ function dvHol(q) {
 function dvRec(q) {
   var id = dvId(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
-    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) === "aprobada"; })[0];
-    if (!f) return { estado: "error", msg: "Solo se recibe la pieza de una devolución aprobada" };
+    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id && String(r.Estado) !== "rechazada"; })[0];
+    if (!f) return { estado: "error", msg: "No encontré la devolución (o fue rechazada)" };
     var col = DV_COLS.indexOf("recibida") + 1; if (!String(h.getRange(1, col).getValue() || "")) h.getRange(1, col).setValue("recibida").setFontWeight("bold");   // hoja creada antes de esta columna
     pdPon(h, DV_COLS, f.fila, { recibida: String(q.v) === "0" ? "" : dvAhora() });
     return dvAdm();
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- Entrega y recibo de la pieza (17 dic 2026) ----------
+   El vendedor entrega la pieza (a Emerson, a Reinhard o por encomienda) y lo marca; quien la recibe confirma con «La tengo». Mientras no esté confirmada,
+   sigue en la lista del vendedor. Quien recibe puede marcar primero. «No me la han dado» la devuelve a la lista del vendedor. */
+var DV_A = { emerson: "Emerson", reinhard: "Reinhard", enc: "Encomienda" }, DV_RECORDAR = 18 * 3600;
+function dvPropio(id, tag) {
+  var f = pdFilas(dvHoja(), DV_COLS).filter(function (r) { return String(r.id) === dvId(id) && String(r.tag) === tag; })[0];
+  return f || null;
+}
+function dvEnt(q, tag) {
+  var a = String(q.a2 || ""); if (!DV_A[a]) return { estado: "error", msg: "Elige a quién se la diste" };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = dvHoja(), f = dvPropio(q.id, tag);
+    if (!f) return { estado: "error", msg: "No encontré el caso" };
+    if (String(f.Estado) === "rechazada") return { estado: "error", msg: "Esa devolución fue rechazada: no hay pieza que entregar" };
+    if (Number(f.recibida)) return dvMias(tag);   // ya la recibieron
+    pdPon(h, DV_COLS, f.fila, { entregada: dvAhora(), entA: a, entNo: "", recordado: "" });
+    if (a === "reinhard") { try { avEmite([{ ti: dvNombre(tag) + " te entregó una pieza", tx: String(f.Cliente) + " · " + dvPiezas(f) + ". Márcala como recibida en Cobros." }]); } catch (e) {} }
+    return dvMias(tag);
+  } finally { lock.releaseLock(); }
+}
+function dvPiezas(f) { return dvJ(f["Líneas"]).map(function (r) { return r[0] + " × " + r[1]; }).join(", "); }
+function dvRecordar(q, tag) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = dvHoja(), f = dvPropio(q.id, tag);
+    if (!f) return { estado: "error", msg: "No encontré el caso" };
+    if (!Number(f.entregada) || Number(f.recibida)) return { estado: "error", msg: "Esa pieza no está esperando recibo" };
+    var ya = Number(f.recordado) || 0, ahora = dvAhora();
+    if (ya && ahora - ya < DV_RECORDAR) return { estado: "error", msg: "Ya se lo recordaste hoy. Puedes volver a hacerlo mañana." };
+    pdPon(h, DV_COLS, f.fila, { recordado: ahora });
+    var para = String(f.entA) === "reinhard" ? "admin" : "almacen", llego = 0;
+    var ti = dvNombre(tag) + " te recuerda una pieza", tx = String(f.Cliente) + " · " + dvPiezas(f) + ". Márcala como recibida si ya la tienes.";
+    try { if (para === "admin") { avEmite([{ ti: ti, tx: tx }]); llego = 1; } else llego = dvPushAlmacen([{ n: 1, t: ahora, ir: "", id: "dvr-" + dvId(f.id) + "-" + ahora, ti: ti, tx: tx }]); } catch (e) {}
+    var r = dvMias(tag); r.llego = llego; return r;
+  } finally { lock.releaseLock(); }
+}
+// Aviso al teléfono del almacén (si tiene la app activada). Devuelve cuántos teléfonos recibieron.
+function dvPushAlmacen(av) {
+  var al = (cfgPortal().almacen || []).map(String); if (!al.length || typeof avEnviaA !== "function") return 0;
+  return avEnviaA(al, av).llego;
+}
+// Piezas que cada vendedor aún no ha entregado (sin marcar «ya la entregué» ni recibida): { tag: cantidad de casos }. La usa el aviso «ya llegó al almacén».
+function dvPendientesPorTag() {
+  var lim = dvAhora() - 90 * 86400, m = {};
+  pdFilas(dvHoja(), DV_COLS).forEach(function (f) { if (String(f.Estado) !== "rechazada" && !Number(f.recibida) && !Number(f.entregada) && Number(f.ts) >= lim) m[String(f.tag)] = (m[String(f.tag)] || 0) + 1; });
+  return m;
+}
+function dvPor(esAdm) {
+  var lim = dvAhora() - 90 * 86400;
+  var todos = pdFilas(dvHoja(), DV_COLS).filter(function (f) { return String(f.Estado) !== "rechazada" && !Number(f.recibida) && Number(f.ts) >= lim; }).map(dvCaso);
+  var fila = function (c) { return { id: c.id, ven: c.ven, cli: c.cli, nota: c.nota, tipo: c.tipo, l: c.l, t: c.t, ent: c.ent, ea: c.ea, rm: c.rm, gu: c.gu, est: c.est }; };
+  var dadas = todos.filter(function (c) { return c.ent && (esAdm || c.ea === "emerson" || c.ea === "enc"); }).sort(function (a, b) { return a.ent - b.ent; });
+  var otras = todos.filter(function (c) { return !c.ent; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 30);
+  return { estado: "ok", dadas: dadas.map(fila), otras: otras.map(fila) };
+}
+function dvRecibe(q, quien, esAdm, no) {
+  var id = dvId(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = dvHoja(), f = pdFilas(h, DV_COLS).filter(function (r) { return String(r.id) === id; })[0];
+    if (!f || String(f.Estado) === "rechazada") return { estado: "error", msg: "No encontré la devolución (o fue rechazada)" };
+    if (no) pdPon(h, DV_COLS, f.fila, { entregada: "", entA: "", entNo: dvAhora(), recordado: "" });   // vuelve a la lista del vendedor, con el aviso de que no la tienen
+    else {
+      pdPon(h, DV_COLS, f.fila, String(q.v) === "0" ? { recibida: "", recPor: "" } : { recibida: dvAhora(), recPor: quien, entNo: "" }); }
+    var r = dvPor(esAdm); if (esAdm) r.adm = dvAdm(); return r;
   } finally { lock.releaseLock(); }
 }
 

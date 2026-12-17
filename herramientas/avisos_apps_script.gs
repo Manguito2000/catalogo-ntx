@@ -250,9 +250,12 @@ function avEquipo() {
 }
 
 // Manda un aviso (o varios) al teléfono de cada vendedor con la app activada (nunca al almacén). Devuelve { llego, nom: [nombres] }.
-function avEnviaEquipo(av, alm) {
+function avEnviaEquipo(av, alm, excl) { return avEnvia(av, function (s) { return alm.indexOf(s.tag) < 0 && !(excl && excl.indexOf(s.tag) >= 0); }); }
+// (17 dic 2026) Aviso a etiquetas concretas, el almacén incluido (recordatorio de una pieza entregada, «tienes piezas por entregar»).
+function avEnviaA(tags, av) { return avEnvia(av, function (s) { return tags.indexOf(s.tag) >= 0; }); }
+function avEnvia(av, filtro) {
   var props = PropertiesService.getScriptProperties(), ahora = Date.now();
-  var S = avVSubs().filter(function (s) { var st = VENDEDORES[s.tag] && estado(s.tag); return st && !st.bloq && buscar(st.disp, s.d) && alm.indexOf(s.tag) < 0; });   // solo dispositivos que siguen aprobados
+  var S = avVSubs().filter(function (s) { var st = VENDEDORES[s.tag] && estado(s.tag); return st && !st.bloq && buscar(st.disp, s.d) && filtro(s); });   // solo dispositivos que siguen aprobados
   var llego = 0, nom = {};
   if (S.length) {
     var K = avClaves(), jwts = {};
@@ -287,7 +290,10 @@ function avAlmEnvia() {
     var cfg = {}; try { var r = UrlFetchApp.fetch("https://manguito2000.github.io/catalogo-ntx/config.json?t=" + Date.now(), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) cfg = JSON.parse(r.getContentText()); } catch (e) {}
     var alm = (cfg.almacen || []).map(String), hora = Utilities.formatDate(new Date(Number(o.t) * 1000), tz, "h:mm a");
     o.av = 1; props.setProperty("AV_ALM", JSON.stringify(o));   // se marca antes de enviar: si algo falla, no se repite
-    return avEnviaEquipo([{ n: 1, t: Number(o.t), ir: "", id: "alm-" + hoy, ti: String(o.nom || "El almacén") + " ya llegó al almacén", tx: "Está desde las " + hora }], alm).llego;
+    var pend = {}; try { if (typeof dvPendientesPorTag === "function") pend = dvPendientesPorTag(); } catch (e) {}   // vendedores con piezas por entregar reciben un aviso con la cuenta
+    var tt = Object.keys(pend), nom = String(o.nom || "El almacén"), n = Number(o.t), llego = avEnviaEquipo([{ n: 1, t: n, ir: "", id: "alm-" + hoy, ti: nom + " ya llegó al almacén", tx: "Está desde las " + hora }], alm, tt).llego;
+    tt.forEach(function (tg) { try { llego += avEnviaA([tg], [{ n: 1, t: n, ir: "", id: "alm-" + hoy, ti: nom + " ya llegó al almacén", tx: "Tienes " + pend[tg] + (pend[tg] === 1 ? " pieza" : " piezas") + " por entregar. Está desde las " + hora }]).llego; } catch (e) {} });
+    return llego;
   } finally { lock.releaseLock(); }
 }
 
