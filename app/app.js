@@ -584,6 +584,9 @@ const NT = r => ({ id:r[0], num:r[1], cid:r[2], fecha:r[3], vence:r[4], total:r[
 /* monto en Bs: «31.275» (punto de miles, sin céntimos) son treinta y un mil, no 31,27 */
 const cbNumBs = v => { const t = String(v == null ? "" : v).trim(); return /^\d{1,3}(\.\d{3})+$/.test(t) ? cbNum(t.replace(/\./g, "")) : cbNum(t); };
 const esB = n => !!n && n.tar === "b";
+/* (17 dic 2026, NE4263) nota BCV a la que Holded aún no le puso el ajuste: lo ya pagado está en dólares reales y vale 1/FBCV en dólares BCV.
+   Antes se mostraba el pendiente de Holded tal cual y una nota pagada completa parecía deber el 15 %. [lo que falta en reales, lo que falta en BCV] */
+const salBcvSin = (tot, pag) => [Math.max(0, r2(tot * FBCV() - pag)), Math.max(0, r2(tot - pag / FBCV()))].map(v => v < 0.02 ? 0 : v);
 const cbM = (v, n) => money(v) + (esB(n) ? " BCV" : "");
 /* lo que un cobro le descuenta a la nota, en dólares de la nota (los cobros antiguos no traen "bv": se deduce) */
 const cbBv = (c, n) => c.bv != null && c.bv !== "" ? Number(c.bv) : esB(n) ? r2(c.ab / FBCV()) : c.ab;
@@ -1728,8 +1731,9 @@ function cbMerge(c){ CB.cobros = [c].concat((CB.cobros || []).filter(x => x.id !
 async function cbEnviar(o){
   let r;
   try{ r = await cbSrv("cobro", { x:cbB64({ id:o.id, rec:o.rec || "", n:o.n, ef:o.ef, us:o.us, ze:o.ze, mp:o.mp || 0, bs:o.bs, iv:o.iv || 0, ab:o.ab, bv:o.bv, dd:o.dd || 0, tb:o.tb || "", ta:o.ta || 0,
-    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }); }catch(e){ return { net:true }; }
+    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.dv ? { dv:o.dv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }); }catch(e){ return { net:true }; }
   if(r && r.estado === "ok" && r.cobro){ if(r.aviso) CB.avisos.push(r.aviso); return { ok:true, cobro:Object.assign(r.cobro, o.ad ? { ad:1 } : {}), reg:r.reg }; }
+  if(r && r.estado === "dup") return { dup:true, err:r.msg };
   if(r && r.estado === "no") return { err:"Este dispositivo ya no está autorizado. Habla con administración." };
   return { err:(r && r.msg) || "No se pudo guardar el cobro." };
 }
@@ -1763,8 +1767,8 @@ function cbVivo(m){
   S.nt.forEach(r => { const v = m[r[0]]; if(v === undefined) return;
     if(v === null){ if(r[7] >= 0.01){ r[6] = r[5]; r[7] = 0; r[10] = 0; r[11] = r[8] === "b" ? 0 : null; } return; }   // Holded ya no la tiene pendiente
     r[5] = v[0]; r[6] = v[1]; r[7] = v[2]; r[9] = v[3]; r[12] = v[4] || []; if(v.length > 5) r[13] = v[5] || null;
-    r[10] = r[8] === "b" && !v[3] ? r2(v[2] * FBCV()) : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
-    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : v[2]) : null; });            // dólares BCV de lo que falta
+    r[10] = r[8] === "b" && !v[3] ? salBcvSin(v[0], v[1])[0] : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
+    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : salBcvSin(v[0], v[1])[1]) : null; });            // dólares BCV de lo que falta
   CB.vivo = Date.now();
 }
 function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota = null; CB.edit = null; CB.rec = null; CB.ok = null; CB.del = null; CB.tab = CB.tab || "pend"; CB.rc.ficha = null; cobRender(); cobBadge(); cbRefresca(); if(CB.tab === "rc") rcCarga(true); }
@@ -1796,7 +1800,10 @@ async function cbGuardar(){
   if(x.dr){ o.dc = x.dr.pct; o.dcm = x.dr.dcm; o.dce = x.dr.adm ? "aprobado" : x.dr.dec.auto ? "automático" : "por aprobar"; o.dh = x.dr.dec.dh; }   // el servidor lo vuelve a decidir; esto es lo que se ve si no hay conexión
   if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = ajG === "f" ? "f" : "1"; }
   o.rec = cbSigRec(!!o.ad);
-  const r = await cbEnviar(o); CB.busy = false;
+  /* (17 dic 2026) ¿ese pago ya está registrado? el receptor lo compara con todos los recibos (dv 1); si es otro pago, se confirma tocando Guardar otra vez (dv 2) */
+  const dk = [o.n, o.fp, o.nom, o.rf].join("|"); o.dv = CB.dupOk === dk ? 2 : 1; CB.dupOk = "";
+  const r = await cbEnviar(o); CB.busy = false; o.dv = o.dv === 2 ? 2 : 3;   // si queda en cola sin señal (3), no se rechaza: le llega el aviso a administración
+  if(r.dup){ CB.dupOk = dk; CB.err = r.err + " Si es el mismo, no lo guardes. Si de verdad es otro pago, toca «Guardar cobro» otra vez."; cobRender(); return; }
   if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
   let cobro, reg = null;
   if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
@@ -2229,14 +2236,14 @@ function admPend(){
   const cam = typeof CA !== "undefined" && CA.l ? CA.l.filter(c => c.est === "pendiente").length : 0;
   return [["ad", "ped", "Pedidos por convertir", AD.ped.length, "bolsa"], ["ad", "ped", "Pedidos por revisar", AD.rev.length, "bolsa"], ["ad", "ped", "Notas con stock por corregir", stock, "doc"], ["ad", "ped", "Notas BCV sin descuento", bcv, "doc"],
     ["ad", "cob", "Cobros por registrar", AD.cb ? admCobN() : 0, "cobro"], ["ad", "fac", "Facturas y retenciones", AD.sol.filter(q => q.est === "pendiente").length + AD.ret.filter(r => !r.rec).length, "factura"],
-    ["f4", "cam", "Cambios por aprobar", cam, "lista"], ["f5", "dev", "Devoluciones por resolver", typeof f5Pend === "function" ? f5Pend() : 0, "devol"]].filter(x => x[3] > 0);
+    ["f4", "cam", "Cambios por aprobar", cam, "lista"], ["ta", "difs", "Diferencias de inventario", taPend().length, "lista"], ["f5", "dev", "Devoluciones por resolver", typeof f5Pend === "function" ? f5Pend() : 0, "devol"]].filter(x => x[3] > 0);
 }
 const admFila = ([a, k, l, n, i, sub], rojo) => `<button class="esf" data-${a}="${a === "ad" ? "tab" : k}"${a === "ad" ? ` data-k="${k}"` : ""}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TAB_ICO[i]}</svg><span><b>${l}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n ? `<em class="num${rojo ? " rj" : ""}">${n}</em>` : ""}<i aria-hidden="true">›</i></button>`;
 function admInicio(){
   if(typeof f4AdmCarga === "function") f4AdmCarga();
   const P = admPend(), hay = k => P.some(x => x[1] === k), caja = (t, L, r) => `<div class="box esp"><span class="lbl">${t}</span><div class="esl">${L.map(x => admFila(x, r)).join("")}</div></div>`;
   const nX = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : 0, nM = F4.dem ? F4.dem.length : 0;
-  const alm = [["f4", "desp", "Por despachar", nX, "camion", "Notas que faltan por entregar"], ["f4", "tar", "Tareas de Emerson", 0, "lista", "Sus tareas y el conteo del día"]];
+  const alm = [["f4", "desp", "Por despachar", nX, "camion", "Notas que faltan por entregar"], ["f4", "tar", "Tareas de Emerson", 0, "lista", "Sus tareas y qué debe contar"]];
   if(!hay("cam")) alm.push(["f4", "cam", "Cambios en notas", 0, "doc", "Cuando la mercancía no alcanza"]);
   if(!hay("dev")) alm.push(["f5", "dev", "Devoluciones y garantías", 0, "devol", "Casos y garantías por modelo"]);
   return (P.length ? caja("Te toca a ti", P, true) : `<div class="box esp"><span class="st ok">Todo al día</span> <span class="hint">Nada te espera ahora mismo.</span></div>`)
@@ -2277,8 +2284,8 @@ function admRender(){
   const nP = AD.ped.filter(v => admVenOk(v.vend)).length, nQ = AD.pre.filter(v => !v.vencido && admVenOk(v.vend)).length;
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
-  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "cam", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "cam", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "dif", "cam", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "dif", "cam", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
+  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "dif" ? difAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
   if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
   else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>
@@ -2519,7 +2526,16 @@ function admAgrupa(regs){
   out.forEach(g => { if(g.length > 1){ const o = String(g[0].gn || "").split(" + "); g.sort((a, b) => o.indexOf(a.nn) - o.indexOf(b.nn)); } });
   return out;
 }
-const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
+/* (17 dic 2026, Mango 4 semanas fuera de la oficina) el efectivo que aún traen los vendedores no es trabajo de hoy: en «Por registrar» va al final, plegado en una línea,
+   y no suma en los globos. Se recibe como siempre en «Efectivo». Sigue a la vista lo que sí pide algo: pagos mixtos (efectivo + banco), descuentos por aprobar, cobros en revisión o a medio registrar. */
+const admSoloEf = g => g.every(c => c.est === "cobrado" && !(c.reg || []).length && (c.partes || []).length && c.partes.every(p => p.k === "ef") && !(c.dc > 0 && c.dce === "por aprobar"));
+function admEfPleg(L){
+  if(!L.length) return "";
+  const ab = !!AD.fold.regef, tot = r2(L.reduce((s, g) => s + g.reduce((t, c) => t + c.partes.reduce((u, p) => u + p.m, 0), 0), 0));
+  return `<button class="afold" data-ad="fold" data-k="regef" aria-expanded="${ab}"><span>Efectivo por recibir · ${L.length} ${L.length === 1 ? "cobro" : "cobros"} · ${money(tot)}</span>${ADM_SVG.cv}</button>` +
+    (ab ? `<p class="hint">Lo traen los vendedores. Para recibir todo lo de uno de una vez, usa «Efectivo».</p>` + L.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : "");
+}
+const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).filter(g => !admSoloEf(g)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
 async function admCobCarga(forzar){
   if(!S.adm || AD.cb.cargando || (!forzar && AD.cb.t && Date.now() - AD.cb.t < 25000)) return; AD.cb.cargando = true;
   try{ const r = await admSrv("adcob");
@@ -2538,7 +2554,7 @@ function admTarifa(ln){
   const q = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; return m && v[q] * 2 > m ? q : "";
 }
 function admFilaNota(x, tar){
-  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / FDN(d)) : pen) : null;
+  const d = x.d || 0, pen = x.pen, sb = salBcvSin(x.tot, x.pag), real = tar === "b" && !d ? sb[0] : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / FDN(d)) : sb[1]) : null;
   return [x.id, x.num, x.c, x.f, x.v, x.tot, x.pag, pen, tar, d, real, bcv, x.pg || [], x.fac || null];
 }
 function admNotaAbre(id){
@@ -2557,9 +2573,30 @@ function admTasaHtml(){
   if(!t) return "";
   return `<div class="adtasa"><span>${t[0] === hoy ? "Tasa BCV de hoy" : "Tasa BCV del " + esc(cbFecha2(t[0]))} · se actualiza sola${man ? `<small>Para el ${esc(cbFecha2(man[0]))}: ${esc(cbCom(man[1], 2))}</small>` : ""}</span><b class="bs num">${esc(cbCom(t[1], 2))}</b></div>`;
 }
+/* (17 dic 2026) ¿la nota tiene factura emitida, está pedida y por emitir, o nadie la ha pedido? («por emitir» sale de la bandeja de facturas; si aún no cargó, no se afirma nada) */
+function admFacEst(c){
+  if(c.fa) return { k:"ok", t:"Factura " + c.fa + " · emitida" };
+  if(!AD.cargado) return null;
+  if((AD.sol || []).some(q => q.n === c.n && q.est === "pendiente")) return { k:"low", t:"Factura pedida · por emitir" };
+  return c.tb === "b" ? { k:"no", t:"Sin factura pedida" } : null;
+}
+const admFacHtml = c => { const e = admFacEst(c); return e ? `<span class="st ${e.k} facst">${esc(e.t)}</span>` : ""; };
+/* otros pagos de la misma nota (c.prev: recibos de la app · c.dir: pagos puestos directo en Holded), cada uno con su captura, y aviso si este cobro es el mismo pago */
+const admBs = v => "Bs " + (Number(v) || 0).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
+const admIgual = c => (c.prev || []).find(p => Number(c.bsb) > 0 && Math.abs(Number(p.bsb) - Number(c.bsb)) < 1 && (!p.fp || !c.fp || p.fp === c.fp)) || null;
+/* sin el monto en Bs en uno de los dos (E-0026) no se puede comparar el monto, pero la misma fecha de un pago en bolívares ya es señal */
+const admMismaFecha = c => Number(c.bs) > 0 && c.fp ? (c.prev || []).find(p => p.fp === c.fp && Number(p.bs) > 0 && !(Number(p.bsb) > 0 && Number(c.bsb) > 0)) || null : null;
+function admPrevHtml(c){
+  const P = c.prev || [], D = c.dir || []; if(!P.length && !D.length) return "";
+  const ig = admIgual(c), mf = ig ? null : admMismaFecha(c), est = { confirmado:"En Holded", cobrado:"Por registrar", revisar:"Por revisar" };
+  return (ig ? `<div class="msg"><b>Parece el mismo pago que ${esc(ig.rec)}:</b> mismo monto (${esc(admBs(ig.bsb))})${ig.fp && ig.fp === c.fp ? " y misma fecha" : ""}. Compara las dos capturas.</div>` : mf ? `<div class="msg"><b>Puede ser el mismo pago que ${esc(mf.rec)}:</b> los dos tienen fecha ${esc(cbFecha2(mf.fp))}. Compara las dos capturas.</div>` : "") +
+    `<div class="prevp"><b class="prevt">${P.length + D.length === 1 ? "Otro pago de esta nota" : "Otros pagos de esta nota"}</b>` +
+    P.map(p => `<div class="prevr"><span><b>${esc(p.rec || "Sin número")}</b> · ${esc(p.fp ? cbFecha2(p.fp) : rcDia(p.t))} · ${esc(est[p.est] || p.est)}<small>${money(p.nom)}${c.tb === "b" ? " BCV" : ""}${Number(p.bsb) > 0 ? " · " + esc(admBs(p.bsb)) : ""}${c.fa ? (Number(p.iv) > 0 ? " · incluye IVA " + money(p.iv) : " · sin IVA anotado") : ""}</small></span>${Number(p.cap) > 0 ? `<button class="mini" data-ad="cbcap" data-id="${esc(p.id)}">Ver captura</button>` : `<small>Sin captura</small>`}</div>`).join("") +
+    D.map(p => `<div class="prevr"><span><b>${money(p[0])}</b> · ${esc(admDia(p[1]))}<small>Directo en Holded${p[2] ? " · " + esc(p[2]) : ""}, sin recibo</small></span></div>`).join("") + `</div>`;
+}
 function admCobCab(c){
   return `<div class="adch"><span class="adcl"><span class="adcs">${esc(c.rec || "Sin número")} · ${esc(admVenTxt(c.ven))} · ${esc(rcDia(c.t))}${c.ad ? " · administración" : ""}</span><b class="adcn">${esc(c.cn || "Cliente")}</b>
-    <span class="adcs">${esc(c.nn || "")} · ${c.tb === "b" ? "BCV" : "nota USD"}${c.fa ? " · Fac. " + esc(c.fa) : ""}${c.gr && c.gn ? " · pago compartido: " + esc(c.gn) : ""}</span></span>
+    <span class="adcs">${esc(c.nn || "")} · ${c.tb === "b" ? "BCV" : "nota USD"}${c.gr && c.gn ? " · pago compartido: " + esc(c.gn) : ""}</span>${admFacHtml(c)}</span>
     <span class="adcr"><b class="bs num">${money(c.nom)}</b>${c.tb === "b" ? `<small>TASA BCV</small>` : ""}</span></div>`;
 }
 const admMetTab = c => { const m = [["ef", "EFECTIVO"], ["us", "USDT"], ["ze", "ZELLE"], ["mp", "MERCANTIL PANAMÁ"], ["bs", "BOLÍVARES"]].filter(x => Number(c[x[0]]) > 0).map(x => x[1]); return (m.join(" + ") || "COBRO") + (c.fa && Number(c.bs) > 0 ? " · CON FACTURA" : ""); };
@@ -2651,29 +2688,45 @@ function admFpHtml(c){
   return `<label class="adfp"><span>Fecha del pago en Holded</span><input class="fld" type="date" data-ad-fp="${esc(c.id)}" max="${esc(cbHoy())}" value="${esc(admFpVer(c))}"></label>
     <small>${cambia ? "Cambiada a mano: " + esc(cbFecha2(man)) + (c.fhe ? " (también el efectivo)" : "") : c.fhe && c.fhe !== c.fh ? "El efectivo va con fecha de hoy (" + esc(cbFecha2(c.fhe)) + "), cuando lo recibes. Si cambias la fecha, va a todo el cobro." : "Tócala para cambiarla si el pago entró otro día."}</small>`;
 }
+/* (17 dic 2026, NE4263) ajuste BCV que falta, desde la misma tarjeta del cobro: el botón usa f3bcv (la misma función de ADMIN › Pedidos).
+   pen2 = lo que la nota debería después de ponerlo; si es 0 (o menos), lo que «falta» no es dinero: es el ajuste, y el cobro puede estar repetido. */
+const admBcvFalta = c => c.tb === "b" && !(c.nd > 0) && c.npen != null && c.npen >= 0.01;
+function admBcvBox(c, grupo){
+  if(!admBcvFalta(c)) return "";
+  const base = Number(c.nbase) || 0, pen2 = base > 0 ? r2(c.npen - r2(base * DBCV / 100)) : null, va = AD.cb.busy === c.n, n = "La nota " + esc(c.nn || "");
+  const txt = pen2 == null ? `${n} aún no tiene el ${DBCV} % BCV en Holded: quedará un saldo hasta que se lo pongas.`
+    : pen2 < -0.02 ? `${n} aún no tiene el ${DBCV} % BCV en Holded, y sus pagos pasan por ${money(-pen2)} de lo que debería con el ajuste. Revísala en Holded antes de registrar.`
+    : pen2 < 0.01 ? `${n} ya está pagada: lo que falta (${money(c.npen)}) es solo el ajuste BCV del ${DBCV} %. Este cobro puede estar repetido; mira la captura antes de registrarlo.`
+    : `${n} aún no tiene el ${DBCV} % BCV en Holded. Con el ajuste, debe ${money(pen2)} en vez de ${money(c.npen)}.`;
+  return `<div class="msg bcvb"><span>${txt}</span>${pen2 != null && pen2 < -0.02 ? "" : `<button class="send dk" data-ad="cbbcv" data-id="${esc(c.n)}"${AD.cb.busy ? " disabled" : ""}>${va ? "APLICANDO EN HOLDED…" : `APLICAR ${DBCV} % BCV${grupo ? " A " + esc(c.nn) : ""}`}</button>`}</div>`;
+}
+/* la nota ya no debe nada en Holded y de este cobro no se ha registrado nada: lo que toca es anularlo, no registrarlo */
+const admYaPagada = c => c.npen != null && c.npen < 0.01 && !(c.reg || []).length && !c.gr;
 function admRegCard(c){
   const conf = AD.cb.conf === c.id, busy = AD.cb.busy === c.id, hechas = c.reg || [], partes = c.partes || [], falta = partes.filter(p => hechas.indexOf(p.k) < 0);
   const soloEf = partes.length === 1 && partes[0].k === "ef", suma = r2(falta.reduce((s, p) => s + p.m, 0)), ret = (AD.ret || []).find(r => r.n === c.n);
   const av = String(c.av || "").split(" · ").filter(Boolean);
   if(c.est === "revisar" && c.obs) av.unshift(c.obs);
   if(soloEf && Number(c.cap) > 0 && String(c.ct || "").replace(/,/g, "").trim()) av.unshift("La captura es de un pago por banco (bolívares, Zelle o similar), pero el cobro dice efectivo. Revísala y, si hace falta, toca «Corregir forma de pago o monto».");
-  if(c.tb === "b" && !(c.nd > 0) && c.npen != null) av.push("La nota aún no tiene el " + DBCV + " % en Holded: quedará un saldo hasta que se lo pongas.");
-  const aj = admAjInfo(c);
-  if(c.npen != null && suma > c.npen + 0.5 && !(aj && aj.on)) av.push("En Holded la nota solo tiene " + money(c.npen) + " pendientes.");
+  const aj = admAjInfo(c), paga = admYaPagada(c);
+  if(paga) av.push("La nota ya está pagada en Holded. Este cobro puede estar repetido: mira la captura y, si es el mismo pago, anúlalo.");
+  else if(c.npen != null && suma > c.npen + 0.5 && !(aj && aj.on)) av.push("En Holded la nota solo tiene " + money(c.npen) + " pendientes.");
   let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(c))}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
     <span class="adm">${cbMetHtml(c, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <div class="adbx">${partes.map(p => `<span class="mtl">${mtChip(p.k)}${hechas.indexOf(p.k) >= 0 ? "Ya está en Holded" : "Va a la nota"}</span><b class="num">${money(p.m)}</b><small>en ${esc(p.cta)}${esc(admParteTxt(c, p))}</small>`).join("")}
-      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : ""}
+      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : c.fa ? `<small>El vendedor no anotó IVA en este cobro. Confírmalo con la captura.</small>` : ""}
       ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admDcHtml(c)}${admAjHtml(c, aj)}`;
+    ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}`;
   const dcPa = c.dc > 0 && c.dce === "por aprobar";
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
   else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
+  else if(paga && AD.cb.anular === c.id) h += `<div class="adcf"><b>¿Anular el recibo ${esc(c.rec || "")}?</b><span>Desaparece de las cuentas por cobrar del vendedor. En Holded no cambia nada.</span><div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbanusi" data-id="${esc(c.id)}">SÍ, ANULAR</button></div></div>`;
+  else if(paga) h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbanu" data-id="${esc(c.id)}">ANULAR COBRO REPETIDO</button></div>`;
   else if(AD.cb.corr === c.id) h += `<div class="adcf"><b>¿Corregir ${esc(c.rec || "este cobro")}?</b><span>Se anula y se abre el formulario de la nota ${esc(c.nn || "")} con los mismos montos y ${Number(c.cap) > 0 ? "la misma captura" : "sin captura"}, para que lo arregles (p. ej. pasar el efectivo a bolívares). Al guardar sale un recibo A- nuevo y se registra en Holded de una vez.</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">No</button><button class="send" data-ad="cbcorrsi" data-id="${esc(c.id)}">SÍ, CORREGIR</button></div></div>`;
-  else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}"${dcPa ? " disabled" : ""}>${soloEf ? "RECIBÍ EL EFECTIVO · REGISTRAR" : hechas.length ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED"}</button></div>` +
+  else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}"${dcPa || AD.cb.busy === c.n ? " disabled" : ""}>${soloEf ? "RECIBÍ EL EFECTIVO · REGISTRAR" : hechas.length ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED"}</button></div>` +
     (!hechas.length && !c.gr ? `<div class="adbt"><button class="ghost" data-ad="cbcorr" data-id="${esc(c.id)}">Corregir forma de pago o monto</button></div>` : "");
   return h + `</article></div>`;
 }
@@ -2682,7 +2735,6 @@ function admRegGrupo(L){
   const c = L[0], u = cbUnirFilas(L), conf = AD.cb.conf === c.id, busy = AD.cb.busy === c.id, bcv = c.tb === "b";
   const faltan = x => (x.partes || []).filter(p => (x.reg || []).indexOf(p.k) < 0), suma = r2(L.reduce((s, x) => s + faltan(x).reduce((t, p) => t + p.m, 0), 0));
   const av = []; L.forEach(x => { String(x.av || "").split(" · ").filter(Boolean).forEach(a => av.push(x.nn + ": " + a)); if(x.est === "revisar" && x.obs) av.push(x.nn + ": " + x.obs);
-    if(x.tb === "b" && !(x.nd > 0) && x.npen != null) av.push("La nota " + x.nn + " aún no tiene el " + DBCV + " % en Holded: quedará un saldo hasta que se lo pongas.");
     if(x.npen != null && faltan(x).reduce((t, p) => t + p.m, 0) > x.npen + 0.5 && !(admAjInfo(x) || {}).on) av.push("En Holded la nota " + x.nn + " solo tiene " + money(x.npen) + " pendientes."); });
   const sfK = Object.keys((u.sfT > 0 && (L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf) || {});
   const sfTxt = sfK.map(k => MT_NOM[k] + " " + money(((L.find(x => x.sf && Object.keys(x.sf).length) || {}).sf || {})[k])).join(" + ");
@@ -2692,10 +2744,10 @@ function admRegGrupo(L){
     <span class="adm">${cbMetHtml(u, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <p class="hint">El cliente hizo un solo pago: compara con tu cuenta el total de arriba (${money(u.nom)}), no cada nota por separado.</p>
     <div class="adbx">${L.map(x => { const f = faltan(x), hechas = (x.reg || []).length && !f.length;
-      return `<span class="mtl"><b>${esc(x.nn)}</b></span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
+      return `<span class="mtl"><b>${esc(x.nn)}</b> ${admFacHtml(x)}</span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
       ${u.sfT > 0 ? `<span>Saldo a favor (no va a ninguna nota)</span><b class="num">${money(u.sfT)}</b><small>${esc(sfTxt)} · queda como saldo a favor del cliente</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
+    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admPrevHtml(x).replace("de esta nota", "de " + esc(x.nn))).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
   else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
@@ -2722,7 +2774,7 @@ function admDifCard(c){
   const m = /^Holded: (.*) · tu recibo: (.*)$/.exec(c.dif || ""), arch = /archivada/.test(c.dif || ""), rev = c.est === "revisar", sig = AD.cb.sigue[c.id], an = AD.cb.anular === c.id;
   const hold = (c.pg || []).reduce((s, p) => s + (Number(p[1]) || 0), 0), coincide = c.est === "confirmado" && hold && Math.abs(hold - c.ab) < 0.06;
   let h = `<div class="adw"><span class="rct dif">${rev ? "MONTO DISTINTO" : arch ? "CUENTA ARCHIVADA" : "CUENTA DISTINTA"}</span><article class="rcc adc">${admCobCab(c)}`;
-  if(rev) h += `<div class="adbx dif"><span>${esc(c.obs || "Administración debe revisarlo")}</span></div>`;
+  if(rev) h += `<div class="adbx dif"><span>${esc(c.obs || "Administración debe revisarlo")}</span></div>` + admPrevHtml(c);
   else h += `<div class="adbx dif g2"><span>Recibo</span><b>${esc(rcMet(c).split(" · ")[0])} → ${esc(m ? m[2] : c.ch || "—")}</b><span>Holded</span><b class="rojo">${esc(m ? m[1] : (c.cr || "").replace(/ \$[\d.,]+/g, ""))}</b></div>`;
   const pie = [c.avv ? admVenTxt(c.ven) + " avisó el " + c.avv : "", coincide ? "el monto sí coincide" : ""].filter(Boolean).join(" · ");
   if(pie) h += `<span class="adcs">${esc(pie)}</span>`;
@@ -2780,18 +2832,19 @@ function admCobros(){
     <label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input type="search" id="admQ" aria-label="Buscar nota o cliente" placeholder="Nota o cliente" autocomplete="off" value="${esc(AD.cb.q)}"></label>${msgs}<div id="admPk" class="adpkl">${admPicker()}</div>`;
   if(!d) return admTasaHtml() + msgs + `<div class="box"><p class="hint">${esc(AD.cb.err || "Cargando cobros…")}</p></div>`;
-  const regs = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
+  const todos = admAgrupa(admCobRegs(d).filter(c => admVenOk(c.ven)).sort((a, b) => a.t - b.t)), regs = todos.filter(g => !admSoloEf(g)), regEf = todos.filter(admSoloEf), difs = admCobDifs(d).filter(c => admVenOk(c.ven)), arch = (d.arch || []).filter(p => admVenOk(p.ven)), cent = admCent(d);
   const car = (d.car || []).filter(p => !AD.cb.hechos[p.p] && admVenOk(p.ven)), nCar = new Set(car.map(p => p.n)).size, ivp = (d.ivp || []).filter(f => admVenOk(f.ven));
   if(AD.cb.sub === "ef" && AD.ef.ven && !(AD.cb.q2 || "").trim()) return (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs + efHtml();   // con un vendedor abierto se quita todo lo demás: el total queda arriba
   let h = admTasaHtml() + `<div class="box adbus"><label class="rcq"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
       <input type="search" id="admQ2" aria-label="Registrar un cobro: número de nota o cliente" placeholder="Registrar un cobro: nº de nota o cliente" autocomplete="off" value="${esc(AD.cb.q2 || "")}"></label>
-      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "az", "Lo que traen los vendedores"], ["reg", "Por registrar", regs.length, "az", "Pagos por meter en Holded"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif", "Algo no cuadra con Holded"], ["car", "Por anotar", nCar, "am", "Ya en Holded: falta la nota de papel"], ["iva", "IVA", ivp.length, "am", "IVA por confirmar en facturas"]].map(([k, l, n, c, d]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}"><span>${l}${cntB(n, n ? c : "")}</span><small>${d}</small></button>`).join("")}</div>`;
+      <div id="admPk2" class="adpkl"${(AD.cb.q2 || "").trim() ? "" : " hidden"}>${(AD.cb.q2 || "").trim() ? admPicker(AD.cb.q2) : ""}</div></div><div id="admResto"${(AD.cb.q2 || "").trim() ? " hidden" : ""}>` + `<div class="achips cbsubs" role="group" aria-label="Cobros">${[["ef", "Efectivo", typeof efNVend === "function" ? efNVend() : 0, "", "Lo que traen los vendedores"], ["reg", "Por registrar", regs.length, "az", "Pagos por meter en Holded"], ["dif", "Con diferencia", difs.length + arch.length + cent.length, "dif", "Algo no cuadra con Holded"], ["car", "Por anotar", nCar, "am", "Ya en Holded: falta la nota de papel"], ["iva", "IVA", ivp.length, "am", "IVA por confirmar en facturas"]].map(([k, l, n, c, d]) => `<button class="achip" data-ad="cbsub" data-k="${k}" aria-pressed="${AD.cb.sub === k}"><span>${l}${cntB(n, n ? c : "")}</span><small>${d}</small></button>`).join("")}</div>`;
   h += (AD.cb.err ? `<div class="msg">${esc(AD.cb.err)}</div>` : "") + msgs;
   if(AD.cb.sub === "ef"){ h += efHtml(); }
   else if(AD.cb.sub === "reg"){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
       <button class="ghost" data-ad="cbnew">+ REGISTRAR UN COBRO</button>`;
-    h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">No hay cobros por registrar.</div>`;
+    h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">${regEf.length ? "No hay pagos por banco, Zelle o USDT por registrar." : "No hay cobros por registrar."}</div>`;
+    h += admEfPleg(regEf);
   } else if(AD.cb.sub === "dif"){
     h += `<div class="adhd"><h2 class="bs">CON DIFERENCIA</h2><p class="hint">Cobros cuya cuenta o monto en Holded no coincide con el recibo, pagos que quedaron en una cuenta archivada y notas que quedaron con centavos.</p></div>`;
     h += difs.length || arch.length || cent.length ? difs.map(admDifCard).join("") + arch.map(admArchCard).join("") + cent.map(admCentCard).join("") : `<div class="adok">Nada con diferencia.</div>`;
@@ -2880,6 +2933,8 @@ $("vCob").addEventListener("click", e => {
   else if(k === "dcno") admCobAccion("adrev", { id, e:"dcrechazar" }, () => admToast("Descuento quitado: la nota seguirá debiendo la diferencia"));
   else if(k === "dcpon") admCobAccion("adrev", { id, e:"dcpon", p:a.dataset.p }, () => admToast("Descuento puesto: ya puedes registrar"));
   else if(k === "dcotro"){ const p = (AD.cb.dcp || {})[id]; if(p) admCobAccion("adrev", { id, e:"dcpon", p }, () => admToast("Descuento puesto: ya puedes registrar")); else { AD.cb.msg.push("Escribe el porcentaje en «Otro %»."); admRender(); } }
+  else if(k === "cbbcv"){ if(AD.cb.busy || !f3Sure(a, "TOCA OTRA VEZ PARA APLICARLO")) return;
+    admCobAccion("f3bcv", { id }, r => { F3.bcvOk[id] = 1; admToast("Ajuste BCV puesto en " + r.nota + ": " + money(r.antes) + " → " + money(r.total)); }); }
   else if(k === "dcholded") admCobAccion("adrev", { id, e:"dcholded" }, r => admToast(r.msg || "Descuento puesto en Holded"));
   else if(k === "cbrev") admCobAccion("adrev", { id, e:"revisar" }, r => { if(r.sigue) AD.cb.sigue[id] = 1; else { delete AD.cb.sigue[id]; admToast("Corregido: ya coincide"); } });
   else if(k === "cbacep") admCobAccion("adrev", { id, e:"aceptar" }, () => { delete AD.cb.sigue[id]; admToast("Se queda así"); });
@@ -4264,7 +4319,7 @@ renderGrid = function(){ _f4Grid.apply(this, arguments); f4Ban(); };
 /* --- Administración: demanda sin stock y cola de despachos --- */
 async function f4AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F4.ult < 120000)) return; F4.ult = Date.now();
-  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
+  try{ const [d, p] = await Promise.all([admSrv("f4dema"), admSrv("f4desps"), typeof caCarga === "function" ? caCarga() : null, taCarga()]); if(d && d.estado === "ok") F4.dem = d.dem; if(p && p.estado === "ok") F4.desp = p.desp; }catch(e){}
   admBadge(); if(VISTA === "admin") admRender();
 }
 function f4HoyBtns(){
@@ -4344,45 +4399,86 @@ document.addEventListener("click", async e => {
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
-const TA = { d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"" } };
+const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"" } };
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
-    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; TA.err = ""; } else TA.err = "No se pudieron cargar las tareas."; }catch(e){ TA.err = "Sin conexión: no se pudieron cargar las tareas."; }
+    if(r && r.estado === "ok"){ TA.d = r; TA.d.hechos = (c && c.estado === "ok" && c.hechos) || {}; if(c && c.estado === "ok" && c.conteo) TA.d.conteo = c.conteo; if(c && Array.isArray(c.difs)) TA.difs = c.difs; TA.err = ""; } else TA.err = "No se pudieron cargar las tareas."; }catch(e){ TA.err = "Sin conexión: no se pudieron cargar las tareas."; }
 }
 const taCodDesc = c => { const i = BY[c]; return i ? String(i.m || "").split(" · ").slice(0, 2).join(" · ") : ""; };
 function taHtml(){
   /* van arriba de los despachos y siempre dicen algo (cargando, error o sin tareas): antes, si fallaban, no se veía nada */
   const d = TA.d, tit = `<h2 class="bs" style="margin-top:14px">Tareas de hoy</h2>`; if(!d) return tit + `<div class="${TA.err ? "msg" : "box"}">${TA.err ? esc(TA.err) : `<p class="hint">Cargando…</p>`}</div>`;
-  const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {}, nh = cn ? cn.codigos.filter(c => hechos[c] != null).length : 0;
-  if(!d.fija.on && !l.length && !cn) return tit + `<div class="box"><p class="hint">Hoy no tienes tareas.</p></div>`;
-  let h = tit;
-  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${cn.codigos.length} códigos para contar a ciegas${(cn.pend || []).length ? " (" + cn.pend.length + " pendientes de antes)" : ""}${nh ? " · " + nh + " contados" : ""}</p></div><button class="${nh === cn.codigos.length ? "ghost" : "send"}" data-ta="cnt">${nh === cn.codigos.length ? "Revisar" : "CONTAR"}</button></div>`;
+  const l = d.libres || [], cn = d.conteo, hechos = d.hechos || {};
+  const fin = cn ? cn.codigos.filter(c => taFin(hechos[c])).length : 0, todo = cn && fin === cn.codigos.length, mas = d.v >= 2 ? `<button class="ghost" data-ta="mas">Dame 5 artículos para contar</button>` : "";
+  if(!d.fija.on && !l.length && !cn) return tit + `<div class="box"><p class="hint">Hoy no tienes tareas pendientes.${mas ? " Si te queda tiempo, pide un lote corto para revisar el inventario." : ""}</p>${mas}</div>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  let h = tit + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${todo ? "Contaste los " + cn.codigos.length + " artículos. ¡Gracias!" : `${cn.codigos.length} ${cn.codigos.length === 1 ? "artículo importante" : "artículos importantes"}${fin ? " · " + fin + " listos" : ""}`}</p></div><button class="${todo ? "ghost" : "send"}" data-ta="cnt">${todo ? "Revisar" : "CONTAR"}</button></div>`;
   if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
   h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
   return h;
 }
+/* un conteo está listo si cuadró o si ya confirmó la diferencia (el receptor anterior no mandaba «est»: guardado = listo) */
+const taFin = x => !!x && (!x.est || x.est !== "confirmar");
+const taDif = n => n > 0 ? "Sobran " + n : "Faltan " + Math.abs(n);
+const taCmp = x => `<div class="cmp"><span><small>${VISTA === "admin" ? "Contó" : "Contaste"}</small><b class="bs num">${esc(x.n)}</b></span><span><small>Debe haber</small><b class="bs num">${esc(x.sis + x.des)}</b></span><span class="${x.dif ? "mal" : "bien"}"><small>${x.dif ? (x.dif > 0 ? "Sobran" : "Faltan") : "Diferencia"}</small><b class="bs num">${Math.abs(x.dif)}</b></span></div>${x.des ? `<p class="hint">El sistema dice ${esc(x.sis)}, más ${esc(x.des)} de notas que no han salido.</p>` : ""}`;
 function taContarHtml(){
-  const d = TA.d, cn = d && d.conteo; if(!cn) return `<div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
-  return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2><p class="hint">Cuenta lo que hay en el estante y escribe el número, aunque sea 0. No necesitas saber lo que dice el sistema.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "")
-    + cn.codigos.map(c => { const h = (d.hechos || {})[c], v = TA.num[c] != null ? TA.num[c] : (h ? h.n : "");
-      return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${h ? `<span class="st ok">Guardado</span>` : (cn.pend || []).indexOf(c) >= 0 ? `<span class="st no">Pendiente de antes</span>` : ""}</div><p class="hint">${esc(taCodDesc(c))}</p><div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(v)}" placeholder="Cantidad" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${h ? "CAMBIAR" : "GUARDAR"}</button></div></div>`; }).join("");
+  const d = TA.d, cn = d && d.conteo; if(!cn) return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
+  const H = d.hechos || {}, v2 = d.v >= 2, fin = cn.codigos.filter(c => taFin(H[c])).length, todo = fin === cn.codigos.length;
+  let h = `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2>`;
+  h += `<div class="box porq"><b>Por qué estos artículos</b><p>No salen al azar: son los que más se venden, los que ya quedan pocos o los que tienen el inventario en duda. Si el número está mal, prometemos lo que no hay o dejamos de vender lo que sí tenemos. Tu conteo lo corrige.</p>`
+    + (v2 ? `<ol><li>Cuenta <b>todo</b> lo que hay, también lo apartado de notas que no han salido.</li><li>Al guardar verás lo que dice el sistema.</li><li>Si no coincide, cuenta otra vez. Reinhard recibe la diferencia.</li></ol>` : "") + `</div>`;
+  h += `<p class="hint num">${fin} de ${cn.codigos.length} listos</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  h += cn.codigos.map(c => { const x = H[c], conf = x && x.est === "confirmar", listo = x && taFin(x), ed = TA.num[c], abre = !listo || ed != null, pq = (cn.pq || {})[c] || ((cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "");
+    const pill = conf ? `<span class="st low">Cuenta otra vez</span>` : listo ? (x.est === "diferencia" ? `<span class="st dif">${taDif(x.dif)} · avisado</span>` : x.est === "corregido" ? `<span class="st ok">Corregido</span>` : x.est === "cuadra" ? `<span class="st ok">Coincide</span>` : `<span class="st ok">Guardado</span>`) : "";
+    const cmp = x && x.est ? taCmp(x) : "";
+    return `<div class="box cnt1${conf ? " conf" : listo ? " fin" : ""}"><div class="h"><b class="bs">${esc(c)}</b>${pill}</div><p class="hint">${esc(taCodDesc(c))}${pq ? `${taCodDesc(c) ? " · " : ""}<b>${esc(pq)}</b>` : ""}</p>${cmp}`
+      + (conf ? `<p><b>No coincide.</b> Revisa otros estantes, cajas y lo apartado, y escribe lo que hay.</p>` : "")
+      + (abre ? `<div class="f"><input class="fld" type="number" inputmode="numeric" min="0" data-tan="${esc(c)}" value="${esc(ed != null ? ed : "")}" placeholder="${conf ? "Segundo conteo" : "Cuántos hay"}" aria-label="Cantidad de ${esc(c)}"><button class="send" data-ta="guarda" data-c="${esc(c)}">${conf ? "CONFIRMAR" : "GUARDAR"}</button></div>${conf ? `<button class="txt" data-ta="igual" data-c="${esc(c)}">Ya lo revisé: son ${esc(x.n)}</button>` : ""}` : ["corregido", "sin corregir", "trabajando", "revisar"].indexOf(x.est) < 0 ? `<button class="txt" data-ta="edita" data-c="${esc(c)}">Cambiar</button>` : "") + `</div>`; }).join("");
+  if(todo && v2) h += `<div class="box masc"><b>Terminaste el conteo</b><p class="hint">Si te queda tiempo, pide otro lote corto de artículos importantes.</p><button class="send" data-ta="mas">DAME 5 MÁS</button></div>`;
+  return h;
 }
-document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
+/* administración: diferencias por resolver y lo ya corregido */
+const taPend = () => (TA.difs || []).filter(x => ["diferencia", "trabajando", "revisar"].indexOf(x.est) >= 0);
+function difAdmHtml(){
+  let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Inventario contado</h2><p class="hint">Emerson contó dos veces cada uno de estos. Al corregir, la app suma o resta la diferencia en Holded y deja escrita la explicación con la fecha.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
+  if(!TA.difs) return h + `<div class="box"><p class="hint">${TA.err ? esc(TA.err) : TA.d ? "Falta pegar la versión nueva del archivo «fase4» en Apps Script." : "Cargando…"}</p></div>`;
+  const P = taPend(), R = TA.difs.filter(x => P.indexOf(x) < 0), fe = x => x.dia.split("-").reverse().join("/");
+  h += P.length ? P.map(x => `<div class="box cnt1 conf"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.imp ? "dif" : "low"}">${taDif(x.dif)}${x.imp ? " · importante" : ""}</span></div><p class="hint">${esc(taCodDesc(x.c))} · ${esc(x.quien)}, ${esc(fe(x))}${x.n1 !== x.n ? ` · primer conteo: ${esc(x.n1)}` : ""}</p>${taCmp(x)}${x.ex ? `<div class="msg">${esc(x.ex)}</div>` : ""}`
+    + (x.est === "diferencia" ? `<input class="fld" data-tamo="${esc(x.id)}" value="${esc(TA.mo[x.id] || "")}" placeholder="Motivo, si lo sabes (opcional)" aria-label="Motivo"><button class="send" data-ta="dif" data-r="ok" data-id="${esc(x.id)}">CORREGIR INVENTARIO (${x.dif > 0 ? "+" : "−"}${Math.abs(x.dif)})</button>` : x.est === "trabajando" ? `<p class="hint">Corrigiendo… Si sigue así en 5 minutos, revisa el stock en Holded.</p>` : "")
+    + `<div class="f"><button class="txt" data-ta="dif" data-r="rec" data-id="${esc(x.id)}">Que lo cuente otra vez</button><button class="txt" data-ta="dif" data-r="no" data-id="${esc(x.id)}">${x.est === "diferencia" ? "Dejar como está" : "Ya lo revisé"}</button></div></div>`).join("") : `<div class="box"><p class="hint">No hay diferencias por resolver.</p></div>`;
+  if(R.length) h += `<h2 class="bs" style="margin-top:14px">Resueltas · últimos 45 días</h2>` + R.map(x => `<div class="box cnt1"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.est === "corregido" ? "ok" : "low"}">${x.est === "corregido" ? "Corregido " + (x.dif > 0 ? "+" : "−") + Math.abs(x.dif) : "Sin corregir"}</span></div><p class="hint">${esc(x.ex)}</p></div>`).join("");
+  return h;
+}
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; if(e.target.id === "taAdd") TA.add = e.target.value; if(e.target.dataset && e.target.dataset.tamo) TA.mo[e.target.dataset.tamo] = e.target.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-ta]"); if(!b || TA.busy) return; const k = b.dataset.ta, adm = VISTA === "admin";
   const redib = () => { if(adm) admRender(); else f4DesRender(); };
   if(k === "cnt"){ TA.vista = "conteo"; TA.msg = ""; f4DesRender(); window.scrollTo(0, 0); return; }
   if(k === "vuelve"){ TA.vista = ""; f4DesRender(); return; }
-  if((k === "ok" || k === "guarda") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
+  if(k === "edita"){ TA.num[b.dataset.c] = ""; f4DesRender(); const i = $("vDes").querySelector('[data-tan="' + b.dataset.c + '"]'); if(i) i.focus(); return; }
+  if((k === "ok" || k === "guarda" || k === "igual" || k === "mas") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
   if(k === "ok"){ TA.busy = true; const id = b.dataset.id;
     try{ const r = await taSrv()("f4tarok", { id }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; if(!r.conteo) TA.d.conteo = null; } else TA.msg = (r && r.msg) || "No se pudo guardar."; }catch(_){ TA.msg = "Sin conexión: no se guardó."; }
     TA.busy = false; await taCarga(); redib(); return; }
-  if(k === "guarda"){ const c = b.dataset.c, v = String(TA.num[c] != null ? TA.num[c] : (($("vDes").querySelector('[data-tan="' + c + '"]') || {}).value || "")).trim(); if(v === ""){ TA.msg = "Escribe la cantidad de " + c + " (0 si no hay)."; f4DesRender(); return; }
+  if(k === "mas"){ TA.busy = true; const bt = btOcupa(b, "Buscando…", "Listo");
+    try{ const r = await taSrv()("f4contmas"); if(r && r.estado === "ok"){ TA.d.conteo = r.conteo; TA.d.hechos = r.hechos || {}; TA.msg = ""; TA.vista = "conteo"; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo. Intenta de nuevo."); }catch(_){ bt.mal("Sin conexión."); }
+    TA.busy = false; f4DesRender(); return; }
+  if(k === "guarda" || k === "igual"){ const c = b.dataset.c, v = k === "igual" ? String(TA.d.hechos[c].n) : String(TA.num[c] != null ? TA.num[c] : (($("vDes").querySelector('[data-tan="' + c + '"]') || {}).value || "")).trim(); if(v === ""){ TA.msg = "Escribe la cantidad de " + c + " (0 si no hay)."; f4DesRender(); return; }
     TA.busy = true; const bt = btOcupa(b, "Guardando…", "Guardado");
-    try{ const r = await taSrv()("f4cont", { cod:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
+    try{ const r = await taSrv()("f4cont", { cod:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; if(r.conteo) TA.d.conteo = r.conteo; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
     TA.busy = false; f4DesRender(); return; }
   // administración
+  if(k === "difs"){ AD.tab = "dif"; TA.msg = ""; admRender(); window.scrollTo(0, 0); taCarga().then(() => { admBadge(); admRender(); }); return; }
+  if(k === "cadd" || k === "cauto" || k === "cx" || k === "dif"){
+    const re = b.dataset.r, sure = k === "dif" ? (re === "ok" ? "Toca otra vez: corrige el inventario" : re === "no" ? "Toca otra vez: no se corrige" : "") : ""; if(sure && !f3Sure(b, sure)) return;
+    if(k === "cadd" && !TA.add.trim()){ TA.msg = "Escribe uno o varios códigos."; admRender(); return; }
+    TA.busy = true; const bt = btOcupa(b, k === "dif" && re === "ok" ? "Corrigiendo…" : "Guardando…", "Listo");
+    try{ const r = k === "dif" ? await admSrv("f4difres", { id:b.dataset.id, r:re, mo:TA.mo[b.dataset.id] || "" }) : await admSrv(k === "cx" ? "f4contx" : "f4contadd", { pc:k === "cauto" ? "auto" : k === "cx" ? b.dataset.c : TA.add });
+      if(r && r.difs) TA.difs = r.difs; if(r && r.hechos && TA.d){ TA.d.conteo = r.conteo; TA.d.hechos = r.hechos; }
+      if(r && r.estado === "ok"){ TA.msg = ""; if(k === "cadd") TA.add = ""; await bt.ok(); } else { TA.msg = (r && r.msg) || "No se pudo guardar."; bt.mal("No se pudo"); } }
+    catch(_){ TA.msg = k === "dif" ? "Sin respuesta. Vuelve a abrir esta pantalla antes de repetir." : "Sin conexión."; bt.mal("Sin respuesta"); }
+    TA.busy = false; admBadge(); admRender(); return; }
   if(k === "tar"){ AD.tab = "tar"; admRender(); window.scrollTo(0, 0); taCarga().then(() => admRender()); return; }
   if(k === "fija"){ TA.busy = true; const bt = btOcupa(b, "Guardando…", "Listo");
     try{ const r = await admSrv("f4tarfija", { on: TA.d && TA.d.fija.on ? 0 : 1 }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
@@ -4400,11 +4496,11 @@ function taAdmHtml(){
   h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
   h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
   const l = d.libres || []; h += l.length ? l.map(t => `<div class="box faq"><div><b>${esc(t.ti)}</b><p class="hint">${t.hecha ? "Hecha hoy" : "Pendiente"}${t.para ? " · para " + esc(t.para) : ""}${t.no ? " · " + esc(t.no) : ""}</p></div><button class="txt" data-ta="quita" data-id="${esc(t.id)}">Quitar</button></div>`).join("") : `<div class="box"><p class="hint">No hay tareas libres abiertas.</p></div>`;
-  h += `<h2 class="bs" style="margin-top:14px">Conteo del día</h2>`;
-  const cn = d.conteo; if(!cn) return h + `<div class="box"><p class="hint">No hay conteo armado. Dime «arma el conteo» y yo elijo los códigos.</p></div>`;
-  const hh = d.hechos || {};
-  h += `<p class="hint">Conteo ${esc(cn.id)} · ${Object.keys(hh).length} de ${cn.codigos.length} contados. Lo que dice el sistema se muestra solo aquí.</p>` + cn.codigos.map(c => { const x = hh[c], sk = typeof stock === "function" ? stock(c) : null, dif = x && sk != null ? x.n - sk : null;
-    return `<div class="box"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${dif === 0 ? "ok" : dif == null ? "ok" : "no"}">${dif === 0 ? "Coincide" : dif == null ? "Contado" : "Diferencia " + (dif > 0 ? "+" : "") + dif}</span>` : `<span class="st">${(cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "Sin contar"}</span>`}</div><p class="hint">${esc(taCodDesc(c))}</p><p class="hint">Contó: <b>${x ? esc(x.n) : "—"}</b> · Sistema: <b>${sk != null ? esc(sk) : "—"}</b>${x && x.quien ? " · " + esc(x.quien) : ""}</p></div>`; }).join("");
+  h += `<h2 class="bs" style="margin-top:14px">Artículos para contar</h2>`; const cn = d.conteo, hh = d.hechos || {}, np = taPend().length;
+  if(d.v >= 2) h += `<div class="box"><p class="hint">Agrega los que quieras que verifique (varios separados por coma), o pide 5 sugeridos: los que más se venden o ya quedan pocos.</p><div class="f"><input class="fld" id="taAdd" value="${esc(TA.add)}" placeholder="MT608, C154A" autocapitalize="characters" autocomplete="off" aria-label="Códigos para contar"><button class="send" data-ta="cadd">AGREGAR</button></div><button class="ghost" data-ta="cauto" style="margin-top:8px">+ 5 sugeridos</button></div><button class="ghost" data-ta="difs">Inventario contado${np ? " · " + np + " por resolver" : ""}</button>`;
+  if(!cn) return h + `<div class="box"><p class="hint">No hay nada por contar ahora mismo.</p></div>`;
+  h += `<p class="hint">${cn.codigos.filter(c => taFin(hh[c])).length} de ${cn.codigos.length} listos</p>` + cn.codigos.map(c => { const x = hh[c], pq = (cn.pq || {})[c] || "", ext = (cn.ext || []).indexOf(c) >= 0;
+    return `<div class="box cnt1"><div class="h"><b class="bs">${esc(c)}</b>${x ? `<span class="st ${x.est === "cuadra" || x.est === "corregido" || !x.est ? "ok" : "low"}">${x.est === "cuadra" ? "Coincide" : x.est === "confirmar" ? "Contando otra vez" : x.est === "corregido" ? "Corregido" : x.dif ? taDif(x.dif) : "Contado: " + esc(x.n)}</span>` : `<span class="st">${(cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "Sin contar"}</span>`}</div><p class="hint">${esc(taCodDesc(c))}${pq ? " · " + esc(pq) : ""}</p>${x && x.est ? taCmp(x) : ""}${ext && !x ? `<button class="txt" data-ta="cx" data-c="${esc(c)}">Quitar</button>` : ""}</div>`; }).join("");
   return h;
 }
 /* ---------- «No alcanza» (16 dic 2026, parte 1): el almacén pide bajar una cantidad y administración aprueba ---------- */
