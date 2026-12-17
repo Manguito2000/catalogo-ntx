@@ -4813,7 +4813,7 @@ function f5ListaHtml(){
   const L = F5.lista.filter(c => !F5.cola.some(it => it.x.id === c.id && !it.sent));
   h += pend + (L.length ? L.map(c => `<div class="box f5c"><div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b>${f5Chip(c)}</div>
       <p class="hint">${esc(f5Tipo(c.tipo))}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Dia(c.t))}</p><p class="f4l">${f5Lin(c.l)}</p>
-      ${c.est === "a" ? `<p><b>Aprobada:</b> ${esc(F5_RES[c.res] || "")}.</p><p class="${c.rec ? "hint" : ""}">${c.rec ? "Pieza recibida por administración ✓" : "<b>Pendiente:</b> lleva la pieza a administración."}</p>` : c.est === "r" ? `<p><b>Rechazada.</b></p>` : `<p class="hint">Administración la está revisando.</p>`}
+      ${c.est === "a" ? `<p><b>Aprobada:</b> ${esc(F5_RES[c.res] || "")}.</p><p class="${c.rec ? "hint" : ""}">${c.rec ? "Pieza recibida" + (c.rp ? " por " + esc(c.rp) : "") + " ✓" : c.ent ? "Entregada a " + esc(f5EntA(c.ea)) + ": esperando que la reciba." : "<b>Pendiente:</b> entrega la pieza (la lista está en Cobros)."}</p>` : c.est === "r" ? `<p><b>Rechazada.</b></p>` : `<p class="hint">Administración la está revisando.</p>`}
       ${c.com ? `<p class="hint">«${esc(c.com)}»</p>` : ""}${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}</div>`).join("")
     : (pend ? "" : `<div class="box"><p class="hint">Todavía no has registrado devoluciones.</p></div>`));
   return h;
@@ -4832,7 +4832,7 @@ window.addEventListener("hashchange", () => { if(location.hash.replace("#", "") 
 window.addEventListener("online", () => { f5Flush(); });
 
 /* --- administración: cola de casos y reporte por modelo --- */
-const f5PorRec = () => F5.adm ? F5.adm.res.filter(c => c.est === "a" && !c.rec) : [];
+const f5PorRec = () => F5.adm ? F5.adm.res.filter(c => c.est === "a" && !c.rec).sort((a, b) => (b.ent && b.ea === "reinhard" ? 1 : 0) - (a.ent && a.ea === "reinhard" ? 1 : 0)) : [];
 const f5Pend = () => F5.adm ? F5.adm.pend.length + f5PorRec().length : 0;
 async function f5AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F5.ult < 120000)) return; F5.ult = Date.now();
@@ -4846,7 +4846,7 @@ function f5RecHtml(){
   const L = f5PorRec(); if(!L.length) return "";
   const por = {}; L.forEach(c => { (por[c.ven] = por[c.ven] || []).push(c); });
   return `<div class="box f5rec"><h2 class="bs" style="margin:0 0 4px">Piezas por recibir (${L.length})</h2><p class="hint" style="margin:0 0 8px">Devoluciones aprobadas cuya pieza el vendedor aún no ha traído. Márcala cuando te la entregue.</p>` +
-    Object.keys(por).sort().map(v => `<p style="margin:8px 0 2px"><b>${esc(v)}</b></p>` + por[v].map(c => `<div class="f5rc"><div><span class="hint">${esc(c.cli)}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Tipo(c.tipo))}</span><br><span class="f4l">${f5Lin(c.l)}</span></div><button class="ghost" data-f5="rec" data-id="${esc(c.id)}" data-v="1">RECIBÍ LA PIEZA</button></div>`).join("")).join("") + `</div>`;
+    Object.keys(por).sort().map(v => `<p style="margin:8px 0 2px"><b>${esc(v)}</b></p>` + por[v].map(c => `<div class="f5rc"><div><span class="hint">${esc(c.cli)}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Tipo(c.tipo))}</span><br><span class="f4l">${f5Lin(c.l)}</span></div>${c.ent && c.ea === "reinhard" ? `<br><span class="st ok">${esc(c.ven)} dice que te la entregó</span>` : c.ent ? `<br><span class="hint">Entregada a ${esc(c.ea === "enc" ? "la encomienda" : "Emerson")}</span>` : ""}</div><div class="f"><button class="ghost" data-f5="rec" data-id="${esc(c.id)}" data-v="1">RECIBÍ LA PIEZA</button>${c.ent && c.ea === "reinhard" ? `<button class="txt" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}</div></div>`).join("")).join("") + `</div>`;
 }
 const _f5Arriba = typeof f3ArribaHtml === "function" ? f3ArribaHtml : null;
 if(_f5Arriba) f3ArribaHtml = function(){ return _f5Arriba.apply(this, arguments) + (["hoy", "cob", "dev"].indexOf(AD.tab) >= 0 ? f5RecHtml() : ""); };
@@ -4996,6 +4996,85 @@ document.addEventListener("click", async e => {
 });
 if(EXT) setTimeout(f5Trae, 2000);
 /*FIN-FASE5*/
+
+/*ENTREGA*/
+/* ---------- Entrega y recibo de la pieza devuelta (parte 2) ----------
+   El vendedor marca a quién se la dio (Emerson, Reinhard o encomienda con foto de la guía); quien la recibe toca «La tengo». Mientras tanto la pieza
+   sigue en la lista «Piezas por entregar» del vendedor. Los textos que ven vendedores y almacén no nombran el sistema contable. */
+const f5EntA = a => a === "reinhard" ? "Reinhard" : a === "enc" ? "la encomienda" : "Emerson";
+F5.por = null; F5.entMsg = ""; F5.entUlt = 0; F5.cambia = {};
+const f5Fecha = ts => ts ? new Date(ts * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", "") : "";
+const f5Pendientes = () => f5Ok() ? F5.lista.filter(c => c.est !== "r" && !c.rec && !F5.cola.some(it => it.x.id === c.id && !it.sent)) : [];
+function f5EntCarga(){ if(!f5Ok() || Date.now() - F5.entUlt < 60000) return; F5.entUlt = Date.now(); f5Trae().then(() => { if(VISTA === "cobros" || !$("vCob").hidden) try{ cobRender(); }catch(e){} }); }
+function f5EntHtml(){
+  if(!f5Ok()) return ""; f5EntCarga();
+  const L = f5Pendientes(); if(!L.length){ F5.entMsg = ""; return ""; }
+  const hoy = Date.now() / 1000;
+  return `<div class="box f5ent" role="region" aria-label="Piezas por entregar"><h2 class="bs" style="margin:0 0 4px">Piezas por entregar (${L.length})</h2>
+    <p class="hint" style="margin:0 0 8px">Cuando le des la pieza a quien la recibe, márcalo aquí. Así queda claro que ya cumpliste.</p>${F5.entMsg ? `<div class="okb">${esc(F5.entMsg)}</div>` : ""}` +
+    L.map(c => {
+      const uso = c.ent ? (c.rm && hoy - c.rm < 18 * 3600 ? `<span class="hint">Ya se lo recordaste hoy.</span>` : `<button class="ghost" data-f5e="recordar" data-id="${esc(c.id)}">Recordarle</button>`) : "";
+      const dias = c.ent ? Math.floor((hoy - c.ent) / 86400) : 0;
+      return `<div class="f5ec"><div><b>${esc(c.cli)}</b>${c.nota ? ` <span class="hint">· ${esc(c.nota)}</span>` : ""}<br><span class="f4l">${f5Lin(c.l)}</span></div>` +
+        (c.ent && !F5.cambia[c.id] ? `<p style="margin:6px 0 4px">Se la diste a <b>${esc(f5EntA(c.ea))}</b> el ${esc(f5Fecha(c.ent))}. <span class="hint">Esperando que la reciba${dias >= 2 ? " (van " + dias + " días)" : ""}.</span></p><div class="f">${uso}<button class="txt" data-f5e="cambia" data-id="${esc(c.id)}">Me equivoqué de persona</button></div>`
+        : `${c.en ? `<p class="hint" style="margin:6px 0 2px"><b>Dicen que aún no la tienen.</b> Revisa a quién se la diste.</p>` : ""}<p style="margin:6px 0 4px">¿A quién se la diste?</p>
+          <div class="f f5ea"><button class="ghost" data-f5e="ent" data-id="${esc(c.id)}" data-a="emerson">Emerson</button><button class="ghost" data-f5e="ent" data-id="${esc(c.id)}" data-a="reinhard">Reinhard</button>
+          <label class="ghost f5enc">Encomienda<input type="file" accept="image/*" capture="environment" hidden data-f5g="${esc(c.id)}"></label></div><p class="hint" style="margin:4px 0 0">Encomienda: toma la foto de la guía.</p>`) + `</div>`;
+    }).join("") + `</div>`;
+}
+/* vendedor: lista al tope de Cobros */
+const _f5CbPend = cbPendHtml; cbPendHtml = function(){ const h = _f5CbPend.apply(this, arguments), e = f5EntHtml(); if(!e) return h; const i = h.indexOf('<div class="cbdevh"'); return i >= 0 ? h.slice(0, i) + e + h.slice(i) : e + h; };
+async function f5EntPon(r){ if(r && r.estado === "ok"){ F5.lista = r.dev || F5.lista; f5Save(); } }
+/* almacén: pieza por recibir en su pantalla */
+const f5AlmOk = () => f4Alm() && F5.tags.length > 0;
+async function f5PorCarga(){ if(!f5AlmOk()) return; try{ const r = await cbSrv("dvpor"); if(r && r.estado === "ok"){ F5.por = r; } }catch(e){} if(VISTA === "despachos") f4DesRender(); }
+function f5PorHtml(){
+  if(!f5AlmOk() || !F5.por) return "";
+  const D = F5.por.dadas || [], O = F5.por.otras || []; if(!D.length && !O.length) return "";
+  const nota = c => c.tipo === "e" ? "Error del pedido: si está buena, va al estante." : "Garantía: pieza con falla, apártala (no va al estante).";
+  const fila = (c, dada) => `<div class="f5ec"><div><b>${esc(c.cli)}</b>${c.nota ? ` <span class="hint">· ${esc(c.nota)}</span>` : ""}<br><span class="f4l">${f5Lin(c.l)}</span><br><span class="hint">${esc(c.ven)}${dada ? " te la entregó el " + esc(f5Fecha(c.ent)) + (c.ea === "enc" ? " (por encomienda)" : "") : " aún no marca que te la entregó"} · ${esc(nota(c))}</span></div>
+    <div class="f"><button class="send" data-f5e="tengo" data-id="${esc(c.id)}">LA TENGO</button>${dada ? `<button class="ghost" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}${dada && c.ea === "enc" && c.gu ? `<button class="txt" data-f5e="guia" data-id="${esc(c.id)}">Ver foto de la guía</button>` : ""}</div></div>`;
+  return `<div class="box f5ent"><h2 class="bs" style="margin:0 0 4px">Piezas por recibir (${D.length})</h2>${D.length ? D.map(c => fila(c, 1)).join("") : `<p class="hint">Ninguna entregada todavía.</p>`}` +
+    (O.length ? `<h3 class="bs" style="margin:10px 0 2px;font-size:var(--f16)">Devoluciones registradas, sin entregar</h3><p class="hint" style="margin:0 0 6px">Si ya tienes la pieza, toca «La tengo».</p>` + O.map(c => fila(c, 0)).join("") : "") + `</div>`;
+}
+const _f5DesRender = f4DesRender; f4DesRender = function(){ _f5DesRender.apply(this, arguments); const el = $("vDes"), h = f5PorHtml(); if(el && !el.hidden && h && !el.querySelector(".f5ent")) el.insertAdjacentHTML("afterbegin", h); };
+const _f5DesCarga = f4DespCarga; f4DespCarga = async function(adm){ const r = await _f5DesCarga.apply(this, arguments); if(!adm) f5PorCarga(); return r; };
+/* acciones */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-f5e]"); if(!b) return; const k = b.dataset.f5e, id = b.dataset.id;
+  const adm = VISTA === "admin", srv = adm ? f5Srv : cbSrv, verbo = { ent:"Guardando…", recordar:"Avisando…", tengo:"Guardando…", nodada:"Guardando…" }[k];
+  if(k === "guia"){ capVisor(i => cbSrv("dvfotov", { id, i:"g" })); return; }
+  if(k === "cambia"){ F5.cambia[id] = 1; try{ cobRender(); }catch(_){} return; }
+  if(!verbo) return;
+  if(k === "tengo" && !f3Sure(b, "Toca otra vez: ya la tienes")) return;
+  if(k === "nodada" && !f3Sure(b, "Toca otra vez: no te la han dado")) return;
+  const bt = btOcupa(b, verbo, k === "recordar" ? "Aviso enviado" : "Listo");
+  try{
+    let r;
+    if(k === "ent"){ r = await cbSrv("dvent", { id, a2:b.dataset.a }); delete F5.cambia[id]; }
+    else if(k === "recordar"){ r = await cbSrv("dvrecordar", { id }); F5.entMsg = r && r.estado === "ok" ? (r.llego ? "Le llegó un aviso al teléfono." : "Queda anotado, pero esa persona no tiene los avisos activados: dile tú también.") : ""; }
+    else if(k === "tengo") r = await srv("dvrecibe", { id, v:"1" });
+    else r = await srv("dvnodada", { id });
+    if(r && r.estado === "ok"){
+      if(adm){ if(r.pend || r.res) F5.adm = r; else if(r.adm) F5.adm = r.adm; await bt.ok(); admBadge(); admRender(); f5AdmCarga(true); }
+      else if(k === "tengo" || k === "nodada"){ F5.por = r; await bt.ok(); f4DesRender(); }
+      else { await f5EntPon(r); await bt.ok(); f5Render(); try{ cobRender(); }catch(_){} }
+    } else bt.mal((r && r.msg) || "No se pudo guardar. Intenta de nuevo.");
+  }catch(_){ bt.mal("Sin conexión: no se guardó."); }
+});
+/* encomienda: se marca y se sube la foto de la guía */
+document.addEventListener("change", async e => {
+  const t = e.target; if(!t.dataset || !t.dataset.f5g) return; const id = t.dataset.f5g, f = (t.files || [])[0]; if(!f) return;
+  const lb = t.closest("label"); if(lb) lb.firstChild.textContent = "Enviando…";
+  try{
+    const r = await cbSrv("dvent", { id, a2:"enc" }); if(!(r && r.estado === "ok")) throw new Error((r && r.msg) || "no");
+    await f5EntPon(r); const a = await cbArchivo(f, 1400, .75), { cod, d } = f5Cred();
+    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"dvfoto", cod, d, x:{ id, g:1 }, tipo:a.tipo, b64:a.b64 }) });
+    const j = JSON.parse(await res.text()); F5.entMsg = j && j.estado === "ok" ? "Listo: encomienda anotada con la foto de la guía." : "Encomienda anotada, pero la foto de la guía no se subió. Avísale a administración.";
+  }catch(err){ F5.entMsg = "No se pudo guardar la encomienda: " + String(err && err.message || "sin conexión").slice(0, 80); }
+  f5Render(); try{ cobRender(); }catch(_){}
+});
+/*FIN-ENTREGA*/
 /*FASE4B*/
 /* ---------- Carpeta digital (Fase 4): en el detalle de cada cliente, los PDF de sus últimas notas (5) y presupuestos (3) de los últimos 4 meses.
    Datos: S.cdz = {idCliente: [[t, idDocumento, número, fecha, total]]} (t n = nota, p = presupuesto), comprimido como «uz» (refrescar_datos.py).

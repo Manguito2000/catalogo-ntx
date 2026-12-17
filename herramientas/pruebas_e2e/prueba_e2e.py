@@ -339,7 +339,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=OUT + 'e2e-2j-reporte.png', full_page=True)
     pg.evaluate("(() => { S.adm = ''; S.gar = null; go('devol'); })()"); pg.wait_for_selector('.f5c', timeout=8000); pg.wait_for_timeout(800)
     ok('Aprobada' in pg.inner_text('.f5c') and 'se cambia la pieza' in pg.inner_text('.f5c') and 'Aprobado, cambia la pieza' in pg.inner_text('.f5c'), 'el vendedor ve la decisión y el comentario')
-    ok('Pieza recibida por administración' in pg.inner_text('.f5c'), 'el vendedor ve que su pieza ya fue recibida')
+    ok('Pieza recibida' in pg.inner_text('.f5c'), 'el vendedor ve que su pieza ya fue recibida')
     ev(pg, '(() => { F4.almacen = ["prueba"]; return 1; })()')
     pg.evaluate("go('enviados')"); pg.wait_for_timeout(500)
     ok(pg.locator('[data-f5="abre"]').count() == 0, 'el almacén (Emerson) no ve las devoluciones')

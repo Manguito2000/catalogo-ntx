@@ -7,7 +7,7 @@ F4 = {'av': {}, 'desp': [], 'log': []}
 F5 = {'casos': [], 'fotos': [], 'bor': 0}   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
 def f5caso(c):
     return dict(id=c['id'], ven='Vendedor Prueba', tag='prueba', t=c.get('t0', 0) or int(time.time()), cli=c['cli'], nota=c.get('nota', ''), tipo=c.get('t', 'g'), l=c['l'], mot=c['mot'], prop=c.get('prop', 'a'),
-                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0), ok=c.get('ok', []), cid=c.get('cid', ''), hdoc=c.get('hdoc', ''))
+                est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0), ok=c.get('ok', []), cid=c.get('cid', ''), hdoc=c.get('hdoc', ''), ent=c.get('ent', 0), ea=c.get('ea', ''), en=c.get('en', 0), rm=c.get('rm', 0), rp=c.get('rp', ''), gu=c.get('gu', 0))
 def f5adm():
     L = [f5caso(c) for c in F5['casos']]; rep = {}
     for c in L:
@@ -109,6 +109,16 @@ class Mock(http.server.BaseHTTPRequestHandler):
             for c in F5['casos']:
                 if c['id'] == q.get('id'): c['rec'] = int(time.time()) if q.get('v', '1') == '1' else 0
             r = f5adm()
+        elif a in ('dvent', 'dvrecordar', 'dvpor', 'dvrecibe', 'dvnodada'):
+            c = next((x for x in F5['casos'] if x['id'] == q.get('id')), None); now = int(time.time())
+            if a == 'dvent': c.update(ent=now, ea=q['a2'], en=0, rm=0)
+            elif a == 'dvrecordar': c['rm'] = now; F5['recordados'] = F5.get('recordados', 0) + 1
+            elif a == 'dvrecibe': c.update(rec=now, rp='Emerson')
+            elif a == 'dvnodada': c.update(ent=0, ea='', en=now)
+            if a in ('dvpor', 'dvrecibe', 'dvnodada'):
+                L = [f5caso(x) for x in F5['casos'] if x.get('est', 'p') != 'r' and not x.get('rec', 0)]
+                r = {'estado': 'ok', 'dadas': [x for x in L if x['ent']], 'otras': [x for x in L if not x['ent']]}
+            else: r = {'estado': 'ok', 'dev': [f5caso(x) for x in F5['casos']], 'llego': 1}
         elif a == '_bor': F5['bor'] = int(q.get('v', 1)); r = {'estado': 'ok'}
         elif a == 'misq': F5['bor'] = 0; r = {'estado': 'ok'}
         elif a == 'dvplan':
