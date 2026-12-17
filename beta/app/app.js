@@ -2557,9 +2557,28 @@ function admTasaHtml(){
   if(!t) return "";
   return `<div class="adtasa"><span>${t[0] === hoy ? "Tasa BCV de hoy" : "Tasa BCV del " + esc(cbFecha2(t[0]))} · se actualiza sola${man ? `<small>Para el ${esc(cbFecha2(man[0]))}: ${esc(cbCom(man[1], 2))}</small>` : ""}</span><b class="bs num">${esc(cbCom(t[1], 2))}</b></div>`;
 }
+/* (17 dic 2026) ¿la nota tiene factura emitida, está pedida y por emitir, o nadie la ha pedido? («por emitir» sale de la bandeja de facturas; si aún no cargó, no se afirma nada) */
+function admFacEst(c){
+  if(c.fa) return { k:"ok", t:"Factura " + c.fa + " · emitida" };
+  if(!AD.cargado) return null;
+  if((AD.sol || []).some(q => q.n === c.n && q.est === "pendiente")) return { k:"low", t:"Factura pedida · por emitir" };
+  return c.tb === "b" ? { k:"no", t:"Sin factura pedida" } : null;
+}
+const admFacHtml = c => { const e = admFacEst(c); return e ? `<span class="st ${e.k} facst">${esc(e.t)}</span>` : ""; };
+/* otros pagos de la misma nota (c.prev: recibos de la app · c.dir: pagos puestos directo en Holded), cada uno con su captura, y aviso si este cobro es el mismo pago */
+const admBs = v => "Bs " + (Number(v) || 0).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
+const admIgual = c => (c.prev || []).find(p => Number(c.bsb) > 0 && Math.abs(Number(p.bsb) - Number(c.bsb)) < 1 && (!p.fp || !c.fp || p.fp === c.fp)) || null;
+function admPrevHtml(c){
+  const P = c.prev || [], D = c.dir || []; if(!P.length && !D.length) return "";
+  const ig = admIgual(c), est = { confirmado:"En Holded", cobrado:"Por registrar", revisar:"Por revisar" };
+  return (ig ? `<div class="msg"><b>Parece el mismo pago que ${esc(ig.rec)}:</b> mismo monto (${esc(admBs(ig.bsb))})${ig.fp && ig.fp === c.fp ? " y misma fecha" : ""}. Compara las dos capturas.</div>` : "") +
+    `<div class="prevp"><b class="prevt">${P.length + D.length === 1 ? "Otro pago de esta nota" : "Otros pagos de esta nota"}</b>` +
+    P.map(p => `<div class="prevr"><span><b>${esc(p.rec || "Sin número")}</b> · ${esc(p.fp ? cbFecha2(p.fp) : rcDia(p.t))} · ${esc(est[p.est] || p.est)}<small>${money(p.nom)}${c.tb === "b" ? " BCV" : ""}${Number(p.bsb) > 0 ? " · " + esc(admBs(p.bsb)) : ""}${c.fa ? (Number(p.iv) > 0 ? " · incluye IVA " + money(p.iv) : " · sin IVA anotado") : ""}</small></span>${Number(p.cap) > 0 ? `<button class="mini" data-ad="cbcap" data-id="${esc(p.id)}">Ver captura</button>` : `<small>Sin captura</small>`}</div>`).join("") +
+    D.map(p => `<div class="prevr"><span><b>${money(p[0])}</b> · ${esc(admDia(p[1]))}<small>Directo en Holded${p[2] ? " · " + esc(p[2]) : ""}, sin recibo</small></span></div>`).join("") + `</div>`;
+}
 function admCobCab(c){
   return `<div class="adch"><span class="adcl"><span class="adcs">${esc(c.rec || "Sin número")} · ${esc(admVenTxt(c.ven))} · ${esc(rcDia(c.t))}${c.ad ? " · administración" : ""}</span><b class="adcn">${esc(c.cn || "Cliente")}</b>
-    <span class="adcs">${esc(c.nn || "")} · ${c.tb === "b" ? "BCV" : "nota USD"}${c.fa ? " · Fac. " + esc(c.fa) : ""}${c.gr && c.gn ? " · pago compartido: " + esc(c.gn) : ""}</span></span>
+    <span class="adcs">${esc(c.nn || "")} · ${c.tb === "b" ? "BCV" : "nota USD"}${c.gr && c.gn ? " · pago compartido: " + esc(c.gn) : ""}</span>${admFacHtml(c)}</span>
     <span class="adcr"><b class="bs num">${money(c.nom)}</b>${c.tb === "b" ? `<small>TASA BCV</small>` : ""}</span></div>`;
 }
 const admMetTab = c => { const m = [["ef", "EFECTIVO"], ["us", "USDT"], ["ze", "ZELLE"], ["mp", "MERCANTIL PANAMÁ"], ["bs", "BOLÍVARES"]].filter(x => Number(c[x[0]]) > 0).map(x => x[1]); return (m.join(" + ") || "COBRO") + (c.fa && Number(c.bs) > 0 ? " · CON FACTURA" : ""); };
@@ -2677,10 +2696,10 @@ function admRegCard(c){
   let h = `<div class="adw"><span class="rct mtd">${esc(admMetTab(c))}</span><article class="rcc adc">${admCobCab(c)}${admNvHtml(c)}
     <span class="adm">${cbMetHtml(c, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <div class="adbx">${partes.map(p => `<span class="mtl">${mtChip(p.k)}${hechas.indexOf(p.k) >= 0 ? "Ya está en Holded" : "Va a la nota"}</span><b class="num">${money(p.m)}</b><small>en ${esc(p.cta)}${esc(admParteTxt(c, p))}</small>`).join("")}
-      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : ""}
+      ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : c.fa ? `<small>Este cobro no trae IVA anotado: solo el neto.</small>` : ""}
       ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}`;
+    ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}`;
   const dcPa = c.dc > 0 && c.dce === "por aprobar";
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
   else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
@@ -2707,10 +2726,10 @@ function admRegGrupo(L){
     <span class="adm">${cbMetHtml(u, true)}${c.rf ? `<span class="mtx">ref. ${esc(c.rf)}</span>` : ""}</span>
     <p class="hint">El cliente hizo un solo pago: compara con tu cuenta el total de arriba (${money(u.nom)}), no cada nota por separado.</p>
     <div class="adbx">${L.map(x => { const f = faltan(x), hechas = (x.reg || []).length && !f.length;
-      return `<span class="mtl"><b>${esc(x.nn)}</b></span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
+      return `<span class="mtl"><b>${esc(x.nn)}</b> ${admFacHtml(x)}</span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
       ${u.sfT > 0 ? `<span>Saldo a favor (no va a ninguna nota)</span><b class="num">${money(u.sfT)}</b><small>${esc(sfTxt)} · queda como saldo a favor del cliente</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
+    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admPrevHtml(x).replace("de esta nota", "de " + esc(x.nn))).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}`;
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
   else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;

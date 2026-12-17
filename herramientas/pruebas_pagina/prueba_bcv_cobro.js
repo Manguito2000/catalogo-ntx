@@ -11,4 +11,11 @@ X.AD.cb.anular = "u1"; h = t({ npen:0, nd:15 }); si("confirma antes de anular", 
 h = t({ npen:232.56, nd:15 }); si("con ajuste puesto no sale", !/cbbcv/.test(h) && /data-ad="cbreg"/.test(h));
 h = t({ tb:"u" }); si("nota USD no sale", !/cbbcv/.test(h));
 X.AD.cb.busy = "n1"; h = t({ npen:273.6 }); si("mientras aplica, no se registra", /APLICANDO/.test(h) && /data-ad="cbreg"[^>]*disabled/.test(h)); X.AD.cb.busy = "";
+// estado de la factura y otros pagos de la nota
+const pv = { id:"u0", rec:"E-0008", t:1, fp:"2026-12-02", nom:317.37, iv:43.77, bsb:295801.36, est:"confirmado", cap:1 };
+h = t({ fa:"000011", bsb:295801.36, fp:"2026-12-02", prev:[pv], dir:[] }); si("emitida", /Factura 000011 · emitida/.test(h)); si("otro pago con captura", /E-0008/.test(h) && /data-ad="cbcap" data-id="u0"/.test(h) && /incluye IVA/.test(h)); si("mismo pago", /Parece el mismo pago que E-0008/.test(h) && /misma fecha/.test(h)); si("solo neto", /no trae IVA anotado/.test(h));
+h = t({ fa:"000011", bsb:100, fp:"2026-12-09", prev:[pv] }); si("otro monto: no avisa", !/Parece el mismo/.test(h));
+X.AD.cargado = false; si("sin cargar no afirma", !/factura pedida|Factura pedida/i.test(t({}))); X.AD.cargado = true; X.AD.sol = []; si("sin pedir", /Sin factura pedida/.test(t({})));
+X.AD.sol = [{ n:"n1", est:"pendiente" }]; si("por emitir", /Factura pedida · por emitir/.test(t({}))); X.AD.sol = [];
+si("directo en Holded", /Directo en Holded · CAJA/.test(t({ dir:[[50, 1796200000, "CAJA CHICA"]] })));
 console.log(ok + " bien, " + mal + " mal"); process.exit(mal ? 1 : 0);

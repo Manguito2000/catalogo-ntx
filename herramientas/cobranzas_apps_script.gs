@@ -1453,6 +1453,12 @@ function adVista(hoja, filas, notas, tags) {
     .map(function (f) { var v = adFila(f, porId[f.notaId]); if (f.estado === "confirmado" && f.dc > 0 && !f.dch && f.dce !== "rechazado") v.dcf = f.dce === "por aprobar" ? 2 : 1; return v; });   // dcf 1 = falta ponerlo en Holded · 2 = falta decidirlo
   // 3) pagos de Holded en cuentas archivadas o desconocidas (90 días) que ningún cobro reclama
   var recl = {}; filas.forEach(function (f) { (f.pagos || []).forEach(function (p) { recl[p[0]] = 1; }); });
+  // 3b) (17 dic 2026, NE4263) los otros pagos de la misma nota: recibos de la app (con su captura, ?a=adcap&id=) y pagos directos en Holded
+  cob.forEach(function (v) {
+    v.prev = filas.filter(function (f) { return f.notaId === v.n && f.uid !== v.id && f.estado !== "anulado"; }).map(function (f) {
+      return { id: f.uid, rec: f.recibo, t: f.ts, fp: f.fp, nom: f.nominal, iv: f.iv, bsb: f.bsb, est: f.estado, cap: capLinks(f.cap).length }; });
+    v.dir = porId[v.n] ? porId[v.n].pg.filter(function (p) { return !recl[p[0]] && !esAjuste(p[3]); }).map(function (p) { return [p[1], p[2], (ctas[p[3]] || [""])[0]]; }) : [];
+  });
   var arch = [];
   notas.forEach(function (n) { n.pg.forEach(function (p) { var c = ctas[p[3]]; if (p[2] >= ahora - 90 * 86400 && (!c || c[1]) && !recl[p[0]] && !esAjuste(p[3])) arch.push({ p: p[0], n: n.id, nn: n.num, cn: n.cn, ven: carNombre(tags[n.c] || ""), m: p[1], f: p[2], cta: c ? c[0] : "cuenta desconocida" }); }); });
   // 4) retenciones (para el formulario del cobro de administración en notas facturadas)
