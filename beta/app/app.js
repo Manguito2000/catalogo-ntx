@@ -1262,6 +1262,7 @@ function cbPendHtml(){
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
     <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
     <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
+  if(cbDevOk() && lista.length) h += `<p class="hint cbdevh"><b>Cobrar o devolver:</b> toca una nota. Ahí eliges «El cliente pagó» o «El cliente devuelve una pieza».</p>`;
   if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const g = {}; lista.forEach(x => (g[x.n.cid] = g[x.n.cid] || []).push(x));
   const ids = Object.keys(g).sort((a, b) => (g[b].some(x => x.d != null && x.d < 0) - g[a].some(x => x.d != null && x.d < 0)) || cbCliente(a).localeCompare(cbCliente(b), "es"));
@@ -1480,9 +1481,9 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
   const pasos = `<ol class="cbpasos" aria-label="Paso ${P} de 3">${L.map((t, i) => `<li class="${i + 1 < P ? "hecho" : i + 1 === P ? "ahora" : ""}"${i + 1 === P ? ` aria-current="step"` : ""}>${i + 1 < P ? CB_CHK + esc(t.slice(4)) : esc(t)}</li>`).join("")}</ol>`;
   const fac = n.fac ? `<p class="hint">${soloIva ? "El neto ya está cobrado. Si el cliente pagó el IVA aparte, anótalo aquí en bolívares." : "Nota facturada: si el pago trae el IVA, anota todo lo que entró; la app separa el neto del IVA."}</p>` : "";
   return `<div class="box cbp3w" data-paso="${P}">${pasos}
-    <div class="cbp cbp1"><span class="lbl">${mios.length ? "Registrar otro cobro" : "Registrar cobro"}</span>
+    <div class="cbp cbp1">${cbDevElige(n)}<span class="lbl">${mios.length ? "Registrar otro cobro" : CB.dev ? "Si el cliente también pagó" : "Registrar cobro"}</span>
       <p class="hint cbins"><b>Adjunta las capturas de los pagos</b> (Zelle, Binance, pago móvil, transferencia): la app llena los montos. Lo que no tenga captura, como el efectivo, lo escribes en el paso 2${bcv ? ", en dólares BCV. Si paga en divisas, se aplica el descuento" : ", en dólares"}.</p>${cbCapHtml()}</div>
-    <div class="cbp cbp2"><span class="lbl">Revisa los montos</span>${fac}${cbFpHtml()}<div class="cbf">${campos}${cbDcHtml(n, x)}</div>${cbDevHtml(n)}</div>
+    <div class="cbp cbp2"><span class="lbl">Revisa los montos</span>${fac}${cbFpHtml()}<div class="cbf">${campos}${cbDcHtml(n, x)}</div>${cbDevOk() ? `<div id="cbDevB"></div>` : ""}</div>
     <div class="cbp cbp3"><span class="lbl">Referencia y nota</span><div class="cbf">
       <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
       <label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></div>
@@ -1660,8 +1661,7 @@ function cbSum(){
       `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
     : `<div><span>Cobrado</span><b class="num">${money(c.nom)}</b></div><div class="big"><span>Quedaría por cobrar</span><b class="bs num">${money(Math.max(0, resto))}</b></div>`;
   if(dv > 0) s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>Devuelve ${CB.dev.q} ${esc(CB.dev.cod)}</span><b class="num">−${cbM(dv, n)}</b></div><div class="big">`);
-  const dbt = $("cbDevBtn"); if(dbt) dbt.hidden = !(c.nom > 0);
-  const db = $("cbDevB"); if(db) db.innerHTML = !CB.dev && c.nom > 0 && dif >= 0.5 ? `<div class="msg cbdevq"><b>Faltan ${esc(cbM(dif, n))}.</b> ¿El cliente devuelve una pieza? Tócalo aquí abajo. Si le diste un descuento, usa «Descuento manual». Si paga el resto después, solo guarda.</div>` : "";
+  const db = $("cbDevB"); if(db) db.innerHTML = !CB.dev && c.nom > 0 && dif >= 0.5 ? `<div class="msg cbdevq"><b>Faltan ${esc(cbM(dif, n))}.</b> ¿El cliente devuelve una pieza? <button type="button" class="mini" data-cb="devon">Sí, devuelve una pieza</button><br>Si le diste un descuento, usa «Descuento manual». Si paga el resto después, solo guarda.</div>` : "";
   if(c.nom > 0 && Math.abs(dif) >= 0.01 && (dif < CENT && dif > -CENT - 0.001) && !(n.fac && c.iv > 0))
     s.innerHTML += `<p class="hint cbcent">${dif > 0 ? "Quedan " + esc(cbM(dif, n)) + " de centavos" : "El cliente pagó " + esc(cbM(-dif, n)) + " de más"}: no hace falta ${dif > 0 ? "cobrarlos" : "devolverlos"}. ${ajA != null ? "Marca «Cuadrar decimales» y la nota queda en " + money(0) + "." : "Administración deja la nota en " + money(0) + " al registrar; el recibo dice saldo " + money(0) + "."}</p>`;
   if(n.fac && c.iv > 0 && x.multi){ const ivm = r2(Math.min(c.iv, x.ivaP || 0));
@@ -1673,7 +1673,8 @@ function cbSum(){
       `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
   const fpF = cbFpFalta(), fpX = cbFpFutura(); const fx = $("cb_fpx"); if(fx && fx.closest){ const w = fx.closest(".cbfpx"); if(w) w.classList.toggle("ok", !fpF); }
   const capMal = c.nom > 0 ? cbCapMal(n, c) : "";
-  $("cbGo").disabled = c.nom <= 0 || (!!CB.dev && !CB.dev.cod) || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal; $("cbGo").textContent = CB.busy ? "Guardando…" : cbCapLeyendo() ? "Leyendo las capturas…" : x.multi ? "Continuar" : CB.edit ? "Guardar corrección" : "Guardar cobro";
+  const soloDev = c.nom <= 0 && !!CB.dev && !!CB.dev.cod;
+  $("cbGo").disabled = !soloDev && (c.nom <= 0 || (!!CB.dev && !CB.dev.cod) || sobra || sinTasa || sinTasaB || fpF || fpX || CB.busy || cbCapLeyendo() || !!capMal) || (soloDev && CB.busy); $("cbGo").textContent = CB.busy ? "Guardando…" : soloDev ? "Guardar devolución" : cbCapLeyendo() ? "Leyendo las capturas…" : x.multi ? "Continuar" : CB.edit ? "Guardar corrección" : "Guardar cobro";
   $("cbErr").textContent = fpF && c.nom > 0 && !cbCapLeyendo() ? "La captura no tiene fecha: escribe la fecha del pago." : fpX ? "La fecha del pago no puede ser después de hoy." : sobra ? (n.fac ? "Eso es más que el neto (" + cbM(x.saldo, n) + ") y el IVA (" + cbM(cbIvaPend(n), n) + ") que faltan." : "Eso es más de lo que falta de la nota (" + cbM(x.saldo, n) + ").") : sinTasa ? "Escribe la tasa acordada con el cliente: es obligatoria cuando una nota en USD se paga en bolívares." : sinTasaB ? "Escribe la tasa BCV del día del pago para pasar los bolívares a dólares BCV." : CB.err;
   if(capMal && !$("cbErr").textContent) $("cbErr").innerHTML = esc(capMal) + `<br><button type="button" class="txt" data-cb="capok">La captura está bien así: dejar guardar</button>`;
 }
@@ -1779,6 +1780,7 @@ function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota 
 /* ---------- guardar ---------- */
 async function cbGuardar(){
   const x = cbSaldoNota(); if(!x || CB.busy) return; const c = cbCalc(x.n, CB.f, x.saldo);
+  if(c.nom <= 0 && CB.dev && CB.dev.cod && cbDevOk()){ CB.busy = true; const dv = { ...CB.dev }; await cbDevCola(x.n, dv, ""); CB.busy = false; cbCapLimpia(); CB.f = cbF0(); CB.nota = null; CB.msgOk = "Devolución enviada a administración (" + dv.q + " " + dv.cod + " de la " + x.n.num + "). Mira qué decidió en Pedidos › Devoluciones y garantías."; cobRender(); window.scrollTo(0, 0); return; }
   const ajG = cbAjAdm(x, r2(x.saldo - c.bv));
   if(cbFpFalta() || cbFpFutura() || cbCapMal(x.n, c)) return;
   if(c.nom <= 0 || (c.bv > x.saldo + 0.5 && !ajG) || c.iv > cbIvaPend(x.n) + 0.5 || (!esB(x.n) && c.bs > 0 && !(cbNum(CB.f.ta) > 0))) return;
@@ -1811,8 +1813,7 @@ async function cbGuardar(){
   let cobro, reg = null;
   if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
   caps.forEach((k, i) => { if(k.f) cbCapGuarda(o.id, cobro.rec, k.f, i); });
-  if(dev){ const fotos = []; for(const q of dev.fotos){ try{ const a = await cbArchivo(q.file, 1400, .75); fotos.push({ tipo:a.tipo, b64:a.b64, n:0 }); }catch(_){} }
-    F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(x.n.cid), nota:dev.otra ? dev.nota : x.n.num, t:dev.falla ? "g" : "e", l:[[dev.cod, dev.q]], mot:"Devolución con el pago de la " + x.n.num + " (recibo " + (cobro.rec || o.rec) + "). " + (dev.falla ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (dev.otra ? " La pieza es de la " + dev.nota + "; el descuento se aplica a la " + x.n.num + "." : ""), prop:"d", cid:x.n.cid }, fotos }); f5Save(); f5Flush(); }                // las capturas se suben aparte, sin hacer esperar el recibo
+  if(dev) await cbDevCola(x.n, dev, cobro.rec || o.rec);                // las capturas se suben aparte, sin hacer esperar el recibo
   if(det){ CB.avisos.push("Nota " + x.n.num + ": " + det.txt);                                 // IVA: completo, retención 75/100 o incompleto
     if((det.est === "completo" || det.est === "r75") && det.rt !== ((cbRet(x.n) || {}).rt || 0)) cbRetSet(x.n.id, det.rt, null); }
   cbCapLimpia();
@@ -1831,11 +1832,19 @@ function cbDevFuente(n){   // { num, l:[[código, cantidad]] | null, tar } de la
   return { num, l:r ? r[3] || [] : null, tar:r ? (r[2] === "b" ? "bcv" : r[2] === "l" ? "lista" : "usd") : (d.otra ? "usd" : esB(n) ? "bcv" : "usd") };
 }
 function cbDevValor(n){ const d = CB.dev; if(!d || !d.cod) return 0; const f = cbDevFuente(n), p = price(d.cod, f.tar); return p ? r2(p * d.q) : 0; }
+async function cbDevCola(n, dev, rec){   // manda la devolución a administración junto con el cobro (o sola, sin pago)
+  const fotos = []; for(const q of dev.fotos){ try{ const a = await cbArchivo(q.file, 1400, .75); fotos.push({ tipo:a.tipo, b64:a.b64, n:0 }); }catch(_){} }
+  F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(n.cid), nota:dev.otra ? dev.nota : n.num, t:dev.falla ? "g" : "e", l:[[dev.cod, dev.q]], mot:"Devolución " + (rec ? "con el pago de la " + n.num + " (recibo " + rec + "). " : "de la " + n.num + " sin pago. ") + (dev.falla ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (dev.otra ? " La pieza es de la " + dev.nota + "; el descuento se aplica a la " + n.num + "." : ""), prop:"d", cid:n.cid }, fotos }); f5Save(); f5Flush();
+}
 const cbDevTxt = n => { const d = CB.dev; if(!d || !d.cod) return ""; const v = cbDevValor(n); return "DEVUELVE " + d.q + " " + d.cod + (d.otra ? " (de la " + d.nota + ")" : "") + ", " + (d.falla ? "falló" : "está buena") + (v ? ", " + money(v) : "") + "."; };
+function cbDevElige(n){   // lo primero que ve el vendedor al abrir una nota: pagó o devuelve
+  if(!cbDevOk()) return "";
+  return `<div class="cbq"><b>¿Qué pasó con esta nota?</b><div class="f5pr"><button type="button" class="tg" data-cb="devno" aria-pressed="${!CB.dev}">El cliente pagó</button><button type="button" class="tg" data-cb="devon" aria-pressed="${!!CB.dev}">El cliente devuelve una pieza</button></div></div>` + cbDevHtml(n);
+}
 function cbDevHtml(n){
   if(!cbDevOk()) return "";
   const d = CB.dev;
-  if(!d) return `<div id="cbDevB"></div><button type="button" class="ghost w2 cbdevb" id="cbDevBtn" data-cb="devon" hidden>El cliente devuelve una pieza</button>`;
+  if(!d) return "";
   const f = cbDevFuente(n), otras = f5NotasDe(cbCliente(n.cid)).filter(q => q.num !== n.num).slice(0, 4), v = cbDevValor(n);
   const pz = !f.num ? (d.otra ? `<p class="hint">Toca la nota donde la compró.</p>` : "")
     : f.l && f.l.length ? `<p class="hint" style="margin:8px 0 4px">Toca la pieza. Son las de la ${esc(f.num)}:</p><div class="f5pr">${f.l.map(x => { const on = d.cod === x[0], p = price(x[0], f.tar);
@@ -1852,7 +1861,7 @@ function cbDevHtml(n){
     <div class="cbdv">${v ? `Devolución <b class="num">${esc(cbM(v, n))}</b>` : `<span class="hint">No tengo el precio de esa pieza: administración fija el valor.</span>`}</div>` : ""}
     ${d.otra ? "" : `<button type="button" class="txt" data-cb="devotra">La pieza es de otra nota</button>`}</div>`;
 }
-const cbDevAcc = { devon(){ CB.dev = cbDev0(); if(typeof f2Compras === "function") f2Compras().then(() => { if(CB.dev && CB.nota) cobRender(); }); }, devoff(){ CB.dev = null; }, devotra(){ CB.dev.otra = true; CB.dev.nota = ""; CB.dev.cod = ""; },
+const cbDevAcc = { devno(){ CB.dev = null; }, devon(){ CB.paso = 1; if(CB.dev) return; CB.dev = cbDev0(); if(typeof f2Compras === "function") f2Compras().then(() => { if(CB.dev && CB.nota) cobRender(); }); }, devoff(){ CB.dev = null; }, devotra(){ CB.dev.otra = true; CB.dev.nota = ""; CB.dev.cod = ""; },
   devnota(a){ CB.dev.nota = a.dataset.n; CB.dev.cod = ""; }, devpz(a){ CB.dev.cod = a.dataset.c; CB.dev.q = 1; },
   devcod(){ const c = String(($("cbDevCod") || {}).value || "").trim().toUpperCase(); if(c && BY[c]){ CB.dev.cod = c; CB.dev.q = 1; } },
   devqm(){ CB.dev.q = Math.max(1, CB.dev.q - 1); }, devqp(){ CB.dev.q = Math.min(99, CB.dev.q + 1); },
