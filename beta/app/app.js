@@ -584,6 +584,9 @@ const NT = r => ({ id:r[0], num:r[1], cid:r[2], fecha:r[3], vence:r[4], total:r[
 /* monto en Bs: «31.275» (punto de miles, sin céntimos) son treinta y un mil, no 31,27 */
 const cbNumBs = v => { const t = String(v == null ? "" : v).trim(); return /^\d{1,3}(\.\d{3})+$/.test(t) ? cbNum(t.replace(/\./g, "")) : cbNum(t); };
 const esB = n => !!n && n.tar === "b";
+/* (17 dic 2026, NE4263) nota BCV a la que Holded aún no le puso el ajuste: lo ya pagado está en dólares reales y vale 1/FBCV en dólares BCV.
+   Antes se mostraba el pendiente de Holded tal cual y una nota pagada completa parecía deber el 15 %. [lo que falta en reales, lo que falta en BCV] */
+const salBcvSin = (tot, pag) => [Math.max(0, r2(tot * FBCV() - pag)), Math.max(0, r2(tot - pag / FBCV()))].map(v => v < 0.02 ? 0 : v);
 const cbM = (v, n) => money(v) + (esB(n) ? " BCV" : "");
 /* lo que un cobro le descuenta a la nota, en dólares de la nota (los cobros antiguos no traen "bv": se deduce) */
 const cbBv = (c, n) => c.bv != null && c.bv !== "" ? Number(c.bv) : esB(n) ? r2(c.ab / FBCV()) : c.ab;
@@ -1728,8 +1731,9 @@ function cbMerge(c){ CB.cobros = [c].concat((CB.cobros || []).filter(x => x.id !
 async function cbEnviar(o){
   let r;
   try{ r = await cbSrv("cobro", { x:cbB64({ id:o.id, rec:o.rec || "", n:o.n, ef:o.ef, us:o.us, ze:o.ze, mp:o.mp || 0, bs:o.bs, iv:o.iv || 0, ab:o.ab, bv:o.bv, dd:o.dd || 0, tb:o.tb || "", ta:o.ta || 0,
-    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }); }catch(e){ return { net:true }; }
+    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.dv ? { dv:o.dv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }); }catch(e){ return { net:true }; }
   if(r && r.estado === "ok" && r.cobro){ if(r.aviso) CB.avisos.push(r.aviso); return { ok:true, cobro:Object.assign(r.cobro, o.ad ? { ad:1 } : {}), reg:r.reg }; }
+  if(r && r.estado === "dup") return { dup:true, err:r.msg };
   if(r && r.estado === "no") return { err:"Este dispositivo ya no está autorizado. Habla con administración." };
   return { err:(r && r.msg) || "No se pudo guardar el cobro." };
 }
@@ -1763,8 +1767,8 @@ function cbVivo(m){
   S.nt.forEach(r => { const v = m[r[0]]; if(v === undefined) return;
     if(v === null){ if(r[7] >= 0.01){ r[6] = r[5]; r[7] = 0; r[10] = 0; r[11] = r[8] === "b" ? 0 : null; } return; }   // Holded ya no la tiene pendiente
     r[5] = v[0]; r[6] = v[1]; r[7] = v[2]; r[9] = v[3]; r[12] = v[4] || []; if(v.length > 5) r[13] = v[5] || null;
-    r[10] = r[8] === "b" && !v[3] ? r2(v[2] * FBCV()) : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
-    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : v[2]) : null; });            // dólares BCV de lo que falta
+    r[10] = r[8] === "b" && !v[3] ? salBcvSin(v[0], v[1])[0] : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
+    r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : salBcvSin(v[0], v[1])[1]) : null; });            // dólares BCV de lo que falta
   CB.vivo = Date.now();
 }
 function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota = null; CB.edit = null; CB.rec = null; CB.ok = null; CB.del = null; CB.tab = CB.tab || "pend"; CB.rc.ficha = null; cobRender(); cobBadge(); cbRefresca(); if(CB.tab === "rc") rcCarga(true); }
@@ -1796,7 +1800,10 @@ async function cbGuardar(){
   if(x.dr){ o.dc = x.dr.pct; o.dcm = x.dr.dcm; o.dce = x.dr.adm ? "aprobado" : x.dr.dec.auto ? "automático" : "por aprobar"; o.dh = x.dr.dec.dh; }   // el servidor lo vuelve a decidir; esto es lo que se ve si no hay conexión
   if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = ajG === "f" ? "f" : "1"; }
   o.rec = cbSigRec(!!o.ad);
-  const r = await cbEnviar(o); CB.busy = false;
+  /* (17 dic 2026) ¿ese pago ya está registrado? el receptor lo compara con todos los recibos (dv 1); si es otro pago, se confirma tocando Guardar otra vez (dv 2) */
+  const dk = [o.n, o.fp, o.nom, o.rf].join("|"); o.dv = CB.dupOk === dk ? 2 : 1; CB.dupOk = "";
+  const r = await cbEnviar(o); CB.busy = false; o.dv = o.dv === 2 ? 2 : 3;   // si queda en cola sin señal (3), no se rechaza: le llega el aviso a administración
+  if(r.dup){ CB.dupOk = dk; CB.err = r.err + " Si es el mismo, no lo guardes. Si de verdad es otro pago, toca «Guardar cobro» otra vez."; cobRender(); return; }
   if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
   let cobro, reg = null;
   if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
@@ -2538,7 +2545,7 @@ function admTarifa(ln){
   const q = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; return m && v[q] * 2 > m ? q : "";
 }
 function admFilaNota(x, tar){
-  const d = x.d || 0, pen = x.pen, real = tar === "b" && !d ? r2(pen * FBCV()) : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / FDN(d)) : pen) : null;
+  const d = x.d || 0, pen = x.pen, sb = salBcvSin(x.tot, x.pag), real = tar === "b" && !d ? sb[0] : pen, bcv = tar === "b" ? (d > 0 ? r2(pen / FDN(d)) : sb[1]) : null;
   return [x.id, x.num, x.c, x.f, x.v, x.tot, x.pag, pen, tar, d, real, bcv, x.pg || [], x.fac || null];
 }
 function admNotaAbre(id){
@@ -2758,7 +2765,7 @@ function admDifCard(c){
   const m = /^Holded: (.*) · tu recibo: (.*)$/.exec(c.dif || ""), arch = /archivada/.test(c.dif || ""), rev = c.est === "revisar", sig = AD.cb.sigue[c.id], an = AD.cb.anular === c.id;
   const hold = (c.pg || []).reduce((s, p) => s + (Number(p[1]) || 0), 0), coincide = c.est === "confirmado" && hold && Math.abs(hold - c.ab) < 0.06;
   let h = `<div class="adw"><span class="rct dif">${rev ? "MONTO DISTINTO" : arch ? "CUENTA ARCHIVADA" : "CUENTA DISTINTA"}</span><article class="rcc adc">${admCobCab(c)}`;
-  if(rev) h += `<div class="adbx dif"><span>${esc(c.obs || "Administración debe revisarlo")}</span></div>`;
+  if(rev) h += `<div class="adbx dif"><span>${esc(c.obs || "Administración debe revisarlo")}</span></div>` + admPrevHtml(c);
   else h += `<div class="adbx dif g2"><span>Recibo</span><b>${esc(rcMet(c).split(" · ")[0])} → ${esc(m ? m[2] : c.ch || "—")}</b><span>Holded</span><b class="rojo">${esc(m ? m[1] : (c.cr || "").replace(/ \$[\d.,]+/g, ""))}</b></div>`;
   const pie = [c.avv ? admVenTxt(c.ven) + " avisó el " + c.avv : "", coincide ? "el monto sí coincide" : ""].filter(Boolean).join(" · ");
   if(pie) h += `<span class="adcs">${esc(pie)}</span>`;

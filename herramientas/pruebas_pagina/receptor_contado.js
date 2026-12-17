@@ -135,6 +135,17 @@ const V = { cod: "GAB", d: "dispositivo123456" };
   const c = W.ctx.cobranzas({ a: "adcob", k: "ADM" }).cob.find(c => c.id === "uid-00000091");
   eq("9b otro pago, no el anulado", c.prev.map(p => [p.id, p.rec, p.est, p.bsb, p.iv, p.cap]), [["otro-01", "G-9901", "confirmado", 295801.36, 43.77, 2]]); eq("9b directo en Holded", c.dir.map(p => p[0]), [50]); }
 
+// 9c) (17 dic 2026, NE4263) pago repetido y saldo de una nota BCV pagada sin el ajuste puesto
+{ const W = mundo(); const fz = menosHabiles(3), P = (o, m) => W.ctx.cobranzas({ a: "cobro", ...V, x: x(Object.assign({ n: N1, fp: fz, tb: "b" }, o)) });
+  W.H.notas[N1] = nota(N1, "NE4263", menosHabiles(6), 273.6); let r = P({ id: "uid-00000101", bs: 100, ab: 85, dv: 1 }); eq("9c primero entra", r.estado, "ok");
+  r = P({ id: "uid-00000102", bs: 41.04, ab: 34.88, dv: 1 }); eq("9c mismo día y nota, sin referencia: avisa y no guarda", [r.estado, /ya registrado en el recibo/.test(r.msg), W.ctx.leerCobros(W.ctx.hojaCobros()).length], ["dup", true, 1]);
+  r = P({ id: "uid-00000103", bs: 41.04, ab: 34.88, dv: 2 }); si("9c confirmado: entra con aviso", r.estado === "ok" && /confirmó que es otro/.test(r.cobro.av));
+  r = P({ id: "uid-00000104", ze: 10, ab: 10, dv: 1 }); eq("9c otra forma de pago: no avisa", r.estado, "ok");
+  r = P({ id: "uid-00000105", bs: 5, ab: 4.25, fp: menosHabiles(2), dv: 1 }); eq("9c otra fecha: no avisa", r.estado, "ok");
+  r = P({ id: "uid-00000106", bs: 5, ab: 4.25 }); si("9c app vieja: no se rechaza, queda el aviso", r.estado === "ok" && /Puede ser el mismo pago/.test(r.cobro.av));
+  const W2 = mundo(); W2.H.notas[N1] = nota(N1, "NE4263", menosHabiles(6), 273.6); Object.assign(W2.H.notas[N1], { paymentsTotal: 232.56, paymentsPending: 41.04 });
+  r = W2.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-00000107", n: N1, bs: 41.04, ab: 34.88, fp: fz, tb: "b", dv: 1 }) }); si("9c la nota pagada ya no acepta los 41,04", r.estado === "error" && /lo que falta de la nota \(\$0.00 BCV/.test(r.msg)); if(r.estado !== "error") console.log(r); }
+
 // 9) Fechas: el efectivo lleva el día en que administración lo recibe (hoy); lo de la captura lleva su fecha. «Por anotar en carpeta» muestra esas mismas.
 { const W = mundo(); const fz = menosHabiles(3), fe = menosHabiles(5);
   W.H.notas[N1] = nota(N1, "NE5001", menosHabiles(6), 400); W.H.notas[N2] = nota(N2, "NE5002", menosHabiles(6), 500);

@@ -77,8 +77,8 @@ assert len(precios) > 50 and len(cl) > 50, 'Holded devolvió muy pocos datos; no
 #   factura = [número, iva] si la nota ya tiene factura AdriMan (etiquetas fac###### e iva##### que pone Claude al emitirla; iva en centavos de
 #   dólares de la nota, None si no vino), o None. El portal muestra la nota con su factura y el IVA aparte del neto.
 #   tarifa: 'u' USD, 'l' Lista, 'b' BCV, '?' no se pudo determinar (se deduce comparando los precios de la nota con las tarifas actuales).
-#   saldoReal = lo que falta en dólares reales (lo que cuenta Holded una vez puesto el descuento BCV). En una nota BCV sin el descuento todavía: pendiente x (1 - descuento_bcv).
-#   saldoBs   = solo notas BCV: lo que falta en dólares a tasa BCV (lo que ve y cobra el vendedor): pendiente / factor BCV de la nota (el desc% si es solo el ajuste; si pasa del % BCV, solo el ajuste BCV), o el pendiente si aún no tiene descuento. En las demás va null.
+#   saldoReal = lo que falta en dólares reales (lo que cuenta Holded una vez puesto el descuento BCV). En una nota BCV sin el descuento todavía: total x (1 - descuento_bcv) - pagado.
+#   saldoBs   = solo notas BCV: lo que falta en dólares a tasa BCV (lo que ve y cobra el vendedor): pendiente / factor BCV de la nota (el desc% si es solo el ajuste; si pasa del % BCV, solo el ajuste BCV), o total - pagado / (1 - descuento_bcv) si aún no tiene descuento. En las demás va null.
 #   Los pagos (id de Holded) permiten a la página confirmar los cobros anotados por el vendedor sin depender del saldo.
 # Descuento BCV: un solo número para todo el sistema, en config.json (raíz del repositorio)
 try: FBCV = 1 - float(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config.json'), encoding='utf-8'))['descuento_bcv']) / 100
@@ -117,8 +117,10 @@ for n in notas:
     pen, pag = round(float(n.get('paymentsPending') or 0), 2), [[y.get('id'), round(float(y.get('amount') or 0), 2), y.get('date')] + (ctas[y['bankId']] if y.get('bankId') in ctas else []) for y in (n.get('paymentsDetail') or [])]
     if pen < 0.01 and not (pag and max(y[2] or 0 for y in pag) >= (corteFac if factura(n.get('tags')) else corte)): continue
     t, d = tarifa(n), float(n.get('discount') or 0)
-    real = round(pen * FBCV, 2) if t == 'b' and d == 0 else pen
-    bcv = (round(pen / fdn(d), 2) if d > 0 else pen) if t == 'b' else None   # lo que falta en dólares a tasa BCV
+    tot, pgd = float(n.get('total') or 0), float(n.get('paymentsTotal') or 0)
+    cero = lambda v: 0 if v < 0.02 else round(v, 2)   # (17 dic 2026, NE4263) BCV sin el ajuste en Holded: lo pagado está en dólares reales y vale 1/FBCV en dólares BCV
+    real = cero(tot * FBCV - pgd) if t == 'b' and d == 0 else pen
+    bcv = (round(pen / fdn(d), 2) if d > 0 else cero(tot - pgd / FBCV)) if t == 'b' else None   # lo que falta en dólares a tasa BCV
     fila = ([n['id'], n['docNumber'], n.get('contact'), n.get('date'), n.get('dueDate') or None,
         round(float(n.get('total') or 0), 2), round(float(n.get('paymentsTotal') or 0), 2), pen, t, d, real, bcv, pag, factura(n.get('tags')), nomcl.get(n.get('contact'), '')])
     for tg in tagcl.get(n.get('contact'), set()) | tagsde(n.get('tags')): nt.setdefault(tg, []).append(fila)

@@ -19,4 +19,7 @@ h = t({ fa:"000011", bsb:0, fp:"2026-12-02", prev:[pv] }); si("sin monto Bs: avi
 X.AD.cargado = false; si("sin cargar no afirma", !/factura pedida|Factura pedida/i.test(t({}))); X.AD.cargado = true; X.AD.sol = []; si("sin pedir", /Sin factura pedida/.test(t({})));
 X.AD.sol = [{ n:"n1", est:"pendiente" }]; si("por emitir", /Factura pedida · por emitir/.test(t({}))); X.AD.sol = [];
 si("directo en Holded", /Directo en Holded · CAJA/.test(t({ dir:[[50, 1796200000, "CAJA CHICA"]] })));
+// saldo BCV sin el ajuste: total, pagado → fila de la nota
+const fl = (tot, pag) => X.admFilaNota({ id:"n1", num:"NE4263", c:"c", f:1, v:1, tot, pag, pen:tot - pag, d:0, pg:[] }, "b").slice(10, 12);
+si("pagada: $0", JSON.stringify(fl(273.6, 232.56)) === "[0,0]"); si("sin pagos: igual que antes", JSON.stringify(fl(273.6, 0)) === "[232.56,273.6]"); si("a medias: debe 173,60 BCV", JSON.stringify(fl(273.6, 85)) === "[147.56,173.6]");
 console.log(ok + " bien, " + mal + " mal"); process.exit(mal ? 1 : 0);

@@ -105,6 +105,16 @@ function vendedorDe(q) {
   var st = estado(tag);
   return st.bloq || !buscar(st.disp, disp) ? null : tag;
 }
+/* (17 dic 2026, NE4263: E-0008 y E-0026 eran el mismo pago, sin referencia ni monto leído) ¿este pago ya está en otro recibo?
+   · misma referencia, o mismo monto en Bs y misma fecha: en cualquier nota
+   · misma nota, misma fecha del pago y misma forma (Bs, Zelle, USDT, transferencia): aunque la captura no traiga referencia ni monto. El efectivo no se compara. */
+function cobroDup(filas, c, nid, gr, m) {
+  var refs = function (t) { return String(t || "").split("·").map(refNorm).filter(function (x) { return x.length >= 6; }); }, mias = refs(c.rf), bsb = Number(c.bsb) || 0, fp = String(c.fp || "");
+  var L = filas.filter(function (f) { return f.estado !== "anulado" && !(gr && f.gr === gr); });
+  return L.filter(function (f) { return mias.length && refs(f.ref).some(function (x) { return mias.indexOf(x) >= 0; }); })[0] ||
+    L.filter(function (f) { return fp && f.fp === fp && bsb > 0 && Math.abs(f.bsb - bsb) < 0.01; })[0] ||
+    L.filter(function (f) { return fp && f.fp === fp && f.notaId === nid && ["bs", "us", "ze", "mp"].some(function (k) { return m[k] > 0 && f[k] > 0; }) && !(bsb > 0 && f.bsb > 0); })[0] || null;
+}
 function cobroNuevo(tag, q) {
   var c, b64 = String(q.x || "");   // el cobro llega en "x": Google reserva los nombres "c" y "sid" y rechaza la petición si se usan
   if (!/^[A-Za-z0-9_-]{20,4500}$/.test(b64)) return { estado: "error", msg: "Cobro incompleto" };
@@ -135,7 +145,10 @@ function cobroNuevo(tag, q) {
     if (iv > 0 && !fac0) return { estado: "error", msg: "Esta nota no tiene factura: el pago no puede llevar IVA" };
     // Todo se compara en dólares de la nota: en una nota BCV, lo que falta en Holded (reales) se lleva a dólares BCV con el descuento de la nota
     var pend = Number(nota.paymentsPending) || 0, dn = Number(nota.discount) || 0;
-    var pendN = tb ? (dn > 0 ? pend / fdNota(dn) : pend) : pend;
+    // (17 dic 2026, NE4263) BCV sin el ajuste puesto: lo pagado está en dólares reales y vale 1/F en dólares BCV (si no, una nota pagada parecía deber el 15 %)
+    var pendN = tb ? (dn > 0 ? pend / fdNota(dn) : Math.max(0, (Number(nota.total) || 0) - (Number(nota.paymentsTotal) || 0) / F)) : pend;
+    var dup = cobroDup(filas, c, nid, gr, { bs: bs, us: us, ze: ze, mp: mp });
+    if (dup && Number(c.dv) === 1) return { estado: "dup", rec: dup.recibo, msg: "Ese pago parece ya registrado en el recibo " + dup.recibo + " (nota " + dup.nota + ", $" + dup.nominal.toFixed(2) + (dup.fp ? ", pago del " + dup.fp.split("-").reverse().join("/") : "") + ")." };
     var mios = filas.filter(function (f) { return f.notaId === nid && (f.estado === "cobrado" || f.estado === "revisar"); })
       .reduce(function (s, f) { return s + (f.bv || (f.tarifa === "BCV" ? f.abono / F : f.abono)); }, 0);
     // Descuento de contado (23 nov 2026): solo notas en dólares (no BCV), sin descuento en Holded, sin factura y no en un pago para varias notas.
@@ -206,6 +219,7 @@ function cobroNuevo(tag, q) {
     var gn = gr ? tx(c.gn, 200) : "", sf = gr && !hermanos.length ? sfLee(c.sf) : {};          // lo que sobró del pago va solo en la primera fila del grupo
     pon("Grupo", gr); pon("Notas del grupo", gn); if (Object.keys(sf).length) pon("Saldo a favor", JSON.stringify(sf));
     if (mias.length) filas.forEach(function (f) { if (f.estado !== "anulado" && !(gr && f.gr === gr) && refsDe(f.ref).some(function (x) { return mias.indexOf(x) >= 0; })) avisos.push("Referencia repetida: ya está en el recibo " + f.recibo + " (" + f.vendedor + ", nota " + f.nota + ")"); });
+    if (dup && !/Referencia repetida/.test(avisos.join())) avisos.push("Puede ser el mismo pago que el recibo " + dup.recibo + " (nota " + dup.nota + ")" + (Number(c.dv) === 2 ? "; quien lo anotó confirmó que es otro" : ""));
     if (avisos.length) pon("Avisos", avisos.join(" · "));
     if (ab < 0.01 && iv > 0) { pon("Estado", "confirmado"); pon("Observación", "Solo IVA: no se registra en Holded"); pon("Confirmado el", fecha(ahora.toISOString())); pon("Confirmado ts", Math.floor(ahora.getTime() / 1000)); }   // nada que conciliar
     var fac = fcDeTags(nota.tags); if (fac) pon("Factura", "'" + fac[0]);   // el pago de una nota facturada se registra con su número de factura
