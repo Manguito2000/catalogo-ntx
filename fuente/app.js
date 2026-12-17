@@ -3526,7 +3526,8 @@ const LSEA = "ntx-eqav";   // { on, alta, no: «Ahora no» }
 const EA = { clave:"", on:false, busy:false, msg:"", listo:false };
 const eaLee = () => { try{ return JSON.parse(localStorage.getItem(LSEA) || "{}") || {}; }catch(e){ return {}; } };
 const eaGuarda = o => { try{ localStorage.setItem(LSEA, JSON.stringify(Object.assign(eaLee(), o))); }catch(e){} };
-const eaVa = () => EXT && S.rol === "vendedor" && !!S.yo && !S.adm && !f4Alm();
+const eaAlmDev = () => { try{ return f4Alm() && F5.tags.length > 0; }catch(e){ return false; } };   // el almacén recibe avisos solo de las piezas devueltas (cuando esa función está activa)
+const eaVa = () => EXT && S.rol === "vendedor" && !!S.yo && !S.adm && (!f4Alm() || eaAlmDev());
 const eaEspera = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("el teléfono no respondió")), ms))]);
 async function eaSub(){
   await avReg(); const reg = await eaEspera(navigator.serviceWorker.ready, 15000), k = avB64u(EA.clave); let sub = await reg.pushManager.getSubscription();
@@ -3564,7 +3565,7 @@ function eaPinta(){
   const act = `<button class="mini avon" type="button" data-ea="si"${dis}>Activar avisos</button>`;
   c.hidden = !(puede && !eaLee().no && (EA.msg || (!EA.on && Notification.permission !== "denied")));
   if(!c.hidden) c.innerHTML = EA.on ? `<b>Avisos de administración</b>${m}<div class="avx"><button class="mini" type="button" data-ea="ok">Entendido</button></div>`
-    : `<b>Recibe los avisos de administración</b><p class="avm">Por ejemplo, cuándo hay alguien en el almacén. Te llegan al teléfono aunque la app esté cerrada.</p>${m}<div class="avx">${act}<button class="mini" type="button" data-ea="no"${dis}>Ahora no</button></div>`;
+    : `<b>Recibe los avisos de administración</b><p class="avm">${f4Alm() ? "Para saber cuándo un vendedor te recuerda una pieza por recibir." : "Por ejemplo, cuándo hay alguien en el almacén."} Te llegan al teléfono aunque la app esté cerrada.</p>${m}<div class="avx">${act}<button class="mini" type="button" data-ea="no"${dis}>Ahora no</button></div>`;
   p.hidden = !(puede || ios);
   if(!p.hidden) p.innerHTML = ios ? `<p class="avm">Para recibir avisos en el iPhone, agrega la app a la pantalla de inicio (Compartir › Agregar a inicio) y ábrela desde ese ícono.</p>`
     : `<div class="avx"><b>Avisos en este teléfono</b>${EA.on ? `<button class="mini" type="button" data-ea="off"${dis}>Apagar</button>` : act}</div>${m}`;
