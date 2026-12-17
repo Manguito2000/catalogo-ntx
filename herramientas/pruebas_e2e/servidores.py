@@ -40,7 +40,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
             k_ = 'arch' if q.get('id') == 'archivar' else q.get('id'); F4[k_] = not F4.get(k_)
             r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': None, 'hoy': '2026-12-16'}
         elif a == 'f4cont':   # el sistema dice 10 de cada uno y hay 2 de MT608 sin despachar
-            c_, n_ = q['cod'], int(q['n']); H_ = F4.setdefault('cnt', {}); v_ = H_.get(c_); des = 2 if c_ == 'MT608' else 0; dif = n_ - 10 - des
+            c_, n_ = q['art'], int(q['n']); H_ = F4.setdefault('cnt', {}); v_ = H_.get(c_); des = 2 if c_ == 'MT608' else 0; dif = n_ - 10 - des
             e_ = 'cuadra' if not dif else 'diferencia' if v_ and v_['est'] != 'cuadra' else 'confirmar'
             H_[c_] = {'id': 'i' + c_, 'c': c_, 'n': n_, 'n1': v_['n1'] if v_ else n_, 'sis': 10, 'des': des, 'dif': dif, 'est': e_, 'ex': '', 'quien': 'Emerson', 'dia': '2026-12-17', 't': int(time.time()), 'tr': 0, 'imp': True}; r = cnt_()
         elif a == 'f4contmas': F4['ext'] = ['MT1004', 'C183A']; r = cnt_()

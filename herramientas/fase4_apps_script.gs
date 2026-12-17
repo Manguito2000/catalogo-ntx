@@ -299,7 +299,7 @@ function f4TarFija(q) {
    Cómo: 1) el almacén cuenta sin ver el sistema; 2) al guardar se compara con el stock del ALMACÉN PRINCIPAL + lo de notas por despachar (ya bajó del sistema,
      pero sigue en el estante); 3) si no cuadra, cuenta otra vez; 4) si se confirma, queda como «diferencia» y, si es importante, avisa a administración;
      5) administración corrige el inventario (variación relativa por la API v2, con la explicación y la fecha), pide recontar o lo deja así.
-     ?a=f4cont&cod=&n=          guarda un conteo               ?a=f4conts      lo de hoy (administración: además «difs»)
+     ?a=f4cont&art=&n=          guarda un conteo («art», no «cod»: cod es el código de acceso)               ?a=f4conts      lo de hoy (administración: además «difs»)
      ?a=f4contmas               lote de 5 más                   ?a=f4contadd&pc=A,B  agrega códigos (admin; pc=auto: 5 sugeridos)
      ?a=f4contx&pc=             quita un agregado (admin)       ?a=f4difres&id=&r=ok|no|rec&mo=   resuelve una diferencia (admin)
    Llamadas a Holded: 1 por conteo (se reusa 1 min), 3 por corrección y unas 5 al armar sugerencias (se reusan 12 h). Historial: hoja «Inventario contado». */
@@ -388,7 +388,7 @@ function f4ContLista(q, quien) {
   return r;
 }
 function f4ContGuarda(q, quien) {
-  var v = f4ContVigente(), c = f4Cod(q.cod), n = Number(q.n), hoy = f4Hoy(), avisa = null;
+  var v = f4ContVigente(), c = f4Cod(q.art || q.cod), n = Number(q.n), hoy = f4Hoy(), avisa = null;
   if (!v || v.cod.indexOf(c) < 0) return { estado: "error", msg: "Ese código no está en el conteo de hoy" };
   if (String(q.n || "") === "" || !isFinite(n) || n < 0 || n > 99999 || Math.floor(n) !== n) return { estado: "error", msg: "Escribe un número entero (0 si no hay)" };
   var p = f4Ids()[c]; if (!p) return { estado: "error", msg: "Ese código no está en el sistema" };

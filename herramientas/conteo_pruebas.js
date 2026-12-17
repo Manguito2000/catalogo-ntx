@@ -17,7 +17,7 @@ const ini=()=>{ahora=Date.parse("2026-12-17T14:00:00Z")/1000;hojas={};props={COB
  cfg={conteo:{id:"2026-12-17",codigos:["MT1","C1"],porque:{MT1:"Se vende mucho"}}};
  notas=[];for(let i=0;i<8;i++)notas.push({id:"n"+i,docNumber:"NE"+i,products:[{sku:"MT2",units:2},{sku:"R1",units:i<5?1:0}]});notas.push({docNumber:"NE9",products:[{sku:"R2",units:9}]});
  hoja("Despachos",vm.runInContext("F4_DESP",C)).f.push({Nota:"NE1",Estado:"por despachar","Líneas":'[["MT1",4]]',id:"z"},{Nota:"NE2",Estado:"salió","Líneas":'[["MT1",9]]',id:"y"});};
-const g=(c,n)=>C.f4ContGuarda({cod:c,n:String(n)},"emerson");
+const g=(c,n)=>C.f4ContGuarda({cod:"CLAVEDEEMERSON",art:c,n:String(n)},"emerson");
 // cuadra contando lo que está por despachar (10 en el sistema + 4 vendidas sin salir)
 ini();let r=g("MT1",14);A.equal(r.hechos.MT1.est,"cuadra");A.equal(r.hechos.MT1.des,4);A.equal(r.conteo.pq.MT1,"Se vende mucho");A.equal(r.difs,undefined);
 // no cuadra: primero confirma, no avisa; al confirmar avisa una vez

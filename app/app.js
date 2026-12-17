@@ -4593,7 +4593,7 @@ document.addEventListener("click", async e => {
     TA.busy = false; f4DesRender(); return; }
   if(k === "guarda" || k === "igual"){ const c = b.dataset.c, v = k === "igual" ? String(TA.d.hechos[c].n) : String(TA.num[c] != null ? TA.num[c] : (($("vDes").querySelector('[data-tan="' + c + '"]') || {}).value || "")).trim(); if(v === ""){ TA.msg = "Escribe la cantidad de " + c + " (0 si no hay)."; f4DesRender(); return; }
     TA.busy = true; const bt = btOcupa(b, "Guardando…", "Guardado");
-    try{ const r = await taSrv()("f4cont", { cod:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; if(r.conteo) TA.d.conteo = r.conteo; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
+    try{ const r = await taSrv()("f4cont", { art:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; if(r.conteo) TA.d.conteo = r.conteo; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
     TA.busy = false; f4DesRender(); return; }
   // administración
   if(k === "difs"){ AD.tab = "dif"; TA.msg = ""; admRender(); window.scrollTo(0, 0); taCarga().then(() => { admBadge(); admRender(); }); return; }
