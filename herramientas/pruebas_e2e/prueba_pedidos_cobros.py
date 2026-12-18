@@ -2,7 +2,7 @@
 Por entregar con efectivo y piezas, Historial con devoluciones, la tarjeta que se cierra con letrero y las pantallas en teléfonos angostos. Datos inventados."""
 import sys, json, time, urllib.request, urllib.parse
 from playwright.sync_api import sync_playwright
-OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; M = 'http://localhost:8702/exec?'; fallas = []
+OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; M = 'http://localhost:8702/exec?'; fallas = []
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + str(t))
     if not c: fallas.append(t)

@@ -4,8 +4,8 @@ import sys, base64
 from playwright.sync_api import sync_playwright
 OUT = '/tmp/ntx-e2e/capturas/'
 BASE = 'http://localhost:8701/catalogo-ntx/'
-URL = BASE + ('beta/' if '--todos' not in sys.argv else '')
-V2 = '--todos' not in sys.argv   # la versión de prueba trae Pedidos y Cobros en tándem (prueba_pedidos_cobros.py la revisa a fondo)
+URL = BASE
+V2 = True
 def adtab(pg, k): pg.evaluate("k => document.querySelector(`[data-ad=\"tab\"][data-k=\"${k}\"]`).click()", k)   # en la de prueba las subpestañas viven en la banda negra
 COD = 'PRUEBA-AAAA-BBBB-CCCC'
 fallas = []

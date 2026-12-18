@@ -27,7 +27,7 @@ const S = { linea:LINEAS[0].id, pp:{}, nuevo:null, q:"", brand:"", onlyStock:fal
 let db = null;
 /* (18 dic 2026) V2 = rediseño de Pedidos y Cobros + transiciones (bloque al final, V2). Solo se enciende en la versión de prueba (/beta/): aunque alguien publique la
    versión para todos, los vendedores siguen viendo lo de siempre. Para pasarlo a todos: V2 = true. (localStorage «ntx-v2» = 0 lo apaga en la prueba: lo usan las pruebas viejas.) */
-const V2 = (() => { try{ if(localStorage.getItem("ntx-v2") === "0") return false; }catch(e){} return window.NTX_SWU === "beta/sw.js" || window.NTX_V2 === 1; })();
+const V2 = (() => { try{ if(localStorage.getItem("ntx-v2") === "0") return false; }catch(e){} return true; })();
 const MODO = "vendedor", VEND = [], SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
 const EXT = MODO === "vendedor", LSE = "ntx-enviados", LSC = "ntx-codigo";
 const listo = () => EXT ? S.rol === "vendedor" : !!db && (S.rol === "total" || S.rol === "vendedor");
