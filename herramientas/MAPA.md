@@ -13,6 +13,8 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 4. «Salió» siempre lo marca una persona (almacén, Reinhard o el vendedor). Nunca por fecha ni por pago (solo las notas sin registro de despacho se dan por entregadas a los 3 días).
 5. Lo que ven vendedores y almacén: «el sistema» (no Holded), «Reinhard», y para piezas «confirmar» (no «recibir»).
 
+6. **El número de la nota manda.** Los pedidos se ordenan por su SO, pero almacén, cobros y carpeta trabajan con la NE: en Pedidos va siempre en placa negra (`p2Ne`, clase `.ne`); el SO, en texto normal. Rojo queda para «vencido» o «toca aquí» y azul para «presupuesto».
+
 ## Dónde vive cada cosa
 | Función | Puerta única | Enlaces que llevan ahí |
 |---|---|---|

@@ -5363,16 +5363,18 @@ function p2Info(x){
   if(x.est === "revisar") return "Administración lo revisa" + pz;
   return (x.ne || x.doc || "Entrando al sistema") + pz + fac;
 }
+/* la nota es el código con el que trabajan el almacén, los cobros y la carpeta: va en placa negra (el negro de la marca). Rojo no: en la app es «vencido» o «toca aquí»; azul tampoco: es «presupuesto» */
+const p2Ne = ne => ne ? `<em class="ne num">${esc(ne)}</em>` : "";
 const P2_PASOS = ["Recibido", "Nota", "Listo", "Salió"];
-function p2Barra(p, sub){ return `<div class="p2b" role="img" aria-label="Avance: ${p ? P2_PASOS[p - 1] : "sin enviar"}">${P2_PASOS.map((t, k) => `<span class="${k < p ? "si" : ""}${k === p - 1 ? " ya" : ""}"><i></i>${t}${sub ? `<small>${esc(sub[k] || "")}</small>` : ""}</span>`).join("")}</div>`; }
+function p2Barra(p, sub){ return `<div class="p2b" role="img" aria-label="Avance: ${p ? P2_PASOS[p - 1] : "sin enviar"}">${P2_PASOS.map((t, k) => `<span class="${k < p ? "si" : ""}${k === p - 1 ? " ya" : ""}"><i></i>${t}${sub ? `<small>${k === 1 ? p2Ne(sub[k]) : esc(sub[k] || "")}</small>` : ""}</span>`).join("")}</div>`; }
 function p2Boton(x, cls){
   const c = cls || "p2a", id = esc(x.id);
   return x.btn === "cont" ? `<button type="button" class="${c}" data-act="hret" data-id="${esc(x.esp.id)}">Continuar</button>` : x.btn === "otra" ? `<button type="button" class="${c}" data-p2="otra" data-id="${id}">Enviar de nuevo</button>`
     : x.btn === "ret" ? `<button type="button" class="${c}" data-p2="ret" data-n="${esc(x.ne)}">Ya lo retiré</button>` : x.btn === "quita" ? `<button type="button" class="${c}" data-f5="mq" data-id="${id}">Quitar</button>` : "";
 }
-const p2Card = x => `<article class="p2c" data-k="${esc(x.id)}"><div class="p2h"><button type="button" class="p2o" data-p2="det" data-id="${esc(x.id)}"><b>${esc(x.cli)}</b><small class="num">${esc(p2Info(x))}</small></button>${x.pre && !x.btn ? `<span class="st az">Presupuesto</span>` : ""}${p2Boton(x)}</div>${x.pre || x.anu ? "" : p2Barra(x.p)}</article>`;
+const p2Card = x => `<article class="p2c" data-k="${esc(x.id)}"><div class="p2h"><button type="button" class="p2o" data-p2="det" data-id="${esc(x.id)}"><b>${esc(x.cli)}</b><small class="num">${x.ne && !x.esp ? p2Ne(x.ne) + " " + esc(p2Info(x).slice(x.ne.length).replace(/^ · /, "")) : esc(p2Info(x))}</small></button>${x.pre && !x.btn ? `<span class="st az">Presupuesto</span>` : ""}${p2Boton(x)}</div>${x.pre || x.anu ? "" : p2Barra(x.p)}</article>`;
 const p2Sale = x => x.ts || x.t;
-const p2Fila = (x, larga) => `<button type="button" class="p2r" data-p2="det" data-id="${esc(x.id)}"><span><b>${esc(x.cli)}</b><small class="num">${esc(x.ne)} · ${larga && x.ts ? "salió " + (/^(hoy|ayer)/.test(p2Cuando(x.ts)) ? "" : "el ") : ""}${esc(p2Cuando(p2Sale(x)))}${larga && x.pz ? " · " + p2Pz(x.pz) : ""}</small></span>${x.n ? (x.cob ? `<span class="st ok">Cobrada</span>` : `<span class="st no">Por cobrar</span>`) : ""}${V2_SIG}</button>`;
+const p2Fila = (x, larga) => `<button type="button" class="p2r" data-p2="det" data-id="${esc(x.id)}"><span><b>${esc(x.cli)}</b><small class="num">${p2Ne(x.ne)} ${larga && x.ts ? "salió " + (/^(hoy|ayer)/.test(p2Cuando(x.ts)) ? "" : "el ") : ""}${esc(p2Cuando(p2Sale(x)))}${larga && x.pz ? " · " + p2Pz(x.pz) : ""}</small></span>${x.n ? (x.cob ? `<span class="st ok">Cobrada</span>` : `<span class="st no">Por cobrar</span>`) : ""}${V2_SIG}</button>`;
 const p2Dev = () => typeof f5Ok === "function" && f5Ok() ? v2Puente('data-p2="dev"', "¿Te devolvieron una pieza?", "Regístrala en Cobros") : "";
 
 /* ---------- Pedidos: pantallas ---------- */
