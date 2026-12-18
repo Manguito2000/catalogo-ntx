@@ -6,6 +6,12 @@ F3 = {'conv': 0, 'ent': [], 'pend': [{'r': 'abc123', 'et': 'iPhone · Safari', '
 F4 = {'av': {}, 'desp': [], 'log': []}
 F5 = {'casos': [], 'fotos': [], 'bor': 0}
 ADC = {'cob': []}   # Admin › Cobros de mentira   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
+V2 = {'on': 0, 'sal': {}}   # rediseño de Pedidos (18 dic 2026): ?a=_v2&v=1 enciende pedidos en todos los estados; v=2 además simula el receptor viejo (sin «Ya lo retiré»)
+def v2ped():
+    t = int(time.time()); P = lambda i, h, est, doc, tot, cli, lin, nota='', sal=0, **k: dict({'id': i, 'ts': t - h * 3600, 'est': est, 'doc': doc, 'total': tot, 'cliente': cli, 'tipo': 'pedido', 'tarifa': 'USD', 'lin': lin, 'obs': '', 'nota': nota, 'bor': 0, 'sal': 2 if nota in V2['sal'] else sal}, **k)
+    return [P('v1', 2, 'holded', 'SO260101', 150, 'REPUESTOS LA 5', '12 C251A, 3 MT1'), P('v2', 20, 'holded', 'SO260098', 310, 'ELECTRIASIA', '6 MT1004, 12 C251A', 'NE0102', 1), P('v3', 26, 'holded', 'SO260095', 88, 'REPUESTOS LA 5', '8 MT608', 'NE0103', 1),
+            P('v4', 110, 'holded', 'SO260080', 120.5, 'ELECTRIASIA', '2 MT1, 4 MT3', 'NE4180', 1), P('v5', 240, 'holded', 'SO260061', 80, 'ELECTRIASIA', '2 MT3', 'NE4101', 1), P('v6', 30, 'holded', 'PE260012', 60, 'ELECTRIASIA', '4 MT1', tipo='presupuesto'),
+            P('v7', 50, 'holded', 'SO260070', 40, 'CLIENTE BORRADO', '2 MT1', bor=1)]
 def f5caso(c):
     return dict(id=c['id'], ven='Vendedor Prueba', tag='prueba', t=c.get('t0', 0) or int(time.time()), cli=c['cli'], nota=c.get('nota', ''), tipo=c.get('t', 'g'), l=c['l'], mot=c['mot'], prop=c.get('prop', 'a'),
                 est=c.get('est', 'p'), com=c.get('com', ''), res=c.get('res', ''), nf=sum(1 for f in F5['fotos'] if f == c['id']), hol=c.get('hol', 0), tsr=c.get('tsr', 0), rec=c.get('rec', 0), ok=c.get('ok', []), cid=c.get('cid', ''), hdoc=c.get('hdoc', ''), ent=c.get('ent', 0), ea=c.get('ea', ''), en=c.get('en', 0), rm=c.get('rm', 0), rp=c.get('rp', ''), gu=c.get('gu', 0), rb=c.get('rb', ''), nd=c.get('nd', ''), ndn=c.get('ndn', ''))
@@ -78,6 +84,7 @@ class Mock(http.server.BaseHTTPRequestHandler):
             for d_ in F4['desp']:
                 if d_['id'] == q['id']: d_['listo'] = int(time.time()) if q.get('m') != '0' else 0
             F4['lis'] = [d_ for d_ in F4['desp'] if d_.get('listo')]; r = {'estado': 'ok', 'desp': F4['desp'], 'avisados': 1}
+        elif a == 'f4listos' and V2['on']: r = {'estado': 'ok', 'listos': [] if 'NE0102' in V2['sal'] else [{'id': 'x2', 'num': 'NE0102', 'cli': 'ELECTRIASIA', 'l': [['MT1004', 6]], 'listo': int(time.time()) - 5400}], 'sal': V2['sal']}
         elif a == 'f4listos': r = {'estado': 'ok', 'listos': [{'id': d_['id'], 'num': d_['num'], 'cli': d_['cli'], 'l': d_['l'], 'listo': d_['listo']} for d_ in F4['desp'] if d_.get('listo') and d_['est'] == 'por despachar']}
         elif a == 'f4camnew':
             import json as _j
@@ -159,6 +166,12 @@ class Mock(http.server.BaseHTTPRequestHandler):
             for e in F3['ent']:
                 if e['id'] == q.get('id'): m = float(q.get('m', 0)); e.update({'est': 'recibida' if abs(m - e['total']) < 0.01 else 'diferencia', 'rec': m, 'tr': int(time.time()), 'nota': q.get('n', '')})
             r = {'estado': 'ok', 'ent': F3['ent']}
+        elif a == '_v2': V2['on'] = int(q.get('v', 1)); V2['sal'] = {'NE4180': int(time.time()) - 4 * 86400, 'NE4101': int(time.time()) - 9 * 86400}; r = {'estado': 'ok'}
+        elif a == 'misped' and V2['on']: r = {'estado': 'ok', 'ped': v2ped()}
+        elif a == 'f4retira' and V2['on'] == 2: self.send_response(200); self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers(); self.wfile.write(b'<html>receptor viejo</html>'); return
+        elif a == 'f4retira':
+            if q.get('m') == '0': V2['sal'].pop(q['num'], None); r = {'estado': 'ok', 'ret': 0}
+            else: V2['sal'][q['num']] = int(time.time()); r = {'estado': 'ok', 'ret': V2['sal'][q['num']]}
         elif a == 'misped': r = {'estado': 'ok', 'ped': [{'id': 'borrado1', 'ts': int(time.time()) - 3600, 'est': 'holded', 'doc': 'SO260150', 'total': 50, 'cliente': 'CLIENTE BORRADO', 'tipo': 'pedido', 'tarifa': 'USD', 'lin': '4 MT1', 'obs': '', 'nota': '', 'bor': 1}] if F5['bor'] else []}
         elif q.get('p'): r = {'estado': 'holded', 'doc': 'SO260100', 'total': 34, 'obs': ''}
         else: r = {'estado': 'ok', 'cobros': [], 'sol': [], 'ret': [], 'tasas': []}

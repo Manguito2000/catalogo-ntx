@@ -2,7 +2,7 @@
 pieza de esta nota u otra nota (o por código si la nota es vieja), resumen, envío junto con el cobro y devolución sin pago."""
 import sys, json, urllib.request
 from playwright.sync_api import sync_playwright
-OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
+OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
 fallas = []
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + t)

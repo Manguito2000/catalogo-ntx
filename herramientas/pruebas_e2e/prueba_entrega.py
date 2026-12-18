@@ -1,7 +1,7 @@
 """Entrega y recibo de la pieza devuelta (17 dic 2026): lista «Piezas por entregar» del vendedor, marcar a quién se la dio, recordatorio, y «Piezas por confirmar» del almacén."""
 import sys
 from playwright.sync_api import sync_playwright
-OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
+OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
 fallas = []
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + t)

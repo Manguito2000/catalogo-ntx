@@ -1,7 +1,7 @@
 """Devolución estándar (Pedidos › Devoluciones) con varias piezas de dos notas (17 dic 2026)."""
 import sys
 from playwright.sync_api import sync_playwright
-BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; OUT = '/tmp/ntx-e2e/capturas/'; fallas = []
+BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; OUT = '/tmp/ntx-e2e/capturas/'; fallas = []
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + t)
     if not c: fallas.append(t)

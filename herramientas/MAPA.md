@@ -1,0 +1,46 @@
+# Mapa de la app: qué hay en cada pestaña y desde dónde se llega
+
+**Para qué sirve.** El 17 de diciembre de 2026 las devoluciones pasaron a Cobros, pero en Pedidos quedó el botón grande de antes, y en Clientes el formulario
+viejo. Antes de mover, crear o quitar algo, busca aquí en qué otros sitios aparece y cambia **todos** en el mismo paso. Al terminar, actualiza esta tabla.
+
+Estado: lo de abajo es la versión nueva (**V2**), que hoy solo se enciende en `/beta/`. Con V2 apagado sigue la versión de siempre.
+Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `armar.py`; después se puede borrar lo que ya no se usa (lista al final).
+
+## Reglas
+1. **Una función, una puerta.** Las demás pestañas solo llevan hasta ella (un enlace), no la repiten.
+2. **El símbolo o el botón lo dicen; sin títulos que repitan.** Si la barra verde ya dice «Listo», no hay sección «Listos».
+3. **Solo hay botón donde le toca a quien mira.** El número rojo cuenta esos botones, nada más.
+4. «Salió» siempre lo marca una persona (almacén, Reinhard o el vendedor). Nunca por fecha ni por pago (solo las notas sin registro de despacho se dan por entregadas a los 3 días).
+5. Lo que ven vendedores y almacén: «el sistema» (no Holded), «Reinhard», y para piezas «confirmar» (no «recibir»).
+
+## Dónde vive cada cosa
+| Función | Puerta única | Enlaces que llevan ahí |
+|---|---|---|
+| Armar un pedido (piezas, precios, stock) | Pedidos › Pedido nuevo | Clientes › «Hacer un pedido», «Repetir»; Mis pedidos › «Continuar» |
+| Cómo va un pedido · guardados sin enviar · anulados | Pedidos › Mis pedidos (una sola lista) | «Ver mis pedidos» al enviar |
+| «Ya lo retiré» | Mis pedidos (tarjeta con «Listo» y detalle) | — |
+| «Ya salió» | Almacén › Por despachar | Admin › Hoy › Por despachar; Admin › Pedidos, en el aviso «Nota creada» |
+| Registrar un pago | Cobros › Pendientes › la nota | Clientes › «Cobrar»; detalle del pedido › «Abrir la NE… en Cobros» |
+| Registrar una devolución (también de notas cobradas) | Cobros › «Registrar una devolución» o dentro de la nota | Pedidos, al pie; Clientes › el cliente; `#devol` |
+| Llevar efectivo y piezas a la oficina | Cobros › Por entregar | — |
+| Recibos, corregir o anular un cobro, devoluciones y su decisión | Cobros › Historial | Por entregar › tocar un cobro |
+| Devolución rechazada (aviso) | Cobros › Pendientes, arriba, hasta «Entendido» | — |
+| Aprobar o rechazar devoluciones | Admin › Devoluciones; con pago, en la tarjeta de Admin › Cobros | Admin › Hoy › «Te toca a ti» |
+| Estado de cuenta, últimas compras, carpeta de PDF, catálogos para compartir | Clientes | — |
+
+## Código (todo en `fuente/app.js`, bloque `/*V2*/ … /*FIN-V2*/`; estilos en `fuente/app.html`, mismo nombre)
+* Pedidos: `p2Lista`, `p2DetHtml`, `p2SalHtml`; los pasos salen de `p2X`. Cobros: `dvBuscaHtml` (buscar la nota), `cbFormHtml` (nota cobrada), `dvPregunta` (qué espera el cliente), `cbEntHtml`, `dvHistHtml`.
+* Cabecera: `v2Cab` (interruptor `#sw2` y subpestañas `#sub2`, que tocan los botones de siempre, escondidos).
+* Receptor: `?a=f4retira` y las fechas de salida en `?a=f4listos` (`fase4_apps_script.gs`). Con el receptor viejo la app funciona; solo «Ya lo retiré» responde que todavía no se puede.
+
+## Transiciones (MV)
+Cada función que pinta una pantalla está envuelta con `mvCon(...)`. El envoltorio compara dónde estaba y dónde quedó (`mvLugar`), y anima solo:
+1. **Página o pestaña**: lo que se veía se retira y lo nuevo entra; de lado entre pestañas, hacia adentro al abrir, hacia afuera al cerrar. La banda negra crece o se encoge.
+2. **Tarjeta resuelta**: queda 1,2 s en su sitio, en verde, diciendo qué pasó («✓ Registrado en Holded · NE4180 · cliente · monto»); luego se cierra y las demás suben. El texto sale de `MV_LAB`
+   según el botón tocado: **si agregas un botón que resuelve una tarjeta, ponle su texto ahí**. Si otra tarjeta se va porque se refrescaron los datos, se cierra suave y sin letrero.
+3. **Hojas y visores** (perfil, foto, recibo, vista previa): entran y salen suave.
+
+Una pantalla nueva: envuélvela con `mvCon`, dale su lugar en `mvLugar` y, si tiene tarjetas, agrégalas a `MV_SEL` y `mvKey`. Con «reducir movimiento» del teléfono no hay animaciones.
+
+## Para borrar cuando V2 sea la versión de todos
+Formulario y lista `#devol` (`f5FormHtml`, `f5ListaHtml`, `#vDev`), `renderEnv` de las fases 1 y 5, `renderEspera` como pestaña, botón `#navMis`, aviso «Listo para retirar» de `f4Ban`, `.cbdevh`, y las pruebas `prueba_dev_*.py` y `prueba_entrega.py` que miran la versión anterior.

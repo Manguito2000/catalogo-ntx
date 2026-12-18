@@ -25,6 +25,9 @@ const cname = c => !c ? "Sin cliente" : c.nuevo ? (c.nombreNuevo || "").trim() +
 const S = { linea:LINEAS[0].id, pp:{}, nuevo:null, q:"", brand:"", onlyStock:false, tarifa:"usd", tipo:"pedido", cart:{}, cliente:null, nota:"", cq:"", desc:{modo:"no",pct:10}, rol:"cargando", yo:null, vend:{}, accesos:[], esDueno:false,
             precios:null, fecha:null, clientes:[], pedidos:null, dbOk:null, enviado:null, sending:false, err:"" };
 let db = null;
+/* (18 dic 2026) V2 = rediseño de Pedidos y Cobros + transiciones (bloque al final, V2). Solo se enciende en la versión de prueba (/beta/): aunque alguien publique la
+   versión para todos, los vendedores siguen viendo lo de siempre. Para pasarlo a todos: V2 = true. (localStorage «ntx-v2» = 0 lo apaga en la prueba: lo usan las pruebas viejas.) */
+const V2 = (() => { try{ if(localStorage.getItem("ntx-v2") === "0") return false; }catch(e){} return window.NTX_SWU === "beta/sw.js" || window.NTX_V2 === 1; })();
 const MODO = "vendedor", VEND = [], SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxvUyAOUvl4o_Ka9ZwmBZwb2aFtGDuVFb6A8nCdDOHhGg-sxsh9M6sNHZ26WNBiSusarQ/exec";
 const EXT = MODO === "vendedor", LSE = "ntx-enviados", LSC = "ntx-codigo";
 const listo = () => EXT ? S.rol === "vendedor" : !!db && (S.rol === "total" || S.rol === "vendedor");
@@ -204,7 +207,7 @@ function renderPed(){
     return;
   }
   const lines = cartLines();
-  if(!lines.length){ el.innerHTML = `${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}<div class="box"><p class="hint">Todavía no has agregado piezas. Vuelve al catálogo y toca AGREGAR en las que necesites.</p></div><button class="send" data-act="cat">IR AL CATÁLOGO</button>`; return; }
+  if(!lines.length){ el.innerHTML = `${(S.quit || []).length ? `<div class="msg">Se quitaron del pedido por no tener stock: ${S.quit.map(esc).join(", ")}.</div>` : ""}<div class="box"><p class="hint">Todavía no has agregado piezas. ${V2 ? "Búscalas" : "Vuelve al catálogo"} y toca AGREGAR en las que necesites.</p></div><button class="send" data-act="cat">${V2 ? "BUSCAR PIEZAS" : "IR AL CATÁLOGO"}</button>`; return; }
   const cl = S.cliente && S.cliente.nuevo
     ? `<div class="sel"><span>Cliente nuevo<small>Llega al sistema a nombre de CLIENTE NUEVO y administración lo registra.</small></span><button class="txt" data-act="clx">Cambiar</button></div>
        <input class="fld" id="cn" type="text" autocomplete="off" placeholder="Nombre del cliente nuevo" value="${esc(S.cliente.nombreNuevo || "")}" aria-label="Nombre del cliente nuevo">
@@ -234,7 +237,7 @@ function renderPed(){
     ${S.err ? `<div class="msg">${esc(S.err)}</div>` : ""}
     ${f2Cotiza()}${sendCtl(can)}
     <p class="hint" id="sendHint">${sendHint()}</p>
-    <button class="ghost hold" data-act="hold">Guardar en espera (sin enviar)</button>
+    <button class="ghost hold" data-act="hold">${V2 ? "Guardar para después (sin enviar)" : "Guardar en espera (sin enviar)"}</button>
     ${db || EXT ? "" : `<div class="box"><pre class="copy" id="cp">${esc(orderText(buildOrder()))}</pre><button class="ghost" data-act="copy">Copiar resumen</button></div>`}
     <button class="ghost" data-act="vaciar">Vaciar pedido</button>`;
   if(!S.cliente) renderSug();
@@ -250,7 +253,7 @@ function holdTotal(o, t){ const pct = o.desc && o.desc.modo === "contado" ? 15 :
 function aEspera(){ if(!cartLines().length) return;
   S.espera = [{ id:Date.now().toString(36) + Math.random().toString(36).slice(2,6), creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...(S.espera || [])];
   guardaEspera(); RIF = null; rifGuarda(); S.cart = {}; S.cliente = null; S.cq = ""; S.nota = ""; S.ff = false; S.ffc = ""; S.desc = {modo:"no",pct:10}; S.tipo = "pedido"; S.quit = []; S.ajus = []; S.err = null; S.enviado = null; S.retMsg = "";
-  save(); renderGrid(); renderBar(); S.envTab = "espera"; S.espMsg = "Pedido guardado en espera. No se envió: cuando el cliente decida la tarifa, tócalo aquí y envíalo."; go("enviados"); }
+  save(); renderGrid(); renderBar(); S.envTab = "espera"; S.espMsg = V2 ? "Pedido guardado, sin enviar. Cuando el cliente decida, toca «Continuar»." : "Pedido guardado en espera. No se envió: cuando el cliente decida la tarifa, tócalo aquí y envíalo."; go("enviados"); }
 function retomar(id){ const o = (S.espera || []).find(x => x.id === id); if(!o) return;
   S.espera = S.espera.filter(x => x.id !== id);
   if(cartLines().length) S.espera = [{ id:Date.now().toString(36) + "c", creado:new Date().toISOString(), cliente:S.cliente, cart:{...S.cart}, tipo:S.tipo, desc:{...S.desc}, nota:S.nota, ff:S.ff, ffc:S.ffc, linea:S.linea, rif:S.cliente && S.cliente.nuevo ? RIF : null }, ...S.espera]; /* el pedido que estaba en curso no se pierde: pasa a espera */
@@ -362,7 +365,7 @@ function route(){
   if(v === "catalogo" && prev && prev !== "catalogo") vuelvePos();
 }
 const go = h => {
-  const cur = VISTA || "catalogo";
+  const cur = VISTA || "catalogo"; if(V2) mvPre(h);
   if(cur === "catalogo" && h !== "catalogo") guardaPos();
   if(h !== "catalogo" || cur === "catalogo") window.scrollTo(0,0);
   if(location.hash.replace("#","") === h) route(); else location.hash = h;
@@ -453,7 +456,7 @@ document.addEventListener("input", e => {
     const h = $("sendHint"); if(h) h.textContent = sendHint(); }
   else if(e.target.id === "nota"){ S.nota = e.target.value; save(); }
 });
-window.addEventListener("hashchange", route);
+{ const r0 = route; window.addEventListener("hashchange", () => { if(!V2){ r0(); return; } if(["clientes", "devol", "despachos"].indexOf(location.hash.replace("#", "")) < 0) route(); }); }   // esas tres vistas avisan por su cuenta
 /* en PC, las barras de líneas y de marcas se mueven con la rueda del mouse o arrastrando, como con el dedo en el teléfono */
 document.querySelectorAll(".scroller").forEach(sc => {
   sc.addEventListener("wheel", e => {
@@ -598,7 +601,7 @@ const cbIvaR = n => { const t = n && n.fac ? cbNeto(n) : 0; return t > 0 ? cbIva
 const cbRet = n => (CB.ret && CB.ret[n.id]) || null;
 const cbIvaDe = (n, neto) => { const iva = r2(neto * cbIvaR(n)), rt = (cbRet(n) || {}).rt || 0, ret = r2(iva * rt / 100); return { iva, rt, ret, paga:r2(iva - ret) }; };
 const cbSolDe = n => (CB.sol || []).find(q => q.n === n.id && q.est === "pendiente") || null;
-const cbNotas = () => { const L = (S.nt || []).map(NT); if(CB.adNota && VISTA === "admin" && !L.some(n => n.id === CB.adNota[0])) L.push(NT(CB.adNota)); return L; };   // + la nota que cobra administración
+const cbNotas = () => { const L = (S.nt || []).map(NT); if(CB.adNota && VISTA === "admin" && !L.some(n => n.id === CB.adNota[0])) L.push(NT(CB.adNota)); if(CB.dvRow && !L.some(n => n.id === CB.dvRow[0])) L.push(NT(CB.dvRow)); return L; };   // + la nota que cobra administración
 const cbCliente = id => { const c = (S.clientes || []).find(x => x.id === id); return c ? c.n : (CB.adCli && CB.adCli[id]) || ((S.nt || []).find(r => r[2] === id && r[14]) || [])[14] || "Cliente"; };   // r[14]: nombre del cliente que manda refrescar_datos.py (notas de clientes fuera de la cartera, por etiqueta de la nota o del cliente)
 /* IVA ya cobrado de una nota facturada (cobros no anulados) y lo que falta: el IVA no va a Holded, solo se lleva aquí */
 const cbIvaRec = n => CB.adX && n && n.id === CB.adX.id && VISTA === "admin" ? r2(CB.adX.ivr || 0) : r2(cbCobros().filter(c => c.n === n.id && c.est !== "anulado" && c.est !== "rechazo").reduce((s, c) => s + (Number(c.iv) || 0), 0));
@@ -1762,7 +1765,7 @@ async function cbFlush(){
     if(o.est !== "cola") continue;
     const r = await cbEnviar(o); if(r.net) break;
     if(r.ok){ CB.cola = CB.cola.filter(x => x.id !== o.id); cbCambioRec(o, r.cobro); cbMerge(r.cobro); }
-    else { o.est = "rechazo"; o.obs = r.err; CB.avisos.push("El cobro " + (o.rec || "") + " de " + (o.cn || "un cliente") + " (" + money(o.nom) + ") no quedó registrado en administración: " + r.err + " Sigue a la vista en «Por entregar»."); }
+    else { o.est = "rechazo"; o.obs = r.err; CB.avisos.push("El cobro " + (o.rec || "") + " de " + (o.cn || "un cliente") + " (" + money(o.nom) + ") no quedó registrado en administración: " + r.err + " Sigue a la vista en " + (V2 ? "el Historial." : "«Por entregar».")); }
   }
   cbSave(); CB.flushing = false;
 }
@@ -1795,7 +1798,7 @@ function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota 
 /* ---------- guardar ---------- */
 async function cbGuardar(){
   const x = cbSaldoNota(); if(!x || CB.busy) return; const c = cbCalc(x.n, CB.f, x.saldo);
-  if(c.nom <= 0 && cbDevHay() && cbDevOk()){ CB.busy = true; const dv = cbDevSnap(x.n); await cbDevCola(dv, ""); CB.busy = false; cbCapLimpia(); CB.f = cbF0(); CB.nota = null; CB.msgOk = "Devolución enviada a administración (" + cbDevRes(dv.l) + ", nota " + x.n.num + "). Mira qué decidió en Pedidos › Devoluciones y garantías."; cobRender(); window.scrollTo(0, 0); return; }
+  if(c.nom <= 0 && cbDevHay() && cbDevOk()){ CB.busy = true; const dv = cbDevSnap(x.n); await cbDevCola(dv, ""); CB.busy = false; if(V2){ dvFin(dv, x.n); return; } cbCapLimpia(); CB.f = cbF0(); CB.nota = null; CB.msgOk = "Devolución enviada a administración (" + cbDevRes(dv.l) + ", nota " + x.n.num + "). Mira qué decidió en Pedidos › Devoluciones y garantías."; cobRender(); window.scrollTo(0, 0); return; }
   const ajG = cbAjAdm(x, r2(x.saldo - c.bv));
   if(cbFpFalta() || cbFpFutura() || cbCapMal(x.n, c)) return;
   if(c.nom <= 0 || (c.bv > x.saldo + 0.5 && !ajG) || c.iv > cbIvaPend(x.n) + 0.5 || (!esB(x.n) && c.bs > 0 && !(cbNum(CB.f.ta) > 0))) return;
@@ -3658,7 +3661,7 @@ function f1Lbl(b){
   if(/^Volver$/i.test(t) || t.length > 22) t = F1_TIT[VISTA] || "Atrás";
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-const f1Sucio = () => !!((typeof F5 !== "undefined" && VISTA === "devol" && F5.form && (F5.form.nota || F5.form.mot || (F5.form.l || []).length || (F5.form.fotos || []).length)) || (typeof CB !== "undefined") && ((CB.nota && !CB.ok && ["ef", "us", "ze", "mp", "bs", "bsb", "rf", "nv"].some(k => String((CB.f || {})[k] || "").trim())) || (CB.fac && String(CB.facTxt || "").trim())));
+const f1Sucio = () => !!((V2 && CB.nota && !CB.ok && CB.dev && CB.dev.l.length) || (typeof F5 !== "undefined" && VISTA === "devol" && F5.form && (F5.form.nota || F5.form.mot || (F5.form.l || []).length || (F5.form.fotos || []).length)) || (typeof CB !== "undefined") && ((CB.nota && !CB.ok && ["ef", "us", "ze", "mp", "bs", "bsb", "rf", "nv"].some(k => String((CB.f || {})[k] || "").trim())) || (CB.fac && String(CB.facTxt || "").trim())));
 function f1Sync(){
   const v = VISTA || "catalogo", hb = $("hBack"), t = $("ttl"); if(!hb || !t) return;
   if(v === "pedido" && F1.last === "catalogo") F1.desdeCat = true; else if(v !== "pedido") F1.desdeCat = false;
@@ -3828,9 +3831,9 @@ renderPed = function(){
   const res = `${esc(cname(o.cliente))} · ${o.unidades} ${o.unidades === 1 ? "pieza" : "piezas"} · ${money(r.total || o.total)}`;
   let box = "";
   if(r.e === "enviando") box = `<div class="okb"><b>Enviando ${tl}…</b>${res}</div>`;
-  else if(r.e === "holded") box = `<div class="okb"><b>${tp} recibido · ${esc(r.doc)}</b>${res}\nYa está en el sistema. Su avance lo ves en la pestaña Pedidos.</div>`;
-  else if(r.e === "cola") box = `<div class="okb"><b>${tp} recibido</b>${res}\nEntra al sistema en unos minutos. Su número aparece en la pestaña Pedidos.</div>`;
-  else if(r.e === "revisar") box = `<div class="okb"><b>${tp} recibido</b>${res}</div><div class="msg"><b>Tiene un detalle:</b> ${esc(r.obs || "")}\nAdministración ya lo ve. Si hace falta, corrígelo en el catálogo y envíalo de nuevo.</div>`;
+  else if(r.e === "holded") box = `<div class="okb"><b>${tp} recibido · ${esc(r.doc)}</b>${res}\nYa está en el sistema. Su avance lo ves en ${V2 ? "Mis pedidos" : "la pestaña Pedidos"}.</div>`;
+  else if(r.e === "cola") box = `<div class="okb"><b>${tp} recibido</b>${res}\nEntra al sistema en unos minutos. Su número aparece en ${V2 ? "Mis pedidos" : "la pestaña Pedidos"}.</div>`;
+  else if(r.e === "revisar") box = `<div class="okb"><b>${tp} recibido</b>${res}</div><div class="msg"><b>Tiene un detalle:</b> ${esc(r.obs || "")}\nAdministración ya lo ve. Si hace falta, corrígelo${V2 ? "" : " en el catálogo"} y envíalo de nuevo.</div>`;
   else if(r.e === "local") box = `<div class="msg"><b>Sin señal.</b> El ${tl} de ${res} quedó guardado en este teléfono y se envía solo al volver la conexión. Puedes seguir trabajando.</div>`;
   else box = `<div class="msg"><b>No se pudo enviar.</b> ${esc(r.msg || "")}\nEnvíalo por WhatsApp con el botón de abajo.</div><a class="ghost" href="${esc(waHref(o))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
   $("vPed").innerHTML = `<div class="envres">${box}<button class="send" data-act="nuevo">Hacer otro pedido</button><button class="ghost" data-act="verped">Ver mis pedidos</button></div>`;
@@ -4431,13 +4434,13 @@ const f4Llegaron = () => f4Ok() && S.precios ? Object.keys(F4.av).filter(c => BY
 const LI = { l:[] };
 async function liCarga(){
   if(S.rol !== "vendedor" || !S.yo || (typeof f4Alm === "function" && f4Alm()) || navigator.onLine === false) return;
-  try{ const r = await cbSrv("f4listos"); if(r && r.estado === "ok"){ const antes = JSON.stringify(LI.l); LI.l = r.listos || []; if(JSON.stringify(LI.l) !== antes) f4Ban(); } }catch(e){}
+  try{ const r = await cbSrv("f4listos"); if(r && r.estado === "ok"){ const antes = JSON.stringify(LI.l); LI.l = r.listos || []; if(r.sal) LI.s = r.sal; if(JSON.stringify(LI.l) !== antes) f4Ban(); } }catch(e){}
 }
 function f4Ban(){
   let el = $("f4ban"); if(!el){ el = document.createElement("div"); el.id = "f4ban"; const v = $("vCat"); if(!v) return; v.insertBefore(el, v.firstChild); }
   const L = f4Llegaron(); let h = "";
   if(L.length) h += `<div class="okb f4ll"><b>Ya hay stock de lo que pediste que te avisáramos</b>${L.map(c => `<button class="tg asp" data-act="goto" data-c="${esc(c)}">${esc(c)} · ${stock(c)} disp. ›</button>`).join(" ")}<div class="f"><button class="txt" data-f4="llok">Entendido</button></div></div>`;
-  if(LI.l.length && !f4Alm()) h += `<div class="okb f4ll"><b>Listo para retirar en el almacén (${LI.l.length})</b>${LI.l.map(d => `<p class="hint"><b class="num">${esc(d.num)}</b> · ${esc(d.cli)} · desde las ${esc(faHora(d.listo))}</p>`).join("")}</div>`;
+  if(LI.l.length && !f4Alm() && !V2) h += `<div class="okb f4ll"><b>Listo para retirar en el almacén (${LI.l.length})</b>${LI.l.map(d => `<p class="hint"><b class="num">${esc(d.num)}</b> · ${esc(d.cli)} · desde las ${esc(faHora(d.listo))}</p>`).join("")}</div>`;
   el.innerHTML = h; el.hidden = !h; mdSync();
 }
 const _f4Grid = renderGrid;
@@ -5319,4 +5322,487 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("click", e => { if(e.target.closest('[data-act="salir"]')){ try{ if(window.caches) caches.delete(CD_CACHE); }catch(_){} CD.cache = {}; CD.files = {}; } }, true);
 /*FIN-FASE4B*/
+/*V2*/
+/* ---------- Pedidos y Cobros en tándem (18 dic 2026, versión de prueba) ----------
+   Mapa de lo que hace cada pestaña: herramientas/MAPA.md (léelo antes de mover algo de sitio).
+   · PEDIDOS: arriba el interruptor «Pedido nuevo | Mis pedidos». «Catálogo» deja de ser una pestaña: es la parte de Pedidos donde se arma el pedido.
+     Mis pedidos es una sola lista; la barra (Recibido · Nota · Listo · Salió) dice cómo va y solo hay botón donde le toca al vendedor.
+   · COBROS Y DEVOLUCIONES: Pendientes · Por entregar (efectivo y piezas) · Historial (recibos y devoluciones). Única puerta para devolver, también de notas cobradas.
+   · TRANSICIONES (MV): al cerrar una página o pestaña, la pantalla se retira y entra la otra; la tarjeta que se resuelve dice qué pasó, se cierra y las demás suben.
+   Todo va dentro de «if(V2)»: si V2 es falso, nada de esto existe para los vendedores. */
+const P2 = { det:null, sal:false, q:"", ult:"catalogo", s:{}, mio:{} };
+const V2_IC = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const V2_SIG = V2_IC('<path d="M9 5l7 7-7 7"/>'), V2_DEV = V2_IC('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), V2_OK = V2_IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), V2_LUPA = V2_IC('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>');
+const v2Puente = (attr, t, s) => `<button type="button" class="v2p" ${attr}>${V2_DEV}<span><b>${t}</b><small>${s}</small></span>${V2_SIG}</button>`;
+const v2Tpl = h => { const t = document.createElement("template"); t.innerHTML = h; return t; };
+
+/* ---------- Pedidos: datos ---------- */
+const p2Num = l => String(l || "").split(" · ").reduce((s, t) => { const k = /^(\d+) ×/.exec(t); return s + (k ? Number(k[1]) : 0); }, 0);
+const p2Pz = n => n + (n === 1 ? " pieza" : " piezas");
+function p2Cuando(t, conHora){ if(!t) return ""; const d = new Date(t), h = new Date(), k = x => x.toDateString(); if(isNaN(d)) return "";
+  if(k(d) === k(h)) return "hoy" + (conHora ? " " + d.toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" }).replace(/\s*([ap])\.?\s*m\.?/i, " $1m") : "");
+  return k(d) === k(new Date(h - 864e5)) ? "ayer" : d.toLocaleDateString("es-VE", { day:"numeric", month:"short" }).replace(".", ""); }
+/* p = pasos cumplidos de la barra: 0 guardado o sin enviar · 1 recibido · 2 nota · 3 listo · 4 salió. «Salió» solo cuando alguien lo marcó (almacén, administración o el vendedor);
+   las notas sin registro de despacho (de antes de la cola) se toman como entregadas a los 3 días. btn = lo único que le toca al vendedor. */
+function p2X(x){
+  const l = x.ne ? (LI.l || []).find(q => q.num === x.ne) : null, n = x.ne && Array.isArray(S.nt) ? S.nt.find(r => r[1] === x.ne) : null;
+  x.n = n; x.cob = !!(n && n[7] < 0.01); x.fac = n && Array.isArray(n[13]) ? n[13][0] : ""; x.listo = l ? l.listo * 1000 : 0; x.ts = (P2.s[x.ne] || (LI.s || {})[x.ne] || 0) * 1000; x.pz = p2Num(x.lin);
+  x.pre = x.tipo === "presupuesto" && !x.ne; x.anu = !!(x.bor && !x.ne);
+  x.p = x.est === "local" || x.est === "error" ? 0 : !x.ne ? 1 : x.ts || x.sal === 2 || (!x.sal && !l && (x.cob || Date.now() - x.t > 3 * 864e5)) ? 4 : l ? 3 : 2;
+  x.btn = x.est === "error" ? "otra" : x.anu ? "quita" : x.p === 3 ? "ret" : ""; return x;
+}
+const p2Esp = o => ({ id:"e:" + o.id, esp:o, t:Date.parse(o.creado), cli:cname(o.cliente), pz:Object.values(o.cart || {}).reduce((a, b) => a + b, 0), p:0, btn:"cont" });
+function p2Todos(){ return (S.espera || []).map(p2Esp).concat(pedLista().map(p2X)); }
+const p2N = () => p2Todos().filter(x => x.btn && x.p < 4).length;
+function p2Info(x){
+  if(x.esp) return "Guardado " + p2Cuando(x.t) + " · " + p2Pz(x.pz);
+  const pz = x.pz ? " · " + p2Pz(x.pz) : "", fac = x.fac ? " · factura " + x.fac : x.ff ? " · factura pedida" : "";
+  if(x.est === "local") return "Sin señal: se envía solo" + pz;
+  if(x.est === "error") return "No se envió" + pz;
+  if(x.anu) return (x.doc ? x.doc + " · " : "") + "se anuló en administración";
+  if(x.est === "revisar") return "Administración lo revisa" + pz;
+  return (x.ne || x.doc || "Entrando al sistema") + pz + fac;
+}
+const P2_PASOS = ["Recibido", "Nota", "Listo", "Salió"];
+function p2Barra(p, sub){ return `<div class="p2b" role="img" aria-label="Avance: ${p ? P2_PASOS[p - 1] : "sin enviar"}">${P2_PASOS.map((t, k) => `<span class="${k < p ? "si" : ""}${k === p - 1 ? " ya" : ""}"><i></i>${t}${sub ? `<small>${esc(sub[k] || "")}</small>` : ""}</span>`).join("")}</div>`; }
+function p2Boton(x, cls){
+  const c = cls || "p2a", id = esc(x.id);
+  return x.btn === "cont" ? `<button type="button" class="${c}" data-act="hret" data-id="${esc(x.esp.id)}">Continuar</button>` : x.btn === "otra" ? `<button type="button" class="${c}" data-p2="otra" data-id="${id}">Enviar de nuevo</button>`
+    : x.btn === "ret" ? `<button type="button" class="${c}" data-p2="ret" data-n="${esc(x.ne)}">Ya lo retiré</button>` : x.btn === "quita" ? `<button type="button" class="${c}" data-f5="mq" data-id="${id}">Quitar</button>` : "";
+}
+const p2Card = x => `<article class="p2c" data-k="${esc(x.id)}"><div class="p2h"><button type="button" class="p2o" data-p2="det" data-id="${esc(x.id)}"><b>${esc(x.cli)}</b><small class="num">${esc(p2Info(x))}</small></button>${x.pre && !x.btn ? `<span class="st az">Presupuesto</span>` : ""}${p2Boton(x)}</div>${x.pre || x.anu ? "" : p2Barra(x.p)}</article>`;
+const p2Sale = x => x.ts || x.t;
+const p2Fila = (x, larga) => `<button type="button" class="p2r" data-p2="det" data-id="${esc(x.id)}"><span><b>${esc(x.cli)}</b><small class="num">${esc(x.ne)} · ${larga && x.ts ? "salió " + (/^(hoy|ayer)/.test(p2Cuando(x.ts)) ? "" : "el ") : ""}${esc(p2Cuando(p2Sale(x)))}${larga && x.pz ? " · " + p2Pz(x.pz) : ""}</small></span>${x.n ? (x.cob ? `<span class="st ok">Cobrada</span>` : `<span class="st no">Por cobrar</span>`) : ""}${V2_SIG}</button>`;
+const p2Dev = () => typeof f5Ok === "function" && f5Ok() ? v2Puente('data-p2="dev"', "¿Te devolvieron una pieza?", "Regístrala en Cobros") : "";
+
+/* ---------- Pedidos: pantallas ---------- */
+function p2Lista(){
+  const T = p2Todos(), A = T.filter(x => x.p < 4).sort((a, b) => (b.btn ? 1 : 0) - (a.btn ? 1 : 0) || b.t - a.t), B = T.filter(x => x.p === 4).sort((a, b) => p2Sale(b) - p2Sale(a));
+  let h = ""; if(S.espMsg){ h += `<div class="okb">${esc(S.espMsg)}</div>`; S.espMsg = ""; }
+  h += A.map(p2Card).join("");
+  if(!A.length) h += `<div class="box"><p class="hint">${S.misT || S.misErr || !S.rcv2 ? (B.length ? "No tienes pedidos en camino. Los que envíes aparecen aquí con su avance." : "Aún no tienes pedidos. Los que envíes aparecen aquí con su avance, hasta que salen del almacén.") : "Consultando tus pedidos…"}</p></div>`;
+  if(B.length) h += `<section class="box p2s"><div class="p2sh"><b>Ya salieron</b>${B.length > 3 ? `<button type="button" class="txt" data-p2="sal">Ver los ${B.length}</button>` : ""}</div>${B.slice(0, 3).map(x => p2Fila(x)).join("")}</section>`;
+  return h + p2Dev() + (S.misErr ? `<p class="hint">Sin conexión: se muestra lo último que llegó a este teléfono.</p>` : "");
+}
+function p2SalL(){
+  const q = norm(P2.q).split(/\s+/).filter(Boolean), B = p2Todos().filter(x => x.p === 4).sort((a, b) => p2Sale(b) - p2Sale(a)).filter(x => { const k = norm(x.cli + " " + x.ne + " " + x.doc + " " + x.lin); return q.every(w => k.includes(w)); });
+  return B.length ? `<section class="box p2s">${B.map(x => p2Fila(x, 1)).join("")}</section>` : `<div class="box"><p class="hint">Ninguno coincide. Aquí están tus pedidos de los últimos 30 días.</p></div>`;
+}
+const p2SalHtml = () => `<button type="button" class="txt" data-p2="vuelve">‹ Mis pedidos</button><h2 class="bs">Ya salieron</h2><label class="rcq v2q">${V2_LUPA}<input type="search" id="p2Q" autocomplete="off" placeholder="Cliente, nota o pieza" aria-label="Buscar entre los que ya salieron" value="${esc(P2.q)}"></label><div id="p2L">${p2SalL()}</div>${p2Dev()}`;
+const p2Desc = c => { const i = BY[c]; if(!i) return ""; const u = (LIN[i.l] || {}).u1 || ""; return (u.charAt(0).toUpperCase() + u.slice(1) + " " + head(i)).trim(); };
+function p2DetHtml(){
+  const x = p2Todos().find(q => q.id === P2.det); if(!x) return "";
+  const atras = `<button type="button" class="txt" data-p2="vuelve">‹ ${P2.sal ? "Ya salieron" : "Mis pedidos"}</button>`;
+  if(x.esp){ const todas = S.espera; S.espera = [x.esp]; let e = ""; try{ e = renderEspera(); }finally{ S.espera = todas; }
+    return atras + `<h2 class="bs">Pedido guardado</h2>` + e.replace(/Estos pedidos no se han enviado y solo están en este teléfono\. No apartan mercancía: al retomarlos/, "Todavía no se ha enviado y solo está en este teléfono. No aparta mercancía: al continuar").replace("RETOMAR Y ENVIAR", "Continuar"); }
+  const o = (S.pedidos || []).find(q => q.id === x.id), tp = x.pre ? "Presupuesto" : "Pedido";
+  let tx = "", bt = "";
+  if(x.est === "local") tx = "Sin señal: se envía solo al volver la conexión.";
+  else if(x.est === "error"){ tx = "No se pudo enviar" + (x.obs ? ": " + x.obs : "."); bt = p2Boton(x, "ghost") + (o ? `<a class="ghost" href="${esc(waHref(o))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>` : ""); }
+  else if(x.anu){ tx = "Se anuló en administración y no llegará a ser nota."; bt = `<button type="button" class="ghost" data-f5="mq" data-id="${esc(x.id)}">Quitar de mi lista</button>`; }
+  else if(x.est === "revisar") tx = "Administración lo revisa" + (x.obs ? ": " + x.obs : ".");
+  else if(x.p === 1) tx = x.pre ? "Cuando el cliente acepte, avísale a administración." : x.doc ? "Administración lo convierte en nota." : "Entra al sistema en unos minutos.";
+  else if(x.p === 2) tx = "El almacén lo está preparando.";
+  else if(x.p === 3) tx = "Está listo en el almacén.";
+  else if(P2.mio[x.ne]) tx = "Marcaste que ya lo retiraste.";
+  if(x.p === 2 || x.p === 3) bt = `<button type="button" class="ghost" data-p2="ret" data-n="${esc(x.ne)}">Ya lo retiré</button>`;
+  if(x.p === 4 && P2.mio[x.ne] && Date.now() - P2.mio[x.ne] < 72e5) bt = `<button type="button" class="txt" data-p2="noret" data-n="${esc(x.ne)}">No, deshacer</button>`;
+  if(F2.ucz !== S.uz) f2Compras().then(() => { if(VISTA === "enviados" && P2.det === x.id) renderEnv(); });
+  const u = x.n && F2.uc && F2.uc[x.n[2]] ? (F2.uc[x.n[2]][0] || []).find(q => q[0] === x.ne) : null;   // lo que dice la nota manda sobre lo que se pidió
+  const L = u ? u[3] : String(x.lin || "").split(" · ").map(t => { const k = /^(\d+) × (.+)$/.exec(t); return k ? [k[2], Number(k[1])] : null; }).filter(Boolean), pz = L.reduce((s, l) => s + l[1], 0);
+  let h = atras + `<h2 class="bs">${tp} ${esc(x.doc || "")}</h2><div class="box"><b class="p2t">${esc(x.cli)}</b>${x.pre || x.anu ? "" : p2Barra(x.p, [p2Cuando(x.t), x.ne, x.p >= 3 && x.listo ? p2Cuando(x.listo, 1) : "", x.ts ? p2Cuando(x.ts, 1) : ""])}${tx ? `<p class="hint">${esc(tx)}</p>` : ""}${bt}</div>`;
+  if(L.length) h += `<div class="box p2l"><div class="p2sh"><b>${u ? "Qué lleva la nota" : "Qué lleva"}</b><span class="hint">${p2Pz(pz)}</span></div>${L.map(l => `<div class="p2i"><b>${esc(l[0])}</b><span>${esc(p2Desc(l[0]))}</span><b class="num">${esc(l[1])}</b></div>`).join("")}${x.total ? `<div class="p2i tot"><span>Total del ${tp.toLowerCase()}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</span><b class="num">${money(x.total)}</b></div>` : ""}</div>`;
+  if(x.nota) h += `<div class="box" style="gap:4px"><b>Tu comentario</b><p class="hint">${esc(x.nota)}</p></div>`;
+  if(x.n) h += `<div class="box"><b class="p2t">${x.cob ? "Esta nota ya está cobrada" : "Cuando el cliente pague o devuelva"}</b><p class="hint">${x.cob ? "Si el cliente devuelve una pieza, se registra en la nota, en Cobros." : "El pago y la devolución se registran en la nota, en Cobros."}</p><button type="button" class="ghost" data-p2="cob" data-id="${esc(x.n[0])}">Abrir la ${esc(x.ne)} en Cobros</button></div>`;
+  return h;
+}
+async function p2Retira(b, num, m){
+  const bt = btOcupa(b, m ? "Guardando…" : "Deshaciendo…", m ? "Retirado" : "Listo"); let r = null, viejo = false;
+  try{ r = await cbSrv("f4retira", { num, m:m ? 1 : 0 }); }catch(e){ viejo = e instanceof SyntaxError; if(!viejo){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); return; } }
+  if(!r || r.estado !== "ok" || r.ret == null){ bt.mal(r && r.estado !== "ok" && r.msg && !/acci[oó]n/i.test(r.msg) ? r.msg : "Todavía no se puede marcar desde aquí. Avísale a administración."); return; }
+  await bt.ok(); const s = (S.misSrv || []).find(q => q.nota === num);
+  if(m){ P2.s[num] = r.ret || Math.floor(Date.now() / 1000); P2.mio[num] = Date.now(); LI.l = LI.l.filter(q => q.num !== num); if(s) s.sal = 2;   // un solo toque; si fue sin querer, «Deshacer» (6 s aquí, y 2 horas en el detalle)
+    renderEnv(); admToast(num + ": retirado", () => p2Retira(null, num, 0)); return; }
+  else { delete P2.s[num]; delete P2.mio[num]; if(LI.s) delete LI.s[num]; if(s) s.sal = 1; liCarga(); }
+  renderEnv();
+}
+
+/* ---------- Cobros y devoluciones ---------- */
+/* Entrar a Cobros con algo ya elegido (una nota, la devolución, un cliente) sin pasar por la lista: lo usan Pedidos y Clientes */
+function v2Cobros(f){ CB.ini = f; if(VISTA === "cobros"){ CB.ini = null; f(); cobRender(); window.scrollTo(0, 0); } else go("cobros"); }
+function dvNota(id, dev){ CB.multi = null; CB.msgOk = ""; CB.nota = id; CB.edit = null; CB.del = null; CB.f = cbF0(); CB.err = ""; cbCapLimpia(); CB.mpOn = false; CB.bsOn = false; CB.tbMan = false; CB.paso = 1; CB.devPago = false; CB.dev = dev ? cbDev0() : null; CB.dvq = null;
+  if(F2.ucz !== S.uz) f2Compras().then(() => { if(CB.nota === id) cobRender(); }); }
+function dvAbre(q){ CB.nota = null; CB.ok = null; CB.rec = null; CB.fac = null; CB.multi = null; CB.rc.ficha = null; CB.msgOk = ""; CB.tab = "pend"; CB.dv = { q:q || "", n:8 }; if(F2.ucz !== S.uz) f2Compras().then(() => { if(CB.dv && !CB.nota) dvPinta(); }); }
+/* todas las notas que conoce el teléfono: las de datos.json (pendientes y cobradas) y las últimas compras de cada cliente, con sus piezas */
+function dvNotas(){
+  const m = new Map(), vis = new Map(cbRows().map(x => [x.n.id, x]));
+  (S.nt || []).forEach(r => { if(r[1]) m.set(r[1], { num:r[1], id:r[0], cid:r[2], cli:cbCliente(r[2]) === "Cliente" ? r[14] || "Cliente" : cbCliente(r[2]), t:Number(r[3]) || 0, deb:vis.has(r[0]) ? vis.get(r[0]).saldo : 0, bcv:r[8] === "b", tar:r[8], l:null }); });
+  if(F2.uc) Object.keys(F2.uc).forEach(cid => (F2.uc[cid][0] || []).forEach(u => { const x = m.get(u[0]); if(x) x.l = u[3]; else m.set(u[0], { num:u[0], id:"", cid, cli:cbCliente(cid), t:Number(u[1]) || 0, deb:0, tar:u[2], l:u[3] }); }));
+  return [...m.values()].sort((a, b) => b.t - a.t);
+}
+function dvLista(){
+  const w = norm(CB.dv.q).split(/\s+/).filter(Boolean), T = dvNotas(), L = T.filter(x => { const k = norm(x.num + " " + x.cli + " " + (x.l || []).map(l => l[0]).join(" ")); return w.every(q => k.includes(q)); });
+  const pz = x => { if(!x.l || !x.l.length) return ""; const c = x.l.map(l => l[0]).sort((a, b) => w.some(q => norm(b).includes(q)) - w.some(q => norm(a).includes(q))); return " · " + c.slice(0, 3).join(", ") + (c.length > 3 ? " y " + (c.length - 3) + " más" : ""); };
+  let h = L.length ? `<section class="box p2s">${L.slice(0, CB.dv.n).map(x => `<button type="button" class="p2r" data-dv="nota" data-n="${esc(x.num)}"><span><b>${esc(x.cli)}</b><small class="num">${esc(x.num)}${x.t ? " · " + esc(p2Cuando(x.t * 1000)) : ""}${esc(pz(x))}</small></span>${x.deb >= 0.01 ? `<span class="st no">Debe ${esc(money(x.deb))}${x.bcv ? " BCV" : ""}</span>` : `<span class="st ok">Cobrada</span>`}${V2_SIG}</button>`).join("")}</section>` : "";
+  if(L.length > CB.dv.n) h += `<button type="button" class="txt v2mas" data-dv="mas">Ver más notas</button>`;
+  const cl = w.length ? misClientes().filter(c => w.every(q => c.k.includes(q))).slice(0, 3) : [];
+  if(!L.length) h += `<div class="box"><p class="hint">${cl.length ? "No tengo notas recientes de ese cliente." : "No encontré ninguna nota con eso. Prueba con el nombre del cliente."}</p></div>`;
+  if(cl.length && cl.length <= 3) h += `<div class="box"><b>¿No aparece la nota?</b><p class="hint">Regístrala sin número y administración la ubica.</p>${cl.map(c => `<button type="button" class="ghost" data-dv="sin" data-id="${esc(c.id)}">Sin nota · ${esc(c.n)}</button>`).join("")}</div>`;
+  return h;
+}
+const dvBuscaHtml = () => `<button type="button" class="txt" data-dv="x">‹ Cobros y devoluciones</button><h2 class="bs">¿De qué nota es la pieza?</h2><label class="rcq v2q">${V2_LUPA}<input type="search" id="dvQ" autocomplete="off" autocapitalize="characters" placeholder="Cliente, nota o código" aria-label="Buscar la nota por cliente, número o código de la pieza" value="${esc(CB.dv.q)}"></label><p class="hint">Salen todas tus notas, también las ya cobradas.</p><div id="dvL">${dvLista()}</div>`;
+function dvPinta(){ const l = $("dvL"); if(l) l.innerHTML = dvLista(); }
+function dvElige(num){
+  const x = dvNotas().find(q => q.num === num); if(!x) return;
+  if(!x.id){ CB.dvRow = ["v:" + x.num, x.num, x.cid, x.t, null, 0, 0, 0, x.tar === "b" ? "b" : "u", 0, 0, x.tar === "b" ? 0 : null, [], null, x.cli]; }
+  dvNota(x.id || CB.dvRow[0], true); cobRender(); window.scrollTo(0, 0);
+}
+/* ¿la nota abierta ya está cobrada? Entonces no se ofrece cobrar: solo lo que devuelve */
+const dvPaga = x => !!x && cbDevOk() && x.saldo < 0.01 && !(x.n.fac && cbIvaPend(x.n) >= 0.5);
+const dvAbiertas = cid => cbRows().filter(x => x.n.cid === cid && x.saldo >= 0.01 && !String(x.n.id).startsWith("v:")).slice(0, 3);
+function dvQ(n, pag){ if(!CB.dvq || CB.dvq.n !== n.id){ const a = pag ? dvAbiertas(n.cid) : []; CB.dvq = { n:n.id, p:pag ? (a.length === 1 ? "d" : "") : "d", nd:pag ? (a.length === 1 ? a[0].n.id : "") : n.id, ok:"", mot:"", pag }; } return CB.dvq; }
+function dvPregunta(n, pag){
+  const q = dvQ(n, pag), v = cbDevValor(n), bcv = esB(n);
+  const op = (p, nd, t, s) => `<button type="button" role="radio" class="dvo" data-dv="op" data-p="${p}" data-nd="${esc(nd || "")}" aria-checked="${q.p === p && (p !== "d" || q.nd === nd)}"><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</button>`;
+  const monto = m => v && esB(m) === bcv ? cbM(v, n) + " " : "";
+  const des = pag ? dvAbiertas(n.cid).map(x => op("d", x.n.id, "Descontar " + monto(x.n) + "de la " + x.n.num, "Está por pagar: debe " + cbM(x.saldo, x.n))).join("") : op("d", n.id, "Descontar " + monto(n) + "de esta nota");
+  return `<div class="box dvp${q.p && q.p !== "d" ? " dvno" : ""}"><b>${pag ? "La nota ya está cobrada. ¿Qué espera el cliente?" : "¿Qué espera el cliente?"}</b><div class="dvos" role="radiogroup" aria-label="Qué espera el cliente">${des}${op("c", "", "Que le cambien la pieza")}${q.p === "c" ? `<label class="dvc"><span>¿Por cuál pieza? (si es otra)</span><input class="fld" id="dvOk" data-dvi="ok" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203" value="${esc(q.ok)}"></label>` : ""}${op("m", "", "Que le devuelvan el dinero")}${op("a", "", "No sé, que decida administración")}</div>
+    <details class="cbref"${q.mot ? " open" : ""}><summary>Contar qué pasó (opcional)</summary><textarea class="fld" id="dvMot" data-dvi="mot" rows="2" maxlength="300" placeholder="Ej.: el motor no gira, se quemó al segundo día">${esc(q.mot)}</textarea></details></div>`;
+}
+/* la caja «¿Qué devuelve?»: las piezas de la nota a la vista; otra nota o un código escrito, plegado */
+const _v2Caja = cbDevCaja;
+if(V2) cbDevCaja = function(n, notas, multi){
+  const t = v2Tpl(_v2Caja.apply(this, arguments)), w = t.content.querySelector("#cbDevW"); if(!w) return t.innerHTML;
+  w.querySelectorAll("p.hint").forEach(p => { if(/^No tengo la lista de piezas de la \./.test(p.textContent)) p.textContent = "Escribe el código de la pieza, o toca una que este cliente compra seguido:"; });
+  if(!multi && dvPaga(cbSaldoNota())){ const q = w.querySelector('[data-cb="devoff"]'); if(q) q.remove(); }
+  /* la pieza ya elegida está arriba con su cantidad: no se repite entre las que faltan por elegir */
+  w.querySelectorAll('.cbdp[aria-pressed="true"]').forEach(b => { const g = b.parentElement, a = g.previousElementSibling; b.remove(); if(!g.children.length){ g.remove(); if(a && a.matches("p.hint") && (/^De la/.test(a.textContent) || (!multi && /Devuelve otra/.test(a.textContent)))) a.remove(); } });
+  const hs = [...w.children], i = hs.findIndex(e => e.matches("p.hint") && /¿Es de otra nota\?/.test(e.textContent)), tip = hs.findIndex(e => e.matches(".cbdtyp")), falta = hs.some(e => e.matches("p.hint") && /No tengo la lista|Escribe el código/.test(e.textContent));
+  if(tip >= 0 && !falta){ const d = document.createElement("details"); d.className = "cbref"; d.innerHTML = "<summary>¿No está aquí? Es de otra nota</summary>"; if(CB.dev && (CB.dev.ver || CB.dev.err)) d.open = true;
+    const de = i >= 0 ? i : tip; hs[de].before(d); hs.slice(de, tip + 1).forEach(e => d.append(e)); const er = hs[tip + 1]; if(er && er.matches(".cbe")) d.append(er); }
+  return t.innerHTML;
+};
+const _v2Form = cbFormHtml;
+if(V2) cbFormHtml = function(){
+  const x = VISTA === "cobros" && CB.nota && !CB.multi && !CB.edit ? cbSaldoNota() : null;
+  if(!x || x.ed) return _v2Form.apply(this, arguments);
+  const n = x.n;
+  if(!dvPaga(x)){ const h = _v2Form.apply(this, arguments), i = h.indexOf('<div class="box cbp3w"'); return cbDevHay() && !CB.devPago && cbDevOk() && i >= 0 ? h.slice(0, i) + dvPregunta(n, false) + h.slice(i) : h; }
+  const ab = v2Tpl(_v2Form.apply(this, arguments)), mios = [...ab.content.querySelectorAll(".box")].find(b => b.querySelector(".cba"));
+  let h = `<button type="button" class="txt" data-cb="volver">‹ ${CB.dv ? "¿De qué nota es?" : "Cobros y devoluciones"}</button><h2 class="bs">${n.num ? "Nota " + esc(n.num) : "Devolución sin nota"}</h2>
+    <div class="box"><div class="p2h"><span class="p2o"><b>${esc(cbCliente(n.cid))}</b><small>${n.fecha ? esc(p2Cuando(n.fecha * 1000)) + " · " : ""}${n.num ? (mios ? "pagada, falta que administración la registre" : "no debe nada") : "administración ubica la nota"}</small></span>${n.num ? `<span class="st ok">Cobrada</span>` : ""}</div></div>${mios ? mios.outerHTML : ""}`;
+  if(!CB.dev) return h + v2Puente('data-cb="devon"', "Registrar una devolución", "El cliente devuelve una pieza de esta nota");
+  h += cbDevCaja(n, [n], false) + (cbDevHay() ? dvPregunta(n, true) : "");
+  return h + `<div class="cbe" id="cbErr">${esc(CB.err || "")}</div><button type="button" class="send" id="cbGo" data-cb="guardar"${CB.busy || !cbDevHay() ? " disabled" : ""}>${CB.busy ? "Enviando…" : "Enviar a administración"}</button>`;
+};
+/* la devolución sin pago lleva lo que espera el cliente; con pago, siempre se descuenta de la nota que se está cobrando */
+const _v2Cola = cbDevCola;
+if(V2) cbDevCola = async function(dev, rec){
+  const q = CB.dvq; if(rec || !dev || !dev.l.length || !q) return _v2Cola.apply(this, arguments);
+  const fotos = []; for(const f of dev.fotos){ try{ const a = await cbArchivo(f.file, 1400, .75); fotos.push({ tipo:a.tipo, b64:a.b64, n:0 }); }catch(_){} }
+  const G = {}; dev.l.forEach(x => { const src = x.src || x.tn.num || "", k = src + "|" + (x.f ? "g" : "e"); (G[k] = G[k] || { src, f:x.f, tn:x.tn, l:[] }).l.push([x.c, x.q]); });
+  const nd = q.p === "d" ? cbNotas().find(z => z.id === q.nd) : null, ok = String(q.ok || "").trim().toUpperCase(), PD = { c:"Espera que le cambien la pieza" + (ok ? " por " + ok : "") + ".", m:"Espera que le devuelvan el dinero.", a:"" }; let con = false;
+  Object.values(G).forEach(g => { const ft = g.f && !con ? (con = true, fotos) : [], n = g.tn;
+    F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(n.cid), nota:g.src, t:g.f ? "g" : "e", l:g.l, mot:((g.f ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (q.mot.trim() ? " " + q.mot.trim().replace(/([^.!?…])$/, "$1.") : "") + (q.pag && g.src ? " La nota " + g.src + " ya está cobrada." : "") + (nd && g.src !== nd.num ? " Se descuenta de la " + nd.num + "." : "") + (PD[q.p] ? " " + PD[q.p] : "")).slice(0, 600),
+      prop:q.p || "a", ...(q.p === "c" && BY[ok] ? { ok:[[ok, g.l.reduce((s, z) => s + z[1], 0)]] } : {}), cid:n.cid, rb:"", nd:nd ? nd.id : "", ndn:nd ? nd.num : "" }, fotos:ft }); });
+  f5Save(); f5Flush();
+};
+function dvFin(dv, n){
+  const t = cbDevRes(dv.l), ids = [n.id, (CB.dvq || {}).nd].filter(Boolean);
+  CB.dev = null; CB.devPago = false; CB.dvRow = null; CB.dvq = null; CB.dv = null; CB.f = cbF0(); CB.nota = null; CB.err = ""; cbCapLimpia(); CB.tab = "pend";
+  CB.msgOk = "Devolución enviada a administración: " + t + (n.num ? ", nota " + n.num : "") + ". Lleva la pieza a la oficina: la tienes en «Por entregar»."; MV.hecha = { ids, lab:"Devolución enviada", marca:1, t:Date.now() };
+  cobRender(); window.scrollTo(0, 0);
+}
+/* --- Pendientes --- */
+const dvVistas = () => { try{ return JSON.parse(localStorage.getItem("ntx-dvvistas") || "[]") || []; }catch(e){ return []; } };
+const dvRech = () => { if(!f5Ok()) return []; const v = dvVistas(); return F5.lista.filter(c => c.est === "r" && v.indexOf(c.id) < 0 && Date.now() / 1000 - (c.tsr || c.t || 0) < 30 * 86400); };
+if(V2) cbPendHtml = function(){
+  const t = v2Tpl(_f5CbPend.apply(this, arguments)), c = t.content, s = c.querySelector(".cbs"), g = c.querySelector(".seg"), d = c.querySelector(".cbdevh"); if(d) d.remove();
+  if(s && g){ g.remove(); const A = [...s.children], hay = A[1] && !/^0 /.test(A[1].querySelector("small").textContent);
+    A.forEach((b, k) => { if(!hay && !CB.solo) return; const n = document.createElement("button"); n.type = "button"; n.className = "cbsb" + (k ? " v" : ""); n.dataset.cb = "solo"; n.dataset.k = k ? "true" : "false"; n.setAttribute("aria-pressed", String(CB.solo === !!k)); n.innerHTML = b.innerHTML; b.replaceWith(n); }); }
+  const dev = f5Ok() && Array.isArray(S.nt) ? v2Puente('data-dv="abre"', "Registrar una devolución", "También de notas ya cobradas") + (c.querySelector(".cbg") ? `<p class="hint">${CB.solo ? "Solo las vencidas. Toca «Por cobrar» para ver todas." : "Toca una nota para anotar un pago, una devolución o las dos cosas."}</p>` : "") : "";
+  if(s) s.insertAdjacentHTML("afterend", dev);
+  return dvRech().map(x => `<div class="msg dvr"><span><b>Devolución rechazada${x.nota ? " · " + esc(x.nota) : ""}</b>${esc((x.l || []).map(l => l[1] + " " + l[0]).join(" + "))} de ${esc(x.cli)}${x.com ? ": «" + esc(x.com) + "»" : ""}</span><button type="button" class="txt" data-dv="visto" data-id="${esc(x.id)}">Entendido</button></div>`).join("") + t.innerHTML;
+};
+/* --- Por entregar: todo lo que hay que llevar a la oficina (efectivo y piezas). Lo demás que espera a administración está en el Historial --- */
+const v2Pend = () => cbColapsa(cbCobros().filter(c => pendiente(c) && !c.ad));
+const v2Ef = () => { const p = v2Pend(); return F3.ent === null ? p.filter(c => c.ef > 0) : f3Libres(p); };
+const v2EntN = () => v2Ef().length + (f5Ok() ? f5Pendientes().filter(c => !c.ent).length : 0);
+if(V2) cbEntHtml = function(){
+  const p = v2Pend(), L = v2Ef(), t = v2Tpl(f3EntVendHtml(p)); if(F3.entPaso === "confirmar" && L.length) return t.innerHTML;
+  const mis = [...t.content.querySelectorAll(".box")].find(b => b.querySelector('[data-f3="acta"]')), av = t.content.querySelector(".msg"), P = f5Ok() ? f5Pendientes() : [], tot = r2(L.reduce((s, c) => s + c.ef, 0));
+  let h = av ? av.outerHTML : "";
+  if(!L.length && !P.length) h += `<div class="box"><p class="hint">No tienes nada por entregar. Cuando cobres en efectivo o te devuelvan una pieza, aparece aquí.</p></div>`;
+  else h += `<p class="hint">Lo que tienes que llevar a la oficina.</p>`;
+  if(L.length) h += `<div class="box v2e"><span class="lbl">Efectivo</span><div class="p2sh"><b class="bs num v2g">${money(tot)}</b><span class="hint">${L.length} ${L.length === 1 ? "cobro" : "cobros"}</span></div>${L.map(c => `<button type="button" class="p2r" data-v2="hist" data-id="${esc(c.n)}"><span><b>${esc(c.cn || "Cliente")}</b><small class="num">${esc(c.rec || "Sin número")} · ${esc(f3Nn(c))}</small></span><b class="num">${money(c.ef)}</b></button>`).join("")}<button type="button" class="send" data-f3="entarma"${F3.ent === null ? " disabled" : ""}>Entregar el efectivo</button></div>`;
+  if(P.length){ const e = v2Tpl(f5EntHtml()), b = e.content.querySelector(".f5ent"); if(b){ const n = P.reduce((s, c) => s + (c.l || []).reduce((q, l) => q + l[1], 0), 0), h2 = b.querySelector("h2"), hi = b.querySelector("p.hint"); if(hi) hi.remove(); if(h2) h2.outerHTML = `<span class="lbl">Piezas</span><b class="bs num v2g">${p2Pz(n)}</b>`; h += b.outerHTML; } }
+  return h + (mis ? mis.outerHTML : "");
+};
+/* --- Historial: recibos y devoluciones; aquí se corrige o se anula lo que administración aún no registró --- */
+function dvHistHtml(){
+  const q = admNorm(CB.rc.q), P = F5.cola.filter(it => !it.sent).map(it => ({ id:it.x.id, cli:it.x.cli, nota:it.x.nota, l:it.x.l, tipo:it.x.t, t:Date.now() / 1000, sin:1 })), ya = new Set(P.map(x => x.id));
+  const L = P.concat(F5.lista.filter(c => !ya.has(c.id))).filter(c => !q || admNorm(c.cli + " " + c.nota + " " + (c.l || []).map(l => l[0]).join(" ")).indexOf(q) >= 0);
+  if(!L.length) return `<div class="box"><p class="hint">${q ? "Ninguna devolución coincide." : "Todavía no has registrado devoluciones."}</p></div>`;
+  return `<div class="v2hl">` + L.map(c => { const e = c.sin ? ["no", "Sin enviar", "Se envía sola cuando haya señal."] : c.est === "r" ? ["dif", "Rechazada", c.com ? "«" + c.com + "»" : ""]
+      : c.est === "a" ? ["ok", "Aprobada", (F5_RES[c.res] ? "Se resuelve así: " + F5_RES[c.res] + ". " : "") + (c.rec ? "Pieza confirmada." : c.ent ? "Entregada a " + f5EntA(c.ea) + ": falta que la confirme." : "Falta que lleves la pieza: está en «Por entregar».") + (c.com ? " «" + c.com + "»" : "")] : ["low", "En revisión", "Administración la está revisando."];
+    return `<article class="od" data-k="${esc(c.id)}"><div class="h"><b>${esc(c.cli)}</b><span class="st ${e[0]}">${e[1]}</span></div><div class="i num">${c.nota ? esc(c.nota) + " · " : ""}${esc(f5Dia(c.t))} · ${c.tipo === "e" ? "pieza buena" : "la pieza falló"}</div><div class="i num">${(c.l || []).map(l => esc(l[1]) + " × " + esc(l[0])).join(" · ")}</div>${e[2] ? `<div class="i">${esc(e[2])}</div>` : ""}${c.nf ? `<div class="f"><button type="button" class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}</article>`; }).join("") + `</div>`;
+}
+const _v2RcL = rcListaHtml, _v2Rc = rcHtml, _v2Fi = rcFichaHtml, _v2De = rcDetalleHtml;
+if(V2){
+  rcListaHtml = function(){ return CB.rc.f === "dev" && f5Ok() ? dvHistHtml() : _v2RcL.apply(this, arguments); };
+  rcHtml = function(){ if(CB.rc.f === "dev" && !f5Ok()) CB.rc.f = "todos"; const t = v2Tpl(_v2Rc.apply(this, arguments)), a = t.content.querySelector(".achips");
+    if(a && f5Ok()) a.firstElementChild.insertAdjacentHTML("afterend", `<button class="achip" data-cb="rcf" data-k="dev" aria-pressed="${CB.rc.f === "dev"}">Devoluciones${cntB(F5.lista.length + F5.cola.filter(it => !it.sent && !F5.lista.some(c => c.id === it.x.id)).length, "")}</button>`); return t.innerHTML; };
+  rcFichaHtml = function(f, ab){ const h = _v2Fi.apply(this, arguments); if(!ab || !f.recs.some(r => r.c && !r.c.ad && (pendiente(r.c) || r.c.est === "rechazo"))) return h;
+    const t = v2Tpl(h); [...t.content.querySelectorAll(".rcrr")].forEach((e, i) => { const r = f.recs[i], b = e.querySelector(".rcbt"); if(!r || !r.c || !b || !(pendiente(r.c) || r.c.est === "rechazo")) return;
+      const a = v2Tpl(cbAcc(r.c.gr ? cbUnido(r.c) : r.c)); a.content.querySelectorAll('[data-cb="rec"]').forEach(x => x.remove()); b.append(a.content); }); return t.innerHTML; };
+  rcDetalleHtml = function(){ return _v2De.apply(this, arguments).replace("‹ Recibos", "‹ Historial"); };
+}
+
+/* ---------- Cabecera y barra de abajo ---------- */
+function v2Pulgar(el){   // la pieza blanca que se desliza hasta la opción elegida
+  const on = el.querySelector('[aria-pressed="true"]'), th = el.querySelector(".th"); if(!th) return; th.hidden = !on; if(!on || !on.offsetWidth) return;
+  const x = on.offsetLeft, w = on.offsetWidth, quieto = !th.dataset.x; th.dataset.x = x; if(quieto) th.style.transition = "none";
+  th.style.width = w + "px"; th.style.transform = "translateX(" + x + "px)"; if(quieto){ void th.offsetWidth; th.style.transition = ""; }
+}
+function v2Raya(){ const n = $("nav"), r = $("navRaya"); if(!n || n.hidden || !r) return; const b = n.querySelector('button[aria-current="page"]'); r.hidden = !b; if(!b || !b.offsetWidth) return;
+  const w = Math.round(b.offsetWidth * .64), x = Math.round(b.offsetLeft + b.offsetWidth * .18), q = !r.dataset.x; r.dataset.x = x; if(q) r.style.transition = "none"; r.style.width = w + "px"; r.style.transform = "translateX(" + x + "px)"; if(q){ void r.offsetWidth; r.style.transition = ""; } }
+function v2Cab(){
+  const v = VISTA || "catalogo", ve = EXT && S.rol === "vendedor", sw = $("sw2"), sb = $("sub2"), t1 = $("ttl"); if(!sw || !sb) return;
+  const raiz = ve && (v === "catalogo" || (v === "enviados" && !P2.det && !P2.sal)), n = ve ? p2N() : 0;
+  if(sw.hidden !== !raiz){ sw.hidden = !raiz; delete sw.querySelector(".th").dataset.x; }
+  if(raiz){ t1.hidden = true; [["catalogo", sw.children[1]], ["enviados", sw.children[2]]].forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === v))); }
+  const bn = sw.querySelector(".pill"); bn.hidden = !n; bn.textContent = n; sw.children[2].setAttribute("aria-label", "Mis pedidos" + (n ? ", " + n + (n === 1 ? " te espera" : " te esperan") : ""));
+  const pn = $("ped2N"); if(pn){ pn.hidden = !n || v === "catalogo" || v === "enviados"; pn.textContent = n; }
+  if(raiz) v2Pulgar(sw);
+  const tb = v === "cobros" || v === "admin" ? document.querySelector("#vCob>.seg.tabs.ti4") : null, ver = !!tb && !f1BackEl();
+  if(ver){ const ad = v === "admin", B = [...tb.children], h = B.map((b, i) => { const l = b.querySelector(".tlb").textContent, k = b.dataset.k, p = k === "ent" ? v2EntN() : Number((b.querySelector(".pill") || {}).textContent || 0), tx = l === "Mis recibos" ? "Historial" : l;
+      return `<button type="button" data-v2="sub" data-i="${i}" aria-pressed="false"${p ? ` aria-label="${esc(tx)}, ${p}"` : ""}>${ad ? b.querySelector("svg").outerHTML : ""}<span>${esc(tx)}</span>${p ? `<b class="pill">${p}</b>` : ""}</button>`; }).join("");
+    if(sb.dataset.h !== h){ sb.dataset.h = h; const th = sb.querySelector(".th"), px = th && th.dataset.x, st = th && th.style.cssText; sb.innerHTML = `<i class="th"></i>` + h; if(px && sb.dataset.v === v){ const q = sb.querySelector(".th"); q.style.cssText = st; q.dataset.x = px; } }
+    sb.classList.toggle("ico", ad); B.forEach((b, i) => { const q = sb.children[i + 1]; q.setAttribute("aria-pressed", b.getAttribute("aria-pressed")); }); }
+  if(sb.hidden !== !ver || sb.dataset.v !== v){ sb.hidden = !ver; sb.dataset.v = v; const th = sb.querySelector(".th"); if(th) delete th.dataset.x; }
+  if(ver) v2Pulgar(sb);
+  if(v === "pedido") $("hBackT").textContent = "";
+  v2Raya(); document.documentElement.style.setProperty("--cbTopH", document.querySelector("header.top").offsetHeight + "px");
+}
+
+/* ---------- Transiciones (MV) ----------
+   Misma familia que la puesta de sol del catálogo y el giro de Almacén | Ventas: nada aparece ni desaparece de golpe.
+   1) Página o pestaña: foto de lo que se ve, la pantalla cambia, la foto se retira y lo nuevo entra (de lado entre pestañas; hacia adentro al abrir; hacia afuera al cerrar).
+   2) Tarjeta resuelta: en su lugar queda un momento en verde con lo que pasó («✓ Registrado en Holded · NE4180»), se cierra y las de abajo suben. Nunca queda otra en su sitio sin aviso.
+   3) Hojas y visores (perfil, foto, recibo, vista previa): entran y salen suave.
+   Con «reducir movimiento» del teléfono no hay animaciones. Los envoltorios (mvCon) van sobre cada función que pinta: no hay que llamarlos a mano. */
+const MV = { prof:0, lug:null, foto:null, gh:[], snap:{}, taps:[], hecha:null, curva:"cubic-bezier(.22,.7,.2,1)" };
+const mvSi = () => V2 && !!document.body.animate && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MV_TAB = { catalogo:0, pedido:0, enviados:0, despachos:0, cobros:1, devol:1, clientes:2, admin:3 };
+const mvSec = () => [...document.querySelectorAll("main.wrap>section")].find(s => !s.hidden) || null;
+/* dónde está parado: k = lugar, n = profundidad (0 = lista de la pestaña), o = orden de la subpestaña, f = filtro */
+function mvLugar(){
+  const v = VISTA || "catalogo"; let k = v, n = 0, o = 0, f = "";
+  if(v === "pedido"){ n = 1; if(S.enviado){ k += "/ok"; n = 2; } }
+  else if(v === "enviados"){ o = 1; if(P2.det){ k += "/" + P2.det; n = 2; } else if(P2.sal){ k += "/sal"; n = 1; } }
+  else if(v === "clientes"){ if(F2.det){ k += "/" + F2.det; n = 1; } }
+  else if(v === "despachos"){ const q = (CA.vista || "") + (TA.vista || ""); if(q){ k += "/" + q; n = 1; } }
+  else if(v === "cobros" || v === "admin"){
+    const cb = v === "cobros" || AD.tab === "cob";
+    if(cb && CB.ok){ k += "/ok"; n = 4; } else if(cb && CB.rec && v === "cobros"){ k += "/rec" + CB.rec; n = 3; } else if(cb && CB.fac && v === "cobros"){ k += "/fac" + CB.fac; n = 2; }
+    else if(cb && CB.multi){ k += "/multi/" + CB.multi.paso; n = { notas:1.5, pago:2, reparto:3 }[CB.multi.paso] || 2; }
+    else if(cb && CB.nota){ k += "/nota" + CB.nota + "/" + (CB.paso || 1); n = 2 + (CB.paso || 1) / 10; }
+    else if(v === "cobros" && CB.dv){ k += "/dv"; n = 1; }
+    else if(v === "cobros"){ k += "/" + CB.tab; o = ["pend", "ent", "rc"].indexOf(CB.tab); if(CB.tab === "rc" && CB.rc.ficha){ k += "/" + CB.rc.ficha; n = 1; } f = CB.tab === "pend" ? String(!!CB.solo) : CB.tab === "rc" ? CB.rc.f + "|" + CB.rc.q : F3.entPaso || ""; }
+    else { const T = ["hoy", "ped", "pre", "fac", "cob"], i = T.indexOf(AD.tab); k += "/" + AD.tab; o = Math.max(0, i); if(i < 0) n = 1; if(AD.tab === "cob" && AD.cb.pick){ k += "/pick"; n = 1; } if(AD.tab === "cob" && AD.ef && AD.cb.sub === "ef" && AD.ef.ven){ k += "/ef" + AD.ef.ven; n = 1; }
+      f = [AD.ven, AD.tab === "fac" ? AD.sub : "", AD.tab === "cob" ? AD.cb.sub + "|" + (AD.cb.q2 || "") : "", JSON.stringify(AD.fold || {})].join("~"); }
+  }
+  return { k, n, o, f, t:MV_TAB[v] == null ? 0 : MV_TAB[v], v };
+}
+/* --- 1) páginas --- */
+/* una foto no es la pantalla: se le quitan los id y las marcas de los botones, para que nada la confunda con la de verdad */
+const MV_ACC = ["id", "name", "for"].concat(["cb", "ad", "av", "act", "c", "f2", "f3", "f4", "f4cd", "f4r", "f5", "f5e", "f5g", "p2", "v2", "dv", "dvi", "ca", "ta", "fa", "md", "t", "lin", "b", "cl", "envtab", "nav"].map(x => "data-" + x));
+function mvSinId(e){ [e].concat([...e.querySelectorAll("*")]).forEach(x => MV_ACC.forEach(a => { if(x.hasAttribute(a)) x.removeAttribute(a); })); return e; }
+function mvFoto(){
+  if(MV.foto || !mvSi() || MD.gira) return; const sec = mvSec(); if(!sec) return;
+  const hd = document.querySelector("header.top"), hb = Math.max(0, Math.round(hd.getBoundingClientRect().bottom)), H = window.innerHeight, box = document.createElement("div"), cap = document.createElement("div");
+  box.className = "mvf"; box.setAttribute("aria-hidden", "true"); box.inert = true; box.style.top = hb + "px"; cap.className = "mvi"; box.append(cap); let n = 0;
+  const toma = (padre, caja) => { for(const e of padre.children){ if(n > 60) return; if(e.hidden || e.tagName === "SCRIPT") continue; const r = e.getBoundingClientRect(); if(r.height < 1 || r.bottom <= hb || r.top >= H) continue;
+      if(r.height > H * 1.4 && e.children.length > 3 && !e.matches(".cbg,.od,.rcc")){ const s = document.createElement("div"); s.className = e.className; s.style.display = "contents"; caja.append(s); toma(e, s); continue; }
+      const c = e.cloneNode(true); { const x = e.querySelectorAll("[id]"), y = c.querySelectorAll("[id]"); x.forEach((q, i) => { if(getComputedStyle(q).display === "none") y[i].style.setProperty("display", "none", "important"); }); } mvSinId(c);   // lo que se esconde por su id, en la foto también
+      const a = e.querySelectorAll("input,textarea,select"), b = c.querySelectorAll("input,textarea,select"); a.forEach((x, i) => { if(b[i] && x.type !== "file"){ try{ b[i].value = x.value; b[i].checked = x.checked; }catch(_){} } });
+      c.querySelectorAll("img").forEach(i => { i.loading = "eager"; i.decoding = "sync"; });
+      c.style.cssText += `;position:absolute;margin:0;box-sizing:border-box;left:${r.left}px;top:${r.top - hb}px;width:${r.width}px;height:${r.height}px`; caja.append(c); n++; } };
+  const cj = document.createElement("div"); cj.className = sec.className; cj.style.display = "contents"; cap.append(cj); toma(sec, cj);
+  const ex = [$("tools"), $("sub2")].find(e => e && !e.hidden && e.offsetHeight), ban = document.createElement("div"); ban.className = "mvb"; ban.setAttribute("aria-hidden", "true"); ban.inert = true; ban.style.height = hb + "px";
+  if(ex && hb > 0){ const r = ex.getBoundingClientRect(), c = mvSinId(ex.cloneNode(true)); c.style.cssText += `;position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0`; ban.append(c); }
+  document.body.append(ban, box); if(ex){ const a = ex.querySelectorAll(".scroller"), b = ban.querySelectorAll(".scroller"); a.forEach((x, i) => { if(b[i]) b[i].scrollLeft = x.scrollLeft; }); }
+  const f = MV.foto = { box, cap, ban, hb, tt:$("ttl").hidden ? "" : $("ttl").textContent, bk:$("hBack").hidden ? "" : $("hBackT").textContent, t:0 }; f.t = setTimeout(() => mvFotoFin(f), 900);
+}
+function mvFotoFin(f){ if(!f) return; clearTimeout(f.t); f.box.remove(); f.ban.remove(); if(MV.foto === f) MV.foto = null; }
+function mvVa(a, b){
+  const f = MV.foto; if(!f) return; if(!a || a.k === b.k && a.f === b.f){ mvFotoFin(f); return; } MV.foto = null;
+  const lado = a.t !== b.t ? Math.sign(b.t - a.t) : a.n === b.n && a.o !== b.o ? Math.sign(b.o - a.o) : 0, hondo = lado ? 0 : Math.sign(b.n - a.n), E = MV.curva;
+  const dx = lado ? lado * 26 : hondo * 30, sale = lado ? -lado * 26 : hondo > 0 ? -14 : hondo < 0 ? 34 : 0;
+  const hd = document.querySelector("header.top"), m = mvSec(), h2 = Math.round(hd.getBoundingClientRect().bottom), T = 250;
+  f.box.style.zIndex = hondo < 0 ? 7 : 6; f.box.style.top = Math.min(f.hb, Math.max(0, h2)) + "px"; f.cap.style.top = (f.hb - Math.min(f.hb, Math.max(0, h2))) + "px";
+  f.cap.animate([{ transform:"none", opacity:1 }, { transform:`translateX(${sale}px)`, opacity:0 }], { duration:130, easing:"ease-in", fill:"forwards" });
+  const fin = f.box.animate([{ opacity:1 }, { opacity:1, offset:.35 }, { opacity:0 }], { duration:T, easing:"linear", fill:"forwards" }); fin.onfinish = fin.oncancel = () => mvFotoFin(f); setTimeout(() => mvFotoFin(f), 600);
+  if(m && b.v !== "catalogo") m.animate([{ transform:`translateX(${dx}px)`, opacity:0 }, { transform:"none", opacity:1 }], { duration:T, delay:90, easing:E, fill:"backwards" });
+  /* la banda negra crece o se encoge en vez de saltar */
+  const sol = SOL.v > .01 || SOL.f > .01;
+  if(!sol && f.hb > h2 + 4) f.ban.animate([{ clipPath:"inset(0 0 0 0)" }, { clipPath:`inset(0 0 ${f.hb - h2}px 0)` }], { duration:T + 30, easing:E, fill:"forwards" }); else f.ban.style.display = "none";
+  [...f.ban.children].forEach(c => c.animate([{ opacity:1 }, { opacity:0 }], { duration:130, fill:"forwards" }));
+  if(!sol && h2 > f.hb + 4 && f.hb > 0) hd.animate([{ clipPath:`inset(0 0 ${h2 - f.hb}px 0)` }, { clipPath:"inset(0 0 0 0)" }], { duration:T + 30, easing:E });
+  if(h2 !== f.hb) [$("tools"), $("sub2")].forEach(e => { if(e && !e.hidden && e.offsetHeight) e.animate([{ opacity:0 }, { opacity:1 }], { duration:220, delay:60, fill:"backwards" }); });
+  const tt = $("ttl").hidden ? "" : $("ttl").textContent, bk = $("hBack").hidden ? "" : $("hBackT").textContent, mx = [{ opacity:0, transform:`translateX(${(dx || 12) / 2}px)` }, { opacity:1, transform:"none" }];
+  if(tt && tt !== f.tt) $("ttl").animate(mx, { duration:220, easing:E }); if(bk && bk !== f.bk) $("hBack").animate(mx, { duration:220, easing:E }); if(!$("sw2").hidden && (f.tt || f.bk)) $("sw2").animate([{ opacity:0 }, { opacity:1 }], { duration:200 });
+}
+function mvPre(h){ if(!mvSi() || MD.gira || h === (VISTA || "catalogo")) return; MV.snap[(MV.lug || {}).k] = mvTarj(); mvFoto(); }   // lo llama go() antes de subir la pantalla
+
+/* --- 2) tarjetas que se cierran --- */
+const MV_SEL = ".ln,.cbg,.cbw,article.od,.adw,.adnt,.adcp,.f4p,.f5c,.f5ec,.f5rc,.efr,.f3ent,.p2c,.p2r,.dvr,.msg,.okb", MV_PAR = ".cbg,.adcp,.f5ent,.f5rec,.p2s";
+const mvTx = (e, s) => { const x = e && e.querySelector(s); return x ? x.textContent.replace(/\s+/g, " ").trim() : ""; };
+function mvKey(e){
+  const id = (e.querySelector("[data-id]") || {}).dataset;
+  if(e.matches(".ln")) return "l|" + ((e.querySelector("[data-c]") || {}).dataset || {}).c; if(e.matches(".cbg")) return "g|" + mvTx(e, ".cbh b"); if(e.matches(".cbw")) return "w|" + (id ? id.id : mvTx(e, ".n")); if(e.matches(".p2c")) return "p|" + e.dataset.k; if(e.matches(".p2r")) return "r|" + (e.dataset.id || e.dataset.n);
+  if(e.matches(".adnt")) return "n|" + mvTx(e, ".rcne"); if(e.matches(".adcp")) return "c|" + mvTx(e, ".adcph b"); if(e.matches(".adw")) return "a|" + mvTx(e, ".adcs") + mvTx(e, ".adcn"); if(e.matches(".f4p")) return "f|" + mvTx(e, ".h b");
+  if(e.matches("article.od")) return "o|" + (e.dataset.k || mvTx(e, "b") + mvTx(e, ".i")); if(e.matches(".efr")) return "e|" + mvTx(e, ".efm b") + mvTx(e, ".efm small"); if(e.matches(".msg,.okb")) return "m|" + e.textContent.slice(0, 80);
+  return "x|" + e.className.split(" ")[0] + (id ? id.id : e.textContent.slice(0, 60));
+}
+function mvTarj(){
+  const s = mvSec(); if(!s || s.id === "vCat") return []; const vis = new Set(), L = [];
+  for(const e of s.querySelectorAll(MV_SEL)){ if(L.length > 400) break; if(e.closest(".mvg") || e.parentElement.closest(".adw,.rcc,article.od,.f4p,.f5c,.msg,.okb,form,.cbp3w")) continue; const k = mvKey(e); if(vis.has(k)) continue; vis.add(k);
+    const r = e.getBoundingClientRect(), p = e.parentElement.closest(MV_PAR); L.push({ e, k, h:r.height, top:r.top, y:r.top + window.scrollY, p:p ? mvKey(p) : "" }); }
+  return L;
+}
+const MV_LAB = { "ad:cbsi":"Registrado en Holded", "ad:cbdevsi":"Registrado en Holded", "ad:cbdevtodo":"Registrado en Holded", "ad:carn":"Anotada", "ad:carv":"Carpeta al día", "ad:cbanusi":"Recibo anulado", "ad:ivaok":"IVA marcado", "ad:ajnota":"Cuadrada a cero", "ad:cbacep":"Se queda así", "ad:cbconf":"Confirmado", "ad:cbrev":"Corregido",
+  "ad:efrec":"Efectivo recibido", "ad:ocu":"Oculto", "ad:desc":"Solicitud descartada", "ad:rec":"Comprobante recibido", "ad:cbdevnosi":"Devolución rechazada", "ad:dcholded":"Descuento puesto", "f3:conv":"Ya es nota", "f3:consin":"Ya es nota", "f3:entrec":"Efectivo recibido", "f4:sale":"Ya salió", "f4:quita":"Quitada de la cola", "f4:demok":"Atendida",
+  "f5:aprueba":"Aprobada", "f5:rechaza":"Rechazada", "f5:rec":"Pieza confirmada", "f5:hacer":"Registrada en Holded", "f5:hol":"Registrada", "f5:mq":"Quitado de tu lista", "f5e:tengo":"Pieza confirmada", "f5e:nodada":"Se le avisa al vendedor", "p2:ret":"Ya salió", "act:hdok":"Borrado", "cb:delok":"Anulado", "ca:ok":"Aprobado", "ca:no":"No aprobado" };
+if(V2) document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ad],[data-f3],[data-f4],[data-f5],[data-f5e],[data-p2],[data-act],[data-cb],[data-ca]"); if(!b) return; for(const a of ["ad", "f3", "f4", "f5", "f5e", "p2", "ca", "act", "cb"]) if(b.dataset[a]){ const c = b.closest(MV_SEL); if(MV_LAB[a + ":" + b.dataset[a]]) MV.taps = [{ k:a + ":" + b.dataset[a], t:Date.now(), id:b.dataset.id || b.dataset.n || "", c:c ? mvKey(c) : "" }].concat(MV.taps).slice(0, 8); return; } }, true);
+/* el letrero va solo en la tarjeta que se tocó; si otra desaparece al refrescarse los datos, se cierra suave y sin letrero */
+const mvEs = (x, t) => x.k === t.c || (!!t.id && [x.e].concat([...x.e.querySelectorAll("[data-id],[data-n]")]).some(e => e.dataset.id === t.id || e.dataset.n === t.id)) || (/^ad:(efrec|carv)$/.test(t.k) && x.e.matches(".efr,.adnt,.adcp"));
+function mvTexto(e){ const m = mvTx(e, ".adcr b") || mvTx(e, ".s") || mvTx(e, ".f .pr"), n = /(NE|SO|PE)\d{3,}/.exec(mvTx(e, ".n") + " " + e.textContent), c = mvTx(e, ".adcn") || mvTx(e, ".cbh b") || mvTx(e, ".p2o b") || mvTx(e, ".h b") || mvTx(e, "p b") || mvTx(e, "b"); return [...new Set([n ? n[0] : "", c, m])].filter(Boolean).join(" · "); }
+function mvPone(g){   // en su sitio: antes de la que le seguía; si no queda ninguna, por la altura que tenía
+  const s = mvSec(); if(!s) return false; const T = new Map(mvTarj().map(x => [x.k, x])), par = g.o.p && T.has(g.o.p) ? T.get(g.o.p).e : null;
+  for(const k of g.sig){ const x = T.get(k); if(x && (!g.o.p || x.p === g.o.p)){ x.e.before(g.g); return true; } } for(const k of g.ant){ const x = T.get(k); if(x && (!g.o.p || x.p === g.o.p)){ x.e.after(g.g); return true; } }
+  const cont = par || g.cont && g.cont.isConnected && g.cont || s; if(par){ par.append(g.g); return true; }
+  const h = [...cont.children].find(c => !c.matches(".mvg,.txt,.seg,.achips,h2,.cbs,.v2p,.hint,.rcq") && c.getBoundingClientRect().top + window.scrollY >= g.o.y - 4); if(h) h.before(g.g); else cont.append(g.g); return true;
+}
+function mvQuita(g){ clearTimeout(g.t); g.g.remove(); MV.gh = MV.gh.filter(x => x !== g); }
+function mvCierra(o, viejas, lab, lug, espera){
+  const i = viejas.indexOf(o), her = x => x.p === o.p && x.k !== o.k, d = document.createElement("div"), E = "cubic-bezier(.4,0,.2,1)"; d.className = "mvg"; d.setAttribute("aria-hidden", "true"); d.inert = true; d.style.height = o.h + "px"; mvSinId(o.e); o.e.remove(); d.append(o.e);
+  if(lab) d.insertAdjacentHTML("beforeend", `<div class="mvl"><i>${V2_OK}</i><span><b>${esc(lab)}</b><small>${esc(mvTexto(o.e))}</small></span></div>`);
+  const g = { g:d, o, lug, sig:viejas.slice(i + 1).filter(her).map(x => x.k), ant:viejas.slice(0, i).filter(her).map(x => x.k).reverse() }; MV.gh.push(g); if(!mvPone(g)){ mvQuita(g); return; }
+  const cierra = () => { if(!MV.gh.includes(g)) return; if(!d.isConnected){ mvQuita(g); return; } const cs = getComputedStyle(d.parentElement), gap = cs.display === "grid" || cs.display === "flex" ? parseFloat(cs.rowGap) || 0 : 0;
+    document.body.classList.add("mvq"); clearTimeout(MV.q); MV.q = setTimeout(() => document.body.classList.remove("mvq"), 480);
+    const a = d.animate([{ height:o.h + "px", marginBottom:"0px", opacity:1 }, { opacity:0, offset:.7 }, { height:"0px", marginBottom:-gap + "px", opacity:0 }], { duration:340, easing:E, fill:"forwards" }); a.onfinish = a.oncancel = () => mvQuita(g); g.t = setTimeout(() => mvQuita(g), 600); };
+  if(lab){ const l = d.querySelector(".mvl"); l.animate([{ opacity:0 }, { opacity:1 }], { duration:200, delay:espera, easing:"ease-out", fill:"backwards" }); l.firstElementChild.animate([{ transform:"scale(.4)" }, { transform:"scale(1.12)", offset:.7 }, { transform:"none" }], { duration:300, delay:espera + 80, easing:"ease-out", fill:"backwards" }); mvDi(lab + ". " + mvTexto(o.e)); }
+  g.t = setTimeout(cierra, espera + (lab ? 1250 : 0)); return g;
+}
+function mvDi(t){ let s = $("mvSr"); if(!s){ s = document.createElement("div"); s.id = "mvSr"; s.setAttribute("role", "status"); document.body.append(s); } s.textContent = t; }
+/* compara lo que había con lo que quedó en el mismo lugar */
+function mvCompara(a, b, viejas){
+  MV.gh.slice().forEach(g => { if(g.lug !== b.k) mvQuita(g); else if(!g.g.isConnected) mvPone(g); });
+  if(!mvSi() || b.n >= 1.5 || !viejas) return; const nuevas = mvTarj(), K = new Set(nuevas.map(x => x.k)), J = new Set(viejas.map(x => x.k));
+  MV.gh.slice().forEach(g => { if(K.has(g.o.k)) mvQuita(g); });
+  if(a.k === b.k){
+    if(a.f !== b.f || !viejas.length) return; const fue = viejas.filter(x => !K.has(x.k) && !MV.gh.some(g => g.o.k === x.k)), idos = new Set(fue.map(x => x.k)), L = fue.filter(x => !x.p || !idos.has(x.p)), H = window.innerHeight;
+    const taps = MV.taps.filter(t => Date.now() - t.t < 120000), cual = x => x.k.startsWith("m|") || x.e.matches(".dvr,.ln") ? null : taps.find(t => mvEs(x, t)) || null, di = x => { const t = cual(x); return t ? MV_LAB[t.k] : ""; }, lab = L.some(di), us = L.map(cual);   // varios toques a la vez: el sistema puede tardar y cada tarjeta lleva el suyo
+    if(L.length <= 8) L.filter(x => x.h > 8 && x.top < H && x.top + x.h > 0).forEach(x => mvCierra(x, viejas, di(x), b.k, 0)); MV.taps = taps.filter(t => !us.includes(t));
+    const alta = nuevas.filter(x => !J.has(x.k) && !J.has(x.p)); if(alta.length && alta.length <= 4) alta.forEach(x => x.e.animate([{ opacity:0, transform:"translateY(8px)" }, { opacity:1, transform:"none" }], { duration:260, easing:MV.curva, delay:L.length && lab ? 900 : 0, fill:"backwards" }));
+    return; }
+  /* volvió de registrar algo: se muestra cuál nota se cerró (o cuál cambió) aunque no quede arriba de la lista */
+  const q = MV.hecha; if(!q || Date.now() - q.t > 9e5 || b.n) return; const era = viejas.find(x => q.ids.some(i => x.k === "w|" + i)), sig = nuevas.find(x => q.ids.some(i => x.k === "w|" + i)); if(!era && !sig) return; MV.hecha = null;
+  requestAnimationFrame(() => { const H = window.innerHeight; if(MV.lug.k !== b.k) return;
+    if(sig){ const r = sig.e.getBoundingClientRect(); if(r.bottom > H * .85 || r.top < 70) window.scrollTo(0, Math.max(0, r.top + window.scrollY - H * .38)); sig.e.classList.add("mvm"); setTimeout(() => sig.e.classList.remove("mvm"), 2400); return; }
+    if(q.marca) return; const gr = era.p && !K.has(era.p) ? viejas.find(x => x.k === era.p) : era, g = gr && mvCierra(gr, viejas, q.lab, b.k, 320); if(!g) return; const r = g.g.getBoundingClientRect(); if(r.bottom > H * .85 || r.top < 70) window.scrollTo(0, Math.max(0, r.top + window.scrollY - H * .38)); });
+}
+/* envoltorio: se pone una vez sobre cada función que pinta una pantalla */
+function mvCon(f){ return function(){
+  if(MV.prof) return f.apply(this, arguments);
+  const a = MV.lug, b0 = mvLugar(), cam = !!a && (a.k !== b0.k), viejas = a && mvSi() ? mvTarj() : []; let r;
+  if(cam || (a && a.f !== b0.f && a.k === b0.k && !/input|textarea/i.test((document.activeElement || {}).tagName || ""))) mvFoto(); if(cam) MV.snap[a.k] = viejas;
+  MV.prof++; try{ r = f.apply(this, arguments); }finally{ MV.prof--; } mvTras(a, viejas); return r; }; }
+function mvTras(a, viejas){
+  const b = MV.lug = mvLugar(); v2Cab(); if(b.v !== "admin" || AD.tab === "cob") if(CB.ok && CB.ok.cobro){ const c = CB.ok.cobro; MV.hecha = { ids:(c.gr ? cbUnido(c).partes || [c] : [c]).map(p => p.n).concat(c.n), lab:c.ad ? "Registrado en Holded" : "Cobro anotado", t:Date.now() }; }
+  if(a && a.k !== b.k) requestAnimationFrame(() => mvVa(a, b)); else if(MV.foto){ const f = MV.foto; if(a && a.f !== b.f) requestAnimationFrame(() => mvVa(a, b)); else mvFotoFin(f); }
+  if(a) mvCompara(a, b, a.k === b.k ? viejas : MV.snap[b.k]);
+}
+
+/* ---------- puesta en marcha ---------- */
+if(V2){
+  document.body.classList.add("v2");
+  Object.assign(F1_TIT, { pedido:"Revisar pedido", cobros:"Cobros y devoluciones" });
+  $("ttl").insertAdjacentHTML("afterend", `<div id="sw2" class="sw2" role="group" aria-label="Pedidos" hidden><i class="th"></i><button type="button" data-v2="nuevo" aria-pressed="false"><span>Pedido nuevo</span></button><button type="button" data-v2="mis" aria-pressed="false"><span>Mis pedidos</span><b class="pill" hidden></b></button></div>`);
+  document.querySelector("header.top .t1").insertAdjacentHTML("afterend", `<div id="sub2" class="sw2 sub2" role="group" aria-label="Secciones" hidden><i class="th"></i></div>`);
+  $("nav").insertAdjacentHTML("afterbegin", `<i id="navRaya" aria-hidden="true"></i>`);
+  { const p = $("navPed"), m = $("navMis"); p.querySelector("svg").replaceWith(m.querySelector("svg").cloneNode(true)); p.querySelector("span").textContent = "Pedidos"; p.insertAdjacentHTML("beforeend", `<span class="bdg" id="ped2N" hidden></span>`); m.hidden = true; }
+  $("btnCart").querySelector("b").textContent = "REVISAR PEDIDO"; $("q").placeholder = "Busca pieza, precio o stock";
+  document.querySelector("#bienv ul").innerHTML = "<li><b>Pedidos:</b> en «Pedido nuevo» buscas piezas, precios y stock; en «Mis pedidos» ves cómo va lo que enviaste.</li><li><b>Cobros:</b> aquí registras los pagos y las devoluciones de tus clientes.</li><li><b>Clientes:</b> quién debe, su estado de cuenta y sus últimas compras.</li>";
+  document.body.insertAdjacentHTML("beforeend", `<datalist id="f5cd">${Object.keys(BY).map(c => `<option value="${esc(c)}">`).join("")}</datalist>`);
+
+  const atras0 = f1BackEl, sync0 = f1Sync, nav0 = cobNav, abre0 = cobAbre, marca0 = marcaEspera, li0 = liCarga, est0 = pedEstados, flush0 = f5Flush, cob0 = cobRender, ruta0 = route, arriba0 = f3ArribaHtml;
+  f1BackEl = function(){ return VISTA === "enviados" ? $("vEnv").querySelector('[data-p2="vuelve"]') : atras0(); };
+  f1Sync = function(){ sync0(); v2Cab(); };
+  new MutationObserver(() => f1Sync()).observe($("vEnv"), { childList:true });
+  cobNav = function(v){ nav0(v); $("navMis").hidden = true; if(v === "catalogo" || v === "enviados" || v === "pedido"){ $("navPed").setAttribute("aria-current", "page"); P2.ult = v; } v2Raya(); };
+  marcaEspera = function(){ marca0(); v2Cab(); };
+  liCarga = async function(){ const a = JSON.stringify([LI.l, LI.s]); await li0(); if(JSON.stringify([LI.l, LI.s]) !== a){ if(VISTA === "enviados" && !admEscribiendo()) renderEnv(); else v2Cab(); } };
+  pedEstados = async function(){ await Promise.all([est0(), liCarga()]); v2Cab(); };
+  f5Flush = async function(){ const n = F5.cola.length; await flush0(); if(n && VISTA === "cobros" && !CB.nota && !admEscribiendo()) cobRender(); };
+  cobAbre = function(){ const f = CB.ini; CB.ini = null; CB.dv = null; CB.dvRow = null; CB.dvq = null; CB.dev = null; MV.prof++; try{ abre0(); if(f){ f(); cobRender(); } }finally{ MV.prof--; } };
+  f3ArribaHtml = function(){ const h = arriba0.apply(this, arguments); return F3.ult && F3.ult.notaId ? h.replace('<button class="txt" data-f3="cerrar">', `<button class="ghost v2s" data-v2="salio" data-id="${esc(F3.ult.notaId)}">Ya salió</button><button class="txt" data-f3="cerrar">`) : h; };   // cuando Reinhard convierte y despacha él mismo
+  cobRender = mvCon(function(){
+    if(!CB.nota){ CB.dvRow = null; CB.dvq = null; CB.dev = null; CB.devPago = false; }
+    if(VISTA === "cobros" && CB.dv && !CB.nota && !CB.ok && !CB.rec && !CB.fac && !CB.multi && EXT && S.rol === "vendedor" && f5Ok()){ $("vCob").innerHTML = dvBuscaHtml(); return; }
+    return cob0.apply(this, arguments); });
+  admRender = mvCon(admRender); f2Render = mvCon(f2Render); f4DesRender = mvCon(f4DesRender); renderPed = mvCon(renderPed);
+  const pintaEnv = mvCon(() => { const el = $("vEnv"); if(!S.espera) cargaEspera(); el.innerHTML = P2.det ? p2DetHtml() : P2.sal ? p2SalHtml() : p2Lista(); });
+  renderEnv = function(){ if(!S.espera) cargaEspera(); if(P2.det && !p2Todos().some(x => x.id === P2.det)) P2.det = null; pintaEnv(); };
+  route = function(){
+    const h = location.hash.replace("#", "");
+    if(h === "devol" && f5Ok()){ CB.ini = CB.ini || (() => dvAbre()); try{ history.replaceState(history.state, "", "#cobros"); }catch(e){ location.hash = "cobros"; return; } if(VISTA === "cobros"){ const f = CB.ini; CB.ini = null; f(); cobRender(); return; } }
+    const a = MV.lug, d = ({ pedido:1, enviados:1, cobros:1, admin:1, clientes:1, despachos:1 })[h] ? h : h === "devol" ? "cobros" : "catalogo";
+    if(a && d !== VISTA && !MV.foto){ MV.snap[a.k] = mvSi() ? mvTarj() : []; mvFoto(); } const viejas = a && d === VISTA && mvSi() ? mvTarj() : null;
+    MV.prof++; try{ ruta0(); }finally{ MV.prof--; } mvTras(a, viejas);
+  };
+  /* toques: van en «captura» para atenderlos antes que los manejadores de la versión anterior */
+  document.addEventListener("click", e => {
+    const t = e.target; if(!t.closest) return; let b;
+    if((b = t.closest('#nav [data-nav="ped"]'))){ e.stopImmediatePropagation(); S.hdel = null;
+      if(VISTA === "enviados" && (P2.det || P2.sal)){ P2.det = null; P2.sal = false; renderEnv(); window.scrollTo(0, 0); } else if(VISTA === "catalogo" || VISTA === "enviados") window.scrollTo({ top:0, behavior:mvSi() ? "smooth" : "auto" }); else if(VISTA === "pedido") go("catalogo");
+      else { P2.det = null; P2.sal = false; go(P2.ult === "pedido" && cartLines().length ? "pedido" : P2.ult === "enviados" ? "enviados" : "catalogo"); } pedEstados(); return; }
+    if((b = t.closest('#nav [data-nav="cob"]')) && VISTA === "cobros" && CB.dv && !CB.nota){ CB.dv = null; cobRender(); }
+    if((b = t.closest("[data-v2]"))){ const k = b.dataset.v2; e.stopImmediatePropagation();
+      if(k === "nuevo") go("catalogo"); else if(k === "mis"){ P2.det = null; P2.sal = false; S.hdel = null; go("enviados"); pedEstados(); }
+      else if(k === "sub"){ const o = document.querySelectorAll("#vCob>.seg.tabs.ti4 button")[Number(b.dataset.i)]; if(o) o.click(); window.scrollTo(0, 0); }
+      else if(k === "hist"){ CB.tab = "rc"; CB.rc.f = "todos"; CB.rc.q = ""; CB.rc.open = b.dataset.id; cobRender(); rcCarga(); requestAnimationFrame(() => { const r = document.querySelector("#vCob .rcf.ab"); if(r) window.scrollTo(0, Math.max(0, r.getBoundingClientRect().top + window.scrollY - 170)); }); }
+      else if(k === "salio") v2Salio(b);
+      return; }
+    if((b = t.closest("[data-p2]"))){ const k = b.dataset.p2, id = b.dataset.id; e.stopImmediatePropagation();
+      if(k === "det"){ P2.y = window.scrollY; P2.det = id; renderEnv(); window.scrollTo(0, 0); } else if(k === "sal"){ P2.sal = true; P2.q = ""; renderEnv(); window.scrollTo(0, 0); }
+      else if(k === "vuelve"){ if(P2.det){ P2.det = null; renderEnv(); window.scrollTo(0, P2.y || 0); } else { P2.sal = false; renderEnv(); window.scrollTo(0, 0); } }
+      else if(k === "ret") p2Retira(b, b.dataset.n, 1); else if(k === "noret") p2Retira(b, b.dataset.n, 0);
+      else if(k === "otra"){ const o = (S.pedidos || []).find(q => q.id === id); if(o){ o.estado = "cola"; o.err = ""; pedGuarda(); renderEnv(); f1Flush(); } }
+      else if(k === "cob") v2Cobros(() => dvNota(id, false)); else if(k === "dev") v2Cobros(() => dvAbre());
+      return; }
+    if((b = t.closest("[data-dv]"))){ const k = b.dataset.dv; e.stopImmediatePropagation();
+      if(k === "abre"){ dvAbre(); cobRender(); window.scrollTo(0, 0); } else if(k === "x"){ CB.dv = null; cobRender(); window.scrollTo(0, 0); } else if(k === "mas"){ CB.dv.n += 12; dvPinta(); } else if(k === "nota") dvElige(b.dataset.n);
+      else if(k === "sin"){ const c = misClientes().find(x => x.id === b.dataset.id); if(c){ CB.dvRow = ["v:sin", "", c.id, 0, null, 0, 0, 0, "u", 0, 0, null, [], null, c.n]; dvNota("v:sin", true); cobRender(); window.scrollTo(0, 0); } }
+      else if(k === "op" && CB.dvq){ CB.dvq.p = b.dataset.p; CB.dvq.nd = b.dataset.nd || ""; CB.err = ""; cobRender(); }
+      else if(k === "visto"){ const v = dvVistas(); v.push(b.dataset.id); try{ localStorage.setItem("ntx-dvvistas", JSON.stringify(v.slice(-200))); }catch(_){} cobRender(); }
+      return; }
+    if((b = t.closest('[data-f2="devol"]'))){ e.stopImmediatePropagation(); const c = (S.clientes || []).find(x => x.id === b.dataset.id); v2Cobros(() => dvAbre(c ? c.n : cbCliente(b.dataset.id))); return; }
+    if((b = t.closest('[data-f2="cobrar"]'))){ e.stopImmediatePropagation(); const id = b.dataset.id; v2Cobros(() => dvNota(id, false)); return; }
+    if((b = t.closest('[data-act="verped"]'))) { P2.det = null; P2.sal = false; }
+    if((b = t.closest('[data-cb="guardar"]')) && VISTA === "cobros" && CB.dev && !CB.devPago && cbDevHay() && !(CB.dvq && CB.dvq.p)){ e.stopImmediatePropagation(); CB.err = "Elige qué espera el cliente."; const r = $("cbErr"); if(r) r.textContent = CB.err; }
+  }, true);
+  document.addEventListener("input", e => { const t = e.target; if(t.id === "p2Q"){ P2.q = t.value; $("p2L").innerHTML = p2SalL(); } else if(t.id === "dvQ" && CB.dv){ CB.dv.q = t.value; CB.dv.n = 8; dvPinta(); } else if(t.dataset && t.dataset.dvi && CB.dvq) CB.dvq[t.dataset.dvi] = t.value; });
+  window.addEventListener("resize", () => { ["sw2", "sub2"].forEach(i => { const h = $(i).querySelector(".th"); if(h) delete h.dataset.x; }); delete $("navRaya").dataset.x; v2Cab(); });
+  /* 3) hojas y visores: la entrada la hace el estilo (.v2 .hoja…); aquí, la salida */
+  const sale = n => { if(!mvSi()) return; const c = mvSinId(n.cloneNode(true)); c.hidden = false; c.inert = true; c.setAttribute("aria-hidden", "true"); c.classList.add("mvo"); if(n.id) c.classList.add("mvo-" + n.id); document.body.append(c); const a = c.animate([{ opacity:1 }, { opacity:0 }], { duration:190, easing:"ease-in", fill:"forwards" }), h = c.firstElementChild; if(h && n.id === "pfH") h.animate([{ transform:"none" }, { transform:"translateY(60px)" }], { duration:190, easing:"ease-in", fill:"forwards" }); a.onfinish = a.oncancel = () => c.remove(); setTimeout(() => c.remove(), 500); };
+  ["pfH", "zoom"].forEach(i => { const n = $(i); let ab = !n.hidden; new MutationObserver(() => { if(ab && n.hidden) sale(n); ab = !n.hidden; }).observe(n, { attributes:true, attributeFilter:["hidden"] }); });
+  new MutationObserver(ms => ms.forEach(m => m.removedNodes.forEach(n => { if(n.id === "prev" || n.id === "rcOv") sale(n); }))).observe(document.body, { childList:true });
+}
+async function v2Salio(b){
+  const id = b.dataset.id; if(!f3Sure(b, "Toca otra vez: ya salió")) return; const bt = btOcupa(b, "Guardando…", "Salió");
+  try{ const r = await admSrv("f4despok", { id, n:"" }); if(r && r.estado === "ok"){ F4.desp = r.desp; await bt.ok(); admToast((F3.ult ? F3.ult.nota + " " : "") + "ya salió"); F3.ult = null; admRender(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }
+}
+/*FIN-V2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

@@ -2,7 +2,7 @@
 la devolución se descuenta primero de su nota y el pago se reparte sobre lo que queda."""
 import sys
 from playwright.sync_api import sync_playwright
-OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
+OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'
 fallas = []
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + t)

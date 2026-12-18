@@ -2,7 +2,7 @@
 aprueba la devolución y la escribe en la nota del cobro."""
 import sys, json, urllib.request, urllib.parse, time
 from playwright.sync_api import sync_playwright
-OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/beta/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; fallas = []
+OUT = '/tmp/ntx-e2e/capturas/'; BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; fallas = []
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + t)
     if not c: fallas.append(t)

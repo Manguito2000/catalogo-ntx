@@ -12,3 +12,8 @@ Revisa: entrar con señal, que cada vendedor abra solo su paquete, cuentas de la
 abrir sin señal desde la primera vez, pedido en cola sin señal y envío al volver la señal, cerrar sesión, teléfono nuevo sin señal,
 vendedor aún sin datos, código bloqueado y código malo. Las capturas quedan en `/tmp/ntx-e2e/capturas/`.
 Debe terminar con «RESULTADO: todo bien». Córrela antes de pasar una versión de prueba a todos.
+
+## Versión nueva de Pedidos y Cobros (V2, 18 dic 2026)
+    python3 herramientas/pruebas_e2e/prueba_pedidos_cobros.py   # la lista única, «Ya lo retiré», devoluciones de notas cobradas, transiciones y teléfonos angostos (/beta/)
+
+Mientras V2 esté solo en `/beta/`, `prueba_dev_*.py`, `prueba_entrega.py` y `prueba_cobro_dev_admin.py` corren sobre la versión para todos (la de siempre). Enciende el servidor de nuevo antes de cada una: guardan casos en memoria.

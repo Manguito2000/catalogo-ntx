@@ -47,6 +47,10 @@ function f4Ruta(q) {
     var adm2 = String(q.k || "") === ADMIN, tg2 = adm2 ? "admin" : vendedorDe(q); if (!tg2) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return f4Listos(tg2); }));
   }
+  if (a === "f4retira") {   // (18 dic 2026) «Ya lo retiré»: el vendedor confirma que se llevó SU pedido (respaldo si nadie marcó YA SALIÓ)
+    var tgr = vendedorDe(q); if (!tgr) return json({ estado: "no", msg: "No autorizado" });
+    return json(pdSeguro(function () { return f4Retira(q, tgr); }));
+  }
   if (a === "f4desplisto") {
     var qn2 = f4Quien(q); if (!qn2) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return f4DespListo(q, qn2); }));
@@ -213,6 +217,34 @@ function f4DespSale(q, quien) {
       pdPon(h, F4_DESP, f.fila, { "Estado": "salió", "Salió": fecha(new Date(ts * 1000).toISOString()), "Retira": String(q.n || "").slice(0, 80), tss: ts, quien: quien === "admin" ? "administración" : f4Nombre(quien) });
     }
     return f4DespLista();
+  } finally { lock.releaseLock(); }
+}
+/* ---------- 4.8 «Ya lo retiré» (18 dic 2026) ----------
+   Muchas veces nadie está en el almacén para marcar YA SALIÓ (Emerson va 1 o 2 veces por semana). El vendedor, que casi siempre está cuando se retira,
+   lo confirma desde Mis pedidos. Solo notas suyas; queda escrito quién lo marcó. Solo hojas: no llama a Holded.
+     ?a=f4retira&num=<NE>         marca que salió (si la nota no estaba en la cola, se anota con lo que dice su pedido)
+     ?a=f4retira&num=<NE>&m=0     deshacer: solo lo que marcó ese mismo vendedor, y en las 2 horas siguientes */
+var F4_AL_RETIRAR = " (al retirar)";
+function f4Retira(q, tag) {
+  var num = String(q.num || "").toUpperCase().replace(/[^A-Z0-9-]/g, ""), m = String(q.m) === "0" ? 0 : 1; if (!num) return { estado: "error", msg: "Falta el número de la nota" };
+  var yo = f4Nombre(tag) + F4_AL_RETIRAR, lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Despachos", F4_DESP), f = pdFilas(h, F4_DESP).filter(function (x) { return String(x.Nota).toUpperCase() === num; })[0], ts = f4Ahora();
+    var mio = function () { return pdMisPedidos(tag).ped.filter(function (p) { return String(p.nota).toUpperCase() === num; })[0]; };
+    if (f && f4Tag(f.tag) !== f4Tag(tag) && !mio()) return { estado: "error", msg: "Esa nota no es tuya" };
+    if (!m) {
+      if (!f || String(f.Estado) === "por despachar") return { estado: "ok", ret: 0 };
+      if (String(f.quien) !== yo || ts - Number(f.tss) > 7200) return { estado: "error", msg: "Ya no se puede deshacer desde aquí: avísale a administración" };
+      pdPon(h, F4_DESP, f.fila, { "Estado": "por despachar", "Salió": "", tss: "", quien: "" }); pdMisBorra(tag); return { estado: "ok", ret: 0 };
+    }
+    if (f) { if (String(f.Estado) === "por despachar") pdPon(h, F4_DESP, f.fila, { "Estado": "salió", "Salió": fecha(new Date(ts * 1000).toISOString()), tss: ts, quien: yo }); }
+    else {
+      var p = mio(); if (!p) return { estado: "error", msg: "No encontré esa nota entre tus pedidos" };
+      var l = String(p.lin || "").split(/\s*[,·]\s*/).map(function (t) { var k = /^(\d+)\s*×?\s*(\S+)/.exec(t); return k ? [k[2], Number(k[1])] : null; }).filter(Boolean);
+      h.appendRow(pdFila(F4_DESP, { "Nota": num, "Cliente": p.cliente, "Vendedor": f4Nombre(tag), "Líneas": JSON.stringify(l), "Total $": p.total, "Estado": "salió", "Entró": "", "Salió": fecha(new Date(ts * 1000).toISOString()),
+        "Retira": "", id: "r" + num.replace(/[^A-Z0-9]/g, ""), tag: tag, ts: ts, tss: ts, quien: yo }));
+    }
+    pdMisBorra(tag); return { estado: "ok", ret: ts };
   } finally { lock.releaseLock(); }
 }
 function f4Id(s) { return String(s || "").replace(/[^A-Za-z0-9]/g, ""); }
@@ -496,7 +528,9 @@ function f4AvisaListo(f) {
 function f4Listos(tag) {
   var t = f4Tag(tag), l = pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).filter(function (f) { return String(f.Estado) === "por despachar" && Number(f.listo) > 0 && (tag === "admin" || f4Tag(f.tag) === t); }).map(f4DespFila);
   l.sort(function (a, b) { return b.listo - a.listo; });
-  return { estado: "ok", listos: l.map(function (d) { return { id: d.id, num: d.num, cli: d.cli, l: d.l, listo: d.listo }; }) };
+  var ahora = f4Ahora(), sal = {};   // (18 dic 2026) y cuándo salieron sus notas de los últimos 45 días: la app lo muestra en «Ya salieron»
+  if (tag !== "admin") pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).forEach(function (f) { if (f4Tag(f.tag) === t && String(f.Estado) !== "por despachar" && ahora - Number(f.tss) < 45 * 86400) sal[String(f.Nota)] = Number(f.tss) || 0; });
+  return { estado: "ok", listos: l.map(function (d) { return { id: d.id, num: d.num, cli: d.cli, l: d.l, listo: d.listo }; }), sal: sal };
 }
 
 
