@@ -1696,9 +1696,8 @@ function cbSum(){
     s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(ivm, n)}</b></div><div><span>IVA que falta de las notas</span><b class="num">${cbM(x.ivaP || 0, n)}</b></div><div class="big">`); }
   else if(n.fac && c.iv > 0){ const det = cbIvaDetecta(n, x.saldo, c);
     s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA recibido (no va al sistema)</span><b class="num">${cbM(c.iv, n)}</b></div>` + (det ? `<div><span>${det.est === "r75" ? "Retención detectada" : "IVA"}</span><b class="num">${det.est === "r75" ? "75 %" : det.est === "completo" ? "completo" : det.est === "sinIva" ? "no entró" : "parcial"}</b></div>` : "") + `<div class="big">`); }
-  else if(n.fac && c.bv > 0 && !x.multi){ const iv = cbIvaDe(n, c.bv);
-    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>IVA ${IVAP} % aparte</span><b class="num">${cbM(iv.iva, n)}</b></div>` + (iv.rt ? `<div><span>Retención ${iv.rt} % del IVA</span><b class="num">−${cbM(iv.ret, n)}</b></div>` : "") +
-      `<div><span>IVA que paga el cliente</span><b class="num">${cbM(iv.paga, n)}</b></div><div class="big">`); }
+  else if(n.fac && c.bv > 0 && !x.multi && cbIvaFalta(n) >= 0.01)   // el IVA que falta es el de la factura entera, no el de este pago
+    s.innerHTML = s.innerHTML.replace('<div class="big">', `<div><span>Aparte falta el IVA${(cbRet(n) || {}).rt ? " (con la retención)" : ""}</span><b class="num">${cbM(cbIvaFalta(n), n)}</b></div><div class="big">`);
   const fpF = cbFpFalta(), fpX = cbFpFutura(); const fx = $("cb_fpx"); if(fx && fx.closest){ const w = fx.closest(".cbfpx"); if(w) w.classList.toggle("ok", !fpF); }
   const capMal = c.nom > 0 ? cbCapMal(n, c) : "";
   const soloDev = !x.multi && c.nom <= 0 && cbDevHay();
@@ -1997,9 +1996,9 @@ async function cbShare(id){
 /* debajo de cada nota de la lista: su estado de factura y el botón para pedirla */
 function cbFilaAcc(n, saldo){
   const s = cbSolDe(n);
-  if(n.fac){ const ip = cbIvaDe(n, saldo), rt = ip.rt, f = saldo < 0.01 ? cbIvaFalta(n) : 0;
+  if(n.fac){ const rt = (cbRet(n) || {}).rt || 0, f = cbIvaFalta(n);
     if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en Administración › Cobros › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
-    return `<div class="cbx"><small>IVA aparte: <b class="num">${cbM(ip.iva, n)}</b>${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
+    return `<div class="cbx"><small>${f >= 0.01 ? `IVA aparte: <b class="num">${cbM(f, n)}</b>` : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
   if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
   if(!cbPideFac(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
   return `<div class="cbx"><small>Sin factura legal</small><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Solicitar factura</button></div>`;
@@ -2022,12 +2021,16 @@ function cbFacBox(n, x){
         <div class="f cbfa"><button class="txt" data-cb="facnew" data-id="${esc(n.id)}">Cambiar comentarios</button><button class="txt" data-cb="faccancel" data-id="${esc(s.id)}">Cancelar solicitud</button></div>`
       : `<p class="hint">Si el cliente necesita factura con IVA, solicítala aquí. Con la factura, el monto de esta nota se entiende como neto y el IVA lo paga el cliente aparte.</p><button class="ghost" data-cb="facnew" data-id="${esc(n.id)}">SOLICITAR FACTURA</button>`) + `</div>`;
   }
-  const rr = cbRet(n) || {}, rt = rr.rt || 0, ip = cbIvaDe(n, x.saldo), cp = rt ? rr.cp || "" : "", chip = (k, l, cur, at) => `<button data-cb="${at}" data-id="${esc(n.id)}" data-k="${k}" aria-pressed="${cur === k}">${l}</button>`;
+  const rr = cbRet(n) || {}, rt = rr.rt || 0, ivT = cbIvaT(n), ivR = cbIvaRec(n), ivF = cbIvaFalta(n), cp = rt ? rr.cp || "" : "", chip = (k, l, cur, at) => `<button data-cb="${at}" data-id="${esc(n.id)}" data-k="${k}" aria-pressed="${cur === k}">${l}</button>`;
   return `<div class="box"><span class="lbl">Factura AdriMan ${esc(n.fac[0])}</span>
     <p class="hint">Nota facturada: el monto a cobrar es el neto. El IVA lo paga el cliente aparte.</p>
-    <div class="cbsum"><div><span>Neto que falta</span><b class="num">${cbM(x.saldo, n)}</b></div>${x.saldo >= 0.01 ? `<div><span>IVA ${IVAP} % de lo que falta</span><b class="num">${cbM(ip.iva, n)}</b></div>` : ""}` +
-    (cbIvaRec(n) >= 0.01 || x.saldo < 0.01 ? `<div><span>IVA de la factura</span><b class="num">${cbM(cbIvaT(n), n)}</b></div><div><span>IVA ya recibido</span><b class="num">${cbM(cbIvaRec(n), n)}</b></div><div><span>IVA que falta${rt ? " (con la retención)" : ""}</span><b class="num">${cbM(cbIvaFalta(n), n)}</b></div>` : "") +
-    (rt ? `<div><span>Retención ${rt} % del IVA</span><b class="num">−${cbM(ip.ret, n)}</b></div><div class="big"><span>IVA que paga el cliente</span><b class="bs num">${cbM(ip.paga, n)}</b></div>` : "") + `</div>
+    <div class="cbsum"><div><span>Neto que falta</span><b class="num">${cbM(x.saldo, n)}</b></div>` +
+    /* (19 dic 2026, NE4219) el IVA es el de la nota COMPLETA menos lo que ya entró: antes salía solo el 16 % del neto que faltaba y, con abonos hechos antes de la factura, la nota parecía cerrarse con menos */
+    `<div><span>IVA de toda la nota (${IVAP} % de ${cbM(cbNeto(n), n)})</span><b class="num">${cbM(ivT, n)}</b></div>` +
+    (ivR >= 0.01 ? `<div><span>IVA ya recibido</span><b class="num">−${cbM(ivR, n)}</b></div>` : "") +
+    (rt ? `<div><span>Retención ${rt} % del IVA</span><b class="num">−${cbM(r2(ivT * rt / 100), n)}</b></div>` : "") +
+    (Math.abs(ivF - ivT) >= 0.01 ? `<div><span>IVA que falta</span><b class="num">${cbM(ivF, n)}</b></div>` : "") +
+    `<div class="big"><span>Falta para cerrar la nota</span><b class="bs num">${cbM(r2(x.saldo + ivF), n)}</b></div></div>
     <span class="lbl">¿El cliente retiene IVA?</span>
     <div class="seg" role="group" aria-label="Retención de IVA">${chip(0, "No retiene", rt, "ret")}${chip(75, "Retiene 75 %", rt, "ret")}${chip(100, "Retiene 100 %", rt, "ret")}</div>` +
     (rt ? `<span class="lbl">Comprobante de retención</span>
