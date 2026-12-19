@@ -608,7 +608,9 @@ const cbIvaT = n => !n || !n.fac ? 0 : n.fac[1] != null ? r2(n.fac[1]) : r2(cbNe
 const cbIvaR = n => { const t = n && n.fac ? cbNeto(n) : 0; return t > 0 ? cbIvaT(n) / t : IVAP / 100; };  // IVA por cada dólar neto
 const cbRet = n => (CB.ret && CB.ret[n.id]) || null;
 const cbIvaDe = (n, neto) => { const iva = r2(neto * cbIvaR(n)), rt = (cbRet(n) || {}).rt || 0, ret = r2(iva * rt / 100); return { iva, rt, ret, paga:r2(iva - ret) }; };
-const cbSolDe = n => (CB.sol || []).find(q => q.n === n.id && q.est === "pendiente") || null;
+/* (19 dic 2026, NE4219 + NE4235) si la nota ya trae el número de factura, su solicitud está atendida aunque la hoja aún diga «pendiente» (esa revisión no corre el fin de semana):
+   seguir tratándola como pendiente impedía cobrar juntas las notas de la misma factura. */
+const cbSolDe = n => n && n.fac ? null : (CB.sol || []).find(q => q.n === n.id && q.est === "pendiente") || null;
 const cbNotas = () => { const L = (S.nt || []).map(NT); if(CB.adNota && VISTA === "admin" && !L.some(n => n.id === CB.adNota[0])) L.push(NT(CB.adNota)); if(CB.dvRow && !L.some(n => n.id === CB.dvRow[0])) L.push(NT(CB.dvRow)); return L; };   // + la nota que cobra administración
 const cbCliente = id => { const c = (S.clientes || []).find(x => x.id === id); return c ? c.n : (CB.adCli && CB.adCli[id]) || ((S.nt || []).find(r => r[2] === id && r[14]) || [])[14] || "Cliente"; };   // r[14]: nombre del cliente que manda refrescar_datos.py (notas de clientes fuera de la cartera, por etiqueta de la nota o del cliente)
 /* IVA ya cobrado de una nota facturada (cobros no anulados) y lo que falta: el IVA no va a Holded, solo se lleva aquí */
@@ -1546,7 +1548,8 @@ function cbMultiCalc(){
   const notas = x.multi.map(q => { const dq = r2(Math.min(cbDevPorNota(q.n.id), q.saldo)); return { id:q.n.id, num:q.n.num, saldo:r2(q.saldo - dq), s0:q.saldo, dv:dq, n:q.n, ivp:cbMultiIva(q) }; });
   /* notas de una factura: lo que pasa del neto total, en bolívares, es IVA (hasta el IVA que falta; lo demás es saldo a favor). No abona a las notas ni va al sistema:
      se reparte entre las notas según el IVA que espera cada una, y cada fila lo lleva aparte (iv). */
-  const iv = n.fac ? r2(Math.min(c.iv || 0, x.ivaP || 0)) : 0, R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:r2(c.bs - iv), dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
+  /* el IVA de la factura se paga en bolívares exactos: si la tasa del día del pago no es la de la factura, al pasarlo a dólares sobra o falta un poco. Esa diferencia (hasta la tolerancia del IVA) es IVA, no saldo a favor */
+  const ivP = x.ivaP || 0, ivT = ivP > 0 ? Math.max(0.5, r2(ivP * 0.03)) : 0, iv = n.fac ? ((c.iv || 0) <= ivP + ivT ? r2(c.iv || 0) : r2(ivP)) : 0, R = cbCentavos(cbReparto(notas, { ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:r2(c.bs - iv), dd:c.dd }, esB(n), M.man ? notas.map((_, i) => cbNum(M.ap[i])) : null));
   R.iv = iv; R.ivs = cbIvaReparte(notas, iv); return { x, n, c, notas, R };
 }
 /* IVA de un pago a varias notas de una factura: en proporción al IVA que espera cada nota, al centavo (la diferencia va a la última que espera IVA) */
@@ -1680,7 +1683,7 @@ function cbSum(){
   if(aL && ajA != null){ const forz = dif > AJ_LINEA_MAX + 0.001 && dif <= AJ_FORZADO + 0.001; aL.hidden = !(c.nom > 0) || Math.abs(dif) < 0.01 || (Math.abs(dif) > AJ_LINEA_MAX + 0.001 && !forz); const cb = $("cbAj"); if(cb) cb.checked = !!ajA;
     const tx = $("cbAjT"); if(tx) tx.textContent = (forz ? "Ajuste autorizado (pasa del tope normal de " + money(AJ_LINEA_MAX) + "): la nota baja " + money(dif) + ". " : "") + "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
   if(tl){ tl.hidden = !(c.nom > 0); tl.innerHTML = c.nom > 0 ? `<span>Este cobro abona <b>${cbM(c.bv, n)}</b></span><span class="${dif >= CENT ? "" : "ok"}">${esc(cbDifTxt(dif, n))}</span>` : ""; }
-  const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + 0.5), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
+  const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + (cbIvaPend(n) > 0 ? cbIvaTol(n) : 0.5)), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
   s.innerHTML = esB(n)
     ? (c.bs > 0 ? `<div><span>Bolívares</span><b class="num">${cbM(c.bs, n)}</b></div>` : "") + (c.div > 0 ? `<div><span>Divisas${c.dd ? " (−" + c.dd + " %)" : ""}</span><b class="num">${money(c.div)} → ${cbM(r2(c.bv - c.bs), n)}</b></div>` : "") +
       `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
@@ -1808,7 +1811,7 @@ async function cbGuardar(){
   if(c.nom <= 0 && cbDevHay() && cbDevOk()){ CB.busy = true; const dv = cbDevSnap(x.n); await cbDevCola(dv, ""); CB.busy = false; if(V2){ dvFin(dv, x.n); return; } cbCapLimpia(); CB.f = cbF0(); CB.nota = null; CB.msgOk = "Devolución enviada a administración (" + cbDevRes(dv.l) + ", nota " + x.n.num + "). Mira qué decidió en Pedidos › Devoluciones y garantías."; cobRender(); window.scrollTo(0, 0); return; }
   const ajG = cbAjAdm(x, r2(x.saldo - c.bv));
   if(cbFpFalta() || cbFpFutura() || cbCapMal(x.n, c)) return;
-  if(c.nom <= 0 || (c.bv > x.saldo + 0.5 && !ajG) || c.iv > cbIvaPend(x.n) + 0.5 || (!esB(x.n) && c.bs > 0 && !(cbNum(CB.f.ta) > 0))) return;
+  if(c.nom <= 0 || (c.bv > x.saldo + 0.5 && !ajG) || c.iv > cbIvaPend(x.n) + (cbIvaPend(x.n) > 0 ? cbIvaTol(x.n) : 0.5) || (!esB(x.n) && c.bs > 0 && !(cbNum(CB.f.ta) > 0))) return;
   const det = cbIvaDetecta(x.n, x.saldo, c), caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec);   // se calcula antes de guardar: después el cobro ya cuenta en el IVA recibido
   CB.err = ""; CB.busy = true; cbSum();
   if(x.ed){   // corrección: primero se anula el cobro anterior; el nuevo sale con recibo nuevo
