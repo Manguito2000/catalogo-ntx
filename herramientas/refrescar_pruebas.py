@@ -22,6 +22,8 @@ notas.append(dict(id='nx', docNumber='NE9998', contact='c1', date=int(ahora - 86
 # (19 dic 2026, NE4235) precio fuera de tarifa: la nota «BCV» se reconoce por su PDF; la que no lo dice queda en '?'
 notas += [dict(id='nb', docNumber='NE7001', contact='c2', date=int(ahora), total=85, discount=15, paymentsPending=85, products=[dict(sku='MT1', units=1, price=100)]),
           dict(id='ns', docNumber='NE7002', contact='c2', date=int(ahora), total=100, paymentsPending=100, products=[dict(sku='MT1', units=1, price=100)])]
+notas += [dict(id='nv', docNumber='NE7003', contact='c2', date=int(ahora), total=8.5, discount=15, paymentsPending=8.5, products=[dict(sku='MT1', units=1, price=10)]),
+          dict(id='nx', docNumber='NE7004', contact='c2', date=int(ahora), total=8.5, discount=15, paymentsPending=8.5, products=[dict(sku='MT1', units=1, price=10)])]
 pdfs = []
 def pdf(L):
     c = ('BT /F1 12 Tf 50 700 Td ' + ' '.join(f'({x}) Tj 0 -30 Td' for x in L) + ' ET').encode()
@@ -34,8 +36,10 @@ def pdf(L):
 def falso(req, timeout=0):
     u = req.full_url
     if u.endswith('/pdf'):
-        i = u.split('/')[-2]; pdfs.append(i); num = next(n['docNumber'] for n in notas if n['id'] == i)
-        return io.BytesIO(json.dumps(dict(data=base64.b64encode(pdf([num, 'BCV' if i == 'nb' else 'TASA EUROS'])).decode())).encode())
+        i = u.split('/')[-2]; pdfs.append(i)
+        if i == 'nx': raise OSError('sin PDF')
+        num = next(n['docNumber'] for n in notas if n['id'] == i)
+        return io.BytesIO(json.dumps(dict(data=base64.b64encode(pdf([num, 'BCV' if i in ('nb', 'nv') else 'TASA EUROS'])).decode())).encode())
     p = int(re.search(r'page=(\d+)', u).group(1)) if 'page=' in u else 1
     ruta = re.search(r'/v1/([a-z/]+)', u).group(1)
     datos = {'products': prods, 'contacts': conts, 'documents/invoice': notas, 'treasury': []}[ruta]
@@ -65,7 +69,9 @@ for v, w in zip(V, D['v']):
     if v['tag'] == 'gabriel':
         r = {x[1]: x for x in d['nt']}
         ok(r['NE7001'][8] == 'b' and r['NE7001'][11] == 100, 'nota con precio fuera de tarifa y «BCV» escrito: sale BCV y por cobrar $100 BCV (no $85)')
-        ok(r['NE7002'][8] == '?', 'la que no dice BCV queda sin tarifa')
+        ok(r['NE7002'][8] == 'u', 'la que no dice BCV queda en dólares')
+        ok(r['NE7003'][8] == 'b' and r['NE7003'][11] == 10, 'BCV vieja cuyo precio coincide con el USD de hoy: manda lo que dice la nota ($10 BCV)')
+        ok(r['NE7004'][8] == '?', 'con descuento y PDF ilegible: queda en duda (la app no da monto)')
         ok('prx' not in d and 'mbcv' not in d, 'el aviso de precios no va en el paquete del vendedor')
     if v['tag'] == 'rm':
         ok(d['prx'].get('nb', [[0]])[0][0] == 'MT1' and d['ntar']['nb'] == 'b', 'Mango recibe el precio distinto: ' + json.dumps(d['prx'].get('nb')))
@@ -94,5 +100,5 @@ ns = {x[0]: x for x in e[9]}
 ok('NE8001' in ns and ns['NE8001'][4] == 200 and ns['NE8001'][5] == 0, 'la nota de hoy de Elías va en las del mes, por cobrar $200')
 ok('NE8004' in ns and ns['NE8004'][6] == 1, 'la del cliente «sincomision» va marcada')
 ok(not any(x[0] == 'NE8003' and x[5] != 1 for x in g[9]), 'la nota del mes pasado va marcada como del mes anterior')
-n0 = len(pdfs); vez2(); ok(n0 >= 2 and len(pdfs) == n0, f'la segunda corrida no repite los PDF ({n0} la primera, {len(pdfs) - n0} la segunda)')
+n0 = len(pdfs); vez2(); ok(n0 >= 2 and set(pdfs[n0:]) <= {'nx', next(n['id'] for n in notas if n['docNumber'] == 'NE9998')}, f'la segunda corrida solo reintenta los ilegibles ({n0} la primera, {len(pdfs) - n0} la segunda)')
 print('RESULTADO:', 'todo bien' if not malos else f'{malos} fallas'); sys.exit(1 if malos else 0)

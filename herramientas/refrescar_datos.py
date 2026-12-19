@@ -89,10 +89,9 @@ tar = {}
 for x in prods:
     sku = (x.get('sku') or '').strip(); r = {y['id']: y.get('subtotal') for y in (x.get('rates') or [])}
     if sku: tar[sku] = (float(x.get('price') or 0), float(r.get(LIS) or 0), float(r.get(BCV) or 0))
-MARCA = {}   # {id de nota: 'b'} notas cuya tarifa no sale por los precios, pero que llevan «BCV» escrito (ver marcas_bcv)
+MARCA = {}   # {id de nota: 'b' | 'u' | '?'} lo que dice la nota misma (ver marcas_bcv); manda sobre lo que se deduce por los precios
 def tarifa(n):
-    q = tarifa_precios(n)
-    return MARCA.get(n.get('id'), q) if q == '?' else q
+    return MARCA.get(n.get('id')) or tarifa_precios(n)
 def tarifa_precios(n):
     v = dict(u=0, l=0, b=0); m = 0
     for l in n.get('products') or []:
@@ -103,7 +102,8 @@ def tarifa_precios(n):
     q = max(v, key=v.get)
     return q if m and v[q] * 2 > m else '?'
 # (19 dic 2026, NE4235) Una nota con un precio fuera de tarifa quedaba en '?': el vendedor la veía sin «BCV», con el monto ya rebajado, y sin el botón
-# para pedir la factura. El texto «BCV» de la nota no viene en la API V1, pero sí en su PDF: se lee solo para las notas pendientes en '?'
+# para pedir la factura. El texto «BCV» de la nota no viene en la API V1, pero sí en su PDF: se lee para toda nota pendiente que por precios no salga BCV
+# (si un precio sube, el BCV viejo puede coincidir con el USD de hoy). Con descuento y sin poder leerla, queda en '?' y la app NO le da un monto al vendedor
 # (1 llamada por nota) y la respuesta se guarda en el paquete de 'rm' («mbcv») para no repetirla mientras la nota no cambie.
 def texto_pdf(b):
     import io, subprocess
@@ -114,10 +114,10 @@ def texto_pdf(b):
 def marcas_bcv(notas, antes):
     out, nuevas = {}, 0
     for n in notas:
-        if n.get('draft') or not n.get('docNumber') or float(n.get('paymentsPending') or 0) < 0.01 or tarifa_precios(n) != '?': continue
+        if n.get('draft') or not n.get('docNumber') or float(n.get('paymentsPending') or 0) < 0.01 or tarifa_precios(n) == 'b': continue
         firma = [round(float(n.get('total') or 0), 2), float(n.get('discount') or 0)]; a = antes.get(n['id'])
         if a and a[1:] == firma: out[n['id']] = a; continue
-        if nuevas >= 15: continue   # tope por corrida; las demás, en la siguiente
+        if nuevas >= 80: continue   # tope por corrida; las demás, en la siguiente
         nuevas += 1; API[0] += 1
         try:
             d = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.holded.com/api/invoicing/v1/documents/invoice/{n['id']}/pdf", headers=h), timeout=90).read())
@@ -145,7 +145,13 @@ def factura(tags):
 tagsde = lambda L: {str(t).strip().lower() for t in (L or []) if str(t).strip()}
 tagcl = {x['id']: tagsde(x.get('tags')) for x in conts}
 nomcl = {x['id']: ' '.join((x.get('name') or '').split()) for x in conts}
-MB = marcas_bcv(notas, (previos(VJ['v']).get('rm') or {}).get('mbcv') or {}); MARCA.update({k: 'b' for k, x in MB.items() if x[0] == 'b'})
+MB = marcas_bcv(notas, (previos(VJ['v']).get('rm') or {}).get('mbcv') or {}); 
+for n in notas:
+    i, q = n.get('id'), tarifa_precios(n)
+    if i in MB:
+        if MB[i][0] == 'b': MARCA[i] = 'b'
+        elif q == '?': MARCA[i] = 'u'   # se leyó y no dice BCV
+    elif q != 'b' and not n.get('draft') and float(n.get('paymentsPending') or 0) >= 0.01 and float(n.get('discount') or 0) > 0: MARCA[i] = '?'
 corte = datetime.datetime.now().timestamp() - 90 * 86400; nt = {}   # todas las notas con pagos de los últimos 90 días: alimentan «Mis recibos» (archivo de 3 meses)
 corteFac = datetime.datetime.now().timestamp() - 90 * 86400   # notas con factura AdriMan: el IVA puede llegar después del neto (la app las deja abiertas hasta resolverlo)
 for n in notas:

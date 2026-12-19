@@ -591,6 +591,13 @@ const cbPideFac = n => esB(n) || (!!n && n.tar === "?");   // (19 dic 2026, NE42
 /* (17 dic 2026, NE4263) nota BCV a la que Holded aún no le puso el ajuste: lo ya pagado está en dólares reales y vale 1/FBCV en dólares BCV.
    Antes se mostraba el pendiente de Holded tal cual y una nota pagada completa parecía deber el 15 %. [lo que falta en reales, lo que falta en BCV] */
 const salBcvSin = (tot, pag) => [Math.max(0, r2(tot * FBCV() - pag)), Math.max(0, r2(tot - pag / FBCV()))].map(v => v < 0.02 ? 0 : v);
+/* (19 dic 2026, NE4235) El vendedor le dice al cliente lo que ve aquí: un monto BCV nunca va sin «tasa BCV», no se suman BCV con dólares en una sola cifra
+   y, si una nota con descuento no dice su tarifa, no se muestra monto (podría ser el rebajado): se confirma con administración. */
+const cbDuda = n => !!n && n.tar === "?" && n.desc > 0;
+const cbPartes = a => { const s = f => r2(a.filter(f).reduce((t, x) => t + x.saldo, 0)), b = s(x => esB(x.n)), u = s(x => !esB(x.n) && !cbDuda(x.n)), d = a.filter(x => cbDuda(x.n)).length, L = [];
+  if(b >= 0.01) L.push([b, "tasa BCV"]); if(u >= 0.01) L.push([u, b >= 0.01 ? "en dólares" : ""]); if(!L.length && !d) L.push([0, ""]); if(d) L.push([null, d + (d === 1 ? " nota" : " notas") + " por confirmar"]); return L; };
+const cbTotTxt = (a, f) => cbPartes(a).map(p => p[0] == null ? p[1] : (f || money)(p[0]) + (p[1] ? " " + p[1] : "")).join(" + ");
+const cbTotHtml = (a, c) => `<span class="cbto${c ? " " + c : ""}">${cbPartes(a).map(p => (p[0] == null ? "" : `<b class="bs num">${money(p[0])}</b>`) + (p[1] ? `<small class="tb">${p[1]}</small>` : "")).join("")}</span>`;
 const cbM = (v, n) => money(v) + (esB(n) ? " BCV" : "");
 /* lo que un cobro le descuenta a la nota, en dólares de la nota (los cobros antiguos no traen "bv": se deduce) */
 const cbBv = (c, n) => c.bv != null && c.bv !== "" ? Number(c.bv) : esB(n) ? r2(c.ab / FBCV()) : c.ab;
@@ -1261,10 +1268,9 @@ function cbPendHtml(){
   if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de datos (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
   const todas = cbRows(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
   const lista = CB.solo ? venc : todas;
-  const sum = a => r2(a.reduce((s, x) => s + x.saldo, 0)), deB = a => r2(a.filter(x => esB(x.n)).reduce((s, x) => s + x.saldo, 0));
-  const pie = a => `${a.length} ${a.length === 1 ? "nota" : "notas"}${deB(a) >= 0.01 ? " · " + money(deB(a)) + " en BCV" : ""}`;
-  let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span><b class="bs num">${money(sum(todas))}</b><small>${pie(todas)}</small></div>
-    <div class="v"><span class="lbl">Vencido</span><b class="bs num">${money(sum(venc))}</b><small>${pie(venc)}</small></div></div>
+  const pie = a => `${a.length} ${a.length === 1 ? "nota" : "notas"}`;
+  let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span>${cbTotHtml(todas)}<small>${pie(todas)}</small></div>
+    <div class="v"><span class="lbl">Vencido</span>${cbTotHtml(venc)}<small>${pie(venc)}</small></div></div>
     <div class="seg" role="group" aria-label="Filtro" style="justify-self:start">${[[false, "Todas"], [true, "Solo vencidas"]].map(([k, l]) => `<button data-cb="solo" data-k="${k}" aria-pressed="${CB.solo === k}">${l}</button>`).join("")}</div>`;
   if(cbDevOk() && lista.length) h += `<div class="cbdevh" role="note"><h2 class="bs">Pagos y devoluciones</h2><span>Cada nota te permite registrar pagos y devoluciones.</span></div>`;
   if(!lista.length) return h + `<div class="box"><p class="hint">${CB.solo ? "No tienes notas vencidas. " : "No tienes notas pendientes. "}Los datos se refrescan 4 veces al día (9:40, 12:40, 3:40 y 6:40 pm).</p></div>`;
@@ -1273,10 +1279,10 @@ function cbPendHtml(){
   ids.forEach(id => {
     const rows = g[id].sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0));
     const nm = cbMultiHay(id);
-    h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b><span class="bs num">${money(sum(rows))}</span></div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
+    h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b>${cbTotHtml(rows, "der")}</div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
       const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
       return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${typeof f5DevTram === "function" ? f5DevTram(x.n.id) : ""}${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
-        <span class="r"><span class="s bs num">${money(x.saldo)}</span>${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
+        <span class="r"><span class="s bs num">${cbDuda(x.n) ? "Por confirmar" : money(x.saldo)}</span>${cbDuda(x.n) ? `<br><small class="pc">Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
     }).join("") + `</section>`;
   });
   return h + `<p class="hint">${CB.vivo ? "Saldos al momento" : "Saldos al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
@@ -1345,7 +1351,7 @@ function cbFormHtml(){
   let h = MU ? `<button class="txt" data-cb="multiback" style="justify-self:start">‹ Cambiar las notas</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("pago")}
     <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(MU.map(q => q.n.num).join(" + "))}${bcv ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}</span></div><div class="cbtl num" id="cbTopL" hidden></div></div>`
   : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
-    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
+    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${cbDuda(n) && !adm ? "Por confirmar" : money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : cbDuda(n) && !adm ? `<small>Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
       ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
   CB._mrl = "";
   if(!MU && !ed && !adm && (x.saldo >= 0.01 || (n.fac && cbIvaFalta(n) >= cbIvaTol(n))) && cbMultiOk(n) && cbMultiHay(n.cid, cbMk(n)) >= 2) CB._mrl = `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
@@ -3923,19 +3929,20 @@ function f2Cuentas(){ const m = new Map();
   cbRows().forEach(x => { const c = x.n.cid, o = m.get(c) || { n:[], sal:0, ven:0 }; o.n.push(x); o.sal += x.saldo; if(x.d != null && x.d < 0) o.ven += x.saldo; m.set(c, o); });
   m.forEach(o => o.n.sort((a, b) => (a.d == null ? 9999 : a.d) - (b.d == null ? 9999 : b.d))); return m; }
 const f2Dolar = n => "$" + nVE(Math.round(n * 100) / 100);
+const f2Venc = o => o.n.filter(x => x.d != null && x.d < 0);
 function f2EstadoTxt(id, nombre, o){
   const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long" });
-  const L = o.n.map(x => "• " + x.n.num + (esB(x.n) ? " (tasa BCV)" : "") + " · " + (cbVTxt(x.d) || "sin vencimiento").toLowerCase() + " · " + f2Dolar(x.saldo));
-  return "Hola, " + nombre + ". Te envío tu estado de cuenta con NTX al " + hoy + ":\n\n" + L.join("\n") + "\n\nTotal por pagar: " + f2Dolar(o.sal) + (o.ven >= 0.01 ? " (vencido: " + f2Dolar(o.ven) + ")" : "") + "\n\nGracias por tu preferencia.";
+  const L = o.n.map(x => "• " + x.n.num + (esB(x.n) ? " (tasa BCV)" : "") + " · " + (cbVTxt(x.d) || "sin vencimiento").toLowerCase() + " · " + (cbDuda(x.n) ? "monto por confirmar" : f2Dolar(x.saldo)));
+  return "Hola, " + nombre + ". Te envío tu estado de cuenta con NTX al " + hoy + ":\n\n" + L.join("\n") + "\n\nTotal por pagar: " + cbTotTxt(o.n, f2Dolar) + (o.ven >= 0.01 ? " (vencido: " + cbTotTxt(f2Venc(o), f2Dolar) + ")" : "") + "\n\nGracias por tu preferencia.";
 }
 function f2Render(){
   const v = $("vCli"); if(!v) return; const M = f2Cuentas();
   if(F2.det){
     const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
-    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
+    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
     const wa = o.n.length ? `<button class="ghost" data-f2="eimg" data-id="${esc(F2.det)}">Estado de cuenta como imagen</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
-      <div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(o.sal)}</b></span><span><small>Vencido</small><b class="bs num${o.ven >= 0.01 ? " rojo" : ""}">${f2Dolar(o.ven)}</b></span></div>${o.n.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
+      <div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(o.n)}</span><span><small>Vencido</small>${cbTotHtml(f2Venc(o), o.ven >= 0.01 ? "rojo" : "")}</span></div>${o.n.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
       ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
       ${wa}${typeof f5Ok === "function" && f5Ok() ? `<button class="ghost" data-f2="devol" data-id="${esc(F2.det)}">↩ Registrar una devolución o garantía</button>` : ""}${f2ComprasHtml()}${f2Pie(o)}`;
     return;
@@ -3943,11 +3950,11 @@ function f2Render(){
   const q = norm(F2.q.trim()), vistos = new Set();
   let L = misClientes().map(c => { vistos.add(c.id); return { id:c.id, n:c.n, k:c.k, o:M.get(c.id) || null }; });
   if(S.rol === "vendedor") M.forEach((o, id) => { if(!vistos.has(id)) L.push({ id, n:cbCliente(id), k:norm(cbCliente(id)), o }); });
-  const tot = L.reduce((s, r) => s + (r.o ? r.o.sal : 0), 0), ven = L.reduce((s, r) => s + (r.o ? r.o.ven : 0), 0);
+  const tot = L.flatMap(r => r.o ? r.o.n : []), ven = L.flatMap(r => r.o ? f2Venc(r.o) : []);
   L = L.filter(r => !q || r.k.includes(q)).sort((a, b) => ((b.o ? b.o.ven : 0) - (a.o ? a.o.ven : 0)) || ((b.o ? b.o.sal : 0) - (a.o ? a.o.sal : 0)) || a.n.localeCompare(b.n, "es"));
   const filas = L.slice(0, 80).map(r => { const sal = r.o ? r.o.sal : 0, vn = r.o ? r.o.ven : 0;
-    return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + f2Dolar(sal) + (vn >= 0.01 ? " · vencido " + f2Dolar(vn) : "") : `<span class="st ok">Al día</span>`}</small></span><i>›</i></button>`; }).join("");
-  v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small><b class="bs num">${f2Dolar(tot)}</b></span><span><small>Vencido</small><b class="bs num${ven >= 0.01 ? " rojo" : ""}">${f2Dolar(ven)}</b></span></div></div>
+    return `<button class="clr${vn >= 0.01 ? " venc" : ""}" data-f2="det" data-id="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${sal >= 0.01 ? "Debe " + cbTotTxt(r.o.n, f2Dolar) + (vn >= 0.01 ? " · vencido " + cbTotTxt(f2Venc(r.o), f2Dolar) : "") : `<span class="st ok">Al día</span>`}</small></span><i>›</i></button>`; }).join("");
+  v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(tot)}</span><span><small>Vencido</small>${cbTotHtml(ven, ven.length ? "rojo" : "")}</span></div></div>
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
     <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>
     ${f2CatHtml()}`;
@@ -4062,8 +4069,8 @@ async function f2CotImg(){
 async function f2EstadoImg(id){
   const o = f2Cuentas().get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id), nombre = c ? c.n : cbCliente(id), hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
   const blob = await f2Lamina({ titulo:"ESTADO DE CUENTA", sub:hoy, meta:[nombre, S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
-    filas:o.n.map(x => ({ t:x.n.num + (esB(x.n) ? "  ·  tasa BCV" : ""), s:cbVTxt(x.d) || "sin vencimiento", v:f2Dolar(x.saldo), rojo:x.d != null && x.d < 0 })),
-    tot:(o.ven >= 0.01 ? [["Vencido", f2Dolar(o.ven), false, true]] : []).concat([["Total por pagar", f2Dolar(o.sal), true]]), pie:"Gracias por tu preferencia." });
+    filas:o.n.map(x => ({ t:x.n.num + (esB(x.n) ? "  ·  tasa BCV" : ""), s:cbVTxt(x.d) || "sin vencimiento", v:cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo), rojo:x.d != null && x.d < 0 })),
+    tot:(o.ven >= 0.01 ? cbPartes(f2Venc(o)).filter(p => p[0] != null).map(p => ["Vencido" + (p[1] ? " · " + p[1] : ""), f2Dolar(p[0]), false, true]) : []).concat(cbPartes(o.n).map(p => p[0] == null ? ["Además", p[1], false] : ["Total por pagar" + (p[1] ? " · " + p[1] : ""), f2Dolar(p[0]), true])), pie:"Gracias por tu preferencia." });
   await f2Compartir(blob, "Estado de cuenta " + nombre.replace(/[^\p{L}\p{N} ._-]/gu, "") + ".png", "Estado de cuenta NTX · " + nombre);
 }
 /* Presupuesto (Fase 2): lo normal es que el vendedor mande él mismo la cotización como imagen; administración solo cuando hace falta
