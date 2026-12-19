@@ -56,35 +56,16 @@
   "_nota_devoluciones": "Vendedores (etiqueta) que ven «Devoluciones y garantías»; [\"*\"] = todos. Se abre a todos cuando el archivo devoluciones_apps_script.gs ya está pegado en Apps Script.",
   "avisos_equipo": [
     {
-      "id": "emerson-va-2026-12-17",
-      "desde": "2026-12-16T12:00:00-04:00",
-      "hasta": "2026-12-17T00:00:00-04:00",
-      "titulo": "Emerson va mañana al almacén",
-      "texto": "Jueves 17 de diciembre. Te avisamos cuando llegue."
+      "id": "emerson-va-2026-12-21",
+      "desde": "2026-12-19T12:00:00-04:00",
+      "hasta": "2026-12-21T00:00:00-04:00",
+      "titulo": "Emerson va el lunes al almacén",
+      "texto": "Lunes 21 de diciembre. Será su única visita de la semana antes de Nochebuena. Te avisamos cuando llegue."
     }
   ],
   "_nota_avisos_equipo": "Mensajes que los vendedores ven cada vez que abren la app, entre 'desde' y 'hasta' (hora de Caracas, -04:00). Vencen solos. Este archivo es público: nada privado aquí.",
   "conteo": {
-    "id": "2026-12-17",
-    "codigos": [
-      "C125A",
-      "MT1004",
-      "MT1200",
-      "MT503",
-      "MT3",
-      "A1234",
-      "C183A",
-      "R30"
-    ],
-    "porque": {
-      "C125A": "El sistema está en negativo",
-      "MT1004": "Se vende mucho y queda poco",
-      "MT1200": "Se vende mucho y queda poco",
-      "MT503": "Se vende mucho y queda poco",
-      "MT3": "Se vende mucho y queda poco",
-      "A1234": "Se vende mucho y queda poco",
-      "C183A": "Se vende mucho y queda poco",
-      "R30": "Se vende mucho y queda poco"
-    }
+    "id": "2026-12-21",
+    "auto": 8
   }
 }

@@ -86,4 +86,5 @@ Si una nota se edita después de convertirla, «Por despachar» toma los renglon
 - El almacén cuenta sin ver el sistema; al guardar se compara con el stock de «NTX Almacén» + notas por despachar. Si no cuadra, segundo conteo. Confirmada: «Te toca a ti › Diferencias de inventario»; avisa al teléfono solo si es importante (≥ $20, o ≥ 2 unidades y ≥ 20 %, o stock negativo).
 - Administración: corregir (variación relativa en Holded con explicación y fecha), que lo cuente otra vez, o dejarlo. Agrega códigos en «Tareas de Emerson». El almacén pide lotes de 5 al terminar.
 - Historial: hoja «Inventario contado». Detalle en `fase4_apps_script.gs` (4.5b). Prueba: `node herramientas/conteo_pruebas.js`.
+- **Tareas de Emerson (19 dic 2026):** se cargan en cuanto surgen y SIN fecha en «Para» (con fecha futura quedan ocultas hasta ese día): Emerson debe ver desde ya lo que le espera.
 - Cuando administración diga «mañana va Emerson»: además del aviso, `conteo = { "id": "<fecha>", "auto": 8 }`.
