@@ -3871,14 +3871,14 @@ async function pedEstados(){
   S.misBusy = false;
   if(r && r.estado === "ok" && Array.isArray(r.ped)){
     if(!S.rcv2){ S.rcv2 = true; try{ localStorage.setItem(LSV2, "1"); }catch(e){} if(VISTA === "pedido" && !S.enviado) renderPed(); }
-    S.misSrv = r.ped; S.misT = Date.now(); S.misErr = false; f1Flush();
+    S.misSrv = r.ped; S.misAnu = !!r.anu; S.misT = Date.now(); S.misErr = false; f1Flush();
   } else if(r) S.misErr = true;
   if(VISTA === "enviados" && !(document.activeElement && document.activeElement.matches("input,textarea"))) renderEnv();
 }
 const f1Lin = t => String(t || "").split(/,\s*/).filter(Boolean).map(x => x.replace(/^(\d+)\s+/, "$1 × ")).join(" · ");
 function pedLista(){
   const L = [], vistos = new Set(), mios = (S.pedidos || []).filter(o => !o.por || !S.yo || !o.por.id || o.por.id === S.yo.id);
-  (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id);
+  (S.misSrv || []).forEach(x => { const o = mios.find(y => y.id === x.id); vistos.add(x.id); if(x.est === "anulado") return;   // lo anuló el propio vendedor: sale de la lista en todos sus teléfonos
     L.push({ id:x.id, t:x.ts * 1000, cli:o ? cname(o.cliente) : x.cliente, tipo:x.tipo || (o && o.tipo) || "pedido", tarifa:(o && o.tarifa) || String(x.tarifa || "").toLowerCase(),
       lin:o ? (o.lineas || []).map(l => `${l.q} × ${l.c}`).join(" · ") : f1Lin(x.lin), nota:(o && o.nota) || "", total:x.total || (o && o.total) || 0, est:x.est, doc:x.doc, obs:String(x.obs || "").replace(/\bHolded\b/g, "el sistema"), ne:x.nota, sal:x.sal || 0, bor:x.bor ? 1 : 0, ff:!!(o && o.ff) }); });
   mios.forEach(o => { if(vistos.has(o.id)) return;
@@ -5351,7 +5351,8 @@ document.addEventListener("click", e => { if(e.target.closest('[data-act="salir"
    · COBROS Y DEVOLUCIONES: Pendientes · Por entregar (efectivo y piezas) · Historial (recibos y devoluciones). Única puerta para devolver, también de notas cobradas.
    · TRANSICIONES (MV): al cerrar una página o pestaña, la pantalla se retira y entra la otra; la tarjeta que se resuelve dice qué pasó, se cierra y las demás suben.
    Todo va dentro de «if(V2)»: si V2 es falso, nada de esto existe para los vendedores. */
-const P2 = { det:null, sal:false, q:"", ult:"catalogo", s:{}, mio:{} };
+const ANU_ON = window.NTX_SWU === "beta/sw.js";   // «Anular pedido»: por ahora solo en la versión de prueba; para todos, ponlo en true
+const P2 = { anu:"", anuB:false, anuE:"", det:null, sal:false, q:"", ult:"catalogo", s:{}, mio:{} };
 const V2_IC = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const V2_SIG = V2_IC('<path d="M9 5l7 7-7 7"/>'), V2_DEV = V2_IC('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), V2_OK = V2_IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), V2_LUPA = V2_IC('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>');
 const v2Puente = (attr, t, s) => `<button type="button" class="v2p" ${attr}>${V2_DEV}<span><b>${t}</b><small>${s}</small></span>${V2_SIG}</button>`;
@@ -5430,6 +5431,8 @@ function p2DetHtml(){
   else if(P2.mio[x.ne]) tx = "Marcaste que ya lo retiraste.";
   if(x.p === 2 || x.p === 3) bt = `<button type="button" class="ghost" data-p2="ret" data-n="${esc(x.ne)}">Ya lo retiré</button>`;
   if(x.p === 4 && P2.mio[x.ne] && Date.now() - P2.mio[x.ne] < 72e5) bt = `<button type="button" class="txt" data-p2="noret" data-n="${esc(x.ne)}">No, deshacer</button>`;
+  if(p2Anulable(x)) bt += P2.anu !== x.id ? `<button type="button" class="txt" data-p2="anu" data-id="${esc(x.id)}">Anular pedido</button>`
+    : `<div class="adcf"><b>¿Anular el pedido${x.doc ? " " + esc(x.doc) : ""}?</b><span>No se puede deshacer. La mercancía queda libre y administración recibe el aviso.</span>${P2.anuE ? `<div class="bterr" role="alert">${esc(P2.anuE)}</div>` : ""}<div class="adbt"><button type="button" class="ghost" data-p2="anuno"${P2.anuB ? " disabled" : ""}>No</button><button type="button" class="send${P2.anuB ? " adivon btbusy" : ""}" data-p2="anusi" data-id="${esc(x.id)}"${P2.anuB ? ` disabled aria-busy="true"` : ""}>${P2.anuB ? `<span class="adspin" aria-hidden="true"></span>Anulando…` : "Sí, anular"}</button></div></div>`;
   if(F2.ucz !== S.uz) f2Compras().then(() => { if(VISTA === "enviados" && P2.det === x.id) renderEnv(); });
   const u = x.n && F2.uc && F2.uc[x.n[2]] ? (F2.uc[x.n[2]][0] || []).find(q => q[0] === x.ne) : null;   // lo que dice la nota manda sobre lo que se pidió
   const L = u ? u[3] : String(x.lin || "").split(" · ").map(t => { const k = /^(\d+) × (.+)$/.exec(t); return k ? [k[2], Number(k[1])] : null; }).filter(Boolean), pz = L.reduce((s, l) => s + l[1], 0);
@@ -5438,6 +5441,17 @@ function p2DetHtml(){
   if(x.nota) h += `<div class="box" style="gap:4px"><b>Tu comentario</b><p class="hint">${esc(x.nota)}</p></div>`;
   if(x.n) h += `<div class="box"><b class="p2t">${x.cob ? "Esta nota ya está cobrada" : "Cuando el cliente pague o devuelva"}</b><p class="hint">${x.cob ? "Si el cliente devuelve una pieza, se registra en la nota, en Cobros." : "El pago y la devolución se registran en la nota, en Cobros."}</p><button type="button" class="ghost" data-p2="cob" data-id="${esc(x.n[0])}">Abrir la ${esc(x.ne)} en Cobros</button></div>`;
   return h;
+}
+/* el vendedor anula un pedido suyo mientras no sea nota (los presupuestos no); el receptor lo vuelve a comprobar antes de cancelarlo */
+const p2Anulable = x => ANU_ON && !!S.misAnu && x.p === 1 && !x.pre && !x.anu && /^(holded|cola|revisar)$/.test(x.est) && (S.misSrv || []).some(q => q.id === x.id);
+async function p2Anula(id){
+  if(P2.anuB) return; const x = p2Todos().find(q => q.id === id); P2.anuB = true; P2.anuE = ""; renderEnv(); let r = null, red = false;
+  try{ r = await cbSrv("pdanula", { id }); }catch(e){ red = true; }
+  P2.anuB = false;
+  if(r && r.estado === "ok"){ P2.anu = ""; if(P2.det === id) P2.det = null; S.misSrv = (S.misSrv || []).map(q => q.id === id ? Object.assign({}, q, { est:"anulado", bor:1 }) : q);
+    if(VISTA === "enviados") renderEnv(); admToast("Pedido " + (r.doc || (x && x.doc) || "") + " anulado"); return; }
+  P2.anuE = red ? "Sin conexión: no sabemos si quedó anulado. Con señal, toca de nuevo «Sí, anular»." : ((r && r.msg) || "No se pudo anular. Intenta de nuevo.").replace(/\bHolded\b/g, "El sistema");
+  if(VISTA === "enviados") renderEnv(); if(r && r.estado === "nota") pedEstados();
 }
 async function p2Retira(b, num, m){
   const bt = btOcupa(b, m ? "Guardando…" : "Deshaciendo…", m ? "Retirado" : "Listo"); let r = null, viejo = false;
@@ -5799,7 +5813,8 @@ if(V2){
       else if(k === "salio") v2Salio(b);
       return; }
     if((b = t.closest("[data-p2]"))){ const k = b.dataset.p2, id = b.dataset.id; e.stopImmediatePropagation();
-      if(k === "det"){ P2.y = window.scrollY; P2.det = id; renderEnv(); window.scrollTo(0, 0); } else if(k === "sal"){ P2.sal = true; P2.q = ""; renderEnv(); window.scrollTo(0, 0); }
+      if(k === "anu"){ P2.anu = id; P2.anuE = ""; renderEnv(); } else if(k === "anuno"){ P2.anu = ""; P2.anuE = ""; renderEnv(); } else if(k === "anusi") p2Anula(id);
+      else if(k === "det"){ P2.anu = P2.anuB ? P2.anu : ""; P2.y = window.scrollY; P2.det = id; renderEnv(); window.scrollTo(0, 0); } else if(k === "sal"){ P2.sal = true; P2.q = ""; renderEnv(); window.scrollTo(0, 0); }
       else if(k === "vuelve"){ if(P2.det){ P2.det = null; renderEnv(); window.scrollTo(0, P2.y || 0); } else { P2.sal = false; renderEnv(); window.scrollTo(0, 0); } }
       else if(k === "ret") p2Retira(b, b.dataset.n, 1); else if(k === "noret") p2Retira(b, b.dataset.n, 0);
       else if(k === "otra"){ const o = (S.pedidos || []).find(q => q.id === id); if(o){ o.estado = "cola"; o.err = ""; pedGuarda(); renderEnv(); f1Flush(); } }

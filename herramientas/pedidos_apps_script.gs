@@ -18,6 +18,8 @@
 //      descuento (que la nota no tenga menos descuento que el pedido) y la nota del vendedor (que los códigos que pidió estén).
 //  - ?p=<pedido>&fmt=json (3 dic 2026): lo mismo, pero responde JSON: el portal envía sin abrir pestaña y muestra el número en la app.
 //  - ?a=misped&cod&d (3 dic 2026): pedidos de los últimos 30 días del vendedor, con su estado y la nota que salió de cada uno.
+//  - ?a=pdanula&cod&d&id=<pid> (19 dic 2026): el vendedor anula un pedido suyo que aún no es nota: se cancela en Holded (API v2), suelta el stock y se avisa a administración.
+//    Antes de estrenarlo, ejecutar probarAnular() una vez: dice si la clave HOLDED_KEY_V2 tiene el permiso (no cancela nada).
 //  - ?a=bandeja&k=ADMIN: datos de la bandeja de Mango (pedidos y presupuestos abiertos, en cola, por revisar, hechos 7 días).
 //  - ?a=bacc&k=ADMIN&...: acciones de la bandeja (ocultar / mostrar, marcar revisado).
 //  - ?a=ciclo&k=ADMIN: «Revisar ahora»: corre a mano la revisión de notas y la conciliación de cobros, aunque sea fuera del horario (lunes a viernes 7:00-19:00, lunes desde 5:30).
@@ -78,6 +80,10 @@ function pdRuta0(q) {
     var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
     return pdMisQuita(tag, String(q.id || ""));
   }));
+  if (q.a === "pdanula") return json(pdSeguro(function () {                                 // el vendedor anula un pedido suyo que todavía no es nota (19 dic 2026)
+    var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+    return pdAnula(tag, String(q.id || ""));
+  }));
   if (!q.a && q.p && q.fmt === "json") return json(pdSeguro(function () { return pdRecibirJson(String(q.p)); }));   // envío desde la app, sin abrir pestaña
   if (!q.a && q.p) return pdRecibir(String(q.p));
   return null;
@@ -133,11 +139,12 @@ function pdMisPedidos(tag) {
   var ped = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (x) { return String(x.tag) === tag && String(x.Estado) !== "quitado" && ahora - Number(x.ts) < 30 * 86400; }).map(function (x) {
     var nota = x.docId ? (notas[String(x.docId)] || "") : "", bor = 0;
     if (x.docId && !nota && String(x.Estado) === "holded" && ahora - Number(x.ts) > 1200) { if (existen === null) existen = pdExisten(ahora) || false; bor = existen && !existen[String(x.docId)] ? 1 : 0; }
+    if (String(x.Estado) === "anulado") bor = 1;
     return { id: String(x.pid), ts: Number(x.ts) || 0, est: String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, cliente: String(x.Cliente || ""),
       tipo: String(x.Tipo || ""), tarifa: String(x.Tarifa || ""), lin: String(x["Líneas"] || ""), obs: String(x.Estado) === "revisar" ? String(x["Observación"] || "") : "",
       nota: nota, bor: bor, sal: nota && desp[nota] ? desp[nota] : 0 };
   }).sort(function (a, b) { return b.ts - a.ts; });
-  var r = { estado: "ok", ahora: ahora, ped: ped };
+  var r = { estado: "ok", ahora: ahora, ped: ped, anu: 1 };                              // anu: este receptor sabe anular (la app solo muestra el botón si llega)
   try { cache.put(k, JSON.stringify(r), 60); } catch (e) {}
   return r;
 }
@@ -157,6 +164,56 @@ function pdMisQuita(tag, pid) {
   if (!p || !p.bor) return { estado: "error", msg: "Ese pedido sigue en Holded" };
   pdPon(h, PD_COLS, f.fila, { "Estado": "quitado" }); pdMisBorra(tag);
   return { estado: "ok" };
+}
+/* ---------- 1c) anular un pedido desde la app (?a=pdanula, 19 dic 2026) ---------- */
+// Solo pedidos (no presupuestos) del propio vendedor, abiertos y sin nota. Usa el mismo candado que «Convertir en nota»: nunca pasan las dos cosas a la vez.
+// Solo se anota «anulado» cuando Holded confirma, al releerlo, que el pedido dejó de estar abierto. Repetirlo no hace daño.
+function pdAnula(tag, pid) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return { estado: "error", msg: "El sistema está ocupado. Intenta de nuevo en unos segundos." };
+  try {
+    var h = pdHoja("Pedidos", PD_COLS), f = pdFilas(h, PD_COLS).filter(function (x) { return String(x.tag) === tag && String(x.pid) === pid; })[0];
+    if (!f) return { estado: "error", msg: "No encontré ese pedido." };
+    var est = String(f.Estado), ahora = Math.floor(Date.now() / 1000), id = String(f.docId || ""), num = String(f.Documento || "");
+    if (est === "anulado" || est === "quitado") return { estado: "ok", doc: num, ya: 1 };
+    if (String(f.Tipo) !== "pedido") return { estado: "error", msg: "Solo se anulan pedidos. Para un presupuesto, avísale a administración." };
+    if (est !== "holded" && est !== "cola" && est !== "revisar") return { estado: "error", msg: "Este pedido no se puede anular desde aquí. Avísale a administración." };
+    if (est === "cola") {                                                                // Holded no respondió al crearlo, pero pudo haberlo creado
+      var y = pdGet("documents/salesorder?starttmp=" + (ahora - 4 * 86400) + "&endtmp=" + (ahora + 86400)).filter(function (x) { return String(x.notes || "").indexOf("Ref " + pid) >= 0; })[0];
+      if (y) { id = y.id; num = String(y.docNumber || ""); }
+    }
+    if (est === "holded" && !id) return { estado: "error", msg: "No pude ubicar el pedido en el sistema. Avísale a administración." };
+    if (id) {
+      var so = pdHttp("get", "documents/salesorder/" + id);
+      if (so.codigo !== 200 && so.codigo !== 404) return { estado: "error", msg: "El sistema no respondió: el pedido sigue igual. Intenta de nuevo en unos minutos." };
+      if (so.codigo === 200 && so.datos && so.datos.id === id) {                          // si ya no existe (lo borraron), solo se anota
+        var tg = String(so.datos.docNumber || num).toLowerCase();
+        var nota = pdGet("documents/invoice?starttmp=" + (ahora - 75 * 86400) + "&endtmp=" + (ahora + 86400)).filter(function (n) { return (n.from || {}).id === id || (n.tags || []).indexOf(tg) >= 0; })[0];
+        if (nota) { pdMisBorra(tag); return { estado: "nota", msg: "Este pedido ya es la nota " + nota.docNumber + ". Para anularla, avísale a administración." }; }
+        if (Number(so.datos.status) !== 0) return { estado: "error", msg: "Este pedido ya no está abierto en el sistema. Avísale a administración." };
+        var r = f3V2("post", "sales-orders/" + id + "/cancel"), de = pdHttp("get", "documents/salesorder/" + id);
+        if (de.codigo !== 200 || !de.datos || Number(de.datos.status) === 0) {
+          Logger.log("anular " + num + ": " + r.codigo + " " + JSON.stringify(r.datos).slice(0, 200) + " · al releer " + de.codigo);
+          return { estado: "error", msg: de.codigo === 200 ? "No se pudo anular: el pedido sigue en pie. Avísale a administración." : "El sistema no confirmó si quedó anulado. Intenta de nuevo en unos minutos." };
+        }
+      } else if (so.codigo === 200) return { estado: "error", msg: "El sistema no mostró el pedido: sigue igual. Intenta de nuevo en unos minutos." };
+    }
+    pdPon(h, PD_COLS, f.fila, { "Estado": "anulado", "Documento": num, "docId": id, "Observación": "Anulado por el vendedor el " + fecha(new Date().toISOString()) });
+    pdMisBorra(tag);
+    try { CacheService.getScriptCache().remove("PD_BANDEJA"); if (id) PropertiesService.getScriptProperties().deleteProperty("FF_" + id); } catch (e) {}   // ya no hay factura que pedir
+    var ti = "Pedido anulado · " + pdNombre(tag), tx = [num || "Sin número", String(f.Cliente || "Cliente"), Number(f.Total) > 0 ? din(f.Total) : ""].filter(String).join(" · ");
+    try { if (tag !== "rm" && typeof avEmite === "function") avEmite([{ ti: ti, tx: tx }]); } catch (e1) {}
+    try { MailApp.sendEmail({ to: destinatarios(), subject: "NTX · ANULADO " + tx, name: "Portal de ventas NTX",
+      body: pdNombre(tag) + " anuló este pedido desde la app.\n\n" + tx + "\n" + String(f["Líneas"] || "") + "\n\n" + (id ? "Ya está cancelado en Holded y la mercancía quedó libre. No hay que hacer nada." : "No había llegado a Holded. No hay que hacer nada.") }); } catch (e2) {}
+    return { estado: "ok", doc: num };
+  } finally { lock.releaseLock(); }
+}
+// Ejecutar a mano una vez: pide cancelar un pedido que no existe. Si Holded contesta «no existe», la clave tiene permiso. No cambia nada.
+function probarAnular() {
+  var c = f3V2("post", "sales-orders/000000000000000000000000/cancel").codigo;
+  var m = c === 401 || c === 403 ? "FALTA PERMISO: la clave HOLDED_KEY_V2 no puede modificar pedidos de venta (Holded respondió " + c + ")."
+    : c === 400 || c === 404 || c === 422 ? "TODO BIEN: la clave puede anular pedidos (Holded respondió " + c + ", porque el pedido de prueba no existe)."
+    : "NO SE PUDO COMPROBAR: Holded respondió " + c + ". Prueba otra vez en unos minutos.";
+  Logger.log(m); return m;
 }
 function pdMisBorra(tag) { if (tag) try { CacheService.getScriptCache().remove("PD_MIS_" + tag); } catch (e) {} }
 function pdDecodificar(p) {

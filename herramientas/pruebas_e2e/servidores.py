@@ -167,7 +167,12 @@ class Mock(http.server.BaseHTTPRequestHandler):
                 if e['id'] == q.get('id'): m = float(q.get('m', 0)); e.update({'est': 'recibida' if abs(m - e['total']) < 0.01 else 'diferencia', 'rec': m, 'tr': int(time.time()), 'nota': q.get('n', '')})
             r = {'estado': 'ok', 'ent': F3['ent']}
         elif a == '_v2': V2['on'] = int(q.get('v', 1)); V2['sal'] = {'NE4180': int(time.time()) - 4 * 86400, 'NE4101': int(time.time()) - 9 * 86400}; r = {'estado': 'ok'}
-        elif a == 'misped' and V2['on']: r = {'estado': 'ok', 'ped': v2ped()}
+        elif a == 'misped' and V2['on']: r = {'estado': 'ok', 'ped': [dict(p, est='anulado', bor=1) if p['id'] in V2.get('anu', []) else p for p in v2ped()], **({'anu': 1} if V2['on'] != 2 else {})}
+        elif a == '_anumal': V2['mal'] = q.get('m', ''); r = {'estado': 'ok'}
+        elif a == 'pdanula':
+            time.sleep(.6)
+            if V2.get('mal'): r = {'estado': 'nota', 'msg': V2['mal']}
+            else: V2.setdefault('anu', []).append(q['id']); r = {'estado': 'ok', 'doc': 'SO260101'}
         elif a == 'f4retira' and V2['on'] == 2: self.send_response(200); self.send_header('Access-Control-Allow-Origin', '*'); self.end_headers(); self.wfile.write(b'<html>receptor viejo</html>'); return
         elif a == 'f4retira':
             if q.get('m') == '0': V2['sal'].pop(q['num'], None); r = {'estado': 'ok', 'ret': 0}
