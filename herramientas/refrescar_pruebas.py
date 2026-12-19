@@ -19,8 +19,24 @@ for i in range(600):
 notas.append(dict(id='nd', docNumber='NE9999', contact='c1', date=int(ahora), draft=1, products=[dict(sku='MT1', units=99, price=10)]))   # borrador: no cuenta
 notas.append(dict(id='nx', docNumber='NE9998', contact='c1', date=int(ahora - 86400), paymentsPending=10, total=10,
                   products=[dict(sku='MT2', units=2, price=10), dict(sku='MT2', units=1, price=10)]))                             # el mismo código dos veces: se suma
+# (19 dic 2026, NE4235) precio fuera de tarifa: la nota «BCV» se reconoce por su PDF; la que no lo dice queda en '?'
+notas += [dict(id='nb', docNumber='NE7001', contact='c2', date=int(ahora), total=85, discount=15, paymentsPending=85, products=[dict(sku='MT1', units=1, price=100)]),
+          dict(id='ns', docNumber='NE7002', contact='c2', date=int(ahora), total=100, paymentsPending=100, products=[dict(sku='MT1', units=1, price=100)])]
+pdfs = []
+def pdf(L):
+    c = ('BT /F1 12 Tf 50 700 Td ' + ' '.join(f'({x}) Tj 0 -30 Td' for x in L) + ' ET').encode()
+    O = [b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>', b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+         b'<</Length %d>>stream\n' % len(c) + c + b'\nendstream', b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>']
+    b, pos = b'%PDF-1.4\n', []
+    for i, o in enumerate(O): pos.append(len(b)); b += b'%d 0 obj' % (i + 1) + o + b'endobj\n'
+    x = len(b); b += b'xref\n0 6\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % q for q in pos)
+    return b + b'trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF' % x
 def falso(req, timeout=0):
-    u = req.full_url; p = int(re.search(r'page=(\d+)', u).group(1)) if 'page=' in u else 1
+    u = req.full_url
+    if u.endswith('/pdf'):
+        i = u.split('/')[-2]; pdfs.append(i); num = next(n['docNumber'] for n in notas if n['id'] == i)
+        return io.BytesIO(json.dumps(dict(data=base64.b64encode(pdf([num, 'BCV' if i == 'nb' else 'TASA EUROS'])).decode())).encode())
+    p = int(re.search(r'page=(\d+)', u).group(1)) if 'page=' in u else 1
     ruta = re.search(r'/v1/([a-z/]+)', u).group(1)
     datos = {'products': prods, 'contacts': conts, 'documents/invoice': notas, 'treasury': []}[ruta]
     return io.BytesIO(json.dumps(datos[(p - 1) * 500:p * 500] if ruta != 'treasury' else datos).encode())
@@ -36,7 +52,8 @@ notas += [dict(id='h1', docNumber='NE8001', contact='c3', date=ts(0), dueDate=ts
           dict(id='h4', docNumber='NE8004', contact='c5', date=ts(1), total=500, paymentsPending=0, paymentsDetail=[dict(amount=500, date=ts(0))], products=[])]   # sincomision
 urllib.request.urlopen = falso
 t = tempfile.mkdtemp(); V = [dict(tag='elias', nombre='Elías', codigo='PRUEBA-ELIAS', k='k1', s='S1'), dict(tag='gabriel', nombre='Gabriel', codigo='PRUEBA-GABO', k='k2', s='S2'), dict(tag='rm', nombre='Mango', codigo='PRUEBA-RM', k='k3', s='S3')]
-json.dump(dict(v=V, admin=''), open(t + '/v.json', 'w'))
+json.dump(dict(v=V, admin='x'), open(t + '/v.json', 'w'))
+vez2 = lambda: runpy.run_path(os.path.join(AQUI, 'refrescar_datos.py'), run_name='__main__')
 sys.argv = ['refrescar_datos.py', '--vendedores', t + '/v.json', '--salida', t + '/datos.json']
 runpy.run_path(os.path.join(AQUI, 'refrescar_datos.py'), run_name='__main__')
 D = json.load(open(t + '/datos.json')); malos = 0
@@ -45,7 +62,13 @@ def ok(c, m):
 for v, w in zip(V, D['v']):
     pase = re.sub(r'[^A-Z0-9]', '', (v['codigo'] + v['s']).upper()); ub = base64.b64decode
     d = json.loads(AESGCM(hashlib.pbkdf2_hmac('sha256', pase.encode(), ub(w['s']), 150000, 32)).decrypt(ub(w['i']), ub(w['d']), None))
+    if v['tag'] == 'gabriel':
+        r = {x[1]: x for x in d['nt']}
+        ok(r['NE7001'][8] == 'b' and r['NE7001'][11] == 100, 'nota con precio fuera de tarifa y «BCV» escrito: sale BCV y por cobrar $100 BCV (no $85)')
+        ok(r['NE7002'][8] == '?', 'la que no dice BCV queda sin tarifa')
+        ok('prx' not in d and 'mbcv' not in d, 'el aviso de precios no va en el paquete del vendedor')
     if v['tag'] == 'rm':
+        ok(d['prx'].get('nb', [[0]])[0][0] == 'MT1' and d['ntar']['nb'] == 'b', 'Mango recibe el precio distinto: ' + json.dumps(d['prx'].get('nb')))
         hoy = {r[0]: r for r in d['hoy']['v']}; print('hoy', json.dumps(d['hoy'], ensure_ascii=False)[:400])
         ok('hoy' in d and all(x not in d for x in ()) , 'el paquete de Mango trae el panel «Hoy»')
         continue
@@ -71,4 +94,5 @@ ns = {x[0]: x for x in e[9]}
 ok('NE8001' in ns and ns['NE8001'][4] == 200 and ns['NE8001'][5] == 0, 'la nota de hoy de Elías va en las del mes, por cobrar $200')
 ok('NE8004' in ns and ns['NE8004'][6] == 1, 'la del cliente «sincomision» va marcada')
 ok(not any(x[0] == 'NE8003' and x[5] != 1 for x in g[9]), 'la nota del mes pasado va marcada como del mes anterior')
+n0 = len(pdfs); vez2(); ok(n0 >= 2 and len(pdfs) == n0, f'la segunda corrida no repite los PDF ({n0} la primera, {len(pdfs) - n0} la segunda)')
 print('RESULTADO:', 'todo bien' if not malos else f'{malos} fallas'); sys.exit(1 if malos else 0)

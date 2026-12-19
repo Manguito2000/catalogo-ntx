@@ -76,7 +76,7 @@ assert len(precios) > 50 and len(cl) > 50, 'Holded devolvió muy pocos datos; no
 #   cliente = nombre del cliente (la nota puede ser de un cliente que no está en la cartera del vendedor).
 #   factura = [número, iva] si la nota ya tiene factura AdriMan (etiquetas fac###### e iva##### que pone Claude al emitirla; iva en centavos de
 #   dólares de la nota, None si no vino), o None. El portal muestra la nota con su factura y el IVA aparte del neto.
-#   tarifa: 'u' USD, 'l' Lista, 'b' BCV, '?' no se pudo determinar (se deduce comparando los precios de la nota con las tarifas actuales).
+#   tarifa: 'u' USD, 'l' Lista, 'b' BCV, '?' no se pudo determinar (se deduce comparando los precios de la nota con las tarifas actuales; si no sale, por el «BCV» escrito en la nota).
 #   saldoReal = lo que falta en dólares reales (lo que cuenta Holded una vez puesto el descuento BCV). En una nota BCV sin el descuento todavía: total x (1 - descuento_bcv) - pagado.
 #   saldoBs   = solo notas BCV: lo que falta en dólares a tasa BCV (lo que ve y cobra el vendedor): pendiente / factor BCV de la nota (el desc% si es solo el ajuste; si pasa del % BCV, solo el ajuste BCV), o total - pagado / (1 - descuento_bcv) si aún no tiene descuento. En las demás va null.
 #   Los pagos (id de Holded) permiten a la página confirmar los cobros anotados por el vendedor sin depender del saldo.
@@ -89,7 +89,11 @@ tar = {}
 for x in prods:
     sku = (x.get('sku') or '').strip(); r = {y['id']: y.get('subtotal') for y in (x.get('rates') or [])}
     if sku: tar[sku] = (float(x.get('price') or 0), float(r.get(LIS) or 0), float(r.get(BCV) or 0))
+MARCA = {}   # {id de nota: 'b'} notas cuya tarifa no sale por los precios, pero que llevan «BCV» escrito (ver marcas_bcv)
 def tarifa(n):
+    q = tarifa_precios(n)
+    return MARCA.get(n.get('id'), q) if q == '?' else q
+def tarifa_precios(n):
     v = dict(u=0, l=0, b=0); m = 0
     for l in n.get('products') or []:
         t, pr = tar.get((l.get('sku') or '').strip()), float(l.get('price') or 0)
@@ -98,6 +102,37 @@ def tarifa(n):
         if c[0] <= 0.02: v[c[1]] += 1
     q = max(v, key=v.get)
     return q if m and v[q] * 2 > m else '?'
+# (19 dic 2026, NE4235) Una nota con un precio fuera de tarifa quedaba en '?': el vendedor la veía sin «BCV», con el monto ya rebajado, y sin el botón
+# para pedir la factura. El texto «BCV» de la nota no viene en la API V1, pero sí en su PDF: se lee solo para las notas pendientes en '?'
+# (1 llamada por nota) y la respuesta se guarda en el paquete de 'rm' («mbcv») para no repetirla mientras la nota no cambie.
+def texto_pdf(b):
+    import io, subprocess
+    try: return subprocess.run(['pdftotext', '-layout', '-', '-'], input=b, capture_output=True, timeout=60, check=True).stdout.decode('utf-8', 'replace')
+    except Exception:
+        from pypdf import PdfReader
+        return '\n'.join(p.extract_text() or '' for p in PdfReader(io.BytesIO(b)).pages)
+def marcas_bcv(notas, antes):
+    out, nuevas = {}, 0
+    for n in notas:
+        if n.get('draft') or not n.get('docNumber') or float(n.get('paymentsPending') or 0) < 0.01 or tarifa_precios(n) != '?': continue
+        firma = [round(float(n.get('total') or 0), 2), float(n.get('discount') or 0)]; a = antes.get(n['id'])
+        if a and a[1:] == firma: out[n['id']] = a; continue
+        if nuevas >= 15: continue   # tope por corrida; las demás, en la siguiente
+        nuevas += 1; API[0] += 1
+        try:
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.holded.com/api/invoicing/v1/documents/invoice/{n['id']}/pdf", headers=h), timeout=90).read())
+            t = texto_pdf(ub(d['data']))
+            if n['docNumber'] not in t: raise ValueError('PDF sin texto legible')
+            out[n['id']] = ['b' if re.search(r'^\s*(TARIFA |TASA )?BCV\s*$', t, re.M | re.I) else ''] + firma
+        except Exception as e: print('AVISO: no se pudo leer la marca BCV de', n['docNumber'], '-', type(e).__name__)
+    return out
+# Precios fuera de tarifa (aviso solo para Mango, en ADMIN › Facturas): {id de nota: [[código, precio de la nota, precio de hoy en su tarifa], ...]}
+def fuera_tarifa(n):
+    k = 'ulb'.find(tarifa(n)); L = []
+    for l in n.get('products') or []:
+        sku, pr = (l.get('sku') or '').strip(), float(l.get('price') or 0); t = tar.get(sku)
+        if k >= 0 and t and pr > 0 and t[k] > 0 and abs(pr - t[k]) / t[k] > 0.02: L.append([sku, round(pr, 2), round(t[k], 2)])
+    return L
 def factura(tags):
     f = iva = None
     for t in tags or []:
@@ -110,6 +145,7 @@ def factura(tags):
 tagsde = lambda L: {str(t).strip().lower() for t in (L or []) if str(t).strip()}
 tagcl = {x['id']: tagsde(x.get('tags')) for x in conts}
 nomcl = {x['id']: ' '.join((x.get('name') or '').split()) for x in conts}
+MB = marcas_bcv(notas, (previos(VJ['v']).get('rm') or {}).get('mbcv') or {}); MARCA.update({k: 'b' for k, x in MB.items() if x[0] == 'b'})
 corte = datetime.datetime.now().timestamp() - 90 * 86400; nt = {}   # todas las notas con pagos de los últimos 90 días: alimentan «Mis recibos» (archivo de 3 meses)
 corteFac = datetime.datetime.now().timestamp() - 90 * 86400   # notas con factura AdriMan: el IVA puede llegar después del neto (la app las deja abiertas hasta resolverlo)
 for n in notas:
@@ -258,6 +294,7 @@ ADM = VJ.get('admin') or os.environ.get('NTX_ADMIN') or ''   # llave de administ
 for v in VJ['v']:
     data = dict(v=dict(k=v['k'], nombre=v['nombre'], tag=v['tag']), fecha=ahora, p=precios, nuevo=NUEVO, cl=[r for r in cl if r[2] == v['tag']], nt=sorted(nt.get(v['tag'].strip().lower(), []), key=lambda r: r[3] or 0))
     if v['tag'] == 'rm' and ADM: data['adm'] = ADM; data['ntar'] = ntar
+    if v['tag'] == 'rm': data['mbcv'] = MB; data['prx'] = {n['id']: f for n in notas if n['id'] in ntar for f in [fuera_tarifa(n)] if f}
     if v['tag'] == 'rm' and HOY: data['hoy'] = HOY   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
     if v['tag'] == 'rm' and GAR: data['gar'] = GAR   # piezas vendidas y costo por código: reporte «Garantías por modelo»
     if CTAS: data['ctas'] = CTAS

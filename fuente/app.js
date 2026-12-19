@@ -542,7 +542,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -587,6 +587,7 @@ const NT = r => ({ id:r[0], num:r[1], cid:r[2], fecha:r[3], vence:r[4], total:r[
 /* monto en Bs: «31.275» (punto de miles, sin céntimos) son treinta y un mil, no 31,27 */
 const cbNumBs = v => { const t = String(v == null ? "" : v).trim(); return /^\d{1,3}(\.\d{3})+$/.test(t) ? cbNum(t.replace(/\./g, "")) : cbNum(t); };
 const esB = n => !!n && n.tar === "b";
+const cbPideFac = n => esB(n) || (!!n && n.tar === "?");   // (19 dic 2026, NE4235) si no se pudo saber la tarifa, el vendedor igual puede pedir la factura: administración la revisa
 /* (17 dic 2026, NE4263) nota BCV a la que Holded aún no le puso el ajuste: lo ya pagado está en dólares reales y vale 1/FBCV en dólares BCV.
    Antes se mostraba el pendiente de Holded tal cual y una nota pagada completa parecía deber el 15 %. [lo que falta en reales, lo que falta en BCV] */
 const salBcvSin = (tot, pag) => [Math.max(0, r2(tot * FBCV() - pag)), Math.max(0, r2(tot - pag / FBCV()))].map(v => v < 0.02 ? 0 : v);
@@ -1991,7 +1992,7 @@ function cbFilaAcc(n, saldo){
     if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en Administración › Cobros › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
     return `<div class="cbx"><small>IVA aparte: <b class="num">${cbM(ip.iva, n)}</b>${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
   if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
-  if(!esB(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
+  if(!cbPideFac(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
   return `<div class="cbx"><small>Sin factura legal</small><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Solicitar factura</button></div>`;
 }
 /* en la pantalla de la nota: pedir la factura, o (ya facturada) IVA aparte, retención y comprobante */
@@ -2006,7 +2007,7 @@ function cbOtrasHtml(n, x){
 function cbFacBox(n, x){
   const s = cbSolDe(n);
   if(!n.fac){
-    if(!s && !esB(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
+    if(!s && !cbPideFac(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
     return `<div class="box"><span class="lbl">Factura legal</span>` + (s
       ? `<div class="sel"><span><b>Factura solicitada</b><small>${esc(cbHora(s.t))}${s.cm ? " · " + esc(s.cm.slice(0, 80)) + (s.cm.length > 80 ? "…" : "") : ""}</small></span></div>
         <div class="f cbfa"><button class="txt" data-cb="facnew" data-id="${esc(n.id)}">Cambiar comentarios</button><button class="txt" data-cb="faccancel" data-id="${esc(s.id)}">Cancelar solicitud</button></div>`
@@ -2321,6 +2322,13 @@ function admPedidos(tipo){
     h += `<button class="afold" data-ad="fold" data-k="venc" aria-expanded="${ab}"><span>Vencidos (${venc.length}) · ${AD.cfg.presVence || 15} días o más</span>${ADM_SVG.cv}</button>` + (ab ? venc.map(v => admCard(v, false)).join("") : ""); }
   return h + admHechos(tipo);
 }
+/* (19 dic 2026, NE4235) precios de la nota que no coinciden con la tarifa de hoy: aviso solo para administración; no frena la solicitud del vendedor */
+function admPrecioAviso(q){
+  const L = (S.prx || {})[q.n] || [], sin = (S.ntar || {})[q.n] === "?", t = (S.ntar || {})[q.n] === "b" ? "BCV" : "USD";
+  if(!L.length && !sin) return "";
+  return `<ul class="ahp">` + (sin ? `<li>No se pudo saber si la nota es BCV o USD: revísala antes de emitir.</li>` : "") +
+    L.slice(0, 6).map(x => `<li><b>Precio distinto:</b> ${esc(x[0])} a ${money(x[1])} en la nota · tarifa ${t} de hoy ${money(x[2])}</li>`).join("") + (L.length > 6 ? `<li>y ${L.length - 6} más</li>` : "") + `</ul>`;
+}
 function admFacturas(){
   const ps = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)), hs = AD.sol.filter(q => q.est !== "pendiente" && admVenOk(q.ven));
   const pr = AD.ret.filter(r => !r.rec && admVenOk(r.ven)), rr = AD.ret.filter(r => r.rec && admVenOk(r.ven));
@@ -2328,7 +2336,7 @@ function admFacturas(){
   if(AD.sub === "sol"){
     h += ps.length ? ps.map(q => `<article class="od"><div class="h"><b>${esc(q.cn)}</b><span class="st low">Por emitir</span></div>
       <div class="i num">Nota ${esc(q.nn)} · ${esc(q.ven)} · ${esc(cbHora(q.t))}</div>
-      <div class="i" style="color:var(--ink)">${q.cm ? esc(q.cm) : "Sin instrucciones adicionales."}</div>
+      <div class="i" style="color:var(--ink)">${q.cm ? esc(q.cm) : "Sin instrucciones adicionales."}</div>${admPrecioAviso(q)}
       <div class="f"><button class="txt" data-ad="copia" data-id="${esc(q.id)}">Copiar para Claude</button><button class="txt" data-ad="desc" data-id="${esc(q.id)}">Descartar</button></div></article>`).join("")
       : `<div class="box"><p class="hint">${AD.cargado ? "No hay solicitudes de factura por atender." : "Cargando…"}</p></div>`;
     if(hs.length) h += `<h2 class="bs" style="margin-top:6px">Atendidas</h2>` + hs.map(q => `<article class="od"><div class="h"><b>${esc(q.cn)}</b>${q.est === "emitida" ? `<span class="st ok">Emitida${q.fa ? " · " + esc(q.fa) : ""}</span>` : `<span class="st no">${q.est === "cancelada" ? "Cancelada" : "Descartada"}</span>`}</div>
