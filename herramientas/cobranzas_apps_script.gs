@@ -782,6 +782,7 @@ function doPost0(e) {
     if (b.a === "cap") return json(capturaGuardar(b));
     if (b.a === "adcar") return json(adCarpeta(b));                       // ADMIN › Cobros: carpeta física
     if (b.a === "dvfoto" && typeof dvFoto === "function") return json(dvFoto(b));   // foto de una devolución (devoluciones_apps_script.gs)
+    if (b.a === "tafoto" && typeof f4TarFoto === "function") return json(f4TarFoto(b));   // foto de una tarea del almacén (fase4_apps_script.gs)
     if (b.a === "rif") return json(pdRif(b));                           // foto del RIF de un cliente nuevo (pedidos_apps_script.gs)
     if (b.a !== "ret") return json({ estado: "error", msg: "Acción desconocida" });
     var tag = vendedorDe(b); if (!tag) return json({ estado: "no", msg: "Dispositivo o código no autorizado" });

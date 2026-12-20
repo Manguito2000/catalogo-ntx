@@ -31,6 +31,17 @@ def cnt_():
     H = F4.get('cnt', {}); return {'estado': 'ok', 'v': 2, 'conteo': {'id': '2026-12-17', 'codigos': F4.get('ext', []) + ['MT608', 'C154A'], 'pend': [], 'ext': F4.get('ext', []), 'pq': {'MT608': 'Se vende mucho y queda poco', 'C154A': 'Queda poco', 'MT1004': 'Se vende mucho'}},
         'hechos': {k: v for k, v in H.items() if v['est'] != 'recontar'}, 'difs': [v for v in H.values() if v['est'] in ('diferencia', 'corregido', 'sin corregir')]}
 
+
+# tareas con respuestas (20 dic 2026): una con fotos nombradas y otra con resultado a elegir
+TI = {'it': [{'c': 'RT09', 'f': ['Cuerpo', 'Pines'], 'r': [], 'fo': [False, False], 'v': '', 'cm': ''}, {'c': 'RN11', 'f': [], 'r': ['Se abre', 'Sigue en 0', 'Ningún par marca 0'], 'fo': [], 'v': '', 'cm': ''}], 'on': 0}
+def ti_ok(x): return all(x['fo']) and (not x['r'] or x['v'] in x['r'])
+def ti_():
+    if not TI['on']: return []
+    it = [dict(x, ok=ti_ok(x)) for x in TI['it']]; n = sum(1 for x in it if x['ok'])
+    return [{'id': 't2', 'ti': 'Relays: fotos y prueba', 'no': 'Una foto por lado.', 'hecha': n == len(it), 'para': '', 't': 2, 'it': it, 'listos': n}]
+def f4lista():
+    return {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}] + ti_(), 'conteo': None, 'v': 2, 'hoy': '2026-12-16', 'admin': False}
+
 class Mock(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -41,10 +52,10 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'espera': r = {'estado': 'ok'}
         elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
         elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
-        elif a == 'f4tars': r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': cnt_()['conteo'], 'v': 2, 'hoy': '2026-12-16', 'admin': False}
+        elif a == 'f4tars': r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}] + ti_(), 'conteo': cnt_()['conteo'], 'v': 2, 'hoy': '2026-12-16', 'admin': False}
         elif a == 'f4tarok':
             k_ = 'arch' if q.get('id') == 'archivar' else q.get('id'); F4[k_] = not F4.get(k_)
-            r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}], 'conteo': None, 'hoy': '2026-12-16'}
+            r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}] + ti_(), 'conteo': None, 'hoy': '2026-12-16'}
         elif a == 'f4cont':   # el sistema dice 10 de cada uno y hay 2 de MT608 sin despachar
             c_, n_ = q['art'], int(q['n']); H_ = F4.setdefault('cnt', {}); v_ = H_.get(c_); des = 2 if c_ == 'MT608' else 0; dif = n_ - 10 - des
             e_ = 'cuadra' if not dif else 'diferencia' if v_ and v_['est'] != 'cuadra' else 'confirmar'
@@ -54,6 +65,13 @@ class Mock(http.server.BaseHTTPRequestHandler):
         elif a == 'f4contx': F4['ext'].remove(q['pc']); r = cnt_()
         elif a == 'f4difres':
             x_ = [v for v in F4['cnt'].values() if v['id'] == q['id']][0]; x_['est'] = {'ok': 'corregido', 'no': 'sin corregir', 'rec': 'recontar'}[q['r']]; x_['ex'] = 'Conteo físico del 17/12/2026 (Emerson). ' + q.get('mo', ''); r = cnt_()
+        elif a == '_ti': TI['on'] = int(q.get('v', 1)); r = {'estado': 'ok'}
+        elif a == 'f4tarresp':
+            x_ = TI['it'][int(q['i'])]
+            if 'v' in q: x_['v'] = q['v']
+            if 'cm' in q: x_['cm'] = q['cm']
+            r = f4lista()
+        elif a == 'f4tarfotov': r = {'estado': 'ok', 'n': 1, 'tipo': 'image/png', 'b64': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='}
         elif a == 'f4conts': r = cnt_()
         elif a == 'avalm':
             m = q.get('m', 'estado'); G = 4   # gracia corta para la prueba
@@ -184,7 +202,9 @@ class Mock(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get('Content-Length', 0)); d = json.loads(self.rfile.read(n) or b'{}')
         if d.get('a') == 'dvfoto': F5['fotos'].append(d['x']['id'])
-        b = json.dumps({'estado': 'ok'}).encode(); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+        out = {'estado': 'ok'}
+        if d.get('a') == 'tafoto': TI['it'][int(d['x']['i'])]['fo'][int(d['x']['s'])] = True; out = f4lista()
+        b = json.dumps(out).encode(); self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_OPTIONS(self):
         self.send_response(204); self.send_header('Access-Control-Allow-Origin', '*'); self.send_header('Access-Control-Allow-Headers', '*'); self.end_headers()
 class Sitio(http.server.SimpleHTTPRequestHandler):

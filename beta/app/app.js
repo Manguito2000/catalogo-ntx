@@ -4597,7 +4597,7 @@ document.addEventListener("click", async e => {
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
-const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"" } };
+const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"" }, abre:{}, prev:{}, fx:null, sube:"" };
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
@@ -4613,9 +4613,40 @@ function taHtml(){
   let h = tit + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
   if(cn) h += `<div class="box faq"><div><b>Conteo del día</b><p class="hint">${todo ? "Contaste los " + cn.codigos.length + " artículos. ¡Gracias!" : `${cn.codigos.length} ${cn.codigos.length === 1 ? "artículo importante" : "artículos importantes"}${fin ? " · " + fin + " listos" : ""}`}</p></div><button class="${todo ? "ghost" : "send"}" data-ta="cnt">${todo ? "Revisar" : "CONTAR"}</button></div>`;
   if(d.fija.on) h += `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="archivar"${d.fija.hecha ? " checked" : ""}><div><b>Archivar las notas cobradas</b><p class="hint">Guarda en el archivo las notas que Reinhard ya marcó como anotadas. Solo marca que lo hiciste.</p></div></label>`;
-  h += l.map(t => `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
+  h += l.map(t => t.it ? taRespHtml(t, false) : `<label class="box faq tck"><input type="checkbox" data-ta="ok" data-id="${esc(t.id)}"${t.hecha ? " checked" : ""}><div><b>${esc(t.ti)}</b>${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}</div></label>`).join("");
+  if(l.some(t => t.it)) h += `<input type="file" id="taFile" accept="image/*" hidden>`;
   return h;
 }
+/* tareas con respuestas (20 dic 2026): cada artículo pide fotos con nombre y/o un resultado a elegir; todo se responde dentro de la tarea y ella se marca sola al terminar.
+   adm = true: la ve administración (solo lectura, con botón para ver cada foto) */
+function taRespHtml(t, adm){
+  const n = t.it.length, ok = t.listos, fin = ok === n, abierta = adm ? !!TA.abre[t.id] : TA.abre[t.id] != null ? TA.abre[t.id] : !fin;
+  const cab = `<button type="button" class="ta2h" data-ta="abre" data-id="${esc(t.id)}" aria-expanded="${abierta}"><span><b>${esc(t.ti)}</b><span class="hint ta2p">${fin ? (adm ? "Completa" : "Completa · Reinhard ya fue avisado") : ok + " de " + n + " listos"}</span></span><span class="st ${fin ? "ok" : ok ? "low" : "no"}">${fin ? "Lista" : ok + " de " + n}</span></button>`;
+  if(!abierta) return `<div class="box ta2">${cab}</div>`;
+  const cuerpo = t.it.map((x, i) => {
+    const desc = taCodDesc(x.c), fotos = x.f.map((nom, s) => { const k = t.id + "|" + i + "|" + s, pr = TA.prev[k], sube = TA.sube === k;
+      if(adm) return x.fo[s] ? `<button type="button" class="ghost ta2f" data-ta="vfoto" data-id="${esc(t.id)}" data-i="${i}" data-s="${s}">Ver foto · ${esc(nom)}</button>` : `<span class="hint">Falta la foto: ${esc(nom)}</span>`;
+      return `<div class="ta2fo"><button type="button" class="ghost ta2f" data-ta="foto" data-id="${esc(t.id)}" data-i="${i}" data-s="${s}"${sube ? " disabled" : ""}>${sube ? "Subiendo…" : x.fo[s] ? "✓ " + esc(nom) + " · cambiar" : "Foto: " + esc(nom)}</button>${pr ? `<img class="ta2img" src="${pr}" alt="Foto ${esc(nom)} de ${esc(x.c)}">` : ""}</div>`; }).join("");
+    const res = x.r.length ? (adm ? `<p class="hint">Resultado: <b>${esc(x.v || "sin responder")}</b></p>` : `<div class="ta2o" role="group" aria-label="Resultado de ${esc(x.c)}">${x.r.map(o => `<button type="button" class="ghost" data-ta="res" data-id="${esc(t.id)}" data-i="${i}" data-v="${esc(o)}" aria-pressed="${x.v === o}">${x.v === o ? "✓ " : ""}${esc(o)}</button>`).join("")}</div>`) : "";
+    const cm = adm ? (x.cm ? `<p class="hint">Comentario: ${esc(x.cm)}</p>` : "") : `<input class="fld" data-tacm="${esc(t.id)}|${i}" value="${esc(x.cm)}" maxlength="200" placeholder="Comentario (opcional)" aria-label="Comentario de ${esc(x.c)}">`;
+    return `<div class="ta2i${x.ok ? " fin" : ""}"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.ok ? "ok" : "no"}">${x.ok ? "Listo" : "Falta"}</span></div>${desc ? `<p class="hint">${esc(desc)}</p>` : ""}${fotos}${res}${cm}</div>`; }).join("");
+  return `<div class="box ta2">${cab}<div class="ta2b">${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}${cuerpo}${!adm && fin ? `<p class="hint">Terminaste esta tarea. Reinhard ya fue avisado. ¡Gracias!</p>` : ""}</div></div>`;
+}
+async function taFotoSube(file){
+  const fx = TA.fx; TA.fx = null; if(!fx || !file) return; const k = fx.id + "|" + fx.i + "|" + fx.s;
+  TA.sube = k; TA.msg = ""; f4DesRender();
+  try{ const a = await cbArchivo(file, 1400, .8); let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+    const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"tafoto", cod, d, x:{ id:fx.id, i:fx.i, s:fx.s }, tipo:a.tipo, b64:a.b64 }) });
+    const r = JSON.parse(await res.text());
+    if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; TA.prev[k] = "data:" + a.tipo + ";base64," + a.b64; }
+    else TA.msg = (r && r.msg) || "No se pudo subir la foto. Inténtalo otra vez.";
+  }catch(e){ TA.msg = (e && e.message && !/fetch|JSON|network/i.test(e.message)) ? e.message : "Sin conexión: la foto no se subió. Inténtalo con señal."; }
+  TA.sube = ""; await taCarga(); f4DesRender();
+}
+document.addEventListener("change", e => { if(e.target && e.target.id === "taFile"){ const f = e.target.files && e.target.files[0]; e.target.value = ""; taFotoSube(f); } });
+document.addEventListener("focusout", async e => { const i = e.target.closest && e.target.closest("[data-tacm]"); if(!i || S.adm && VISTA !== "admin") return; const [id, ix] = i.dataset.tacm.split("|");
+  const t = TA.d && (TA.d.libres || []).find(x => x.id === id); if(!t || !t.it || (t.it[ix] || {}).cm === i.value.trim()) return;
+  try{ const r = await taSrv()("f4tarresp", { id, i:ix, cm:i.value }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; } }catch(_){ TA.msg = "Sin conexión: el comentario no se guardó."; f4DesRender(); } });
 /* un conteo está listo si cuadró o si ya confirmó la diferencia (el receptor anterior no mandaba «est»: guardado = listo) */
 const taFin = x => !!x && (!x.est || x.est !== "confirmar");
 const taDif = n => n > 0 ? "Sobran " + n : "Faltan " + Math.abs(n);
@@ -4655,6 +4686,13 @@ document.addEventListener("click", async e => {
   if(k === "cnt"){ TA.vista = "conteo"; TA.msg = ""; f4DesRender(); window.scrollTo(0, 0); return; }
   if(k === "vuelve"){ TA.vista = ""; f4DesRender(); return; }
   if(k === "edita"){ TA.num[b.dataset.c] = ""; f4DesRender(); const i = $("vDes").querySelector('[data-tan="' + b.dataset.c + '"]'); if(i) i.focus(); return; }
+  if(k === "abre"){ const id = b.dataset.id, t = (TA.d.libres || []).find(x => x.id === id), ya = adm ? !!TA.abre[id] : TA.abre[id] != null ? TA.abre[id] : !(t && t.listos === t.it.length); TA.abre[id] = !ya; redib(); return; }
+  if(k === "vfoto"){ const id = b.dataset.id, i = b.dataset.i, s0 = Number(b.dataset.s); capVisor(async j => j === 0 ? Object.assign({}, await admSrv("f4tarfotov", { id, i, s:s0 }), { n:1 }) : null, null); return; }
+  if((k === "foto" || k === "res") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
+  if(k === "foto"){ TA.fx = { id:b.dataset.id, i:b.dataset.i, s:b.dataset.s }; const fi = $("taFile"); if(fi) fi.click(); return; }
+  if(k === "res"){ TA.busy = true; const id = b.dataset.id, i = b.dataset.i, v = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.v;
+    try{ const r = await taSrv()("f4tarresp", { id, i, v }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; TA.msg = ""; } else TA.msg = (r && r.msg) || "No se pudo guardar."; }catch(_){ TA.msg = "Sin conexión: no se guardó."; }
+    TA.busy = false; f4DesRender(); return; }
   if((k === "ok" || k === "guarda" || k === "igual" || k === "mas") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
   if(k === "ok"){ TA.busy = true; const id = b.dataset.id;
     try{ const r = await taSrv()("f4tarok", { id }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; if(!r.conteo) TA.d.conteo = null; } else TA.msg = (r && r.msg) || "No se pudo guardar."; }catch(_){ TA.msg = "Sin conexión: no se guardó."; }
@@ -4682,7 +4720,7 @@ document.addEventListener("click", async e => {
     try{ const r = await admSrv("f4tarfija", { on: TA.d && TA.d.fija.on ? 0 : 1 }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
     TA.busy = false; admRender(); return; }
   if(k === "nueva"){ const t = TA.nueva; if(!t.ti.trim()){ TA.msg = "Escribe la tarea."; admRender(); return; } TA.busy = true; const bt = btOcupa(b, "Agregando…", "Agregada");
-    try{ const r = await admSrv("f4tarnew", { ti:t.ti, no:t.no, dia:t.dia }); if(r && r.estado === "ok"){ TA.nueva = { ti:"", no:"", dia:"" }; TA.msg = ""; await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo agregar."); }catch(_){ bt.mal("Sin conexión."); }
+    try{ const r = await admSrv("f4tarnew", { ti:t.ti, no:t.no, dia:t.dia, it:t.it }); if(r && r.estado === "ok"){ TA.nueva = { ti:"", no:"", dia:"", it:"" }; TA.msg = ""; await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo agregar."); }catch(_){ bt.mal("Sin conexión."); }
     TA.busy = false; admRender(); return; }
   if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la quita")) return; TA.busy = true; const bt = btOcupa(b, "Quitando…", "Quitada");
     try{ const r = await admSrv("f4tarx", { id:b.dataset.id }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo quitar."); }catch(_){ bt.mal("Sin conexión."); }
@@ -4692,8 +4730,8 @@ function taAdmHtml(){
   const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2><button class="ghost" data-f4="emer" style="justify-self:start">Ver la app como Emerson</button>`;
   if(!d) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
-  h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
-  const l = d.libres || []; h += l.length ? l.map(t => `<div class="box faq"><div><b>${esc(t.ti)}</b><p class="hint">${t.hecha ? "Hecha hoy" : "Pendiente"}${t.para ? " · para " + esc(t.para) : ""}${t.no ? " · " + esc(t.no) : ""}</p></div><button class="txt" data-ta="quita" data-id="${esc(t.id)}">Quitar</button></div>`).join("") : `<div class="box"><p class="hint">No hay tareas libres abiertas.</p></div>`;
+  h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><textarea class="fld" data-tanew="it" rows="3" placeholder="Artículos con respuesta (opcional). Una línea por artículo:&#10;RT09 | Cuerpo, Pines&#10;RN11 | | Se abre, Sigue en 0" aria-label="Artículos con respuesta">${esc(TA.nueva.it)}</textarea></div><p class="hint">Cada línea: CÓDIGO | fotos que debe subir (separadas por coma) | resultados entre los que elige. Si hay artículos, Emerson responde dentro de la tarea y se marca sola al terminar.</p><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
+  const l = d.libres || []; h += l.length ? l.map(t => t.it ? taRespHtml(t, true) + `<button class="txt" data-ta="quita" data-id="${esc(t.id)}" style="justify-self:end">Quitar</button>` : `<div class="box faq"><div><b>${esc(t.ti)}</b><p class="hint">${t.hecha ? "Hecha hoy" : "Pendiente"}${t.para ? " · para " + esc(t.para) : ""}${t.no ? " · " + esc(t.no) : ""}</p></div><button class="txt" data-ta="quita" data-id="${esc(t.id)}">Quitar</button></div>`).join("") : `<div class="box"><p class="hint">No hay tareas libres abiertas.</p></div>`;
   h += `<h2 class="bs" style="margin-top:14px">Artículos para contar</h2>`; const cn = d.conteo, hh = d.hechos || {}, np = taPend().length;
   if(d.v >= 2) h += `<div class="box"><p class="hint">Agrega los que quieras que verifique (varios separados por coma), o pide 5 sugeridos: los que más se venden o ya quedan pocos.</p><div class="f"><input class="fld" id="taAdd" value="${esc(TA.add)}" placeholder="MT608, C154A" autocapitalize="characters" autocomplete="off" aria-label="Códigos para contar"><button class="send" data-ta="cadd">AGREGAR</button></div><button class="ghost" data-ta="cauto" style="margin-top:8px">+ 5 sugeridos</button></div><button class="ghost" data-ta="difs">Inventario contado${np ? " · " + np + " por resolver" : ""}</button>`;
   if(!cn) return h + `<div class="box"><p class="hint">No hay nada por contar ahora mismo.</p></div>`;

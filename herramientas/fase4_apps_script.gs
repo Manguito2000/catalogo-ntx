@@ -59,9 +59,9 @@ function f4Ruta(q) {
     var qc = f4Quien(q); if (!qc) return json({ estado: "no", msg: "No autorizado" });
     return json(pdSeguro(function () { return a === "f4cams" ? f4CamLista(q, qc) : f4CamNueva(q, qc); }));
   }
-  if (a === "f4tars" || a === "f4tarok" || a === "f4cont" || a === "f4conts" || a === "f4contmas") {   // tareas y conteo del almacén: lo usan el almacén y administración
+  if (a === "f4tars" || a === "f4tarok" || a === "f4tarresp" || a === "f4tarfotov" || a === "f4cont" || a === "f4conts" || a === "f4contmas") {   // tareas y conteo del almacén: lo usan el almacén y administración
     var qn = f4Quien(q); if (!qn) return json({ estado: "no", msg: "No autorizado" });
-    return json(pdSeguro(function () { return { f4tars: f4TarLista, f4tarok: f4TarOk, f4cont: f4ContGuarda, f4conts: f4ContLista, f4contmas: f4ContMas }[a](q, qn); }));
+    return json(pdSeguro(function () { return { f4tars: f4TarLista, f4tarok: f4TarOk, f4tarresp: f4TarResp, f4tarfotov: f4TarFotoVer, f4cont: f4ContGuarda, f4conts: f4ContLista, f4contmas: f4ContMas }[a](q, qn); }));
   }
   var f = { f4dema: f4DemAdm, f4demok: f4DemOk, f4despadd: f4DespAgrega, f4despx: f4DespQuita, f4tarnew: f4TarNueva, f4tarx: f4TarQuita, f4tarfija: f4TarFija, f4camres: f4CamRes, f4contadd: f4ContAgrega, f4contx: f4ContQuita, f4difres: f4DifRes }[a];
   if (!f) return null;
@@ -275,7 +275,7 @@ function f4DespQuita(q) {
      ?a=f4tarx&id=              quita una tarea libre (solo administración)
      ?a=f4tarfija&on=1|0        activa o apaga «Archivar las notas cobradas» (solo administración)
      Conteo e inventario: ver 4.5b                                                                                                 */
-var F4_TAR = ["id", "Tarea", "Nota", "Estado", "Creada", "Hecha", "Para", "quien", "ts"];   // «ts»: pdHoja oculta desde esa columna
+var F4_TAR = ["id", "Tarea", "Nota", "Estado", "Creada", "Hecha", "Para", "quien", "ts", "items", "resp"];   // «ts»: pdHoja oculta desde esa columna; «items» y «resp» (tareas con respuestas, 20 dic 2026) se crean solas en la hoja que ya existe
 // La hoja convierte «2026-12-17» en fecha: se devuelve siempre como texto aaaa-mm-dd.
 function f4DiaTxt(v) { return v && typeof v.getTime === "function" ? Utilities.formatDate(v, SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA") || "").getSpreadsheetTimeZone(), "yyyy-MM-dd") : String(v || ""); }
 function f4Hoy() { return Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd"); }
@@ -287,7 +287,9 @@ function f4TarLista(q, quien) {
     if (est === "quitada") return;
     if (para && para > hoy) return;                                                    // todavía no es su día
     if (hecha && Utilities.formatDate(new Date(Number(f.Hecha) * 1000), "America/Caracas", "yyyy-MM-dd") !== hoy) return;   // las hechas se ven solo el día en que se hicieron
-    l.push({ id: String(f.id), ti: String(f.Tarea), no: String(f.Nota || ""), hecha: hecha, para: para, t: Number(f.Creada) || 0 });
+    var o = { id: String(f.id), ti: String(f.Tarea), no: String(f.Nota || ""), hecha: hecha, para: para, t: Number(f.Creada) || 0 };
+    var it = f4TarItems(f); if (it.length) { o.it = it.map(function (x, i) { return f4TarItemSale(x, f4TarRespDe(f)[i]); }); o.listos = o.it.filter(function (x) { return x.ok; }).length; }
+    l.push(o);
   });
   l.sort(function (a, b) { return (a.hecha === b.hecha ? 0 : a.hecha ? 1 : -1) || a.t - b.t; });
   var cn = null; try { var cv = f4ContVigente(); if (cv) cn = f4ContSale(cv); } catch (e) { Logger.log("conteo: " + (e && e.message || e)); }
@@ -300,6 +302,7 @@ function f4TarOk(q, quien) {
     if (id === "archivar") { var ar = f4Arch(); ar.dia = ar.dia === hoy ? "" : hoy; PropertiesService.getScriptProperties().setProperty("F4_ARCH", JSON.stringify(ar)); return f4TarLista(q, quien); }
     var h = pdHoja("Tareas", F4_TAR), f = pdFilas(h, F4_TAR).filter(function (x) { return String(x.id) === id; })[0];
     if (!f || String(f.Estado) === "quitada") return { estado: "error", msg: "Esa tarea ya no existe" };
+    if (f4TarItems(f).length) return { estado: "error", msg: "Esta tarea se marca sola cuando terminas todo lo que pide." };
     var hecha = String(f.Estado) === "hecha";
     pdPon(h, F4_TAR, f.fila, { "Estado": hecha ? "abierta" : "hecha", "Hecha": hecha ? "" : f4Ahora(), "quien": quien === "admin" ? "administración" : f4Nombre(quien) });
     return f4TarLista(q, quien);
@@ -308,7 +311,8 @@ function f4TarOk(q, quien) {
 function f4TarNueva(q) {
   var ti = String(q.ti || "").replace(/\s+/g, " ").trim().slice(0, 120); if (!ti) return { estado: "error", msg: "Escribe la tarea" };
   var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(q.dia || "")) ? String(q.dia) : "", lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try { pdHoja("Tareas", F4_TAR).appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), ti, String(q.no || "").slice(0, 300), "abierta", f4Ahora(), "", dia ? "'" + dia : "", ""]); }
+  var its = f4TarParse(q.it); if (String(q.it || "").trim() && !its.length) { lock.releaseLock(); return { estado: "error", msg: "No entendí los artículos. Una línea por artículo: CÓDIGO | fotos (con coma) | resultados (con coma)" }; }
+  try { var h = f4TarAsegura(pdHoja("Tareas", F4_TAR)); h.appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), ti, String(q.no || "").slice(0, 300), "abierta", f4Ahora(), "", dia ? "'" + dia : "", "", "", its.length ? JSON.stringify(its) : "", ""]); }
   finally { lock.releaseLock(); }
   return f4TarLista(q, "admin");
 }
@@ -317,6 +321,115 @@ function f4TarQuita(q) {
   try { var h = pdHoja("Tareas", F4_TAR), f = pdFilas(h, F4_TAR).filter(function (x) { return String(x.id) === id; })[0]; if (f) pdPon(h, F4_TAR, f.fila, { "Estado": "quitada" }); }
   finally { lock.releaseLock(); }
   return f4TarLista(q, "admin");
+}
+/* ---------- 4.5c tareas con respuestas (20 dic 2026) ----------
+   Una tarea puede traer artículos («items»): cada uno pide fotos (con nombre) y/o un resultado a elegir, más un comentario opcional.
+   El almacén responde dentro de la misma tarea; cuando todo está completo la tarea se marca sola y llega UN correo a administración con los resultados y las fotos adjuntas.
+     ?a=f4tarresp&id=&i=&v=&cm=     guarda el resultado y/o el comentario del artículo i (almacén y administración)
+     POST {a:"tafoto", cod, d, x:{id,i,s}, tipo, b64}   foto s del artículo i (la manda el teléfono ya reducida; doPost en cobranzas_apps_script.gs la pasa a f4TarFoto)
+     ?a=f4tarfotov&id=&i=&s=        una foto (solo administración)
+   Formato del texto de artículos (administración): una línea por artículo →  CÓDIGO | Foto 1, Foto 2 | Resultado A, Resultado B   (fotos y resultados son opcionales) */
+function f4TarAsegura(h) {
+  if (String(h.getRange(1, 10).getValue() || "") !== "items") {
+    h.getRange(1, 10, 1, 2).setValues([["items", "resp"]]).setFontWeight("bold");
+    h.getRange(1, 10, h.getMaxRows(), 2).setNumberFormat("@"); try { h.hideColumns(10, 2); } catch (e) {}
+  }
+  return h;
+}
+function f4TarParse(txt) {
+  var out = [];
+  String(txt || "").split(/\r?\n/).forEach(function (ln) {
+    var p = ln.split("|"), c = String(p[0] || "").replace(/\s+/g, " ").trim().slice(0, 60); if (!c) return;
+    var lista = function (v) { return String(v || "").split(",").map(function (x) { return x.replace(/\s+/g, " ").trim().slice(0, 40); }).filter(Boolean).slice(0, 6); };
+    var f = lista(p[1]), r = lista(p[2]); if (!f.length && !r.length) f = ["Foto"];   // sin nada: al menos una foto
+    out.push({ c: c, f: f, r: r });
+  });
+  return out.slice(0, 40);
+}
+function f4TarJson(v, vacio) { try { var o = JSON.parse(String(v || "")); return o && typeof o === "object" ? o : vacio; } catch (e) { return vacio; } }
+function f4TarItems(f) { var a = f4TarJson(f.items, []); return Array.isArray(a) ? a : []; }
+function f4TarRespDe(f) { return f4TarJson(f.resp, {}); }
+function f4TarItemSale(x, r) {
+  r = r || {}; var fo = (x.f || []).map(function (_, s) { return !!(r.fo && r.fo[s]); }), v = String(r.v || "");
+  var ok = fo.every(function (b) { return b; }) && (!(x.r || []).length || (x.r || []).indexOf(v) >= 0);
+  return { c: x.c, f: x.f || [], r: x.r || [], fo: fo, v: v, cm: String(r.cm || ""), ok: ok };
+}
+function f4TarBusca(h, id) { return pdFilas(h, F4_TAR).filter(function (x) { return String(x.id) === id; })[0]; }
+function f4TarResp(q, quien) {
+  var id = f4Id(q.id), i = Math.round(Number(q.i)), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = f4TarAsegura(pdHoja("Tareas", F4_TAR)), f = f4TarBusca(h, id);
+    if (!f || String(f.Estado) === "quitada") return { estado: "error", msg: "Esa tarea ya no existe" };
+    var its = f4TarItems(f); if (!(i >= 0 && i < its.length)) return { estado: "error", msg: "No encontré ese artículo" };
+    var R = f4TarRespDe(f), r = R[i] || (R[i] = { fo: [], v: "", cm: "" });
+    if (q.v != null) { var v = String(q.v); if (v && (its[i].r || []).indexOf(v) < 0) return { estado: "error", msg: "Esa opción no existe" }; r.v = v; }
+    if (q.cm != null) r.cm = String(q.cm).replace(/\s+/g, " ").trim().slice(0, 200);
+    pdPon(h, F4_TAR, f.fila, { "resp": JSON.stringify(R) });
+    f4TarCierra(h, f4TarBusca(h, id), quien);
+    return f4TarLista(q, quien);
+  } finally { lock.releaseLock(); }
+}
+// POST {a:"tafoto", cod, d, k?, x:{id, i, s}, tipo, b64}
+function f4TarFoto(b) {
+  var quien = f4Quien(b); if (!quien) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+  var tipo = String(b.tipo || ""), ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[tipo];
+  if (!ext) return { estado: "error", msg: "Solo se aceptan fotos" };
+  var x = b.x || {}, id = f4Id(x.id), i = Math.round(Number(x.i)), s = Math.round(Number(x.s));
+  var bytes = Utilities.base64Decode(String(b.b64 || ""));
+  if (bytes.length < 200 || bytes.length > 6 * 1024 * 1024) return { estado: "error", msg: "La foto está vacía o pesa más de 6 MB" };
+  var lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    var h = f4TarAsegura(pdHoja("Tareas", F4_TAR)), f = f4TarBusca(h, id);
+    if (!f || String(f.Estado) === "quitada") return { estado: "error", msg: "Esa tarea ya no existe" };
+    var its = f4TarItems(f); if (!(i >= 0 && i < its.length) || !(s >= 0 && s < (its[i].f || []).length)) return { estado: "error", msg: "No encontré esa foto" };
+    var R = f4TarRespDe(f), r = R[i] || (R[i] = { fo: [], v: "", cm: "" });
+    var nombre = "TAREA_" + id + "_" + String(its[i].c).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") + "_" + String(its[i].f[s]).replace(/[^\wÁÉÍÓÚÑáéíóúñ .-]/g, "") + "." + ext;
+    var arch = f4TarCarpeta().createFile(Utilities.newBlob(bytes, tipo, nombre));
+    if (r.fo && r.fo[s]) { try { DriveApp.getFileById(r.fo[s]).setTrashed(true); } catch (e) {} }   // repetir la foto reemplaza la anterior
+    r.fo = r.fo || []; r.fo[s] = arch.getId();
+    pdPon(h, F4_TAR, f.fila, { "resp": JSON.stringify(R) });
+    f4TarCierra(h, f4TarBusca(h, id), quien);
+    return f4TarLista(b, quien);
+  } finally { lock.releaseLock(); }
+}
+function f4TarCarpeta() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty("F4_TAR_DIR");
+  if (id) try { return DriveApp.getFolderById(id); } catch (e) {}
+  var c = DriveApp.createFolder("Tareas Emerson NTX"); props.setProperty("F4_TAR_DIR", c.getId()); return c;
+}
+function f4TarFotoVer(q, quien) {
+  if (quien !== "admin") return { estado: "no", msg: "No autorizado" };
+  var f = f4TarBusca(pdHoja("Tareas", F4_TAR), f4Id(q.id)), i = Math.round(Number(q.i)), s = Math.round(Number(q.s)); if (!f) return { estado: "error", msg: "No encontré la tarea" };
+  var R = f4TarRespDe(f)[i], its = f4TarItems(f); if (!R || !R.fo || !R.fo[s]) return { estado: "error", msg: "No hay foto" };
+  var blob = DriveApp.getFileById(R.fo[s]).getBlob();
+  return { estado: "ok", n: (its[i].f || []).length, tipo: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) };
+}
+/* cuando todos los artículos están completos la tarea se marca hecha y llega un solo correo (con las fotos adjuntas); si después cambia una foto o un resultado no se avisa otra vez */
+function f4TarCierra(h, f, quien) {
+  var its = f4TarItems(f); if (!its.length) return;
+  var R = f4TarRespDe(f), sal = its.map(function (x, i) { return f4TarItemSale(x, R[i]); });
+  if (!sal.every(function (x) { return x.ok; }) || String(f.Estado) === "hecha") return;
+  pdPon(h, F4_TAR, f.fila, { "Estado": "hecha", "Hecha": f4Ahora(), "quien": quien === "admin" ? "administración" : f4Nombre(quien) });
+  try {
+    var adj = [], filas = sal.map(function (x, i) {
+      (x.f || []).forEach(function (n, s) { try { var b = DriveApp.getFileById(R[i].fo[s]).getBlob(); b.setName(String(x.c).replace(/[^\wÁÉÍÓÚÑáéíóúñ.-]/g, "_") + "_" + String(n).replace(/[^\wÁÉÍÓÚÑáéíóúñ.-]/g, "_") + ".jpg"); adj.push(b); } catch (e) {} });
+      return "• " + x.c + (x.r.length ? " → " + x.v : "") + (x.f.length ? " (" + x.f.length + " foto" + (x.f.length > 1 ? "s" : "") + ")" : "") + (x.cm ? " · «" + x.cm + "»" : "");
+    });
+    MailApp.sendEmail({ to: destinatarios(), name: "Portal de ventas NTX", attachments: adj, subject: "Emerson terminó: " + String(f.Tarea),
+      body: ["La tarea «" + String(f.Tarea) + "» quedó completa (" + sal.length + " de " + sal.length + ").", ""].concat(filas, ["", "Las fotos van adjuntas y también están en Drive › Tareas Emerson NTX. En la app: Admin › Tareas de Emerson."]).join("\n") });
+  } catch (err) { Logger.log("aviso de tarea: " + (err && err.message || err)); }
+}
+/* UNA vez desde el editor: quita las tareas abiertas que mandaban las respuestas por WhatsApp y crea las tres de relays con respuestas dentro de la app */
+function f4TarMigra() {
+  var h = f4TarAsegura(pdHoja("Tareas", F4_TAR)), q = 0;
+  pdFilas(h, F4_TAR).forEach(function (f) { if (String(f.Estado) === "abierta" && /whatsapp/i.test(String(f.Tarea) + " " + String(f.Nota))) { pdPon(h, F4_TAR, f.fila, { "Estado": "quitada" }); q++; } });
+  var nuevas = [
+    { ti: "Relays: fotos del cuerpo y de los pines", no: "Una foto de cada lado por artículo. Si repites una, reemplaza la anterior.", it: "RT09 | Cuerpo, Pines\n25230-7996A | Cuerpo, Pines" },
+    { ti: "Relays: foto de los pines de frente", no: "Con el relay de frente, que se vean los pines.", it: "96312545 | Pines de frente\n9555034000 | Pines de frente\n8198022060 | Pines de frente\n8198022070 | Pines de frente" },
+    { ti: "Relays: prueba del quinto pin", no: "Con el multímetro. Elige lo que viste en cada relay.", it: "RN11 | | Se abre, Sigue en 0, Ningún par marca 0\nRN13 | | Se abre, Sigue en 0, Ningún par marca 0\nRN14 | | Se abre, Sigue en 0, Ningún par marca 0\nRT21 | | Se abre, Sigue en 0, Ningún par marca 0\nRH01 | | Se abre, Sigue en 0, Ningún par marca 0\nR300-5P AZUL | | Se abre, Sigue en 0, Ningún par marca 0\n90987-04002 | | Se abre, Sigue en 0, Ningún par marca 0" }
+  ], ya = pdFilas(h, F4_TAR).filter(function (f) { return String(f.Estado) !== "quitada"; }).map(function (f) { return String(f.Tarea); }), n = 0;
+  nuevas.forEach(function (t) { if (ya.indexOf(t.ti) >= 0) return; h.appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), t.ti, t.no, "abierta", f4Ahora(), "", "", "", "", JSON.stringify(f4TarParse(t.it)), ""]); n++; });
+  Logger.log("Tareas quitadas: " + q + " · tareas nuevas: " + n);
 }
 function f4TarFija(q) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
