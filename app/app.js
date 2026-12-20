@@ -4450,7 +4450,7 @@ document.addEventListener("click", async e => {
 /*FIN-FASE3*/
 /*FASE4*/
 /* ---------- Fase 4 (operación): «Avísame» en productos sin stock, demanda para administración y cola «Por despachar» del almacén ---------- */
-const F4 = { edit:null, q:1, av:{}, cola:[], almacen:[], dem:null, desp:null, ult:0, msg:"", busy:false, quita:{}, ret:{}, num:"", dflt:false };
+const F4 = { edit:null, q:1, av:{}, cola:[], almacen:[], dem:null, desp:null, ult:0, msg:"", busy:false, quita:{}, ret:{}, num:"", dflt:false, ab:"" };
 try{ F4.av = JSON.parse(localStorage.getItem("ntx-f4av") || "{}") || {}; F4.cola = JSON.parse(localStorage.getItem("ntx-f4cola") || "[]") || []; F4.almacen = JSON.parse(localStorage.getItem("ntx-f4alm") || "[]") || []; }catch(e){}
 const f4Save = () => { try{ localStorage.setItem("ntx-f4av", JSON.stringify(F4.av)); localStorage.setItem("ntx-f4cola", JSON.stringify(F4.cola)); }catch(e){} };
 const f4Norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -4514,7 +4514,18 @@ function f4HoyBtns(){
   const nd = F4.desp ? F4.desp.filter(d => d.est === "por despachar").length : null, nm = F4.dem ? F4.dem.length : null;
   return `<button class="ghost" data-f4="desp">Por despachar${nd != null ? " (" + nd + ")" : ""}</button><button class="ghost" data-f4="dem">Demanda sin stock${nm != null ? " (" + nm + ")" : ""}</button>`;
 }
-const f4Lin = l => (l || []).map(x => `<span class="num">${esc(x[0])} × ${esc(x[1])}</span>`).join(" · ");
+/* Tarjeta plegable de una nota (20 dic 2026): cerrada dice lo básico; al tocarla se abre con los artículos en lista, uno por línea. Solo una abierta a la vez (F4.ab). */
+const f4Cab = (d, ab, der, est) => { const n = (d.l || []).length, u = (d.l || []).reduce((t, x) => t + (Number(x[1]) || 0), 0);
+  return `<button type="button" class="f4h" data-f4="ve" data-id="${esc(d.id)}" aria-expanded="${ab}"${ab ? ` aria-controls="f4b-${esc(d.id)}"` : ""}><span class="f4h1"><b class="bs num">${esc(d.num)}</b>${der}</span><span class="f4h2"><b>${esc(d.cli)}</b>${d.ven ? `<small> · ${esc(d.ven)}</small>` : ""}</span><span class="f4h3"><small class="num">${n} ${n === 1 ? "artículo" : "artículos"} · ${u} ${u === 1 ? "unidad" : "unidades"}</small>${est}${ADM_SVG.cv}</span></button>`; };
+const f4Tab = l => `<table class="f4t"><thead><tr><th scope="col">Artículo</th><th scope="col">Cantidad</th></tr></thead><tbody>${(l || []).map(x => { const t = taCodDesc(x[0]); return `<tr><td><b class="num">${esc(x[0])}</b>${t ? `<small>${esc(t)}</small>` : ""}</td><td class="num">${esc(x[1])}</td></tr>`; }).join("")}</tbody></table>`;
+/* abre o cierra sin que la tarjeta tocada se mueva de su sitio, aunque se cierre otra más arriba */
+function f4Ve(id, adm){
+  const q = () => [...document.querySelectorAll("[data-f4k]")].filter(x => x.dataset.f4k === id)[0], a = q(), y = a ? a.getBoundingClientRect().top : 0;
+  F4.ab = F4.ab === id ? "" : id; if(adm) admRender(); else f4DesRender();
+  const n = q(); if(!n) return; const dy = n.getBoundingClientRect().top - y; if(Math.abs(dy) > 1) window.scrollBy(0, dy);
+  const h = n.querySelector(".f4h"), c = n.querySelector(".f4b"); if(h) h.focus({ preventScroll:true });
+  if(c && c.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches){ c.style.overflow = "hidden"; c.animate([{ height:"0px", opacity:0 }, { height:c.offsetHeight + "px", opacity:1 }], { duration:220, easing:"ease-out" }).finished.then(() => { c.style.overflow = ""; }, () => {}); }
+}
 function f4DemHtml(){
   let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Demanda sin stock</h2><p class="hint">Lo que los vendedores pidieron que se les avisara por no haber stock. Arriba, lo que ya tiene stock (hay que avisarles); luego, lo más pedido.</p>`;
   if(!F4.dem) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
@@ -4750,18 +4761,19 @@ document.addEventListener("click", async e => {
 /* cola de despachos: la usan administración (adm = true) y el almacén */
 function f4DespHtml(adm){
   const D = F4.desp; let h = adm ? `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` : "";
-  h += `<h2 class="bs">Por despachar</h2>` + (F4.msg ? `<div class="msg">${esc(F4.msg)}</div>` : "");
+  h += `<h2 class="bs">Por despachar${D && D.some(d => d.est === "por despachar") ? ` <span class="num">· ${D.filter(d => d.est === "por despachar").length}</span>` : ""}</h2>` + (F4.msg ? `<div class="msg">${esc(F4.msg)}</div>` : "");
   if(!D) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   const por = D.filter(d => d.est === "por despachar"), sal = D.filter(d => d.est !== "por despachar");
-  h += por.length ? por.map(d => { const ah = Math.max(0, (Date.now() / 1000 - d.t) / 3600), e = ah < 24 ? 0 : ah < 48 ? 1 : 2, dd = Math.floor(ah / 24),
-      ed = e === 0 ? `<span class="st ok">${ah < 1 ? "Hace minutos" : "Hace " + Math.floor(ah) + " h"}</span>` : e === 1 ? `<span class="st low">Hace 1 día</span>` : `<span class="st dif">Hace ${dd} días</span>`;
-    return `<div class="box f4p e${e}"><div class="h"><b class="bs num">${esc(d.num)}</b>${d.corr ? `<span class="st low">Corregida · a imprimir</span>` : ed}</div>
-      <p><b>${esc(d.cli)}</b>${d.ven ? ` <span class="hint">· ${esc(d.ven)}</span>` : ""}</p><p class="f4l">${f4Lin(d.l)}</p>
-      <input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
-      ${caEstadoHtml(d)}<div class="f">${(caDe(d.id) || {}).est === "pendiente" ? "" : `<button class="ghost" data-ca="abre" data-id="${esc(d.id)}">NO ALCANZA</button>`}${(caDe(d.id) || {}).est === "pendiente" ? "" : d.listo ? `<span class="st ok">Lista para retirar desde las ${esc(faHora(d.listo))}</span><button class="txt" data-f4="nolisto" data-id="${esc(d.id)}">Deshacer</button>` : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}${(caDe(d.id) || {}).est === "pendiente" ? "" : `<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button>`}</div>${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`; }).join("")
+  h += por.length ? por.map(d => { const ah = Math.max(0, (Date.now() / 1000 - d.t) / 3600), e = ah < 24 ? 0 : ah < 48 ? 1 : 2, dd = Math.floor(ah / 24), ab = F4.ab === d.id, esp = (caDe(d.id) || {}).est === "pendiente",
+      ed = e === 0 ? `<span class="st no">${ah < 1 ? "Hace minutos" : "Hace " + Math.floor(ah) + " h"}</span>` : e === 1 ? `<span class="st low">Hace 1 día</span>` : `<span class="st dif">Hace ${dd} días</span>`,
+      est = esp ? `<span class="st low">Esperando a Reinhard</span>` : d.corr ? `<span class="st low">Corregida · a imprimir</span>` : d.listo ? `<span class="st ok">Lista para retirar</span>` : "";
+    return `<div class="box f4p f4c e${e}${ab ? " ab" : ""}" data-f4k="${esc(d.id)}">${f4Cab(d, ab, ed, est)}${!ab ? "" : `<div class="f4b" id="f4b-${esc(d.id)}">${f4Tab(d.l)}${caEstadoHtml(d)}
+      ${esp ? "" : `<input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
+      ${d.listo ? `<div class="f4lis"><span class="st ok">Lista para retirar desde las ${esc(faHora(d.listo))}</span><button class="txt" data-f4="nolisto" data-id="${esc(d.id)}">Deshacer</button></div>` : ""}
+      <div class="f4ac"><button class="ghost" data-ca="abre" data-id="${esc(d.id)}">NO ALCANZA</button>${d.listo ? "" : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button></div>`}${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`}</div>`; }).join("")
     : `<div class="box"><p class="hint">Nada por despachar. Todo lo convertido en nota ya salió.</p></div>`;
   if(adm) h += `<div class="box"><p class="hint">¿Una nota que no pasó por el portal? Escribe su número para agregarla.</p><div class="f"><input class="fld" id="f4num" placeholder="NE1234" value="${esc(F4.num)}" aria-label="Número de la nota"><button class="txt" data-f4="agrega">Agregar</button></div></div>`;
-  if(sal.length) h += `<h2 class="bs" style="margin-top:14px">Salieron hace poco</h2>` + sal.map(d => `<div class="box f4s"><div class="h"><b class="num">${esc(d.num)}</b><span class="st ok">Salió ${esc(cbHora(d.ts))}</span></div><p class="hint">${esc(d.cli)}${d.ret ? " · retira: " + esc(d.ret) : ""}${d.quien ? " · lo marcó " + esc(d.quien) : ""}</p><p class="f4l hint">${f4Lin(d.l)}</p></div>`).join("");
+  if(sal.length) h += `<section class="f4ya" aria-label="Salieron hace poco"><h2 class="bs">Salieron hace poco <span class="num">· ${sal.length}</span></h2>` + sal.map(d => { const ab = F4.ab === d.id; return `<div class="box f4s f4c${ab ? " ab" : ""}" data-f4k="${esc(d.id)}">${f4Cab(d, ab, `<span class="f4sa">✓ Salió ${esc(cbHora(d.ts))}</span>`, "")}${ab ? `<div class="f4b" id="f4b-${esc(d.id)}">${f4Tab(d.l)}${d.ret || d.quien ? `<p class="hint">${[d.ret ? "Retira: " + esc(d.ret) : "", d.quien ? "Lo marcó " + esc(d.quien) : ""].filter(Boolean).join(" · ")}</p>` : ""}</div>` : ""}</div>`; }).join("") + `</section>`;
   return h;
 }
 const f4Srv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);   // administración usa su llave; el almacén, su código y dispositivo
@@ -4791,7 +4803,8 @@ document.addEventListener("input", e => { const i = e.target.closest && e.target
 window.addEventListener("online", () => { f4Sync(); });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-f4]"); if(!b) return; const k = b.dataset.f4, id = b.dataset.id, adm = VISTA === "admin";
-  if(k === "avi") f4Abre(b.dataset.c);
+  if(k === "ve") f4Ve(id, adm);
+  else if(k === "avi") f4Abre(b.dataset.c);
   else if(k === "qm") f4Mas(b.dataset.c, -1);
   else if(k === "qp") f4Mas(b.dataset.c, 1);
   else if(k === "avok") f4Anota(b.dataset.c);
@@ -4813,7 +4826,7 @@ document.addEventListener("click", async e => {
     catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }
     F4.busy = false; if(ok){ await bt.ok(); if(adm) admRender(); else f4DesRender(); } }
   else if(k === "sale"){ if(F4.busy || !f3Sure(b, "Toca otra vez: confirma que salió")) return; F4.busy = true; const bt = btOcupa(b, "Guardando…", "Salió"); let ok = false;
-    try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; ok = true; } else bt.mal((r && r.msg) || "No se pudo guardar."); }
+    try{ const r = await f4Srv()("f4despok", { id, n:F4.ret[id] || "" }); if(r && r.estado === "ok"){ F4.desp = r.desp; F4.msg = ""; delete F4.ret[id]; if(F4.ab === id) F4.ab = ""; ok = true; } else bt.mal((r && r.msg) || "No se pudo guardar."); }
     catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }
     F4.busy = false; if(ok){ await bt.ok(); f4Ban(); if(adm) admRender(); else f4DesRender(); } }
   else if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la saca de la cola")) return; const bt = btOcupa(b, "Quitando…", "Quitada");
