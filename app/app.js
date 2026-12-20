@@ -2863,7 +2863,7 @@ function admRegCard(c){
       ${Number(c.iv) > 0 ? `<span>IVA cobrado (no va a Holded)</span><b class="num">${cbM(Number(c.iv), { tar:c.tb === "b" ? "b" : "u" })}</b>` : c.fa ? `<small>El vendedor no anotó IVA en este cobro. Confírmalo con la captura.</small>` : ""}
       ${c.fa && ret && ret.rt > 0 ? `<small class="adret">Retuvo ${ret.rt} % · ${ret.rec ? "comprobante recibido" : "comprobante pendiente"}</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj)}${paga ? "" : (typeof admDevHtml === "function" ? admDevHtml : () => "")([c])}`;
+    ${admPrevHtml(c)}${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${admBcvBox(c)}${paga ? "" : admDcHtml(c) + admAjHtml(c, aj) + admCierreHtml([c], false)}${paga ? "" : (typeof admDevHtml === "function" ? admDevHtml : () => "")([c])}`;
   const dcPa = c.dc > 0 && c.dce === "por aprobar";
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
   else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded?</b><span>${c.dc > 0 && (c.dce === "automático" || c.dce === "aprobado") && !c.dch ? "Poner " + c.dc + " % de descuento en la nota y registrar " : ""}${falta.map(p => money(p.m) + " en " + esc(p.cta)).join(" + ")}${esc(admAjTxt(aj))}${esc((typeof admDevConf === "function" ? admDevConf : () => "")([c], c.id))} · con fecha ${esc(cbFecha2(admFpVer(c)))}${admFp(c) ? "" : c.fhe && c.fhe !== c.fh ? " (el efectivo, hoy)" : ""}</span>
@@ -2876,6 +2876,21 @@ function admRegCard(c){
   else h += `<div class="adbt">${admCapBtn(c)}<button class="send dk" data-ad="cbreg" data-id="${esc(c.id)}"${dcPa || AD.cb.busy === c.n ? " disabled" : ""}>${soloEf ? "RECIBÍ EL EFECTIVO · REGISTRAR" : hechas.length ? "REGISTRAR LO QUE FALTA" : "REGISTRAR EN HOLDED"}</button></div>` +
     (!hechas.length && !c.gr ? `<div class="adbt"><button class="ghost" data-ad="cbcorr" data-id="${esc(c.id)}">Corregir forma de pago o monto</button></div>` : "");
   return h + `</article></div>`;
+}
+/* (20 dic 2026, NE4219 + NE4235) ¿con este cobro quedan saldadas las notas y cubierto el IVA de la factura? Va en la tarjeta de varias notas (las notas y el IVA) y en la de
+   una nota (solo el IVA: su saldo ya lo dice admAjHtml). El IVA es el de las notas completas; cuenta lo que trae este cobro más lo anotado en otros recibos de esas notas. */
+function admCierreHtml(L, grupo){
+  const ok = t => `<div class="okb cie">${t}</div>`, no = t => `<div class="msg cie">${t}</div>`, np = (AD.cb.d && AD.cb.d.np) || []; let h = "";
+  const conDev = (typeof admDevCasos === "function" ? admDevCasos : () => "")(L).length;
+  if(grupo && !conDev) L.forEach(c => { const a = admAjInfo(c); if(!a) return; const n = esc(c.nn);
+    h += Math.abs(a.dif) < 0.01 || a.on ? ok(`${n}: queda saldada en ${money(0)}`) : a.dif > 0 ? no(`${n}: quedan ${money(a.dif)} por cobrar`) : no(`${n}: el cobro se pasa por ${money(-a.dif)}`); });
+  const F = L.filter(c => c.fa); if(!F.length) return h;
+  const ivaDe = c => { const x = np.find(q => q.id === c.n), f = x && x.fac; if(f && f[1] != null) return Number(f[1]) || 0; const d = Number(c.nd) || 0, net = (Number(c.nbase) || 0) * (1 - d / 100); return r2(r2(c.tb === "b" ? net / FDN(d) : net) * IVAP / 100); };
+  if(F.some(c => !(ivaDe(c) > 0))) return h;
+  const S = f => r2(F.reduce((s, c) => s + f(c), 0)), t = S(ivaDe), rec = S(c => (Number(c.iv) || 0) + (c.prev || []).reduce((s, p) => s + (Number(p.iv) || 0), 0)), tol = Math.max(0.5, r2(t * 0.03));
+  const rtDe = c => { const r = (AD.ret || []).find(q => q.n === c.n); return (r && Number(r.rt)) || 0; }, ret = S(c => ivaDe(c) * rtDe(c) / 100), falta = r2(t - ret - rec), M = v => cbM(v, { tar:F[0].tb === "b" ? "b" : "u" });
+  const fs = [...new Set(F.map(c => c.fa))], fac = "IVA de la factura " + esc(fs.join(" + ")), det = `entraron ${M(rec)} de ${M(t)}` + (ret > 0 ? `; el cliente retuvo ${M(ret)}` : "");
+  return h + (falta <= tol ? ok(`${fac}: cubierto · ${det}`) : no(`${fac}: faltan ${M(falta)} · ${det}`));
 }
 /* un pago que cubre varias notas: UNA tarjeta; al registrar se anota un pago por cuenta y por nota (cada nota con su monto) */
 function admRegGrupo(L){
@@ -2894,7 +2909,7 @@ function admRegGrupo(L){
       return `<span class="mtl"><b>${esc(x.nn)}</b> ${admFacHtml(x)}</span><b class="num">${money(hechas ? x.nom : f.reduce((t, p) => t + p.m, 0))}</b><small>${hechas ? "Ya está en Holded" : f.map(p => "en " + esc(p.cta) + esc(admParteTxt(x, p))).join(" + ")}</small>`; }).join("")}
       ${u.sfT > 0 ? `<span>Saldo a favor (no va a ninguna nota)</span><b class="num">${money(u.sfT)}</b><small>${esc(sfTxt)} · queda como saldo a favor del cliente</small>` : ""}
       ${admFpHtml(c)}</div>
-    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admPrevHtml(x).replace("de esta nota", "de " + esc(x.nn))).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}${(typeof admDevHtml === "function" ? admDevHtml : () => "")(L)}`;
+    ${av.map(a => `<div class="msg">${esc(a)}</div>`).join("")}${L.map(x => admPrevHtml(x).replace("de esta nota", "de " + esc(x.nn))).join("")}${L.map(x => admBcvBox(x, true)).join("")}${L.map(x => admAjHtml(x, admAjInfo(x), true)).join("")}${admCierreHtml(L, true)}${(typeof admDevHtml === "function" ? admDevHtml : () => "")(L)}`;
   if(busy) h += `<button class="send" disabled>REGISTRANDO EN HOLDED…</button>`;
   else if(conf) h += `<div class="adcf"><b>¿Registrar en Holded las ${L.length} notas?</b><span>${L.map(x => esc(x.nn) + ": " + faltan(x).map(p => money(p.m) + " en " + esc(p.cta)).join(" + ") + esc(admAjTxt(admAjInfo(x)))).join(" · ")}${esc((typeof admDevConf === "function" ? admDevConf : () => "")(L, c.id))} · con fecha ${esc(cbFecha2(admFpVer(c)))}</span>
       <div class="adbt"><button class="ghost" data-ad="cbno">Cancelar</button><button class="send" data-ad="cbsi" data-id="${esc(c.id)}">SÍ, REGISTRAR</button></div></div>`;
