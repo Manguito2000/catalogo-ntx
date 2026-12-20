@@ -139,8 +139,8 @@ function pdMisPedidos(tag) {
   var ped = pdFilas(pdHoja("Pedidos", PD_COLS), PD_COLS).filter(function (x) { return String(x.tag) === tag && String(x.Estado) !== "quitado" && ahora - Number(x.ts) < 30 * 86400; }).map(function (x) {
     var nota = x.docId ? (notas[String(x.docId)] || "") : "", bor = 0;
     if (x.docId && !nota && String(x.Estado) === "holded" && ahora - Number(x.ts) > 1200) { if (existen === null) existen = pdExisten(ahora) || false; bor = existen && !existen[String(x.docId)] ? 1 : 0; }
-    if (String(x.Estado) === "anulado") bor = 1;
-    return { id: String(x.pid), ts: Number(x.ts) || 0, est: String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, cliente: String(x.Cliente || ""),
+    var adm = String(x.Estado) === "anulado por administración"; if (String(x.Estado) === "anulado" || adm) bor = 1;   // el que anuló administración sí se le muestra al vendedor («No se procesará»)
+    return { id: String(x.pid), ts: Number(x.ts) || 0, est: adm ? "holded" : String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, cliente: String(x.Cliente || ""),
       tipo: String(x.Tipo || ""), tarifa: String(x.Tarifa || ""), lin: String(x["Líneas"] || ""), obs: String(x.Estado) === "revisar" ? String(x["Observación"] || "") : "",
       nota: nota, bor: bor, sal: nota && desp[nota] ? desp[nota] : 0 };
   }).sort(function (a, b) { return b.ts - a.ts; });
@@ -204,6 +204,30 @@ function pdAnula(tag, pid) {
     try { if (tag !== "rm" && typeof avEmite === "function") avEmite([{ ti: ti, tx: tx }]); } catch (e1) {}
     try { MailApp.sendEmail({ to: destinatarios(), subject: "NTX · ANULADO " + tx, name: "Portal de ventas NTX",
       body: pdNombre(tag) + " anuló este pedido desde la app.\n\n" + tx + "\n" + String(f["Líneas"] || "") + "\n\n" + (id ? "Ya está cancelado en Holded y la mercancía quedó libre. No hay que hacer nada." : "No había llegado a Holded. No hay que hacer nada.") }); } catch (e2) {}
+    return { estado: "ok", doc: num };
+  } finally { lock.releaseLock(); }
+}
+/* Lo mismo desde ADMIN (20 dic 2026): ?a=bacc&k=ADMIN&h=<id del pedido en Holded>&e=anular. Sirve para cualquier pedido abierto sin nota, de cualquier vendedor.
+   «ocultar» solo lo quita de la pantalla (sigue abierto y reservando en Holded); esto lo cancela. El vendedor lo ve como anulado por administración. */
+function pdAnulaAdm(id) {
+  if (!/^[a-f0-9]{24}$/.test(id)) return { estado: "error", msg: "Ese pedido no está en Holded." };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return { estado: "error", msg: "El sistema está ocupado. Intenta de nuevo en unos segundos." };
+  try {
+    var ahora = Math.floor(Date.now() / 1000), so = pdHttp("get", "documents/salesorder/" + id);
+    if (so.codigo !== 200 || !so.datos || so.datos.id !== id) return { estado: "error", msg: "Holded no mostró el pedido: sigue igual. Intenta de nuevo en unos minutos." };
+    var num = String(so.datos.docNumber || ""), tg = num.toLowerCase();
+    if (Number(so.datos.status) === 0) {
+      var nota = pdGet("documents/invoice?starttmp=" + (ahora - 75 * 86400) + "&endtmp=" + (ahora + 86400)).filter(function (n) { return (n.from || {}).id === id || (n.tags || []).indexOf(tg) >= 0; })[0];
+      if (nota) return { estado: "nota", msg: num + " ya es la nota " + nota.docNumber + ": no se anuló." };
+      f3V2("post", "sales-orders/" + id + "/cancel");
+      var de = pdHttp("get", "documents/salesorder/" + id);
+      if (de.codigo !== 200 || !de.datos) return { estado: "error", msg: "Holded no confirmó si " + num + " quedó anulado. Intenta de nuevo en unos minutos." };
+      if (Number(de.datos.status) === 0) return { estado: "error", msg: "No se pudo anular " + num + ": sigue abierto en Holded. Avísale a Claude." };
+    } else if (Number(so.datos.status) !== -1) return { estado: "error", msg: num + " ya no está abierto en Holded (puede estar convertido): no se anuló." };
+    try {
+      var h = pdHoja("Pedidos", PD_COLS);
+      pdFilas(h, PD_COLS).forEach(function (x) { if (String(x.docId) !== id) return; if (String(x.Estado) === "holded") pdPon(h, PD_COLS, x.fila, { "Estado": "anulado por administración", "Observación": "Anulado desde ADMIN el " + fecha(new Date().toISOString()) }); pdMisBorra(String(x.tag)); });
+      PropertiesService.getScriptProperties().deleteProperty("FF_" + id); } catch (e) {}
     return { estado: "ok", doc: num };
   } finally { lock.releaseLock(); }
 }
@@ -628,17 +652,19 @@ function pdBandeja(q) {
       notaV: String(f["Nota del vendedor"]), avisos: String(f.Avisos), visto: String(f.visto || ""), ok: pdTodoOk(f), primera: Number(f.primera) || 0,
       bcv: !!(portalPor[String(f.origenId)] && /bcv/i.test(String(portalPor[String(f.origenId)].Tarifa))), dg: String(f.notaId) in dgPor ? dgPor[String(f.notaId)] : null };
   }).sort(function (a, b) { return b.fecha - a.fecha; });
-  var r = { estado: "ok", ahora: ahora, ped: abiertos(sos, "pedido"), pre: pre, cola: cola, rev: rev, hechos: hechos, cfg: { hechosDias: PD.hechosDias, presVence: PD.presVence } };
+  var r = { estado: "ok", anu: 1, ahora: ahora, ped: abiertos(sos, "pedido"), pre: pre, cola: cola, rev: rev, hechos: hechos, cfg: { hechosDias: PD.hechosDias, presVence: PD.presVence } };
   try { cache.put("PD_BANDEJA", JSON.stringify(r), 60); } catch (e) {}
   return r;
 }
-// ?a=bacc&k=ADMIN & h=<id de pedido/presupuesto o pid del portal> & e=ocultar|mostrar   ·   & n=<id de nota> & e=revisado|pendiente
+// ?a=bacc&k=ADMIN & h=<id de pedido/presupuesto o pid del portal> & e=ocultar|mostrar|anular (pedido: lo cancela en Holded)   ·   & n=<id de nota> & e=revisado|pendiente
 function pdAccion(q) {
   if (String(q.k || "") !== ADMIN) return { estado: "no", msg: "No autorizado" };
   var e = String(q.e || "");
   if (q.h && (e === "ocultar" || e === "mostrar")) {
     var oc = pdOcultos(); if (e === "ocultar") oc[String(q.h)] = Math.floor(Date.now() / 1000); else delete oc[String(q.h)];
     PropertiesService.getScriptProperties().setProperty("PD_OCULTOS", JSON.stringify(oc));
+  } else if (q.h && e === "anular") {
+    var an = pdAnulaAdm(String(q.h)); if (an.estado !== "ok") return an;
   } else if (q.n && (e === "revisado" || e === "pendiente")) {
     var h = pdHoja("Revisión notas", PD_REV), f = pdFilas(h, PD_REV).filter(function (x) { return String(x.notaId) === String(q.n); })[0];
     if (!f) return { estado: "error", msg: "Nota no encontrada" };

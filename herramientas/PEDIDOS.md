@@ -84,3 +84,7 @@ Hoy Mango convierte a mano y cumple a mano lo que piden las notas de los vendedo
 - Instalar: reemplazar el archivo «pedidos», ejecutar `probarAnular` (no cancela nada; dice si la clave HOLDED_KEY_V2 tiene permiso de pedidos de venta) y publicar versión nueva.
 - Para pasarlo a todos: `const ANU_ON = true` en `fuente/app.js` y `armar.py` (con y sin `--beta`).
 - Pruebas: `node herramientas/anular_pruebas.js` y `herramientas/pruebas_e2e/prueba_anular.py`.
+
+### Desde ADMIN (20 dic 2026, para todos en cuanto el receptor esté instalado)
+- Admin › Pedidos › ⋯ › «Anular pedido» → `?a=bacc&h=<id Holded>&e=anular` (`pdAnulaAdm`): cancela en Holded, relee, marca la fila «anulado por administración» (el vendedor ve «No se procesará»).
+- Reemplaza a «Ocultar» en los pedidos: ocultar dejaba el pedido abierto y reservando en Holded. La bandeja trae `anu:1`; sin eso no sale el botón. Prueba: `pruebas_e2e/prueba_anular_admin.py`.

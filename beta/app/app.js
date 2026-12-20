@@ -2135,7 +2135,7 @@ function admAplica(r){ if(r && r.estado === "ok"){ AD.sol = r.sol || []; AD.ret 
 function admAplicaB(r){
   if(r && r.estado === "ok"){
     const admNum = x => parseInt(String(x.nota || x.num || x.origen || "").replace(/\D/g, ""), 10) || 0, porNum = L => (L || []).slice().sort((p, q) => admNum(q) - admNum(p));   // más nuevo (número mayor) primero
-    AD.ped = porNum(r.ped); AD.pre = porNum(r.pre); AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = porNum(r.hechos); AD.cfg = r.cfg || AD.cfg;
+    AD.ped = porNum(r.ped); AD.pre = porNum(r.pre); AD.cola = r.cola || []; AD.rev = r.rev || []; AD.hechos = porNum(r.hechos); AD.cfg = r.cfg || AD.cfg; AD.anuOk = !!r.anu;
     AD.ahora = r.ahora || Math.floor(Date.now() / 1000); AD.recv = Date.now(); AD.errB = ""; AD.cargB = true; return true;
   }
   AD.errB = (r && r.estado === "no") ? "Esta llave de administración ya no es válida." : (r && r.msg) || "No se pudo leer la bandeja de pedidos."; return false;
@@ -2279,6 +2279,22 @@ async function admRifSube(v, f){
     return fin("err", (r && r.msg) || "El receptor no aceptó la foto.");
   }catch(e){ return fin("err", "Sin conexión: la foto no se subió. Intenta de nuevo."); }
 }
+/* (20 dic 2026) anular un pedido que ya no va (p. ej. el vendedor mandó otro que lo reemplaza): lo cancela en Holded y suelta lo reservado. Antes solo existía «Ocultar», que lo
+   quitaba de la pantalla y lo dejaba abierto. Avisa si hay otro pedido abierto del mismo cliente, para no anular el que no es. */
+function admAnuHtml(v){
+  const A = AD.anu || {}; if(A.id !== v.id) return "";
+  const otros = AD.ped.filter(x => x.id !== v.id && x.clienteId && x.clienteId === v.clienteId && !v.nuevo).map(x => esc(x.num) + " (" + money(x.total) + ")");
+  return `<div class="adcf"><b>¿Anular ${esc(v.num)}?</b><span>Se cancela en Holded y su mercancía queda libre. El vendedor lo verá anulado.${otros.length ? " De este cliente queda" + (otros.length > 1 ? "n" : "") + " " + otros.join(", ") + "." : " Este cliente no tiene otro pedido abierto."}</span>${A.err ? `<div class="bterr" role="alert">${esc(A.err)}</div>` : ""}
+    <div class="adbt"><button class="ghost" data-ad="anupno"${A.busy ? " disabled" : ""}>No</button><button class="send${A.busy ? " adivon btbusy" : ""}" data-ad="anupsi" data-id="${esc(v.id)}"${A.busy ? ` disabled aria-busy="true"` : ""}>${A.busy ? `<span class="adspin" aria-hidden="true"></span>Anulando…` : "Sí, anular"}</button></div></div>`;
+}
+async function admAnula(id){
+  const A = AD.anu || {}, v = AD.ped.find(x => x.id === id); if(A.busy || A.id !== id || !v) return; A.busy = true; A.err = ""; AD.gen++; admRender(); let r = null;
+  try{ r = await admSrv("bacc", { h:id, e:"anular" }); }catch(e){ A.err = "Sin conexión: no sabemos si quedó anulado. Con señal, toca de nuevo «Sí, anular»."; }
+  A.busy = false;
+  if(r && r.estado === "ok"){ AD.anu = null; admAplicaB(r); AD.ped = AD.ped.filter(x => x.id !== id); admToast(v.num + " anulado"); }
+  else if(r) A.err = r.msg || "No se pudo anular. Intenta de nuevo.";
+  admBadge(); admRender();
+}
 function admCard(v, conAnt){
   const ab = !!AD.abre[v.id], nl = (v.lineas || []).length, cl = conAnt ? admAgCl(v.dias) : "";
   const cred = v.contado ? "Contado" : v.vence > 0 ? v.vence + " días" : "Sin crédito";
@@ -2290,7 +2306,7 @@ function admCard(v, conAnt){
       <span class="aom"><span class="num">${esc(v.num)}</span> · ${esc(admVenTxt(v.vend))}${v.fecha ? " · " + esc(cbFecha(v.fecha)) : ""} · <span class="agx">${admAnt(v.dias)}</span></span>
       <span class="aoch">${tar ? `<span class="tg">${tar}</span>` : ""}<span class="tg ne">${esc(cred)}</span><span class="tg ne">${nl} ${nl === 1 ? "línea" : "líneas"}</span>${v.ff ? `<span class="tg fa">FACTURA FISCAL</span>` : ""}${ADM_SVG.cv}</span>
       ${v.nota ? `<span class="aon">${NI.nota} ${esc(v.nota)}</span>` : ""}${v.ff && v.ffc ? `<span class="aon">${NI.recibo} ${esc(v.ffc)}</span>` : ""}</button>${lin}${v.nuevo ? admCnHtml(v) : ""}
-    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<details class="otras"><summary aria-label="Más acciones">⋯</summary><div><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button><button class="txt" data-ad="ocu" data-id="${esc(v.id)}">Ocultar</button></div></details></div></article>`;
+    <div class="f">${typeof f3ConvBtn === "function" ? f3ConvBtn(v) : ""}<details class="otras"><summary aria-label="Más acciones">⋯</summary><div><button class="txt" data-ad="cop" data-id="${esc(v.id)}" data-num="${esc(v.num)}">Copiar para Claude</button>${v.tipo === "pedido" && AD.anuOk ? `<button class="txt rojo" data-ad="anup" data-id="${esc(v.id)}">Anular pedido</button>` : `<button class="txt" data-ad="ocu" data-id="${esc(v.id)}">${v.tipo === "pedido" ? "Quitar de la lista (sigue abierto)" : "Quitar de la lista"}</button>`}</div></details></div>${admAnuHtml(v)}</article>`;
 }
 /* franjas: azul = ya salió del teléfono y va camino a Holded · ámbar = no se creó, hay que mirarlo */
 function admFranjas(tipo){
@@ -2468,6 +2484,9 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "rifsel"){ const v = AD.ped.concat(AD.pre).find(x => x.id === id); if(!v) return;
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf";
     inp.onchange = () => { if(inp.files && inp.files[0]) admRifSube(v, inp.files[0]); }; inp.click(); }
+  else if(k === "anup"){ if((AD.anu || {}).busy) return; AD.anu = { id, busy:false, err:"" }; admRender(); }
+  else if(k === "anupno"){ AD.anu = null; admRender(); }
+  else if(k === "anupsi") admAnula(id);
   else if(k === "ocu") admBac({ h:id, e:"ocultar" }, "Quitado de la bandeja", () => { ["ped", "pre", "cola", "rev"].forEach(c => { AD[c] = AD[c].filter(x => x.id !== id); }); }, id);
   else if(k === "rev") admBac({ n:a.dataset.n, e:"revisado" }, "Marcado como revisado", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = Math.floor(Date.now() / 1000); }); });
   else if(k === "norev") admBac({ n:a.dataset.n, e:"pendiente" }, "Vuelve a quedar pendiente", () => { AD.hechos.forEach(x => { if(x.notaId === a.dataset.n) x.visto = ""; }); });
@@ -5726,7 +5745,7 @@ function mvTarj(){
   return L;
 }
 const MV_LAB = { "ad:cbsi":"Registrado en Holded", "ad:cbdevsi":"Registrado en Holded", "ad:cbdevtodo":"Registrado en Holded", "ad:carn":"Anotada", "ad:carv":"Carpeta al día", "ad:cbanusi":"Recibo anulado", "ad:ivaok":"IVA marcado", "ad:ajnota":"Cuadrada a cero", "ad:cbacep":"Se queda así", "ad:cbconf":"Confirmado", "ad:cbrev":"Corregido",
-  "ad:efrec":"Efectivo recibido", "ad:ocu":"Oculto", "ad:desc":"Solicitud descartada", "ad:rec":"Comprobante recibido", "ad:cbdevnosi":"Devolución rechazada", "ad:dcholded":"Descuento puesto", "f3:conv":"Ya es nota", "f3:consin":"Ya es nota", "f3:entrec":"Efectivo recibido", "f4:sale":"Ya salió", "f4:quita":"Quitada de la cola", "f4:demok":"Atendida",
+  "ad:efrec":"Efectivo recibido", "ad:ocu":"Quitado de la lista", "ad:anupsi":"Anulado", "ad:desc":"Solicitud descartada", "ad:rec":"Comprobante recibido", "ad:cbdevnosi":"Devolución rechazada", "ad:dcholded":"Descuento puesto", "f3:conv":"Ya es nota", "f3:consin":"Ya es nota", "f3:entrec":"Efectivo recibido", "f4:sale":"Ya salió", "f4:quita":"Quitada de la cola", "f4:demok":"Atendida",
   "f5:aprueba":"Aprobada", "f5:rechaza":"Rechazada", "f5:rec":"Pieza confirmada", "f5:hacer":"Registrada en Holded", "f5:hol":"Registrada", "f5:mq":"Quitado de tu lista", "f5e:tengo":"Pieza confirmada", "f5e:nodada":"Se le avisa al vendedor", "p2:ret":"Ya salió", "act:hdok":"Borrado", "cb:delok":"Anulado", "ca:ok":"Aprobado", "ca:no":"No aprobado" };
 if(V2) document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ad],[data-f3],[data-f4],[data-f5],[data-f5e],[data-p2],[data-act],[data-cb],[data-ca]"); if(!b) return; for(const a of ["ad", "f3", "f4", "f5", "f5e", "p2", "ca", "act", "cb"]) if(b.dataset[a]){ const c = b.closest(MV_SEL); if(MV_LAB[a + ":" + b.dataset[a]]) MV.taps = [{ k:a + ":" + b.dataset[a], t:Date.now(), id:b.dataset.id || b.dataset.n || "", c:c ? mvKey(c) : "" }].concat(MV.taps).slice(0, 8); return; } }, true);
 /* el letrero va solo en la tarjeta que se tocó; si otra desaparece al refrescarse los datos, se cierra suave y sin letrero */

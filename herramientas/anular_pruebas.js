@@ -28,4 +28,17 @@ ini({Estado:"cola",docId:"",Documento:""});so=null;A.equal(C.pdAnula("v1","P1").
 ini({Estado:"revisar",docId:"",Documento:""});A.equal(C.pdAnula("v1","P1").estado,"ok");A.equal(canc(),0);
 ini();libre=false;A.equal(C.pdAnula("v1","P1").estado,"error");A.equal(llam.length,0);
 for(const [c,t] of [[404,/TODO BIEN/],[403,/FALTA PERMISO/],[500,/NO SE PUDO/]]){ini();v2=c;A.ok(t.test(C.probarAnular()))}
+// desde administración
+const ID="a".repeat(24),adm=()=>C.pdAnulaAdm(ID),ia=()=>{ini({docId:ID});so.id=ID};
+ia();r=adm();A.equal(r.estado,"ok");A.equal(r.doc,"SO260101");A.equal(canc(),1);A.equal(filas[0].Estado,"anulado por administración");A.ok(llam.includes("suelta"));
+filas[0].ts=Date.now()/1000-60;C.PD_REV=C.PD_REV||[];const f0=C.pdFilas;C.pdHoja=n=>n;C.pdFilas=h=>h==="Pedidos"?f0():[];r=C.pdMisPedidos("v1");A.equal(r.ped[0].est,"holded");A.equal(r.ped[0].bor,1);C.pdFilas=f0;C.pdHoja=()=>({});
+r=adm();A.equal(r.estado,"ok");A.equal(canc(),1);                                                               // repetirlo no hace nada
+ia();notas=[{docNumber:"NE1",from:{id:ID}}];A.equal(adm().estado,"nota");A.equal(canc(),0);
+ia();notas=[{docNumber:"NE2",tags:["so260101"]}];A.equal(adm().estado,"nota");A.equal(canc(),0);
+ia();so.status=1;A.equal(adm().estado,"error");A.equal(canc(),0);
+ia();v2=403;A.equal(adm().estado,"error");
+ia();cae=x=>x.startsWith("documents/salesorder/")?500:0;A.equal(adm().estado,"error");A.equal(canc(),0);
+ia();cae=x=>x.startsWith("documents/invoice")?500:0;A.throws(adm);A.equal(canc(),0);A.ok(llam.includes("suelta"));
+ia();libre=false;A.equal(adm().estado,"error");A.equal(llam.length,0);
+ia();A.equal(C.pdAnulaAdm("P1").estado,"error");A.equal(C.pdAccion({k:"otra",h:ID,e:"anular"}).estado,"no");A.equal(canc(),0);
 console.log("pdAnula: todo bien");
