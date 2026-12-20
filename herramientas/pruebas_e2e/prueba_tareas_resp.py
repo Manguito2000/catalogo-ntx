@@ -15,6 +15,8 @@ def abre(pw, ruta='beta/', w=390):
 with sync_playwright() as pw:
     srv(a='_ti', v=1); b, pg, errs = abre(pw); pg.wait_for_selector('.ta2h', timeout=8000)
     t = pg.inner_text('#vDes'); ok('Relays: fotos y prueba' in t and '0 de 2' in t, 'la tarea con respuestas muestra su avance «0 de 2»')
+    ok(pg.locator('[data-ta="foto"]').count() == 0 and pg.get_attribute('.ta2h', 'aria-expanded') == 'false', 'las tareas con respuestas llegan plegadas')
+    pg.tap('.ta2h'); pg.wait_for_selector('[data-ta="foto"]'); t = pg.inner_text('#vDes')
     ok(pg.locator('[data-ta="ok"][data-id="t2"]').count() == 0, 'no tiene casilla de «hecha»: se marca sola')
     ok(pg.locator('[data-ta="foto"]').count() == 2 and pg.locator('[data-ta="res"]').count() == 3, 'pide dos fotos con nombre (Cuerpo, Pines) y tres opciones de resultado')
     ok('Foto: Cuerpo' in t and 'Foto: Pines' in t, 'cada foto lleva su nombre'); pg.screenshot(path=OUT + 'tar1.png', full_page=True)
@@ -33,6 +35,8 @@ with sync_playwright() as pw:
     b, pg, errs = abre(pw); pg.evaluate("(() => { S.adm = 'LLAVE-PRUEBA'; F4.ult = 0; AD.tab = 'tar'; go('admin'); })()"); pg.wait_for_selector('.ta2h', timeout=8000); pg.wait_for_timeout(500)
     pg.tap('.ta2h'); pg.wait_for_selector('[data-ta="vfoto"]', timeout=5000); ok('Pin flojo' in pg.inner_text('body'), 'administración ve el comentario y el resultado'); pg.screenshot(path=OUT + 'tar3.png', full_page=True)
     pg.tap('[data-ta="vfoto"]'); pg.wait_for_selector('#rcOv img', timeout=6000); ok(pg.locator('#rcOv img').count() == 1, '«Ver foto» abre la imagen'); ok(not errs, 'sin errores admin: ' + str(errs)); b.close()
+    b, pg, errs = abre(pw); pg.evaluate("(() => { S.adm = 'LLAVE-PRUEBA'; F4.ult = 0; go('despachos'); })()"); pg.wait_for_selector('.ta2h', timeout=8000); pg.tap('.ta2h'); pg.wait_for_selector('[data-ta="foto"]'); pg.tap('[data-ta="foto"]'); pg.wait_for_timeout(400)
+    ok('Vista de prueba: aquí no se abre la cámara' in pg.inner_text('#vDes'), 'en la vista de prueba el botón de foto lo explica junto a la tarea'); b.close()
     srv(a='_ti', v=0); b, pg, errs = abre(pw); pg.wait_for_timeout(500); ok(pg.locator('.ta2h').count() == 0 and pg.locator('[data-ta="ok"][data-id="t1"]').count() == 1, 'las tareas simples siguen con su casilla'); b.close()
     b, pg, errs = abre(pw, '', 340); ok(pg.locator('.ta2h').count() == 0, 'ok en versión para todos (sin cambios todavía)'); b.close()
 print('RESULTADO:', 'todo bien' if not fallas else fallas); sys.exit(bool(fallas))

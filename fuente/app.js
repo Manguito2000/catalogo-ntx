@@ -4597,7 +4597,7 @@ document.addEventListener("click", async e => {
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
-const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"" }, abre:{}, prev:{}, fx:null, sube:"" };
+const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"" }, abre:{}, prev:{}, fx:null, sube:"", tmsg:"" };
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
@@ -4620,7 +4620,7 @@ function taHtml(){
 /* tareas con respuestas (20 dic 2026): cada artículo pide fotos con nombre y/o un resultado a elegir; todo se responde dentro de la tarea y ella se marca sola al terminar.
    adm = true: la ve administración (solo lectura, con botón para ver cada foto) */
 function taRespHtml(t, adm){
-  const n = t.it.length, ok = t.listos, fin = ok === n, abierta = adm ? !!TA.abre[t.id] : TA.abre[t.id] != null ? TA.abre[t.id] : !fin;
+  const n = t.it.length, ok = t.listos, fin = ok === n, abierta = !!TA.abre[t.id];
   const cab = `<button type="button" class="ta2h" data-ta="abre" data-id="${esc(t.id)}" aria-expanded="${abierta}"><span><b>${esc(t.ti)}</b><span class="hint ta2p">${fin ? (adm ? "Completa" : "Completa · Reinhard ya fue avisado") : ok + " de " + n + " listos"}</span></span><span class="st ${fin ? "ok" : ok ? "low" : "no"}">${fin ? "Lista" : ok + " de " + n}</span></button>`;
   if(!abierta) return `<div class="box ta2">${cab}</div>`;
   const cuerpo = t.it.map((x, i) => {
@@ -4630,7 +4630,7 @@ function taRespHtml(t, adm){
     const res = x.r.length ? (adm ? `<p class="hint">Resultado: <b>${esc(x.v || "sin responder")}</b></p>` : `<div class="ta2o" role="group" aria-label="Resultado de ${esc(x.c)}">${x.r.map(o => `<button type="button" class="ghost" data-ta="res" data-id="${esc(t.id)}" data-i="${i}" data-v="${esc(o)}" aria-pressed="${x.v === o}">${x.v === o ? "✓ " : ""}${esc(o)}</button>`).join("")}</div>`) : "";
     const cm = adm ? (x.cm ? `<p class="hint">Comentario: ${esc(x.cm)}</p>` : "") : `<input class="fld" data-tacm="${esc(t.id)}|${i}" value="${esc(x.cm)}" maxlength="200" placeholder="Comentario (opcional)" aria-label="Comentario de ${esc(x.c)}">`;
     return `<div class="ta2i${x.ok ? " fin" : ""}"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.ok ? "ok" : "no"}">${x.ok ? "Listo" : "Falta"}</span></div>${desc ? `<p class="hint">${esc(desc)}</p>` : ""}${fotos}${res}${cm}</div>`; }).join("");
-  return `<div class="box ta2">${cab}<div class="ta2b">${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}${cuerpo}${!adm && fin ? `<p class="hint">Terminaste esta tarea. Reinhard ya fue avisado. ¡Gracias!</p>` : ""}</div></div>`;
+  return `<div class="box ta2">${cab}<div class="ta2b">${TA.tmsg === t.id ? `<div class="msg" role="status">Vista de prueba: aquí no se abre la cámara ni se guarda nada. Emerson sí la verá en su teléfono.</div>` : ""}${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}${cuerpo}${!adm && fin ? `<p class="hint">Terminaste esta tarea. Reinhard ya fue avisado. ¡Gracias!</p>` : ""}</div></div>`;
 }
 async function taFotoSube(file){
   const fx = TA.fx; TA.fx = null; if(!fx || !file) return; const k = fx.id + "|" + fx.i + "|" + fx.s;
@@ -4686,9 +4686,9 @@ document.addEventListener("click", async e => {
   if(k === "cnt"){ TA.vista = "conteo"; TA.msg = ""; f4DesRender(); window.scrollTo(0, 0); return; }
   if(k === "vuelve"){ TA.vista = ""; f4DesRender(); return; }
   if(k === "edita"){ TA.num[b.dataset.c] = ""; f4DesRender(); const i = $("vDes").querySelector('[data-tan="' + b.dataset.c + '"]'); if(i) i.focus(); return; }
-  if(k === "abre"){ const id = b.dataset.id, t = (TA.d.libres || []).find(x => x.id === id), ya = adm ? !!TA.abre[id] : TA.abre[id] != null ? TA.abre[id] : !(t && t.listos === t.it.length); TA.abre[id] = !ya; redib(); return; }
+  if(k === "abre"){ const id = b.dataset.id, t = (TA.d.libres || []).find(x => x.id === id), ya = !!TA.abre[id]; TA.abre[id] = !ya; redib(); return; }
   if(k === "vfoto"){ const id = b.dataset.id, i = b.dataset.i, s0 = Number(b.dataset.s); capVisor(async j => j === 0 ? Object.assign({}, await admSrv("f4tarfotov", { id, i, s:s0 }), { n:1 }) : null, null); return; }
-  if((k === "foto" || k === "res") && S.adm && !adm){ TA.msg = "Prueba: aquí no se guarda nada."; f4DesRender(); return; }
+  if((k === "foto" || k === "res") && S.adm && !adm){ TA.tmsg = b.dataset.id; f4DesRender(); return; }
   if(k === "foto"){ TA.fx = { id:b.dataset.id, i:b.dataset.i, s:b.dataset.s }; const fi = $("taFile"); if(fi) fi.click(); return; }
   if(k === "res"){ TA.busy = true; const id = b.dataset.id, i = b.dataset.i, v = b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.v;
     try{ const r = await taSrv()("f4tarresp", { id, i, v }); if(r && r.estado === "ok"){ const hh = TA.d.hechos; TA.d = r; TA.d.hechos = hh; TA.msg = ""; } else TA.msg = (r && r.msg) || "No se pudo guardar."; }catch(_){ TA.msg = "Sin conexión: no se guardó."; }
