@@ -4761,11 +4761,11 @@ document.addEventListener("click", async e => {
 /* cola de despachos: la usan administración (adm = true) y el almacén */
 function f4DespHtml(adm){
   const D = F4.desp; let h = adm ? `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` : "";
-  h += `<h2 class="bs">Por despachar</h2>` + (F4.msg ? `<div class="msg">${esc(F4.msg)}</div>` : "");
+  h += `<h2 class="bs">Por despachar${D && D.some(d => d.est === "por despachar") ? ` <span class="num">· ${D.filter(d => d.est === "por despachar").length}</span>` : ""}</h2>` + (F4.msg ? `<div class="msg">${esc(F4.msg)}</div>` : "");
   if(!D) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   const por = D.filter(d => d.est === "por despachar"), sal = D.filter(d => d.est !== "por despachar");
   h += por.length ? por.map(d => { const ah = Math.max(0, (Date.now() / 1000 - d.t) / 3600), e = ah < 24 ? 0 : ah < 48 ? 1 : 2, dd = Math.floor(ah / 24), ab = F4.ab === d.id, esp = (caDe(d.id) || {}).est === "pendiente",
-      ed = e === 0 ? `<span class="st ok">${ah < 1 ? "Hace minutos" : "Hace " + Math.floor(ah) + " h"}</span>` : e === 1 ? `<span class="st low">Hace 1 día</span>` : `<span class="st dif">Hace ${dd} días</span>`,
+      ed = e === 0 ? `<span class="st no">${ah < 1 ? "Hace minutos" : "Hace " + Math.floor(ah) + " h"}</span>` : e === 1 ? `<span class="st low">Hace 1 día</span>` : `<span class="st dif">Hace ${dd} días</span>`,
       est = esp ? `<span class="st low">Esperando a Reinhard</span>` : d.corr ? `<span class="st low">Corregida · a imprimir</span>` : d.listo ? `<span class="st ok">Lista para retirar</span>` : "";
     return `<div class="box f4p f4c e${e}${ab ? " ab" : ""}" data-f4k="${esc(d.id)}">${f4Cab(d, ab, ed, est)}${!ab ? "" : `<div class="f4b" id="f4b-${esc(d.id)}">${f4Tab(d.l)}${caEstadoHtml(d)}
       ${esp ? "" : `<input class="fld" data-f4r="${esc(d.id)}" placeholder="Quién retira (opcional)" value="${esc(F4.ret[d.id] || "")}" aria-label="Quién retira la nota ${esc(d.num)}">
@@ -4773,7 +4773,7 @@ function f4DespHtml(adm){
       <div class="f4ac"><button class="ghost" data-ca="abre" data-id="${esc(d.id)}">NO ALCANZA</button>${d.listo ? "" : `<button class="ghost" data-f4="listo" data-id="${esc(d.id)}">LISTO PARA RETIRAR</button>`}<button class="send" data-f4="sale" data-id="${esc(d.id)}">YA SALIÓ</button></div>`}${adm ? `<div class="f4q"><button class="txt" data-f4="quita" data-id="${esc(d.id)}">Quitar de la cola</button></div>` : ""}</div>`}</div>`; }).join("")
     : `<div class="box"><p class="hint">Nada por despachar. Todo lo convertido en nota ya salió.</p></div>`;
   if(adm) h += `<div class="box"><p class="hint">¿Una nota que no pasó por el portal? Escribe su número para agregarla.</p><div class="f"><input class="fld" id="f4num" placeholder="NE1234" value="${esc(F4.num)}" aria-label="Número de la nota"><button class="txt" data-f4="agrega">Agregar</button></div></div>`;
-  if(sal.length) h += `<h2 class="bs" style="margin-top:14px">Salieron hace poco</h2>` + sal.map(d => { const ab = F4.ab === d.id; return `<div class="box f4s f4c${ab ? " ab" : ""}" data-f4k="${esc(d.id)}">${f4Cab(d, ab, `<span class="st ok">Salió ${esc(cbHora(d.ts))}</span>`, "")}${ab ? `<div class="f4b" id="f4b-${esc(d.id)}">${f4Tab(d.l)}${d.ret || d.quien ? `<p class="hint">${[d.ret ? "Retira: " + esc(d.ret) : "", d.quien ? "Lo marcó " + esc(d.quien) : ""].filter(Boolean).join(" · ")}</p>` : ""}</div>` : ""}</div>`; }).join("");
+  if(sal.length) h += `<section class="f4ya" aria-label="Salieron hace poco"><h2 class="bs">Salieron hace poco <span class="num">· ${sal.length}</span></h2>` + sal.map(d => { const ab = F4.ab === d.id; return `<div class="box f4s f4c${ab ? " ab" : ""}" data-f4k="${esc(d.id)}">${f4Cab(d, ab, `<span class="f4sa">✓ Salió ${esc(cbHora(d.ts))}</span>`, "")}${ab ? `<div class="f4b" id="f4b-${esc(d.id)}">${f4Tab(d.l)}${d.ret || d.quien ? `<p class="hint">${[d.ret ? "Retira: " + esc(d.ret) : "", d.quien ? "Lo marcó " + esc(d.quien) : ""].filter(Boolean).join(" · ")}</p>` : ""}</div>` : ""}</div>`; }).join("") + `</section>`;
   return h;
 }
 const f4Srv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);   // administración usa su llave; el almacén, su código y dispositivo
