@@ -419,14 +419,13 @@ function f4TarCierra(h, f, quien) {
       body: ["La tarea «" + String(f.Tarea) + "» quedó completa (" + sal.length + " de " + sal.length + ").", ""].concat(filas, ["", "Las fotos van adjuntas y también están en Drive › Tareas Emerson NTX. En la app: Admin › Tareas de Emerson."]).join("\n") });
   } catch (err) { Logger.log("aviso de tarea: " + (err && err.message || err)); }
 }
-/* UNA vez desde el editor: quita las tareas abiertas que mandaban las respuestas por WhatsApp y crea las tres de relays con respuestas dentro de la app */
+/* UNA vez desde el editor: quita las tareas abiertas que mandaban las respuestas por WhatsApp y crea las de relays con respuestas (sin la del multímetro: no hay ese equipo en el almacén) dentro de la app */
 function f4TarMigra() {
   var h = f4TarAsegura(pdHoja("Tareas", F4_TAR)), q = 0;
   pdFilas(h, F4_TAR).forEach(function (f) { if (String(f.Estado) === "abierta" && /whatsapp/i.test(String(f.Tarea) + " " + String(f.Nota))) { pdPon(h, F4_TAR, f.fila, { "Estado": "quitada" }); q++; } });
   var nuevas = [
     { ti: "Relays: fotos del cuerpo y de los pines", no: "Una foto de cada lado por artículo. Si repites una, reemplaza la anterior.", it: "RT09 | Cuerpo, Pines\n25230-7996A | Cuerpo, Pines" },
-    { ti: "Relays: foto de los pines de frente", no: "Con el relay de frente, que se vean los pines.", it: "96312545 | Pines de frente\n9555034000 | Pines de frente\n8198022060 | Pines de frente\n8198022070 | Pines de frente" },
-    { ti: "Relays: prueba del quinto pin", no: "Con el multímetro. Elige lo que viste en cada relay.", it: "RN11 | | Se abre, Sigue en 0, Ningún par marca 0\nRN13 | | Se abre, Sigue en 0, Ningún par marca 0\nRN14 | | Se abre, Sigue en 0, Ningún par marca 0\nRT21 | | Se abre, Sigue en 0, Ningún par marca 0\nRH01 | | Se abre, Sigue en 0, Ningún par marca 0\nR300-5P AZUL | | Se abre, Sigue en 0, Ningún par marca 0\n90987-04002 | | Se abre, Sigue en 0, Ningún par marca 0" }
+    { ti: "Relays: foto de los pines de frente", no: "Con el relay de frente, que se vean los pines.", it: "96312545 | Pines de frente\n9555034000 | Pines de frente\n8198022060 | Pines de frente\n8198022070 | Pines de frente" }
   ], ya = pdFilas(h, F4_TAR).filter(function (f) { return String(f.Estado) !== "quitada"; }).map(function (f) { return String(f.Tarea); }), n = 0;
   nuevas.forEach(function (t) { if (ya.indexOf(t.ti) >= 0) return; h.appendRow(["t" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), t.ti, t.no, "abierta", f4Ahora(), "", "", "", "", JSON.stringify(f4TarParse(t.it)), ""]); n++; });
   Logger.log("Tareas quitadas: " + q + " · tareas nuevas: " + n);
