@@ -1353,7 +1353,7 @@ function cbFormHtml(){
   let h = MU ? `<button class="txt" data-cb="multiback" style="justify-self:start">‹ Cambiar las notas</button><h2 class="bs">Registrar cobro</h2>${cbPasosHtml("pago")}
     <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(MU.map(q => q.n.num).join(" + "))}${bcv ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}</span></div><div class="cbtl num" id="cbTopL" hidden></div></div>`
   : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
-    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${cbDuda(n) && !adm ? "Por confirmar" : money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : cbDuda(n) && !adm ? `<small>Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.dr ? `<small class="num">con ${x.dr.pct} % de descuento (−${money(x.dr.dcm)})</small>` : ""}</span></div>
+    <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" id="cbTopS" style="font-size:var(--f26)">${cbDuda(n) && !adm ? "Por confirmar" : money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : cbDuda(n) && !adm ? `<small>Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.dr ? `<small class="num" id="cbTopD">con ${cbCom(x.dr.pct).replace(/,00$/, "")} % de descuento (−${money(x.dr.dcm)})</small>` : `<small class="num" id="cbTopD" hidden></small>`}</span></div>
       ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
   CB._mrl = "";
   if(!MU && !ed && !adm && (x.saldo >= 0.01 || (n.fac && cbIvaFalta(n) >= cbIvaTol(n))) && cbMultiOk(n) && cbMultiHay(n.cid, cbMk(n)) >= 2) CB._mrl = `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
@@ -1665,6 +1665,8 @@ function cbColapsa(list){ const vistos = new Set(); return list.map(c => { if(!c
 /*FIN MULTI*/
 function cbSum(){
   const x = cbSaldoNota(), s = $("cbSum"); if(!x || !s) return; const n = x.n, c = cbCalc(n, CB.f, x.saldo), mu = x.multi ? 0 : cbMunBv(n, c.bv), dv = cbDevValor(n), resto = r2(x.saldo - c.bv - mu - dv);
+  const tS = $("cbTopS"), tD = $("cbTopD"); if(tS && tD){   // el saldo y el descuento de arriba siguen al % que se está escribiendo (antes se quedaban en el 15 % inicial)
+    if(tS.textContent !== "Por confirmar") tS.textContent = money(x.saldo); tD.hidden = !x.dr; tD.textContent = x.dr ? "con " + cbCom(x.dr.pct).replace(/,00$/, "") + " % de descuento (−" + money(x.dr.dcm) + ")" : ""; }
   const di = $("cbDcI"); if(di){
     const dr = x.dr; di.className = "cbdci" + (dr && !dr.dec.auto ? " pa" : "");
     di.innerHTML = !dr ? `<span>Escribe el porcentaje (entre 0,01 y 50).</span>` : `<span>Descuento <b class="num">−${cbM(dr.dcm, n)}</b> · la nota queda en <b class="num">${cbM(r2(cbNeto(n) - dr.dcm), n)}</b></span>` +
@@ -5757,7 +5759,7 @@ function mvCon(f){ return function(){
   if(cam || (a && a.f !== b0.f && a.k === b0.k && !/input|textarea/i.test((document.activeElement || {}).tagName || ""))) mvFoto(); if(cam) MV.snap[a.k] = viejas;
   MV.prof++; try{ r = f.apply(this, arguments); }finally{ MV.prof--; } mvTras(a, viejas); return r; }; }
 function mvTras(a, viejas){
-  const b = MV.lug = mvLugar(); v2Cab(); if(b.v !== "admin" || AD.tab === "cob") if(CB.ok && CB.ok.cobro){ const c = CB.ok.cobro; MV.hecha = { ids:(c.gr ? cbUnido(c).partes || [c] : [c]).map(p => p.n).concat(c.n), lab:c.ad ? "Registrado en Holded" : "Cobro anotado", t:Date.now() }; }
+  const b = MV.lug = mvLugar(); v2Cab(); if(b.v !== "admin" || AD.tab === "cob") if(CB.ok && CB.ok.cobro){ const c = CB.ok.cobro; MV.hecha = { ids:(c.gr ? cbUnido(c).partes || [c] : [c]).map(p => p.n).concat(c.n), lab:!c.ad ? "Cobro anotado" : CB.ok.reg && (CB.ok.reg.ok || CB.ok.reg.ya) ? "Registrado en Holded" : "Guardado · falta registrarlo en Holded", t:Date.now() }; }
   if(a && a.k !== b.k) requestAnimationFrame(() => mvVa(a, b)); else if(MV.foto){ const f = MV.foto; if(a && a.f !== b.f) requestAnimationFrame(() => mvVa(a, b)); else mvFotoFin(f); }
   if(a) mvCompara(a, b, a.k === b.k ? viejas : MV.snap[b.k]);
 }

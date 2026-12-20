@@ -57,8 +57,16 @@ function contadoCfg() {
 }
 /* día de calendario de una fecha de Holded (segundos a medianoche de España) */
 function diaHolded(sec) { return Utilities.formatDate(new Date(((Number(sec) || 0) + 7200) * 1000), "UTC", "yyyy-MM-dd"); }
-/* total de la nota sin descuento (sobre eso se calcula el descuento de contado) */
-function baseNota(nota) { var t = Number(nota.subtotal); if (!(t > 0)) { t = Number(nota.total) || 0; var d = Number(nota.discount) || 0; if (d > 0 && d < 100) t = t / (1 - d / 100); } return Math.round(t * 100) / 100; }
+/* total de la nota sin el descuento general. Ojo (NE4242, 20 dic 2026): en Holded «subtotal» YA trae restado el descuento general; si la nota tiene uno, la base sale de
+   las líneas (o del total, si no hay líneas). Tomar el subtotal hacía rechazar como error un descuento bien puesto. */
+function baseNota(nota) {
+  var d = Number(nota.discount) || 0, t = Number(nota.subtotal);
+  if (d > 0 && d < 100) {
+    t = (nota.products || []).reduce(function (s, l) { return s + (Number(l.units) || 0) * (Number(l.price) || 0) * (1 - (Number(l.discount) || 0) / 100); }, 0);
+    var t2 = (Number(nota.total) || 0) / (1 - d / 100); if (!(t > 0) || Math.abs(t - t2) > 0.1) t = t2;
+  } else if (!(t > 0)) t = Number(nota.total) || 0;
+  return Math.round(t * 100) / 100;
+}
 var COB = {}; COB_COLS.forEach(function (c, i) { COB[c] = i; });
 
 // Rutas de cobranzas y facturas. En el receptor, doGet las enruta con: if (esCobranzas(q.a)) return json(cobranzas(q));
@@ -1240,7 +1248,9 @@ function registrarFila(hoja, filas, f, cuadrar) {
     if (f.tarifa === "BCV") {                                                             // (10 dic 2026) nota BCV (solo administración): el % se combina con el ajuste BCV
       if (!f.dch) {
         if (!(dnH > 0)) return { alto: true, msg: "La nota " + f.nota + " aún no tiene el ajuste BCV en Holded: ponlo antes de registrar el descuento de " + f.recibo + "." };
-        var tC = Math.round((100 - (100 - dnH) * (100 - f.dc) / 100) * 100) / 100, pdB = descuentoEnHolded(f.notaId, tC, nota, true);
+        var comb = function (x) { return Math.round((100 - (100 - x) * (100 - f.dc) / 100) * 100) / 100; };
+        var yaB = Math.abs(dnH - comb(descuentoBcv())) < 0.011;                              // un intento anterior ya lo dejó puesto (NE4242): no se suma otra vez
+        var tC = yaB ? dnH : comb(dnH), pdB = descuentoEnHolded(f.notaId, tC, nota, true);
         if (pdB.alto) return pdB;
         nota = pdB.nota; escribir(hoja, f.fila, { "Desc. en Holded": fecha(new Date().toISOString()) + " · " + dnH + " → " + tC + " %" }); f.dch = "si"; dcPuesto = true;
       }

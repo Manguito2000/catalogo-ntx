@@ -222,4 +222,17 @@ const ult = n => n.products[n.products.length - 1];
   W2.ctx.cobranzas({ a: "cobro", ...V, k: "ADM", x: x({ id: "uid-00000024", n: N1, ze: 83.2, ab: 83.2, aj: "1" }) });
   eq("20 a favor", [W2.H.notas[N1].total, W2.H.notas[N1].paymentsPending], [83.2, 0]); }
 
+// 12) (20 dic 2026, NE4242) nota BCV con 15 % ya puesto y 7 % de pronto pago; Holded devuelve «subtotal» ya con el descuento general restado
+{ const W9 = mundo(), id = "f".repeat(24), prod = [[3.07, 8], [3.35, 4], [2.6, 4], [3.59, 4], [3.52, 4]].map((p, i) => ({ name: "P" + i, price: p[0], units: p[1], discount: 0, tax: 0 }));
+  const n9 = nota(id, "NE4242", "2026-11-12", 65.28, { discount: 15, products: prod }); delete n9.subtotal;
+  Object.defineProperty(n9, "subtotal", { enumerable: true, get(){ return this.total; }, set(){} });
+  Object.defineProperty(n9, "total", { enumerable: true, get(){ return Math.round(76.8 * (100 - this.discount)) / 100; }, set(){} }); W9.H.notas[id] = n9;
+  eq("12 base con 15 %", W9.ctx.baseNota(n9), 76.8);
+  let d = W9.ctx.descuentoEnHolded(id, 20.95, JSON.parse(JSON.stringify(n9)), true); si("12 se acepta", !d.alto && n9.discount === 20.95); eq("12 sin aviso", (W9.H.avisos || []).length, 0);
+  // reintento con el descuento ya puesto por el intento que falló: no se combina otra vez y se registra el pago
+  W9.ctx.conciliarNota = () => {}; W9.H.puts.length = 0; n9.paymentsPending = n9.total;
+  const f9 = { uid: "u9", fila: 2, notaId: id, nota: "NE4242", recibo: "A-1", estado: "cobrado", dc: 7, dce: "aprobado", dch: "", tarifa: "BCV", bs: 71.42, abono: n9.total, ef: 0, us: 0, ze: 0, mp: 0, iv: 0, reg: [], base: [], vendedor: "Elías", ref: "", pagos: [], fp: "2026-12-18", t: 1797700000, ts: 1797700000 };
+  W9.sh.v.push(new Array(W9.ctx.COB_COLS.length).fill(""));
+  let r9; try { r9 = W9.ctx.registrarFila(W9.sh, [f9], f9, false); } catch (e) { r9 = { error: e.message }; }
+  si("12 reintento registra: " + JSON.stringify(r9), r9.ok); eq("12 descuento intacto", n9.discount, 20.95); eq("12 sin PUT", W9.H.puts.length, 0); eq("12 un pago", W9.H.pays.length, 1); console.log("pago", W9.H.pays[0] && W9.H.pays[0].amount, r9.pend); }
 console.log(ok + " bien, " + mal + " mal"); if(mal) process.exit(1);

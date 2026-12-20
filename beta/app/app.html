@@ -629,6 +629,10 @@ body.prevab{overflow:hidden}
 /* ---------- decimales y saldo siempre a la vista (24 nov 2026) ---------- */
 /* la caja de la nota (cliente, falta por cobrar y lo que abona este cobro) se queda fija debajo de la banda mientras se llena el cobro */
 .cbtop{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--cbTopH,0px));z-index:6;background:var(--surface);box-shadow:0 6px 14px -10px rgba(0,0,0,.45)}
+/* (20 dic 2026, NE4242) los textos largos de esta caja («con 7 % de descuento…», «Vencida hace 8 días») bajan de línea: sin esto ensanchaban toda la pantalla y cortaban la derecha */
+.cbtop,.cbtop .sel,.cbtop .sel>span{min-width:0}
+.cbtop .sel small{white-space:normal}
+.cbtop .sel>span:last-child{flex:0 1 auto!important;max-width:54%}
 .cbtl{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);font-size:var(--f14);font-weight:700;color:var(--mut)}
 .cbtl b{color:var(--ink)}
 .cbtl .ok{color:var(--ok)}
