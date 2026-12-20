@@ -5931,3 +5931,12 @@ async function v2Salio(b){
 }
 /*FIN-V2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
+
+/* detector de pantalla ensanchada (20 dic 2026): solo para administración. Si la página queda más ancha que el teléfono, dice abajo qué elemento la ensancha, para poder arreglarlo */
+setInterval(() => {
+  if(!S.adm) return; const de = document.documentElement, W = de.clientWidth; let d = document.getElementById("anchoDiag");
+  if(de.scrollWidth <= W + 1){ if(d) d.remove(); return; }
+  const o = []; document.querySelectorAll("body *").forEach(e => { if(!e.offsetParent && getComputedStyle(e).position !== "fixed") return; const r = e.getBoundingClientRect(); if(r.width > 0 && r.right > W + 1) o.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : "") + " (" + Math.round(r.width) + ")"); });
+  if(!d){ d = document.createElement("div"); d.id = "anchoDiag"; d.style.cssText = "position:fixed;left:0;bottom:0;max-width:100vw;z-index:99999;background:#C62D2A;color:#fff;font:11px/1.3 monospace;padding:6px 8px;word-break:break-all"; document.body.appendChild(d); }
+  d.textContent = "ANCHO " + de.scrollWidth + " > " + W + " · " + o.slice(0, 4).join(" | ");
+}, 2000);

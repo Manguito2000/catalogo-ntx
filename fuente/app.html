@@ -129,7 +129,7 @@ button.tg.asp{font-family:var(--text);min-height:22px}
 .bar .tot{font-size:var(--f34);line-height:1}
 
 /* pedido */
-.pg{max-width:720px;margin:0 auto;display:grid;gap:14px;padding-block:14px 40px}
+.pg{max-width:720px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-block:14px 40px}.pg>*{min-width:0}.pg .box,.pg .f4t td{overflow-wrap:anywhere}
 .pg h2{margin:0;font-size:var(--f34);line-height:1}
 .box{background:var(--surface);border-radius:12px;padding:14px;display:grid;gap:10px}
 .box>.lbl{margin-bottom:-2px}
