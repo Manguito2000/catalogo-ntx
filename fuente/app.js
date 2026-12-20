@@ -4651,12 +4651,17 @@ document.addEventListener("focusout", async e => { const i = e.target.closest &&
 const taFin = x => !!x && (!x.est || x.est !== "confirmar");
 const taDif = n => n > 0 ? "Sobran " + n : "Faltan " + Math.abs(n);
 const taCmp = x => `<div class="cmp"><span><small>${VISTA === "admin" ? "Contó" : "Contaste"}</small><b class="bs num">${esc(x.n)}</b></span><span><small>Debe haber</small><b class="bs num">${esc(x.sis + x.des)}</b></span><span class="${x.dif ? "mal" : "bien"}"><small>${x.dif ? (x.dif > 0 ? "Sobran" : "Faltan") : "Diferencia"}</small><b class="bs num">${Math.abs(x.dif)}</b></span></div>${x.des ? `<p class="hint">El sistema dice ${esc(x.sis)}, más ${esc(x.des)} de notas que no han salido.</p>` : ""}`;
+/* cartel antes de contar (20 dic 2026): lo pendiente por despachar tiene que estar apartado. Se cuenta igual, porque el receptor compara con sistema + notas sin salir */
+function taApartaHtml(){
+  const D = F4.desp, por = D ? D.filter(d => d.est === "por despachar") : null; if(por && !por.length) return "";
+  return `<div class="box apta" role="note"><b>Antes de contar, revisa los despachos pendientes</b><p>${por ? `${por.length === 1 ? "Falta por salir" : "Faltan por salir"}: <b class="num">${por.map(d => esc(d.num)).join(", ")}</b>. ` : ""}Asegúrate de que la mercancía de ${por && por.length === 1 ? "esa nota" : "esas notas"} ya esté apartada.</p><p>Después cuenta las dos cosas: lo del estante y lo apartado.</p></div>`;
+}
 function taContarHtml(){
   const d = TA.d, cn = d && d.conteo; if(!cn) return `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><div class="box"><p class="hint">No hay conteo para hoy.</p></div>`;
   const H = d.hechos || {}, v2 = d.v >= 2, fin = cn.codigos.filter(c => taFin(H[c])).length, todo = fin === cn.codigos.length;
-  let h = `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2>`;
+  let h = `<button class="txt" data-ta="vuelve" style="justify-self:start">‹ Volver</button><h2 class="bs">Conteo del día</h2>` + (todo ? "" : taApartaHtml());
   h += `<div class="box porq"><b>Por qué estos artículos</b><p>No salen al azar: son los que más se venden, los que ya quedan pocos o los que tienen el inventario en duda. Si el número está mal, prometemos lo que no hay o dejamos de vender lo que sí tenemos. Tu conteo lo corrige.</p>`
-    + (v2 ? `<ol><li>Cuenta <b>todo</b> lo que hay, también lo apartado de notas que no han salido.</li><li>Al guardar verás lo que dice el sistema.</li><li>Si no coincide, cuenta otra vez. Reinhard recibe la diferencia.</li></ol>` : "") + `</div>`;
+    + (v2 ? `<ol><li>Cuenta <b>todo</b>: lo del estante y lo apartado.</li><li>Al guardar verás lo que dice el sistema.</li><li>Si no coincide, cuenta otra vez. Reinhard recibe la diferencia.</li></ol>` : "") + `</div>`;
   h += `<p class="hint num">${fin} de ${cn.codigos.length} listos</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
   h += cn.codigos.map(c => { const x = H[c], conf = x && x.est === "confirmar", listo = x && taFin(x), ed = TA.num[c], abre = !listo || ed != null, pq = (cn.pq || {})[c] || ((cn.pend || []).indexOf(c) >= 0 ? "Pendiente de antes" : "");
     const pill = conf ? `<span class="st low">Cuenta otra vez</span>` : listo ? (x.est === "diferencia" ? `<span class="st dif">${taDif(x.dif)} · avisado</span>` : x.est === "corregido" ? `<span class="st ok">Corregido</span>` : x.est === "cuadra" ? `<span class="st ok">Coincide</span>` : `<span class="st ok">Guardado</span>`) : "";
@@ -5931,12 +5936,3 @@ async function v2Salio(b){
 }
 /*FIN-V2*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();
-
-/* detector de pantalla ensanchada (20 dic 2026): solo para administración. Si la página queda más ancha que el teléfono, dice abajo qué elemento la ensancha, para poder arreglarlo */
-setInterval(() => {
-  if(!S.adm) return; const de = document.documentElement, W = de.clientWidth; let d = document.getElementById("anchoDiag");
-  if(de.scrollWidth <= W + 1){ if(d) d.remove(); return; }
-  const o = []; document.querySelectorAll("body *").forEach(e => { if(!e.offsetParent && getComputedStyle(e).position !== "fixed") return; const r = e.getBoundingClientRect(); if(r.width > 0 && r.right > W + 1) o.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).join(".") : "") + " (" + Math.round(r.width) + ")"); });
-  if(!d){ d = document.createElement("div"); d.id = "anchoDiag"; d.style.cssText = "position:fixed;left:0;bottom:0;max-width:100vw;z-index:99999;background:#C62D2A;color:#fff;font:11px/1.3 monospace;padding:6px 8px;word-break:break-all"; document.body.appendChild(d); }
-  d.textContent = "ANCHO " + de.scrollWidth + " > " + W + " · " + o.slice(0, 4).join(" | ");
-}, 2000);
