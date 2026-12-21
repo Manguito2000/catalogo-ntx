@@ -2708,7 +2708,8 @@ function admAgrupa(regs){
 }
 /* (17 dic 2026, Mango 4 semanas fuera de la oficina) el efectivo que aún traen los vendedores no es trabajo de hoy: en «Por registrar» va al final, plegado en una línea,
    y no suma en los globos. Se recibe como siempre en «Efectivo». Sigue a la vista lo que sí pide algo: pagos mixtos (efectivo + banco), descuentos por aprobar, cobros en revisión o a medio registrar. */
-const admSoloEf = g => g.every(c => c.est === "cobrado" && !(c.reg || []).length && (c.partes || []).length && c.partes.every(p => p.k === "ef") && !(c.dc > 0 && c.dce === "por aprobar"));
+/* (21 dic 2026) el efectivo que «lleva N días» sigue siendo solo efectivo: no sale de la pestaña Efectivo; y ya no se repite plegado en «Por registrar» */
+const admSoloEf = g => g.every(c => (c.est === "cobrado" || (c.est === "revisar" && /^Lleva/.test(c.obs || ""))) && !(c.reg || []).length && (c.partes || []).length && c.partes.every(p => p.k === "ef") && !(c.dc > 0 && c.dce === "por aprobar"));
 function admEfPleg(L){
   if(!L.length) return "";
   const ab = !!AD.fold.regef, tot = r2(L.reduce((s, g) => s + g.reduce((t, c) => t + c.partes.reduce((u, p) => u + p.m, 0), 0), 0));
@@ -3078,7 +3079,6 @@ function admCobros(){
     h += `<div class="adhd"><h2 class="bs">POR REGISTRAR EN HOLDED</h2><p class="hint">Mira que el dinero haya entrado y regístralo. Cada cobro sale de aquí cuando Holded lo tiene.</p></div>
       <button class="ghost" data-ad="cbnew">+ REGISTRAR UN COBRO</button>`;
     h += regs.length ? regs.map(g => g.length > 1 ? admRegGrupo(g) : admRegCard(g[0])).join("") : `<div class="adok">${regEf.length ? "No hay pagos por banco, Zelle o USDT por registrar." : "No hay cobros por registrar."}</div>`;
-    h += admEfPleg(regEf);
   } else if(AD.cb.sub === "dif"){
     h += `<div class="adhd"><h2 class="bs">CON DIFERENCIA</h2><p class="hint">Cobros cuya cuenta o monto en Holded no coincide con el recibo, pagos que quedaron en una cuenta archivada y notas que quedaron con centavos.</p></div>`;
     h += difs.length || arch.length || cent.length ? difs.map(admDifCard).join("") + arch.map(admArchCard).join("") + cent.map(admCentCard).join("") : `<div class="adok">Nada con diferencia.</div>`;
