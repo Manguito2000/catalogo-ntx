@@ -10,3 +10,13 @@ Mango paga un plan de Holded con límite de llamadas al mes (30.000 en diciembre
 - **Total real**: herramienta del conector de Holded `get_usage` (secondary_usages: `api_v1_legacy_1` = clave V1, el resto = conector de Claude).
 - Para quitar el medidor: borrar el archivo `medidor` en Apps Script (los demás solo lo usan si existe).
 - Regla nueva: **nunca uses `c` ni `sid` como nombre de parámetro** en las peticiones al receptor (Apps Script los reserva).
+
+## Ahorro de llamadas (21 dic 2026)
+Antes: ADMIN recargaba cada 3 min y el receptor guardaba la bandeja 60 s y las notas 45 s → casi cada recarga iba a Holded (~370 de 514 llamadas el domingo 20).
+Ahora (pruebas en `cache_pruebas.js`):
+- `cgPon / cgLee / cgBorra` (en `cobranzas_apps_script.gs`): copia en trozos de 90 KB (una clave de CacheService admite 100 KB; si no cabía, fallaba en silencio).
+- Bandeja (`PD_BANDEJA`) y lista de notas (`COB_TODAS`): 7 min. Las acciones de Mango y un pedido nuevo borran la copia; «Revisar ahora» y los avisos la fuerzan (`f=1`, también en `adcob`).
+- `pdProductos()`: copia de 30 min; `pdProductos(true)` (pedido nuevo, conversión a nota, devolución) lee fresco.
+- `conciliarCobros0`: con más de 3 notas por conciliar lee la lista una vez en vez de una llamada por nota.
+- ADMIN (`fuente/app.js`): recarga automática cada 5 min (antes 3) y al volver a la app solo si pasaron 3 min (antes 1).
+Meta: ~150–250 llamadas al día del receptor. Mirar el correo «Medidor API Holded» de los días siguientes para confirmarlo.
