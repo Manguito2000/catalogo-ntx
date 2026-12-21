@@ -2497,8 +2497,16 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "norec") admAcc({ r:id, e:"pendiente" }, "Marcado como pendiente otra vez");
 });
 setTimeout(() => { if(S.adm) admCarga(); }, 3000);
-setInterval(() => { if(S.adm && !document.hidden) admCarga(); }, 300000);   // ahorro de llamadas a Holded: el receptor guarda 7 min la bandeja y los cobros (los avisos y «Revisar ahora» fuerzan)
-document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm && Date.now() - AD.t > 180000) admCarga(); });
+/* Ahorro de llamadas a Holded: ADMIN solo se recarga sola si la pantalla está a la vista Y hubo un toque en los últimos 10 min.
+   Si se queda abierta sin tocar, se pausa; al volver a tocarla, recarga de inmediato (si pasaron más de 3 min desde la última carga). */
+const ADIDLE = { t:Date.now(), pausa:false, max:600000 };
+const admActivo = () => Date.now() - ADIDLE.t < ADIDLE.max;
+["pointerdown","keydown","touchstart","scroll"].forEach(ev => document.addEventListener(ev, () => {
+  ADIDLE.t = Date.now();
+  if(ADIDLE.pausa){ ADIDLE.pausa = false; if(S.adm && !document.hidden && Date.now() - AD.t > 180000) admCarga(); }
+}, { passive:true, capture:true }));
+setInterval(() => { if(!(S.adm && !document.hidden)) return; if(!admActivo()){ ADIDLE.pausa = true; return; } admCarga(); }, 300000);   // el receptor guarda 7 min la bandeja y los cobros (los avisos y «Revisar ahora» fuerzan)
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm){ ADIDLE.t = Date.now(); if(Date.now() - AD.t > 180000) admCarga(); } });
 
 /* ---------- Mis recibos: archivo de 3 meses (estilo Wallet) y ficha de la nota ----------
    Fuentes: los cobros del vendedor (el receptor los da por 90 días: a=recibos) + los pagos que administración registró en Holded sin que el
