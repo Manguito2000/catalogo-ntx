@@ -271,6 +271,32 @@ html,body{background:#0E0E10}
   });
   f.addEventListener("submit", e => { e.preventDefault(); intento(inp.value); });
   $("accRe").addEventListener("click", () => intento(inp.value));
+  /* (21 dic 2026) Versión al día: el iPhone despierta la app tal como quedó, aunque se haya publicado otra. Al volver a la pantalla
+     (máximo una vez cada 3 min) se lee solo esta portada del sitio (GitHub, ~25 KB; nada del sistema ni del receptor: no gasta API)
+     y, si trae otra versión del código, la app se recarga sola. Si hay algo a medias (enviando, o texto escrito en un campo), en vez de
+     recargar muestra una franja «Hay una versión nueva · Actualizar». El pedido en armado no se pierde: queda guardado en el teléfono. */
+  (() => {
+    let ult = Date.now(), yendo = false;
+    const aMedias = () => { try{ if(typeof S !== "undefined" && S && S.sending) return true; }catch(_){}
+      return [...document.querySelectorAll("input:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea")]
+        .some(x => x.value && x.offsetParent !== null && !/busc|search|q$/i.test(x.id + " " + (x.placeholder || ""))); };
+    const franja = () => { if(document.getElementById("ntxVer")) return;
+      document.body.insertAdjacentHTML("beforeend", '<div id="ntxVer" style="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:99999;background:#2a2a30;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:600 15px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .35s">Hay una versión nueva de la app<button type="button" style="font:700 14px system-ui;border:0;border-radius:9px;padding:9px 14px;background:#f2f2f4;color:#111">Actualizar</button></div>');
+      const f = document.getElementById("ntxVer"); requestAnimationFrame(() => f.style.opacity = "1"); f.querySelector("button").onclick = recarga; };
+    function recarga(){ document.documentElement.style.transition = "opacity .3s"; document.documentElement.style.opacity = "0"; setTimeout(() => location.reload(), 320); }
+    async function revisa(){
+      if(yendo || document.visibilityState !== "visible" || navigator.onLine === false || Date.now() - ult < 3 * 60e3 || !window.NTX_CERRADO) return;
+      yendo = true; ult = Date.now();
+      try{
+        const r = await fetch(location.pathname, { cache:"no-store" }); if(!r.ok) throw 0;
+        const m = /const APP = (\{[^}]*\})/.exec(await r.text()); const n = m && JSON.parse(m[1]);
+        if(n && n.j && (n.j !== APP.j || n.h !== APP.h)){ if(aMedias()) franja(); else recarga(); }
+      }catch(_){}
+      yendo = false;
+    }
+    document.addEventListener("visibilitychange", revisa);
+    window.addEventListener("pageshow", e => { if(e.persisted){ ult = 0; revisa(); } });
+  })();
   let saved = ""; try{ saved = localStorage.getItem(LSC) || ""; }catch(e){}
   if(saved) intento(saved);
 })();
