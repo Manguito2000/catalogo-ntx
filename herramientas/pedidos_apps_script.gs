@@ -121,7 +121,7 @@ function pdNucleo(p) {
       h.appendRow(pdFila(PD_COLS, pdFilaPedido(d, r, p)));
     }
   } finally { lock.releaseLock(); }
-  if (nuevo) { pdMisBorra(r.tag); try { pdCorreo(d, p, r); } catch (e) {} }
+  if (nuevo) { pdMisBorra(r.tag); try { cgBorra("PD_BANDEJA"); } catch (e0) {} try { pdCorreo(d, p, r); } catch (e) {} }   // el pedido nuevo aparece de inmediato en ADMIN
   return { d: d, r: r };
 }
 
@@ -199,7 +199,7 @@ function pdAnula(tag, pid) {
     }
     pdPon(h, PD_COLS, f.fila, { "Estado": "anulado", "Documento": num, "docId": id, "Observación": "Anulado por el vendedor el " + fecha(new Date().toISOString()) });
     pdMisBorra(tag);
-    try { CacheService.getScriptCache().remove("PD_BANDEJA"); if (id) PropertiesService.getScriptProperties().deleteProperty("FF_" + id); } catch (e) {}   // ya no hay factura que pedir
+    try { if (id) PropertiesService.getScriptProperties().deleteProperty("FF_" + id); } catch (e) {} try { cgBorra("PD_BANDEJA"); } catch (e2) {}   // ya no hay factura que pedir
     var ti = "Pedido anulado · " + pdNombre(tag), tx = [num || "Sin número", String(f.Cliente || "Cliente"), Number(f.Total) > 0 ? din(f.Total) : ""].filter(String).join(" · ");
     try { if (tag !== "rm" && typeof avEmite === "function") avEmite([{ ti: ti, tx: tx }]); } catch (e1) {}
     try { MailApp.sendEmail({ to: destinatarios(), subject: "NTX · ANULADO " + tx, name: "Portal de ventas NTX",
@@ -269,7 +269,7 @@ function pdProcesar(d) {
   if (!tag) return out({ estado: "revisar", obs: "Vendedor no reconocido (ficha desconocida)" });
   var idx, cont;
   try {
-    idx = pdProductos();
+    idx = pdProductos(true);
     if (!/^[a-f0-9]{24}$/.test(o.ci)) return out({ estado: "revisar", obs: "Falta el cliente" });
     var rc = pdHttp("get", "contacts/" + o.ci);
     if (rc.codigo === 404 || (rc.codigo === 200 && !rc.datos)) return out({ estado: "revisar", obs: "El cliente no existe en Holded" });
@@ -605,8 +605,8 @@ function pdVendDe(tags) { var t = (tags || []).filter(function (x) { return x ==
 /* ---------- 3) bandeja de Mango ---------- */
 function pdBandeja(q) {
   if (String(q.k || "") !== ADMIN) return { estado: "no", msg: "No autorizado" };
-  var cache = CacheService.getScriptCache(), c = cache.get("PD_BANDEJA");
-  if (c && q.f !== "1") return JSON.parse(c);
+  var cache = CacheService.getScriptCache(), c = q.f !== "1" ? cgLee("PD_BANDEJA") : null;
+  if (c) return c;
   var ahora = Math.floor(Date.now() / 1000), oc = pdOcultos(), skus = pdSkus();
   var sos = pdGet("documents/salesorder?starttmp=" + (ahora - 200 * 86400) + "&endtmp=" + (ahora + 86400));
   var ess = pdGet("documents/estimate?starttmp=" + (ahora - 200 * 86400) + "&endtmp=" + (ahora + 86400));
@@ -653,7 +653,7 @@ function pdBandeja(q) {
       bcv: !!(portalPor[String(f.origenId)] && /bcv/i.test(String(portalPor[String(f.origenId)].Tarifa))), dg: String(f.notaId) in dgPor ? dgPor[String(f.notaId)] : null };
   }).sort(function (a, b) { return b.fecha - a.fecha; });
   var r = { estado: "ok", anu: 1, ahora: ahora, ped: abiertos(sos, "pedido"), pre: pre, cola: cola, rev: rev, hechos: hechos, cfg: { hechosDias: PD.hechosDias, presVence: PD.presVence } };
-  try { cache.put("PD_BANDEJA", JSON.stringify(r), 60); } catch (e) {}
+  cgPon("PD_BANDEJA", r, 420);
   return r;
 }
 // ?a=bacc&k=ADMIN & h=<id de pedido/presupuesto o pid del portal> & e=ocultar|mostrar|anular (pedido: lo cancela en Holded)   ·   & n=<id de nota> & e=revisado|pendiente
@@ -670,7 +670,7 @@ function pdAccion(q) {
     if (!f) return { estado: "error", msg: "Nota no encontrada" };
     pdPon(h, PD_REV, f.fila, { "visto": e === "revisado" ? Math.floor(Date.now() / 1000) : "", "Revisado": e === "revisado" ? fecha(new Date().toISOString()) : "" });
   } else return { estado: "error", msg: "Acción no válida" };
-  CacheService.getScriptCache().remove("PD_BANDEJA");
+  cgBorra("PD_BANDEJA");
   return pdBandeja({ k: q.k, f: "1" });
 }
 function pdOcultos() {
@@ -709,7 +709,7 @@ function pdRif(b) {
     props.setProperty("RIF_" + pid, JSON.stringify(info));
   } finally { lock.releaseLock(); }
   var pegado = info.doc ? pdRifAdjuntar(pid, info) : false;
-  if (adm) { try { CacheService.getScriptCache().remove("PD_BANDEJA"); } catch (e) {} return { estado: "ok", adjunto: pegado }; }
+  if (adm) { try { cgBorra("PD_BANDEJA"); } catch (e) {} return { estado: "ok", adjunto: pegado }; }
   return { estado: "ok" };
 }
 // Recién creado el documento en Holded (pdProcesar): si la foto ya llegó, se adjunta en el acto. Devuelve el texto para la observación.
@@ -812,7 +812,15 @@ function pdHttp(metodo, ruta, cuerpo) {
 }
 function pdGet(ruta) { var r = pdHttp("get", ruta); if (r.codigo !== 200) throw pdTemporal(r); return r.datos; }
 function pdTemporal(r) { var e = new Error("Holded respondió " + r.codigo); e.temporal = r.codigo === 0 || r.codigo === 429 || r.codigo >= 500; e.codigo = r.codigo; return e; }
-function pdProductos() {
+/* Productos de Holded (precio, stock, etiqueta). Copia de 30 min en memoria: la leen el ranking de demanda, las notas y los despachos. Quien necesite el stock
+   al segundo (crear un pedido, registrar una devolución) llama pdProductos(true). */
+function pdProductos(fresco) {
+  if (!fresco) { var cp = cgLee("PD_PROD"); if (cp) return cp; }
+  var idx = pdProductosHolded();
+  cgPon("PD_PROD", idx, 1800);
+  return idx;
+}
+function pdProductosHolded() {
   var idx = {}, skus = {};
   for (var pg = 1; pg < 20; pg++) {
     var l = pdGet("products?page=" + pg); if (!l || !l.length) break;

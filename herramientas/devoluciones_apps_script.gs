@@ -339,7 +339,7 @@ function dvPlanQ(q) {
 }
 function dvBusca(id) { id = dvId(id); var f = pdFilas(dvHoja(), DV_COLS).filter(function (r) { return String(r.id) === id; })[0]; return f ? { f: f, c: dvCaso(f) } : null; }
 function dvPlan(cc, q) {
-  var c = cc.c, falta = [], avisos = [], ops = [], P = pdProductos(), N = dvNotas();
+  var c = cc.c, falta = [], avisos = [], ops = [], P = pdProductos(true), N = dvNotas();
   if (c.est !== "a") falta.push("La devolución no está aprobada.");
   if (c.hol) falta.push("Ya está registrada en Holded" + (c.hdoc ? ": " + c.hdoc : "") + ".");
   if (c.tipo === "e" && !c.rec) falta.push("Primero confirma que la pieza llegó (en un error del pedido, el stock sube cuando la pieza llega).");

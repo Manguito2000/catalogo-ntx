@@ -131,7 +131,7 @@ function f3Convertir(q) {
       return (n.from || {}).id === id || (n.tags || []).indexOf(num) >= 0; })[0];
     if (ya) return { estado: "ya", msg: "El pedido " + so.docNumber + " ya tiene la nota " + ya.docNumber + ".", nota: ya.docNumber, notaId: ya.id };
     if (so.contact === PD.nuevo) return { estado: "error", msg: "Es de CLIENTE NUEVO: crea su ficha y cámbiala en el pedido antes de convertirlo." };
-    var P = pdProductos(), u = {}, falta = [], cortas = [], sinFicha = false;
+    var P = pdProductos(true), u = {}, falta = [], cortas = [], sinFicha = false;
     (so.products || []).forEach(function (p) { var s = pdSku(p); if (s) u[s] = (u[s] || 0) + (Number(p.units) || 0); });
     Object.keys(u).forEach(function (s) {
       var p = P[s]; if (!p) { falta.push(s + ": no está en Holded"); sinFicha = true; return; }
@@ -170,7 +170,7 @@ function f3Convertir(q) {
     if (!quitadas.length && Math.abs(Number(n.total) - Number(so.total)) >= 0.02) avisos.push("El total de la nota (" + din(n.total) + ") no coincide con el del pedido (" + din(so.total) + "): revísala en Holded.");
     if ((n.from || {}).id !== id) avisos.push("La nota no quedó enlazada al pedido.");
     try { pdRevisarNotas(false); } catch (e) { avisos.push("La revisión de la nota quedó para la próxima vuelta (" + e.message + ")."); }
-    CacheService.getScriptCache().remove("PD_BANDEJA");
+    cgBorra("PD_BANDEJA");
     try { if (typeof f4DespAlta === "function") f4DespAlta(n); } catch (e) { avisos.push("No pude anotar la nota en «Por despachar»: agrégala a mano."); }       // Fase 4: entra a la cola del almacén
     return { estado: "ok", nota: n.docNumber, notaId: n.id, total: Math.round(Number(n.total) * 100) / 100, dias: dias, bcv: /TARIFA BCV/.test(notes), cliente: n.contactName, avisos: avisos };
   } finally { lock.releaseLock(); }
@@ -236,7 +236,7 @@ function f3CrearCliente(q) {
       pdHttp("put", "documents/" + dt + "/" + id, back);
       return { estado: "parcial", cid: cid, nombre: nombre, msg: "La ficha de " + nombre + " quedó creada, pero al cambiarla en el " + (dt === "estimate" ? "presupuesto" : "pedido") + " se movió " + mal.join(", ") + ". Lo devolví a como estaba: cambia el cliente a mano en Holded." };
     }
-    try { CacheService.getScriptCache().remove("PD_BANDEJA"); } catch (e3) {}
+    try { cgBorra("PD_BANDEJA"); } catch (e3) {}
     if (!cambio) return { estado: "parcial", cid: cid, nombre: nombre, msg: "La ficha de " + nombre + " quedó creada" + (rp.codigo !== 200 ? " (Holded no aceptó cambiar el cliente del pedido: respondió " + rp.codigo + ")" : "") + ". Cámbiala en el " + (dt === "estimate" ? "presupuesto" : "pedido") + " " + doc.docNumber + " en Holded y ya se puede convertir." };
     return { estado: "ok", cid: cid, nombre: nombre, num: doc.docNumber, avisos: avisos, msg: "Ficha de " + nombre + " creada y puesta en el " + (dt === "estimate" ? "presupuesto" : "pedido") + " " + doc.docNumber + "." + (avisos.length ? " Revisa: " + avisos.join("; ") + "." : "") };
   } finally { lock.releaseLock(); }
@@ -275,7 +275,7 @@ function f3Bcv(q) {
     var put = { date: Number(n.date), discount: pct, tags: antes.tags }; if (antes.due) put.dueDate = antes.due; if (antes.desc) put.desc = antes.desc;
     var r = pdHttp("put", "documents/invoice/" + id, put);
     if (r.codigo !== 200) return { estado: "error", msg: "Holded no aceptó el cambio (respondió " + r.codigo + ")." };
-    try { var ch = CacheService.getScriptCache(); ch.remove("COB_TODAS"); ch.remove("COB_NT"); } catch (e) {}   // para que Cobros vea el total nuevo enseguida
+    try { var ch = CacheService.getScriptCache(); cgBorra("COB_TODAS"); ch.remove("COB_NT"); } catch (e) {}   // para que Cobros vea el total nuevo enseguida
     var nn = pdGet("documents/invoice/" + id), malo = [], esperado = Math.round(antes.t * (1 - pct / 100) * 100) / 100;
     if (Math.abs((Number(nn.discount) || 0) - pct) > 0.001) malo.push("el descuento quedó en " + (Number(nn.discount) || 0) + " %");
     if (Math.abs(Number(nn.total) - esperado) >= 0.02) malo.push("el total quedó en " + din(nn.total) + " y debía ser " + din(esperado));

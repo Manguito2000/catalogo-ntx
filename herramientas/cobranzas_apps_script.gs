@@ -342,9 +342,22 @@ function conciliarCobros0() {
   try {
     var hoja = hojaCobros(), filas = leerCobros(hoja), ahora = Math.floor(Date.now() / 1000), ids = {}, avisos = [], hechos = 0;
     filas.forEach(function (f) { if (f.estado === "cobrado" || f.estado === "revisar") ids[f.notaId] = 1; });
-    Object.keys(ids).forEach(function (nid) {
+    var lista = null, nids = Object.keys(ids);
+    if (nids.length > 3) {                                                                // varias notas: se lee la lista completa una vez (unas 3 páginas) en vez de una llamada por nota
+      try {
+        lista = {}; var vistos = {};
+        for (var pg = 1; pg <= 40; pg++) {
+          var docs = holded("documents/invoice?page=" + pg); if (!docs.length) break;
+          docs = docs.filter(function (d) { if (vistos[d.id]) return false; vistos[d.id] = 1; return true; });
+          if (!docs.length) break;
+          docs.forEach(function (d) { lista[d.id] = d; });
+        }
+      } catch (eL) { lista = null; }
+    }
+    nids.forEach(function (nid) {
       var nota;
-      try { nota = holded("documents/invoice/" + nid); } catch (e) { return; }           // si Holded falla, se intenta en la próxima hora
+      if (lista && lista[nid]) nota = lista[nid];
+      else { try { nota = holded("documents/invoice/" + nid); } catch (e) { return; } }   // si Holded falla, se intenta en la próxima hora
       hechos += conciliarNota(hoja, filas, nid, nota, ahora, avisos);
     });
     try { cobrosRevisarCuentas(filas); } catch (e7) {}                         // cuenta real en Holded de los cobros ya confirmados (y los que tenían diferencia)
@@ -951,7 +964,7 @@ function adCobros(q) {
   if (!ADMIN || String(q.k || "") !== ADMIN) return { estado: "no", msg: "No autorizado" };
   if (q.a === "adcap") return capturaVer(null, q);
   if (q.a === "adiva") return adIva(q);
-  var notas = q.a === "adcob" ? notasTodas() : null, tags = q.a === "adcob" ? contactosTags() : null;   // lo lento (Holded) antes de tomar la hoja
+  var notas = q.a === "adcob" ? notasTodas(String(q.f || "") === "1") : null, tags = q.a === "adcob" ? contactosTags() : null;   // lo lento (Holded) antes de tomar la hoja
   var lock = LockService.getScriptLock(); lock.waitLock(28000);
   try {
     var hoja = hojaCobros(), filas = leerCobros(hoja), f = q.id ? filas.filter(function (x) { return x.uid === String(q.id); })[0] : null;
@@ -1046,8 +1059,30 @@ function carNombre(tag) {
 }
 function prefijoRecibo(tag) { var v = VENDEDORES[tag] || {}; if (v.pre) return v.pre; var t = String(tag || "x").toUpperCase(); return t.charAt(0) === "A" ? t.charAt(0) + t.charAt(t.length - 1) : t.charAt(0); }
 /* todas las notas de Holded, compactas (45 s en memoria): pagos con su cuenta, y las líneas solo de las notas de los últimos 3 días (el portal deduce la tarifa) */
-function notasTodas() {
-  var cache = CacheService.getScriptCache(), c = cache.get("COB_TODAS"); if (c) return JSON.parse(c);
+/* Copia en memoria por trozos (20 dic 2026, ahorro de llamadas a Holded): CacheService guarda 100 KB por clave y, si algo no cabía, la copia fallaba EN SILENCIO
+   y cada pantalla volvía a llamar a Holded. Aquí se parte en trozos de 90 KB. cgBorra quita todos los trozos. */
+function cgPon(clave, valor, seg) {
+  try {
+    var cache = CacheService.getScriptCache(), t = JSON.stringify(valor), n = Math.ceil(t.length / 90000) || 1, o = {};
+    o[clave + "#n"] = String(n);
+    for (var i = 0; i < n; i++) o[clave + "#" + i] = t.slice(i * 90000, (i + 1) * 90000);
+    cache.putAll(o, seg);
+  } catch (e) {}
+}
+function cgLee(clave) {
+  try {
+    var cache = CacheService.getScriptCache(), n = Number(cache.get(clave + "#n") || 0); if (!n) return null;
+    var claves = []; for (var i = 0; i < n; i++) claves.push(clave + "#" + i);
+    var o = cache.getAll(claves), t = ""; for (var j = 0; j < n; j++) { if (o[clave + "#" + j] == null) return null; t += o[clave + "#" + j]; }
+    return JSON.parse(t);
+  } catch (e) { return null; }
+}
+function cgBorra(clave) {
+  try { var cache = CacheService.getScriptCache(), n = Number(cache.get(clave + "#n") || 0), k = [clave + "#n"]; for (var i = 0; i < n; i++) k.push(clave + "#" + i); cache.removeAll(k); } catch (e) {}
+}
+var COB_TTL = 420;   // 7 min: la lista de notas de Holded para ADMIN. Las acciones de Mango la borran al momento; «Revisar ahora» la fuerza.
+function notasTodas(forzar) {
+  if (!forzar) { var c = cgLee("COB_TODAS"); if (c) return c; }
   var out = [], hace3 = Date.now() / 1000 - 3 * 86400;
   var vistos = {};
   for (var p = 1; p <= 40; p++) {
@@ -1062,7 +1097,7 @@ function notasTodas() {
         ln: (Number(d.date) || 0) >= hace3 ? (d.products || []).filter(function (l) { return l.sku; }).slice(0, 60).map(function (l) { return [String(l.sku), Number(l.price) || 0]; }) : null });
     });
   }
-  try { cache.put("COB_TODAS", JSON.stringify(out), 45); } catch (e) {}
+  cgPon("COB_TODAS", out, COB_TTL);
   return out;
 }
 /* etiqueta de vendedor de cada cliente (la primera etiqueta del contacto), una hora en memoria */
@@ -1145,7 +1180,7 @@ function lineaRedondeo(nid, nota, dif) {
   L.forEach(function (l) { if (!l.productId && String(l.name || "") === AJ_LINEA) prev = adRd(prev + Number(l.price) * (Number(l.units) || 1)); else base.push(l); });
   var meta = adRd(Number(nota.total) + dif), bruta = adRd(prev + dif / fd), K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId", "variantId", "account"];
   var cuerpo = function (its) { return { items: its, discount: desc, tags: (nota.tags || []).slice() }; };
-  var cache = function () { try { var c = CacheService.getScriptCache(); c.remove("COB_TODAS"); c.remove("COB_NT"); } catch (e) {} };
+  var cache = function () { try { var c = CacheService.getScriptCache(); cgBorra("COB_TODAS"); c.remove("COB_NT"); } catch (e) {} };
   var n2 = null, mal = [], items = [];
   for (var intento = 0; intento < 5; intento++) {                                         // con descuento general el total puede caer a $0,01 de la meta: se corrige de a $0,01 bruto
     items = base.map(itemDe);
@@ -1306,7 +1341,7 @@ function registrarFila(hoja, filas, f, cuadrar) {
     hechas.push("mun");
   }
   escribir(hoja, f.fila, { "Registro Holded": JSON.stringify(hechas) }); f.reg = hechas;
-  try { var cache = CacheService.getScriptCache(); cache.remove("COB_TODAS"); cache.remove("COB_NT"); } catch (e) {}
+  try { var cache = CacheService.getScriptCache(); cgBorra("COB_TODAS"); cache.remove("COB_NT"); } catch (e) {}
   // 3) se confirma con los pagos que acaba de crear (por cuenta y monto): sin adivinar entre cobros parecidos de la misma nota
   var nota2 = holded("documents/invoice/" + f.notaId), mios = tomarPropios((nota2.paymentsDetail || []).filter(function (p) { return !base[p.id] && !usados[p.id]; }), partes);
   var v = { "Estado": "confirmado", "Observación": "Registrado en Holded desde la app (administración)", "pagos": JSON.stringify(mios.pares), "Confirmado el": fecha(new Date().toISOString()), "Confirmado ts": ahora };
@@ -1339,7 +1374,7 @@ function descuentoEnHolded(nid, pct, nota, combina) {
   var r = cobHttp("put", "documents/invoice/" + nid, { discount: pct, tags: tags });
   if (!((r.codigo === 200 || r.codigo === 201) && !(r.datos && r.datos.status === 0)))
     return { alto: true, msg: "Holded no aceptó el descuento de " + pct + " % en la nota " + num + (r.datos && r.datos.info ? " (" + r.datos.info + ")" : " (respuesta " + r.codigo + ")") + ". No se registró nada." };
-  try { var cache = CacheService.getScriptCache(); cache.remove("COB_TODAS"); cache.remove("COB_NT"); } catch (e) {}
+  try { var cache = CacheService.getScriptCache(); cgBorra("COB_TODAS"); cache.remove("COB_NT"); } catch (e) {}
   var n2 = holded("documents/invoice/" + nid), mal = [];
   if (Math.abs((Number(n2.discount) || 0) - pct) > 0.009) mal.push("el descuento quedó en " + (Number(n2.discount) || 0) + " %");
   if ((n2.products || []).length !== lineas) mal.push("cambió el número de líneas");

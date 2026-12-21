@@ -2497,8 +2497,8 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "norec") admAcc({ r:id, e:"pendiente" }, "Marcado como pendiente otra vez");
 });
 setTimeout(() => { if(S.adm) admCarga(); }, 3000);
-setInterval(() => { if(S.adm && !document.hidden) admCarga(); }, 180000);
-document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm && Date.now() - AD.t > 60000) admCarga(); });
+setInterval(() => { if(S.adm && !document.hidden) admCarga(); }, 300000);   // ahorro de llamadas a Holded: el receptor guarda 7 min la bandeja y los cobros (los avisos y «Revisar ahora» fuerzan)
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S.adm && Date.now() - AD.t > 180000) admCarga(); });
 
 /* ---------- Mis recibos: archivo de 3 meses (estilo Wallet) y ficha de la nota ----------
    Fuentes: los cobros del vendedor (el receptor los da por 90 días: a=recibos) + los pagos que administración registró en Holded sin que el
@@ -2703,7 +2703,7 @@ function admEfPleg(L){
 const admCobN = () => { const d = AD.cb.d; return d ? admAgrupa(admCobRegs(d)).filter(g => !admSoloEf(g)).length + admCobDifs(d).length + (d.arch || []).length + (d.ivp || []).length : 0; };
 async function admCobCarga(forzar){
   if(!S.adm || AD.cb.cargando || (!forzar && AD.cb.t && Date.now() - AD.cb.t < 25000)) return; AD.cb.cargando = true;
-  try{ const r = await admSrv("adcob");
+  try{ const r = await admSrv("adcob", forzar ? { f:1 } : null);
     if(r && r.estado === "ok"){ AD.cb.d = r; AD.cb.err = ""; AD.cb.t = Date.now(); if(Array.isArray(r.tasas) && r.tasas.length){ const m = new Map((CB.tasas || []).map(x => [x[0], x])); r.tasas.forEach(x => m.set(x[0], x)); CB.tasas = Array.from(m.values()); cbSave(); } }
     else AD.cb.err = (r && r.estado === "no") ? "Esta llave de administración ya no es válida." : (r && r.msg) || "No se pudieron leer los cobros."; }
   catch(e){ AD.cb.err = "Sin conexión: se muestra lo último que llegó."; }
