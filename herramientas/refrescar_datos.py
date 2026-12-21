@@ -56,7 +56,7 @@ def todo(ruta):
         if ruta == 'contacts' and len(d) < 500: break
     return out
 prods, conts, notas = todo('products'), todo('contacts'), todo('documents/invoice')
-try: presup = todo(f'documents/estimate?starttmp={int(datetime.datetime.now().timestamp()) - 125 * 86400}')   # presupuestos recientes: solo para la carpeta digital; si falla, la carpeta va sin ellos
+try: presup = todo(f'documents/estimate?starttmp={int(datetime.datetime.now().timestamp()) - 125 * 86400}&endtmp={int(datetime.datetime.now().timestamp()) + 86400}')   # presupuestos recientes: solo para la carpeta digital; si falla, la carpeta va sin ellos
 except Exception as e: presup = []; print('AVISO: no se leyeron los presupuestos:', e)
 API[0] += 1
 try:   # cuentas de tesorería: id -> [nombre, archivada]; cada pago de una nota dice en cuál cuenta quedó (el vendedor ve si coincide con su recibo)
