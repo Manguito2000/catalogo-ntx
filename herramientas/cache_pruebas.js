@@ -35,9 +35,33 @@ function conc(nNotas) {
   X.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }; X.MailApp = { sendEmail() {} };
   carga(X, "cobranzas_apps_script.gs");
   X.hojaCobros = () => ({}); X.leerCobros = () => filas; X.cobrosRevisarCuentas = () => {}; X.fcMarcarEmitidas = () => {}; X.tasaBcvAlDia = () => {}; X.aviso = () => {};
-  X.conciliarNota = () => 1; X.holded = r => { X.llamadas.push(r); if (r.indexOf("?page=") > 0) return r.endsWith("=1") ? filas.map(f => ({ id: f.notaId })) : []; return { id: r.split("/").pop() }; };
+  X.conciliarNota = () => 1; X.holded = r => { X.llamadas.push(r); if (r.indexOf("starttmp") > 0) return filas.map(f => ({ id: f.notaId })); return { id: r.split("/").pop() }; };
   const res = vm.runInContext("conciliarCobros0()", X); return { res, ll: X.llamadas };
 }
-let r = conc(10); ok(r.ll.length === 2 && r.ll.every(x => x.indexOf("?page=") > 0) && /10 confirmados/.test(r.res), "10 notas: 2 llamadas de lista (página 1 y la vacía), 10 confirmadas");
+let r = conc(10); ok(r.ll.length === 1 && r.ll[0].indexOf("starttmp") > 0 && /10 confirmados/.test(r.res), "10 notas: 1 llamada de lista, 10 confirmadas");
 r = conc(2); ok(r.ll.length === 2 && r.ll.every(x => /invoice\/n\d$/.test(x)), "2 notas: una llamada por nota");
+
+// 4) las tres revisiones comparten una sola lectura; pocas notas = sueltas
+{
+  const X = sandbox(); carga(X, "cobranzas_apps_script.gs");
+  X.holded = r => { X.llamadas.push(r); return r.indexOf("starttmp") > 0 ? Array.from({ length: 12 }, (_, i) => ({ id: "n" + i })) : { id: r.split("/").pop() }; };
+  let leer = vm.runInContext("lectorNotas(0)", X);
+  for (let i = 0; i < 12; i++) ok(leer("n" + i).id === "n" + i, "nota correcta");
+  ok(X.llamadas.length === 4, "12 notas: 3 sueltas + 1 lista");
+  leer("vieja"); ok(X.llamadas.length === 5, "la que no está en la lista se pide suelta");
+  X.llamadas.length = 0; leer = vm.runInContext("lectorNotas(10)", X); leer("n1"); leer("n2"); ok(X.llamadas.length === 1, "muchas previstas: solo la lista");
+}
+
+// 5) ciclo: el mapa número→pedido solo se pide si hay una nota por revisar que lo necesite, y queda en copia
+{
+  const X = sandbox(); carga(X, "cobranzas_apps_script.gs"); carga(X, "pedidos_apps_script.gs");
+  const nota = { id: "n1", docNumber: "NE1", tags: ["so260001"], date: 1 };
+  let fila = { notaId: "n1", visto: "x" };
+  X.pdHoja = () => ({ appendRow() {} }); X.pdFilas = () => [fila]; X.pdSkus = () => ({}); X.pdPon = () => {};
+  X.pdGet = r => { X.llamadas.push(r); return r.indexOf("documents/invoice?") === 0 ? [nota] : []; };
+  vm.runInContext("pdRevisarNotas(false)", X); ok(X.llamadas.length === 1, "nota ya revisada: solo la lista de notas");
+  fila = { notaId: "otra" }; X.llamadas.length = 0;
+  vm.runInContext("pdRevisarNotas(false)", X); ok(X.llamadas.length === 3, "nota por revisar: lista + mapa (2)");
+  X.llamadas.length = 0; vm.runInContext("pdRevisarNotas(false)", X); ok(X.llamadas.length === 1, "segunda corrida: mapa de la copia");
+}
 console.log("cache: " + n + " comprobaciones bien");

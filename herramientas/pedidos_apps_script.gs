@@ -439,13 +439,21 @@ function pdRevisarNotas(seco) {
   var h = pdHoja("Revisión notas", PD_REV), filas = pdFilas(h, PD_REV), porId = {};
   filas.forEach(function (f) { porId[String(f.notaId)] = f; });
   var hermanas = null, skus = pdSkus(), hechas = 0, log = [], mapa = null, alertas = [];
-  if (notas.some(function (n) { return !(n.from || {}).id && (n.tags || []).some(function (t) { return /^(so|e)\d{6}$/.test(t); }); })) mapa = pdMapaNumeros(ahora);
+  // Mapa número→pedido (2 llamadas): solo si alguna nota que de verdad hay que revisar lo necesita, y con copia de 30 min (22 dic 2026)
+  var sinEnlace = function (n) { return !(n.from || {}).id && (n.tags || []).some(function (t) { return /^(so|e)\d{6}$/.test(t); }); };
+  var pideMapa = function () {
+    if (mapa) return;
+    if (!seco && typeof cgLee === "function") mapa = cgLee("PD_MAPA");
+    if (!mapa) { mapa = pdMapaNumeros(ahora); if (typeof cgPon === "function") cgPon("PD_MAPA", mapa, 1800); }
+  };
   notas.forEach(function (n) {
-    var org = pdOrigenDe(n, mapa); if (!org) return;
     var f = porId[n.id];
     if (f && (String(f.visto) || pdTodoOk(f)) ) return;                                // ya está bien o Mango lo marcó revisado
     if (f && ahora - Number(f.chk || 0) < 1800 && !seco) return;                        // como mucho cada 30 min por nota
+    if (sinEnlace(n)) pideMapa();
+    var org = pdOrigenDe(n, mapa); if (!org) return;
     if (!hermanas) hermanas = pdGet("documents/invoice?starttmp=" + (ahora - 75 * 86400) + "&endtmp=" + (ahora + 86400));
+    if (hermanas.some(sinEnlace)) pideMapa();
     var origen = pdGet("documents/" + org.tipo + "/" + org.id);
     var env = org.tipo === "salesorder" && !org.porEtiqueta ? pdGet("documents/salesorder/" + org.id + "/shippeditems") : null;
     var ev = pdEvaluar(n, origen, org, desde, hermanas.filter(function (x) { var o2 = pdOrigenDe(x, mapa); return o2 && o2.id === org.id; }), env, skus, ahora);

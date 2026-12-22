@@ -342,31 +342,40 @@ function conciliarCobros0() {
   try {
     var hoja = hojaCobros(), filas = leerCobros(hoja), ahora = Math.floor(Date.now() / 1000), ids = {}, avisos = [], hechos = 0;
     filas.forEach(function (f) { if (f.estado === "cobrado" || f.estado === "revisar") ids[f.notaId] = 1; });
-    var lista = null, nids = Object.keys(ids);
-    if (nids.length > 3) {                                                                // varias notas: se lee la lista completa una vez (unas 3 páginas) en vez de una llamada por nota
-      try {
-        lista = {}; var vistos = {};
-        for (var pg = 1; pg <= 40; pg++) {
-          var docs = holded("documents/invoice?page=" + pg); if (!docs.length) break;
-          docs = docs.filter(function (d) { if (vistos[d.id]) return false; vistos[d.id] = 1; return true; });
-          if (!docs.length) break;
-          docs.forEach(function (d) { lista[d.id] = d; });
-        }
-      } catch (eL) { lista = null; }
-    }
+    var nids = Object.keys(ids), leer = lectorNotas(nids.length);                     // una sola lectura para las tres revisiones de abajo
     nids.forEach(function (nid) {
       var nota;
-      if (lista && lista[nid]) nota = lista[nid];
-      else { try { nota = holded("documents/invoice/" + nid); } catch (e) { return; } }   // si Holded falla, se intenta en la próxima hora
+      try { nota = leer(nid); } catch (e) { return; }                                   // si Holded falla, se intenta en la próxima hora
       hechos += conciliarNota(hoja, filas, nid, nota, ahora, avisos);
     });
-    try { cobrosRevisarCuentas(filas); } catch (e7) {}                         // cuenta real en Holded de los cobros ya confirmados (y los que tenían diferencia)
-    try { fcMarcarEmitidas(); } catch (e4) {}                                   // solicitudes de factura ya emitidas (etiqueta fac###### en la nota)
+    try { cobrosRevisarCuentas(filas, leer); } catch (e7) {}                         // cuenta real en Holded de los cobros ya confirmados (y los que tenían diferencia)
+    try { fcMarcarEmitidas(leer); } catch (e4) {}                                   // solicitudes de factura ya emitidas (etiqueta fac###### en la nota)
     try { tasaBcvAlDia(); } catch (e5) {}                                       // tasa BCV para el portal (cada 3 horas)
     if (avisos.length) aviso("cobros por revisar (" + avisos.length + ")", "Estos cobros anotados por los vendedores no se pudieron confirmar solos contra Holded:\n\n" + avisos.join("\n\n") +
       "\n\nEn la hoja puedes escribir \"confirmado\" o \"anulado\" en la columna Estado para resolverlos a mano:\n" + hoja.getParent().getUrl());
     return hechos + " confirmados, " + avisos.length + " por revisar";
   } finally { lock.releaseLock(); }
+}
+
+/* Lector de notas de una corrida (22 dic 2026): hasta 3 notas se piden sueltas; si hacen falta más, se lee UNA vez la lista de los últimos 200 días y de ahí
+   salen las demás. La que no venga en la lista (más vieja) se pide suelta. */
+function lectorNotas(previstas) {
+  var lista = null, intentado = false, sueltas = 0;
+  function cargar() {
+    intentado = true;
+    try {
+      var t = Math.floor(Date.now() / 1000), m = {};
+      holded("documents/invoice?starttmp=" + (t - 200 * 86400) + "&endtmp=" + (t + 86400)).forEach(function (d) { m[d.id] = d; });
+      lista = m;
+    } catch (e) {}
+  }
+  if (previstas > 3) cargar();
+  return function (nid) {
+    if (!intentado && sueltas >= 3) cargar();
+    if (lista && lista[nid]) return lista[nid];
+    sueltas++;
+    return holded("documents/invoice/" + nid);
+  };
 }
 
 /* Concilia los cobros de UNA nota contra cómo está en Holded. Escribe los cambios en la hoja y también en las filas en memoria
@@ -443,7 +452,8 @@ function cuentasReales(f, nota) {
 }
 /* Cada hora: los cobros confirmados que aún no tienen su cuenta real (los de antes de este cambio), los que tenían diferencia y los confirmados en los últimos 3 días (por si administración los corrige).
    Máximo 20 notas por corrida para no pasar del tiempo de Apps Script. */
-function cobrosRevisarCuentas(filas) {
+function cobrosRevisarCuentas(filas, leer) {
+  leer = leer || lectorNotas(0);
   var hoja = hojaCobros(), ahora = Date.now() / 1000, grupos = {}, n = 0;
   filas.forEach(function (f) {
     if (f.estado !== "confirmado" || f.ts < ahora - 95 * 86400 || f.rva) return;          // diferencia que administración dejó como está
@@ -453,7 +463,7 @@ function cobrosRevisarCuentas(filas) {
   });
   Object.keys(grupos).forEach(function (nid) {
     if (n >= 20) return; n++;
-    var nota; try { nota = holded("documents/invoice/" + nid); } catch (e) { return; }
+    var nota; try { nota = leer(nid); } catch (e) { return; }
     grupos[nid].forEach(function (f) {
       var cu = cuentasReales(f, nota), nuevo = cu.txt || "sin pago en Holded";
       if (nuevo !== f.cr || cu.dif !== f.dif) escribir(hoja, f.fila, { "Cuenta real Holded": nuevo, "Diferencia": cu.dif });
@@ -901,18 +911,19 @@ function tasasRecientes() {
 }
 
 /* ---- cada hora (desde conciliarCobros): solicitudes cuya nota ya tiene factura ---- */
-function fcMarcarEmitidas() {
+function fcMarcarEmitidas(leer) {
+  leer = leer || lectorNotas(0);
   var lib = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("COB_HOJA") || "");
   var hs = lib.getSheetByName("Solicitudes factura"), hr = lib.getSheetByName("Retenciones");
   if (hs) fcFilas(hs, FC_SOL).forEach(function (o) {
     if (String(o.Estado).trim().toLowerCase() !== "pendiente") return;
-    var nota; try { nota = holded("documents/invoice/" + o.notaId); } catch (e) { return; }
+    var nota; try { nota = leer(o.notaId); } catch (e) { return; }
     var fac = fcDeTags(nota.tags);
     if (fac) fcPon(hs, FC_SOL, o.fila, { "Estado": "emitida", "Factura": fac[0], "Atendida el": fecha(new Date().toISOString()) });
   });
   if (hr) fcFilas(hr, FC_RET).forEach(function (o) {                    // retenciones marcadas antes de que existiera el número de factura
     if (o.Factura) return;
-    var nota; try { nota = holded("documents/invoice/" + o.notaId); } catch (e) { return; }
+    var nota; try { nota = leer(o.notaId); } catch (e) { return; }
     var fac = fcDeTags(nota.tags); if (fac) fcPon(hr, FC_RET, o.fila, { "Factura": fac[0] });
   });
 }

@@ -20,3 +20,7 @@ Ahora (pruebas en `cache_pruebas.js`):
 - `conciliarCobros0`: con más de 3 notas por conciliar lee la lista una vez en vez de una llamada por nota.
 - ADMIN (`fuente/app.js`): recarga automática cada 5 min (antes 3) y al volver a la app solo si pasaron 3 min (antes 1).
 Meta: ~150–250 llamadas al día del receptor. Mirar el correo «Medidor API Holded» de los días siguientes para confirmarlo.
+
+## Ahorro, segunda parte (22 dic 2026)
+- `lectorNotas`: conciliar, cuentas reales y facturas emitidas comparten una lectura (lista de 200 días) en vez de una llamada por nota.
+- Ciclo de notas: el mapa número→pedido (2 llamadas) solo si hay una nota por revisar que lo necesite, con copia de 30 min. Antes se pedía en cada corrida de 10 min.
