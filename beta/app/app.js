@@ -1185,6 +1185,8 @@ function cbVence(n){
   if(!n.vence) return null; const h = new Date(); h.setHours(0,0,0,0);
   return Math.round((cbDia(n.vence) - h) / 864e5);
 }
+/* (22 dic 2026, NE3961) lo que la nota ya tiene abonado en el sistema, en sus dólares (en BCV, a tasa BCV): sin esto solo se veía lo que falta y parecía que un pago no había entrado */
+const cbAbon = n => { if(!n || cbDuda(n)) return 0; const a = r2(cbNeto(n) - n.sal); return a >= 0.5 ? a : 0; };
 const cbVTxt = d => d == null ? "" : d < 0 ? "Vencida hace " + (-d) + (d === -1 ? " día" : " días") : d === 0 ? "Vence hoy" : "Vence en " + d + (d === 1 ? " día" : " días");
 const cbFecha = s => s ? cbDia(s).toLocaleDateString("es-VE", { day:"2-digit", month:"short" }) : "";
 const cbRows = () => cbNotas().map(n => { const x = Object.assign({ n, d:cbVence(n) }, cbVisible(n)); x.ivaF = n.fac && x.saldo < 0.01 ? cbIvaFalta(n) : 0;
@@ -1307,7 +1309,7 @@ function cbPendHtml(){
     const nm = cbMultiHay(id);
     h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b>${cbTotHtml(rows, "der")}</div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
       const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
-      return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${typeof f5DevTram === "function" ? f5DevTram(x.n.id) : ""}${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
+      return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${typeof f5DevTram === "function" ? f5DevTram(x.n.id) : ""}${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small>${cbAbon(x.n) ? `<br><small class="ab">✓ Abonado ${money(cbAbon(x.n))} de ${cbM(cbNeto(x.n), x.n)}</small>` : ""}</span>
         <span class="r"><span class="s bs num">${cbDuda(x.n) ? "Por confirmar" : money(x.saldo)}</span>${cbDuda(x.n) ? `<br><small class="pc">Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbTransTxt(x, x.otros)}${cbFilaAcc(x.n, x.saldo)}</div>`;
     }).join("") + `</section>`;
   });
@@ -1378,6 +1380,7 @@ function cbFormHtml(){
     <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(MU.map(q => q.n.num).join(" + "))}${bcv ? " · BCV" : ""}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" style="font-size:var(--f26)">${money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : ""}</span></div><div class="cbtl num" id="cbTopL" hidden></div></div>`
   : `<button class="txt" data-cb="${ed ? "editx" : "volver"}" style="justify-self:start">‹ ${ed ? "Dejar el cobro como estaba" : adm ? "Volver a cobros" : "Volver a pendientes"}</button><h2 class="bs">${ed ? "Corregir cobro" : "Nota " + esc(n.num)}</h2>
     <div class="box cbtop" id="cbTop"><div class="sel"><span><b>${esc(cbCliente(n.cid))}</b><small>${esc(n.num)}${bcv ? " · BCV" : ""} · ${esc(cbVTxt(cbVence(n)) || "sin vencimiento")}</small></span><span style="flex:none;text-align:right"><small>Falta por cobrar</small><b class="bs num" id="cbTopS" style="font-size:var(--f26)">${cbDuda(n) && !adm ? "Por confirmar" : money(x.saldo)}</b>${bcv ? `<small class="tb">tasa BCV</small>` : cbDuda(n) && !adm ? `<small>Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.dr ? `<small class="num" id="cbTopD">con ${cbCom(x.dr.pct).replace(/,00$/, "")} % de descuento (−${money(x.dr.dcm)})</small>` : `<small class="num" id="cbTopD" hidden></small>`}</span></div>
+      ${cbAbon(n) ? `<p class="cbab num">✓ Ya abonado ${money(cbAbon(n))} de ${cbM(cbNeto(n), n)}</p>` : ""}
       ${x.pc >= 0.01 ? `<p class="hint num">Ya anotaste ${money(x.pc)} por confirmar</p>` : ""}<div class="cbtl num" id="cbTopL" hidden></div></div>`;
   CB._mrl = "";
   if(!MU && !ed && !adm && (x.saldo >= 0.01 || (n.fac && cbIvaFalta(n) >= cbIvaTol(n))) && cbMultiOk(n) && cbMultiHay(n.cid, cbMk(n)) >= 2) CB._mrl = `<button type="button" class="ghost mrlink" data-cb="multi" data-id="${esc(n.id)}">Este pago cubre varias notas</button>`;
@@ -2057,9 +2060,9 @@ function cbFacBox(n, x){
   const rr = cbRet(n) || {}, rt = rr.rt || 0, ivT = cbIvaT(n), ivR = cbIvaRec(n), ivF = cbIvaFalta(n), cp = rt ? rr.cp || "" : "", chip = (k, l, cur, at) => `<button data-cb="${at}" data-id="${esc(n.id)}" data-k="${k}" aria-pressed="${cur === k}">${l}</button>`;
   return `<div class="box"><span class="lbl">Factura AdriMan ${esc(n.fac[0])}</span>
     <p class="hint">Nota facturada: el monto a cobrar es el neto. El IVA lo paga el cliente aparte.</p>
-    <div class="cbsum"><div><span>Neto que falta</span><b class="num">${cbM(x.saldo, n)}</b></div>` +
+    <div class="cbsum">${cbAbon(n) ? `<div><span>Neto de la nota</span><b class="num">${cbM(cbNeto(n), n)}</b></div><div class="ab"><span>Ya abonado</span><b class="num">−${cbM(cbAbon(n), n)}</b></div>` : ""}<div><span>Neto que falta</span><b class="num">${cbM(x.saldo, n)}</b></div>` +
     /* (19 dic 2026, NE4219) el IVA es el de la nota COMPLETA menos lo que ya entró: antes salía solo el 16 % del neto que faltaba y, con abonos hechos antes de la factura, la nota parecía cerrarse con menos */
-    `<div><span>IVA de toda la nota (${IVAP} % de ${cbM(cbNeto(n), n)})</span><b class="num">${cbM(ivT, n)}</b></div>` +
+    `<div><span>${Math.abs(ivT - r2(cbNeto(n) * IVAP / 100)) < 0.02 ? `IVA de toda la nota (${IVAP} % de ${cbM(cbNeto(n), n)})` : "IVA de la factura"}</span><b class="num">${cbM(ivT, n)}</b></div>` +
     (ivR >= 0.01 ? `<div><span>IVA ya recibido</span><b class="num">−${cbM(ivR, n)}</b></div>` : "") +
     (rt ? `<div><span>Retención ${rt} % del IVA</span><b class="num">−${cbM(r2(ivT * rt / 100), n)}</b></div>` : "") +
     (Math.abs(ivF - ivT) >= 0.01 ? `<div><span>IVA que falta</span><b class="num">${cbM(ivF, n)}</b></div>` : "") +
