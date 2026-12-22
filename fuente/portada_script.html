@@ -55,8 +55,8 @@
   const bajaApp = () => Promise.all([APP.h, APP.j].map(u => fetch(u).then(r => { if(!r.ok) throw new Error(u); return r; })));
   let appP = bajaApp(); appP.catch(() => {});
   /* datos.json: un paquete cifrado por vendedor. Se prueba primero la posición del paquete que abrió la última vez. */
-  async function datosAbre(km){
-    const r = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(!r.ok) throw new Error("datos");
+  async function datosAbre(km, guardada){
+    const r = guardada || await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(!r.ok) throw new Error("datos");
     const rc = r.clone(), j = await r.json(), L = j && Array.isArray(j.v) ? j.v : [];
     let u = 0; try{ u = Number(localStorage.getItem(LSV)) || 0; }catch(e){}
     const orden = L.map((x, i) => i); if(u > 0 && u < L.length){ orden.splice(u, 1); orden.unshift(u); }
@@ -88,10 +88,10 @@
     }catch(e){}
   }
   /* abre los datos del vendedor y, si están, pone la app. Devuelve "ok" | "datos" (no hay paquete para este vendedor) | "red" */
-  async function entrar(pase, r, kmGuardada){
+  async function entrar(pase, r, kmGuardada, datosGuardados){
     const km = kmGuardada || await crypto.subtle.importKey("raw", new TextEncoder().encode(pase), "PBKDF2", false, ["deriveKey"]);
     let D, A;
-    try{ [D, A] = await Promise.all([datosAbre(km), appP.catch(() => (appP = bajaApp()))]); }catch(e){ return "red"; }
+    try{ [D, A] = await Promise.all([datosAbre(km, datosGuardados), appP.catch(() => (appP = bajaApp()))]); }catch(e){ return "red"; }
     if(!D.d) return "datos";
     const [rh, rj] = A, [th, tj] = await Promise.all([rh.clone().text(), rj.clone().text()]);
     window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true; window.NTX_D0 = { lista:D.lista, d:D.d, i:D.i };
@@ -102,6 +102,47 @@
     marca(r.nombre, r.disp);
     const s = document.createElement("script"); s.textContent = tj + "\n//# sourceURL=" + abs(APP.j); document.body.appendChild(s);
     return "ok";
+  }
+  /* (22 dic 2026) Entrada al instante: con el permiso vigente (24 h) y los últimos datos guardados, la app abre sin esperar a la red,
+     y el dispositivo se confirma con el servidor por detrás. Si ya no está autorizado, se borra el permiso y la app se cierra.
+     (Cada pedido o cobro lo sigue revisando el receptor, confirmado o no.) */
+  async function alInstante(code){
+    try{
+      const c = norm(code); if(!c || !window.caches || localStorage.getItem(LSC) !== c) return false;
+      const g = await paseLee(); if(!(g && g.km && g.exp > Date.now())) return false;
+      const m = await (await caches.open(NTX_CACHE)).match(abs("datos.json")); if(!m) return false;
+      window.NTX_PEXP = g.exp; if(navigator.onLine === false) window.NTX_SIN_SENAL = true;
+      if(await entrar("", { nombre:g.nombre, disp:g.disp }, g.km, m) !== "ok") return false;
+      verifica(c); return true;
+    }catch(e){ return false; }
+  }
+  async function verifica(c){
+    let r;
+    try{
+      const q = new URLSearchParams({ a:"entrar", cod:c, d:dispId(), e:await etiqueta() });
+      r = await (await fetch(SRV + "?" + q.toString(), { cache:"no-store", redirect:"follow" })).json();
+    }catch(e){                                        // sin conexión: se vuelve a intentar al volver la señal o a la pantalla
+      if(navigator.onLine === false){ window.NTX_SIN_SENAL = true; try{ dataMsg(); }catch(_){} }
+      const otra = () => { if(document.visibilityState !== "visible") return; window.removeEventListener("online", otra); document.removeEventListener("visibilitychange", otra); verifica(c); };
+      window.addEventListener("online", otra); document.addEventListener("visibilitychange", otra); return;
+    }
+    if(localStorage.getItem(LSC) !== c) return;       // cerró sesión mientras tanto
+    if(/^(rechazado|bloqueado|codigo|pendiente)$/.test(r.estado)){
+      await paseBorra();
+      try{ await (await caches.open(NTX_CACHE)).delete(abs("datos.json")); }catch(e){}
+      location.reload(); return;
+    }
+    if(r.estado !== "ok") return;
+    try{
+      const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(c + norm(r.s)), "PBKDF2", false, ["deriveKey"]);
+      await paseGuarda(km, r); window.NTX_KM = km; window.NTX_SIN_SENAL = false;
+      /* datos de ahora: solo se vuelve a pintar si el paquete cambió */
+      const res = await fetch("datos.json?" + Date.now(), { cache:"no-store" }); if(!res.ok) return;
+      const j = await res.json(); if(!j || !Array.isArray(j.v) || !j.v.length) return;
+      if(JSON.stringify(j.v) === JSON.stringify(VENDS)) return;
+      VENDS = j.v; await unlock(window.NTX_PASE);
+      try{ renderBar(); if(!document.activeElement.matches("input,textarea,select")){ if(!$("vPed").hidden) renderPed(); if(VISTA === "cobros") cobRender(); } }catch(e){}
+    }catch(e){}
   }
   /* devuelve: "ok" | mensaje de error | {t, m} para el aviso de espera */
   async function abrir(code){
@@ -232,7 +273,7 @@
     window.addEventListener("pageshow", e => { if(e.persisted){ ult = 0; revisa(); } });
   })();
   let saved = ""; try{ saved = localStorage.getItem(LSC) || ""; }catch(e){}
-  if(saved) intento(saved);
+  if(saved) alInstante(saved).then(ya => { if(!ya) intento(saved); else if(hayNueva) franjaVer(); });
 })();
 </script>
 </body></html>
