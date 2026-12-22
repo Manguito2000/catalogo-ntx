@@ -517,6 +517,7 @@ function codeUI(msg){
   if(msg) $("codeTxt").textContent = msg;
 }
 let VENDS = VEND, VULT = -1;
+var VIVO = null;   // (22 dic 2026, NE4212) últimos saldos al momento: recargar datos.json no debe pisarlos con los del último refresco
 async function unlock(code){
   const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(!c && !(window.NTX_KM && code === window.NTX_PASE)) return false;
@@ -542,7 +543,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; cbVivoRepone(); purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -1831,12 +1832,17 @@ async function cbRefresca(){
 /* saldos al momento que devuelve el receptor: pisan los del último refresco de datos (que puede tener horas) */
 function cbVivo(m){
   if(!m || !Array.isArray(S.nt)) return;
+  VIVO = { m, t:Date.now() }; cbVivoAplica(m);
+  CB.vivo = Date.now();
+}
+/* tras recargar datos.json se vuelven a poner, salvo que los datos sean más nuevos que ellos */
+function cbVivoRepone(){ if(VIVO && Array.isArray(S.nt) && !(Date.parse(S.fecha) > VIVO.t)) cbVivoAplica(VIVO.m); }
+function cbVivoAplica(m){
   S.nt.forEach(r => { const v = m[r[0]]; if(v === undefined) return;
     if(v === null){ if(r[7] >= 0.01){ r[6] = r[5]; r[7] = 0; r[10] = 0; r[11] = r[8] === "b" ? 0 : null; } return; }   // Holded ya no la tiene pendiente
     r[5] = v[0]; r[6] = v[1]; r[7] = v[2]; r[9] = v[3]; r[12] = v[4] || []; if(v.length > 5) r[13] = v[5] || null;
     r[10] = r[8] === "b" && !v[3] ? salBcvSin(v[0], v[1])[0] : v[2];                                     // reales (Holded aún sin el descuento: se calcula)
     r[11] = r[8] === "b" ? (v[3] > 0 ? r2(v[2] / FDN(v[3])) : salBcvSin(v[0], v[1])[1]) : null; });            // dólares BCV de lo que falta
-  CB.vivo = Date.now();
 }
 function cobAbre(){ ocrTibio(); cbLoad(); if(CB.multi) cbMultiCierra(); CB.nota = null; CB.edit = null; CB.rec = null; CB.ok = null; CB.del = null; CB.tab = CB.tab || "pend"; CB.rc.ficha = null; cobRender(); cobBadge(); cbRefresca(); if(CB.tab === "rc") rcCarga(true); }
 
