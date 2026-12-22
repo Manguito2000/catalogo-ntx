@@ -1193,7 +1193,7 @@ const cbRows = () => cbNotas().map(n => { const x = Object.assign({ n, d:cbVence
   .filter(x => (x.n.pend >= 0.01 && (x.saldo >= 0.01 || x.pc >= 0.01)) || x.ivaF >= cbIvaTol(x.n));
 function cobBadge(){
   const b = $("cobN"); if(!b) return; cbLoad();
-  const v = cbRows().filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01).length;
+  const v = cbRowsT().filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01).length;
   b.hidden = !v; b.textContent = v; cobNav(VISTA || "catalogo"); if(!S.adm) ntxBadge(v);
   try{ if(S.adm && Date.now() - AD.t > 90000) admCarga(); }catch(e){}   // administración: la bandeja se carga apenas abre sesión
 }
@@ -1268,7 +1268,8 @@ function tabsHtml(pfx, aria, L, act){
 const cntB = (n, k) => ` <b class="cpill ${k || ""}">${n}</b>`;
 function cbPendHtml(){
   if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de datos (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
-  const todas = cbRows(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
+  cbTransCarga();
+  const todas = cbRowsT(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
   const lista = CB.solo ? venc : todas;
   const pie = a => `${a.length} ${a.length === 1 ? "nota" : "notas"}`;
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span>${cbTotHtml(todas)}<small>${pie(todas)}</small></div>
@@ -1284,7 +1285,7 @@ function cbPendHtml(){
     h += `<section class="cbg"><div class="cbh"><b>${esc(cbCliente(id))}</b>${cbTotHtml(rows, "der")}</div>${nm >= 2 ? `<div class="cbx mrx"><small>¿Un solo pago cubre varias notas?</small><button class="mini" data-cb="multi" data-cid="${esc(id)}">Un pago, varias notas</button></div>` : ""}` + rows.map(x => {
       const vc = x.d != null && x.d < 0, pr = x.d != null && x.d >= 0 && x.d <= 3;
       return `<div class="cbw${vc ? " venc" : pr ? " pronto" : ""}"><button class="cbr" data-cb="open" data-id="${esc(x.n.id)}"><span><span class="n bs">${esc(x.n.num)}</span> ${typeof f5DevTram === "function" ? f5DevTram(x.n.id) : ""}${x.n.tar === "b" ? `<span class="tg">BCV</span>` : ""}${x.n.fac ? ` <span class="tg fa">FACTURA ${esc(x.n.fac[0])}</span>` : ""}<br><small>${esc(cbFecha(x.n.fecha))}${x.d != null ? " · " : ""}<span class="${vc ? "ven" : pr ? "pron" : ""}">${esc(cbVTxt(x.d))}</span></small></span>
-        <span class="r"><span class="s bs num">${cbDuda(x.n) ? "Por confirmar" : money(x.saldo)}</span>${cbDuda(x.n) ? `<br><small class="pc">Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbFilaAcc(x.n, x.saldo)}</div>`;
+        <span class="r"><span class="s bs num">${cbDuda(x.n) ? "Por confirmar" : money(x.saldo)}</span>${cbDuda(x.n) ? `<br><small class="pc">Pregunta el monto a Reinhard antes de cobrar</small>` : ""}${x.cent ? `<br><small class="pc">Centavos (${money(x.cent)}): los cuadra administración</small>` : ""}${esB(x.n) || x.n.fac ? `<br><small class="tb">${[esB(x.n) ? "tasa BCV" : "", x.n.fac ? "neto" : ""].filter(Boolean).join(" · ")}</small>` : ""}${x.pc >= 0.01 ? `<br><small class="pc">Abono por confirmar ${money(x.pc)}</small>` : ""}${x.ivaF >= 0.01 ? `<br><small class="pc">Falta IVA ${cbM(x.ivaF, x.n)}</small>` : ""}</span></button>${cbTransTxt(x, x.otros)}${cbFilaAcc(x.n, x.saldo)}</div>`;
     }).join("") + `</section>`;
   });
   return h + `<p class="hint">${CB.vivo ? "Saldos al momento" : "Saldos al " + (S.fecha ? esc(new Date(S.fecha).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit" })) : "último refresco")}${CB.sync ? " · " + esc(CB.sync) : ""}. Lo que cobres hoy aparece como «abono por confirmar» hasta que administración lo registre.</p>`;
@@ -4024,21 +4025,47 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden && VIS
 /* ---------- Pestaña CLIENTES (Fase 2): quién me debe, qué vence, estado de cuenta por WhatsApp, cobrar y hacer pedido ---------- */
 const F2 = { det:null, q:"" };
 const f2Ok = () => !!EXT && S.rol === "vendedor";
+/* (22 dic 2026, NE4338) «En tránsito»: lo que ya cobró un vendedor y aún no está en el sistema no se muestra como deuda ni como vencido.
+   Los cobros propios ya los descuenta cbVisible; administración además ve los de los demás vendedores (vienen de ?a=adcob). */
+function cbRowsT(){
+  const mios = cbCobros(), ids = new Set(mios.map(c => c.id));
+  let adm = []; try{ adm = (S.adm && AD.cb.d && AD.cb.d.cob) || []; }catch(e){}
+  return cbRows().map(x => {
+    const vale = c => c.n === x.n.id && (c.est === "cobrado" || c.est === "revisar" || c.est === "cola");
+    const otros = adm.filter(c => !ids.has(c.id) && vale(c)), trans = mios.filter(vale).concat(otros);
+    if(!trans.length) return x;
+    let saldo = r2(x.saldo - otros.reduce((s, c) => s + cbBv(c, x.n) + cbDcPc(c, x.n), 0));
+    if(saldo < CENT) saldo = 0;
+    return Object.assign({}, x, { saldo, trans, otros });
+  });
+}
+function cbTransTxt(x, L){
+  return (L || []).map(c => {
+    const m = [["Efectivo", c.ef], ["USDT", c.us], ["Zelle", c.ze], ["Mercantil Panamá", c.mp], ["Bolívares", c.bs]].filter(p => Number(p[1]) > 0).map(p => p[0] + " " + money(Number(p[1]))).join(" + ");
+    const dia = c.t ? new Date(c.t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }) : "";
+    return `<small class="trn">En tránsito · ${esc(m)} · ${c.ven ? "cobró " + esc(c.ven) : "cobro anotado"}${dia ? " el " + esc(dia) : ""} · ${Number(c.ef) > 0 ? "falta entregarlo" : "falta registrarlo"}</small>`;
+  }).join("");
+}
+/* administración necesita la lista de cobros de todos; se pide como mucho cada 5 minutos (ahorra llamadas al sistema) */
+function cbTransCarga(){
+  try{ if(!S.adm || AD.cb.cargando || Date.now() - (F2.tt || 0) < 300000 || Date.now() - (AD.cb.t || 0) < 300000) return;
+    F2.tt = Date.now(); admCobCarga().then(() => { if(VISTA === "clientes") f2Render(); else if(VISTA === "cobros" && !CB.nota && !CB.ok) cobRender(); }); }catch(e){}
+}
 function f2Cuentas(){ const m = new Map();
-  cbRows().forEach(x => { const c = x.n.cid, o = m.get(c) || { n:[], sal:0, ven:0 }; o.n.push(x); o.sal += x.saldo; if(x.d != null && x.d < 0) o.ven += x.saldo; m.set(c, o); });
+  cbRowsT().forEach(x => { const c = x.n.cid, o = m.get(c) || { n:[], sal:0, ven:0 }; o.n.push(x); o.sal += x.saldo; if(x.d != null && x.d < 0) o.ven += x.saldo; m.set(c, o); });
   m.forEach(o => o.n.sort((a, b) => (a.d == null ? 9999 : a.d) - (b.d == null ? 9999 : b.d))); return m; }
 const f2Dolar = n => "$" + nVE(Math.round(n * 100) / 100);
 const f2Venc = o => o.n.filter(x => x.d != null && x.d < 0);
 function f2EstadoTxt(id, nombre, o){
   const hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long" });
-  const L = o.n.map(x => "• " + x.n.num + (esB(x.n) ? " (tasa BCV)" : "") + " · " + (cbVTxt(x.d) || "sin vencimiento").toLowerCase() + " · " + (cbDuda(x.n) ? "monto por confirmar" : f2Dolar(x.saldo)));
+  const L = o.n.filter(x => !x.trans || x.saldo).map(x => "• " + x.n.num + (esB(x.n) ? " (tasa BCV)" : "") + " · " + (cbVTxt(x.d) || "sin vencimiento").toLowerCase() + " · " + (cbDuda(x.n) ? "monto por confirmar" : f2Dolar(x.saldo)));
   return "Hola, " + nombre + ". Te envío tu estado de cuenta con NTX al " + hoy + ":\n\n" + L.join("\n") + "\n\nTotal por pagar: " + cbTotTxt(o.n, f2Dolar) + (o.ven >= 0.01 ? " (vencido: " + cbTotTxt(f2Venc(o), f2Dolar) + ")" : "") + "\n\nGracias por tu preferencia.";
 }
 function f2Render(){
-  const v = $("vCli"); if(!v) return; const M = f2Cuentas();
+  const v = $("vCli"); if(!v) return; cbTransCarga(); const M = f2Cuentas();
   if(F2.det){
     const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
-    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo)}</b></span><button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button></div>`).join("");
+    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(x.trans && !x.saldo ? "Cobrada, en tránsito" : cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo)}</b></span>${x.trans && !x.saldo ? `<span></span>` : `<button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button>`}${cbTransTxt(x, x.trans)}</div>`).join("");
     const wa = o.n.length ? `<button class="ghost" data-f2="eimg" data-id="${esc(F2.det)}">Estado de cuenta como imagen</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
       <div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(o.n)}</span><span><small>Vencido</small>${cbTotHtml(f2Venc(o), o.ven >= 0.01 ? "rojo" : "")}</span></div>${o.n.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
@@ -4168,7 +4195,7 @@ async function f2CotImg(){
 async function f2EstadoImg(id){
   const o = f2Cuentas().get(id); if(!o) return; const c = (S.clientes || []).find(x => x.id === id), nombre = c ? c.n : cbCliente(id), hoy = new Date().toLocaleDateString("es-VE", { day:"numeric", month:"long", year:"numeric" });
   const blob = await f2Lamina({ titulo:"ESTADO DE CUENTA", sub:hoy, meta:[nombre, S.yo && S.yo.nombre ? "Atiende: " + S.yo.nombre : ""].filter(Boolean),
-    filas:o.n.map(x => ({ t:x.n.num + (esB(x.n) ? "  ·  tasa BCV" : ""), s:cbVTxt(x.d) || "sin vencimiento", v:cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo), rojo:x.d != null && x.d < 0 })),
+    filas:o.n.filter(x => !x.trans || x.saldo).map(x => ({ t:x.n.num + (esB(x.n) ? "  ·  tasa BCV" : ""), s:cbVTxt(x.d) || "sin vencimiento", v:cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo), rojo:x.d != null && x.d < 0 })),
     tot:(o.ven >= 0.01 ? cbPartes(f2Venc(o)).filter(p => p[0] != null).map(p => ["Vencido" + (p[1] ? " · " + p[1] : ""), f2Dolar(p[0]), false, true]) : []).concat(cbPartes(o.n).map(p => p[0] == null ? ["Además", p[1], false] : ["Total por pagar" + (p[1] ? " · " + p[1] : ""), f2Dolar(p[0]), true])), pie:"Gracias por tu preferencia." });
   await f2Compartir(blob, "Estado de cuenta " + nombre.replace(/[^\p{L}\p{N} ._-]/gu, "") + ".png", "Estado de cuenta NTX · " + nombre);
 }
