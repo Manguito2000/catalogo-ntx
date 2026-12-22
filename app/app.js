@@ -4654,7 +4654,7 @@ document.addEventListener("click", async e => {
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
-const TA = { difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"" }, abre:{}, prev:{}, fx:null, sube:"", tmsg:"" };
+const TA = { marca:{}, difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"" }, abre:{}, prev:{}, fx:null, sube:"", tmsg:"" };
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
@@ -4735,13 +4735,28 @@ function difAdmHtml(){
   let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Inventario contado</h2><p class="hint">Emerson contó dos veces cada uno de estos. Al corregir, la app suma o resta la diferencia en Holded y deja escrita la explicación con la fecha.</p>` + (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "");
   if(!TA.difs) return h + `<div class="box"><p class="hint">${TA.err ? esc(TA.err) : TA.d ? "Falta pegar la versión nueva del archivo «fase4» en Apps Script." : "Cargando…"}</p></div>`;
   const P = taPend(), R = TA.difs.filter(x => P.indexOf(x) < 0), fe = x => x.dia.split("-").reverse().join("/");
-  h += P.length ? P.map(x => `<div class="box cnt1 conf"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.imp ? "dif" : "low"}">${taDif(x.dif)}${x.imp ? " · importante" : ""}</span></div><p class="hint">${esc(taCodDesc(x.c))} · ${esc(x.quien)}, ${esc(fe(x))}${x.n1 !== x.n ? ` · primer conteo: ${esc(x.n1)}` : ""}</p>${taCmp(x)}${x.ex ? `<div class="msg">${esc(x.ex)}</div>` : ""}`
+  const M = P.filter(x => x.est === "diferencia"), nm = M.filter(x => TA.marca[x.id]).length;
+  h += P.length ? P.map(x => `<div class="box cnt1 conf"><div class="h">${x.est === "diferencia" && M.length > 1 ? `<label class="dchk"><input type="checkbox" data-tamk="${esc(x.id)}"${TA.marca[x.id] ? " checked" : ""} aria-label="Marcar ${esc(x.c)}"><b class="bs">${esc(x.c)}</b></label>` : `<b class="bs">${esc(x.c)}</b>`}<span class="st ${x.imp ? "dif" : "low"}">${taDif(x.dif)}${x.imp ? " · importante" : ""}</span></div><p class="hint">${esc(taCodDesc(x.c))} · ${esc(x.quien)}, ${esc(fe(x))}${x.n1 !== x.n ? ` · primer conteo: ${esc(x.n1)}` : ""}</p>${taCmp(x)}${x.ex ? `<div class="msg">${esc(x.ex)}</div>` : ""}`
     + (x.est === "diferencia" ? `<input class="fld" data-tamo="${esc(x.id)}" value="${esc(TA.mo[x.id] || "")}" placeholder="Motivo, si lo sabes (opcional)" aria-label="Motivo"><button class="send" data-ta="dif" data-r="ok" data-id="${esc(x.id)}">CORREGIR INVENTARIO (${x.dif > 0 ? "+" : "−"}${Math.abs(x.dif)})</button>` : x.est === "trabajando" ? `<p class="hint">Corrigiendo… Si sigue así en 5 minutos, revisa el stock en Holded.</p>` : "")
     + `<div class="f"><button class="txt" data-ta="dif" data-r="rec" data-id="${esc(x.id)}">Que lo cuente otra vez</button><button class="txt" data-ta="dif" data-r="no" data-id="${esc(x.id)}">${x.est === "diferencia" ? "Dejar como está" : "Ya lo revisé"}</button></div></div>`).join("") : `<div class="box"><p class="hint">No hay diferencias por resolver.</p></div>`;
+  if(M.length > 1) h += `<div class="box dmul"><button type="button" class="ghost" data-ta="mtodas">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button><button type="button" class="send" data-ta="mcorr"${nm ? "" : " disabled"}>${nm ? "CORREGIR " + nm + (nm === 1 ? " MARCADA" : " MARCADAS") : "MARCA LAS QUE QUIERAS CORREGIR"}</button></div>`;
   if(R.length) h += `<h2 class="bs" style="margin-top:14px">Resueltas · últimos 45 días</h2>` + R.map(x => `<div class="box cnt1"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.est === "corregido" ? "ok" : "low"}">${x.est === "corregido" ? "Corregido " + (x.dif > 0 ? "+" : "−") + Math.abs(x.dif) : "Sin corregir"}</span></div><p class="hint">${esc(x.ex)}</p></div>`).join("");
   return h;
 }
 document.addEventListener("input", e => { const i = e.target.closest && e.target.closest("[data-tan]"); if(i) TA.num[i.dataset.tan] = i.value; if(e.target.id === "taAdd") TA.add = e.target.value; if(e.target.dataset && e.target.dataset.tamo) TA.mo[e.target.dataset.tamo] = e.target.value; const n = e.target.closest && e.target.closest("[data-tanew]"); if(n) TA.nueva[n.dataset.tanew] = n.value; });
+document.addEventListener("change", e => { const m = e.target.closest && e.target.closest("[data-tamk]"); if(!m) return; if(TA.busy){ m.checked = !!TA.marca[m.dataset.tamk]; return; } TA.marca[m.dataset.tamk] = m.checked; admRender(); });
+/* corregir varias de una vez (22 dic 2026): una por una contra el receptor; se detiene si el sistema no tiene permiso o no responde */
+async function taCorrigeVarias(b){
+  const L = taPend().filter(x => x.est === "diferencia" && TA.marca[x.id]); if(!L.length || !f3Sure(b, "Toca otra vez: corrige " + L.length)) return;
+  TA.busy = true; TA.msg = ""; const bt = btOcupa(b, "Corrigiendo 1 de " + L.length + "…", "Listo"), fallan = []; let bien = 0, corta = "";
+  for(let i = 0; i < L.length && !corta; i++){ const x = L[i]; if(b.isConnected) b.innerHTML = `<span class="adspin" aria-hidden="true"></span>Corrigiendo ${i + 1} de ${L.length}…`;
+    try{ const r = await admSrv("f4difres", { id:x.id, r:"ok", mo:TA.mo[x.id] || "" }); if(r && r.difs) TA.difs = r.difs;
+      if(r && r.estado === "ok"){ bien++; delete TA.marca[x.id]; } else { const m = (r && r.msg) || "no se pudo guardar"; fallan.push(x.c + ": " + m); if(/40[13]/.test(m)) corta = "El sistema no dio permiso; no se intentó con las demás."; } }
+    catch(_){ corta = "Sin respuesta en " + x.c + ". Vuelve a abrir esta pantalla antes de repetir."; } }
+  TA.msg = fallan.length || corta ? `Corregidas ${bien} de ${L.length}. ${corta} ${fallan.join(" ")}`.trim() : "";
+  if(TA.msg) bt.mal("No se corrigieron todas"); else await bt.ok();
+  TA.busy = false; admBadge(); admRender();
+}
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-ta]"); if(!b || TA.busy) return; const k = b.dataset.ta, adm = VISTA === "admin";
   const redib = () => { if(adm) admRender(); else f4DesRender(); };
@@ -4767,6 +4782,8 @@ document.addEventListener("click", async e => {
     try{ const r = await taSrv()("f4cont", { art:c, n:v }); if(r && r.estado === "ok"){ TA.d.hechos = r.hechos || {}; if(r.conteo) TA.d.conteo = r.conteo; delete TA.num[c]; TA.msg = ""; await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó."); }
     TA.busy = false; f4DesRender(); return; }
   // administración
+  if(k === "mtodas"){ const M = taPend().filter(x => x.est === "diferencia"), todas = M.every(x => TA.marca[x.id]); M.forEach(x => TA.marca[x.id] = !todas); admRender(); return; }
+  if(k === "mcorr"){ await taCorrigeVarias(b); return; }
   if(k === "difs"){ AD.tab = "dif"; TA.msg = ""; admRender(); window.scrollTo(0, 0); taCarga().then(() => { admBadge(); admRender(); }); return; }
   if(k === "cadd" || k === "cauto" || k === "cx" || k === "dif"){
     const re = b.dataset.r, sure = k === "dif" ? (re === "ok" ? "Toca otra vez: corrige el inventario" : re === "no" ? "Toca otra vez: no se corrige" : "") : ""; if(sure && !f3Sure(b, sure)) return;
