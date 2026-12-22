@@ -49,6 +49,23 @@ self.addEventListener("notificationclick", e => { e.notification.close(); e.wait
 const NTX_CACHE = "ntx-app-v2";
 const ntxViejas = (c, ruta, actual) => c.keys().then(k => Promise.all(k.filter(q => new URL(q.url).pathname === ruta && q.url !== actual).map(q => c.delete(q)))).catch(() => {});
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.indexOf("ntx-app-") === 0 && n !== NTX_CACHE).map(n => caches.delete(n))))));
+/* (22 dic 2026) Arranque rápido: la página abre con la copia guardada (sin esperar a la red) y se renueva por detrás. La copia nueva
+   solo reemplaza a la anterior cuando su código ya está guardado, así nunca queda una página sin su app. */
+const ntxVersion = t => { const m = /const APP = (\{[^}]*\})/.exec(t); return m ? m[1] : ""; };
+async function ntxRenueva(llave){
+  const res = await fetch(llave, { cache:"no-cache" });
+  if(!res.ok || res.redirected) return { res, nueva:false };
+  const t = await res.clone().text(), v = ntxVersion(t);
+  if(!v || t.indexOf("NTX_PORTADA") < 0) return { res, nueva:false };          // p. ej. la página de un wifi con portal de acceso: no se guarda
+  const c = await caches.open(NTX_CACHE), antes = await c.match(llave), va = antes ? ntxVersion(await antes.text()) : "";
+  const b = /<base href="([^"]+)"/.exec(t), base = new URL(b ? b[1] : llave, llave);
+  const rutas = s => s ? Object.values(JSON.parse(s)).map(x => new URL(x, base).href) : [];
+  for(const u of rutas(v)) if(!(await c.match(u))){ const r = await fetch(u); if(!r.ok) return { res, nueva:false }; await c.put(u, r); }
+  await c.put(llave, res.clone());
+  const usan = new Set([...rutas(va), ...rutas(v)]), mios = new Set([...usan].map(u => new URL(u).pathname));
+  for(const q of await c.keys()) if(mios.has(new URL(q.url).pathname) && !usan.has(q.url)) await c.delete(q);   // quedan la versión nueva y la anterior
+  return { res, nueva:!!va && va !== v };
+}
 self.addEventListener("fetch", e => {
   const r = e.request; if(r.method !== "GET") return;
   const u = new URL(r.url); if(u.origin !== self.location.origin) return;
@@ -63,9 +80,24 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open(NTX_CACHE).then(c => c.match(llave).then(m => m || fetch(r).then(res => { if(res.ok) c.put(llave, res.clone()); return res; }))));
     return;
   }
-  e.respondWith(fetch(r).then(res => {
+  if(r.mode === "navigate" || /\/(index\.html)?$/.test(u.pathname)){
+    const pag = llave.replace(/index\.html$/, "");
+    const guardada = () => caches.open(NTX_CACHE).then(c => c.match(pag));
+    const sinRed = () => new Response("", { status:503, statusText:"Sin señal" });
+    if(r.mode === "navigate"){
+      const nueva = guardada().then(m => ({ m, red:ntxRenueva(pag) }));
+      e.respondWith(nueva.then(x => x.m || x.red.then(y => y.res).catch(sinRed)));
+      e.waitUntil(nueva.then(x => x.red.then(async y => { if(x.m && y.nueva) (await self.clients.matchAll({ type:"window", includeUncontrolled:true })).forEach(w => w.postMessage({ ntxVersion:1 })); })).catch(() => {}));
+    }else e.respondWith(ntxRenueva(pag).then(y => y.res).catch(() => guardada().then(m => m || sinRed())));
+    return;
+  }
+  const red = fetch(r).then(res => {
     if(res.ok){ const cp = res.clone(); caches.open(NTX_CACHE).then(c => c.put(llave, cp)); }
     return res;
-  }).catch(() => caches.open(NTX_CACHE).then(c => c.match(llave)).then(m => m || (r.mode === "navigate" ? caches.open(NTX_CACHE).then(c => c.match(self.registration.scope)) : null))
-    .then(m => m || new Response("", { status:503, statusText:"Sin señal" }))));
+  });
+  const copia = () => caches.open(NTX_CACHE).then(c => c.match(llave));
+  /* datos.json y config.json: la red manda, pero si en 6 s no responde y hay copia, se abre con la copia */
+  const espera = new Promise(ok => setTimeout(ok, 6000)).then(copia).then(m => m || red);
+  e.respondWith(Promise.race([red, espera]).catch(() => copia().then(m => m || new Response("", { status:503, statusText:"Sin señal" }))));
+  e.waitUntil(red.catch(() => {}));
 });

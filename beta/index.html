@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><base href="/catalogo-ntx/"><script>window.NTX_SWU="beta/sw.js"</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NTX Central</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16161A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="NTX"><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><div id="acceso">
+<!doctype html><html lang="es"><head><base href="/catalogo-ntx/"><script>window.NTX_SWU="beta/sw.js"</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NTX Central</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#16161A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png"><meta name="apple-mobile-web-app-title" content="NTX"><style id="ntxFondo">html{background:#0E0E10}</style><style>body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><div id="acceso">
 <style>
 @font-face{font-family:"BSD";src:url("fonts/BSD.ttf") format("truetype");font-weight:100 900;font-display:swap}
 html,body{background:#0E0E10}
@@ -175,6 +175,7 @@ html,body{background:#0E0E10}
     window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true; window.NTX_D0 = { lista:D.lista, d:D.d, i:D.i };
     if(!kmGuardada){ paseGuarda(km, r); guardaSinSenal(rh, rj, D.res); }
     swRegistra();
+    const fondo = $("ntxFondo"); if(fondo) fondo.remove();
     $("acceso").remove(); document.body.insertAdjacentHTML("beforeend", th);
     marca(r.nombre, r.disp);
     const s = document.createElement("script"); s.textContent = tj + "\n//# sourceURL=" + abs(APP.j); document.body.appendChild(s);
@@ -184,12 +185,19 @@ html,body{background:#0E0E10}
   async function abrir(code){
     const c = norm(code);
     if(!c) return "Escribe tu código.";
-    let r;
+    let r, corte = 0;
     try{
+      /* (22 dic 2026) Con «wifi sin internet» la consulta puede quedarse colgada: si hay permiso vigente para abrir sin señal,
+         a los 12 s se deja de esperar y se entra por ese camino. */
+      const ac = window.AbortController ? new AbortController() : null;
+      let sc = ""; try{ sc = localStorage.getItem(LSC) || ""; }catch(_){}
+      const gp = ac && sc === c ? await paseLee() : null;
+      if(gp && gp.exp > Date.now()) corte = setTimeout(() => ac.abort(), 12000);
       const q = new URLSearchParams({ a:"entrar", cod:c, d:dispId(), e:await etiqueta() });
-      const res = await fetch(SRV + "?" + q.toString(), { cache:"no-store", redirect:"follow" });
-      r = await res.json();
+      const res = await fetch(SRV + "?" + q.toString(), { cache:"no-store", redirect:"follow", signal:ac ? ac.signal : undefined });
+      r = await res.json(); clearTimeout(corte);
     }catch(e){
+      clearTimeout(corte);
       let sv = ""; try{ sv = localStorage.getItem(LSC) || ""; }catch(_){}
       const g = sv === c ? await paseLee() : null;
       if(g && g.km && g.exp > Date.now()){ window.NTX_PEXP = g.exp; window.NTX_SIN_SENAL = true; if(await entrar("", { nombre:g.nombre, disp:g.disp }, g.km) === "ok") return "ok"; }
@@ -222,7 +230,7 @@ html,body{background:#0E0E10}
   async function intento(code){
     err.textContent = ""; ocupado(true);
     let x; try{ x = await abrir(code); }catch(e){ x = "No se pudo entrar. Intenta de nuevo."; }
-    if(x === "ok"){ esperaFin(); return; }
+    if(x === "ok"){ esperaFin(); if(hayNueva) franjaVer(); return; }
     ocupado(false);
     if(typeof x === "object"){ esp.hidden = false; $("accEspT").textContent = x.t; $("accEspM").textContent = x.m; inp.value = code; if(x.p) esperaInicia(code, x.push); else esperaFin(); }
     else { esp.hidden = true; err.textContent = x; inp.select(); esperaFin(); }
@@ -271,6 +279,14 @@ html,body{background:#0E0E10}
   });
   f.addEventListener("submit", e => { e.preventDefault(); intento(inp.value); });
   $("accRe").addEventListener("click", () => intento(inp.value));
+  const franjaVer = () => { if(document.getElementById("ntxVer")) return;
+    document.body.insertAdjacentHTML("beforeend", '<div id="ntxVer" style="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:99999;background:#2a2a30;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:600 15px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .35s">Hay una versión nueva de la app<button type="button" style="font:700 14px system-ui;border:0;border-radius:9px;padding:9px 14px;background:#f2f2f4;color:#111">Actualizar</button></div>');
+    const f = document.getElementById("ntxVer"); requestAnimationFrame(() => f.style.opacity = "1"); f.querySelector("button").onclick = recarga; };
+  function recarga(){ document.documentElement.style.transition = "opacity .3s"; document.documentElement.style.opacity = "0"; setTimeout(() => location.reload(), 320); }
+  /* (22 dic 2026) La página abre primero con la copia guardada; sw.js busca la nueva por detrás y avisa cuando ya la dejó lista. */
+  let hayNueva = false;
+  try{ if("serviceWorker" in navigator){ navigator.serviceWorker.addEventListener("message", ev => { if(ev.data && ev.data.ntxVersion){ hayNueva = true; if(window.NTX_CERRADO) franjaVer(); } });
+    if(navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages(); } }catch(e){}
   /* (21 dic 2026) Versión al día: el iPhone despierta la app tal como quedó, aunque se haya publicado otra. Al volver a la pantalla
      (máximo una vez cada 3 min) se lee solo esta portada del sitio (GitHub, ~25 KB; nada del sistema ni del receptor: no gasta API)
      y, si trae otra versión del código, la app se recarga sola. Si hay algo a medias (enviando, o texto escrito en un campo), en vez de
@@ -280,17 +296,13 @@ html,body{background:#0E0E10}
     const aMedias = () => { try{ if(typeof S !== "undefined" && S && S.sending) return true; }catch(_){}
       return [...document.querySelectorAll("input:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea")]
         .some(x => x.value && x.offsetParent !== null && !/busc|search|q$/i.test(x.id + " " + (x.placeholder || ""))); };
-    const franja = () => { if(document.getElementById("ntxVer")) return;
-      document.body.insertAdjacentHTML("beforeend", '<div id="ntxVer" style="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:99999;background:#2a2a30;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:600 15px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .35s">Hay una versión nueva de la app<button type="button" style="font:700 14px system-ui;border:0;border-radius:9px;padding:9px 14px;background:#f2f2f4;color:#111">Actualizar</button></div>');
-      const f = document.getElementById("ntxVer"); requestAnimationFrame(() => f.style.opacity = "1"); f.querySelector("button").onclick = recarga; };
-    function recarga(){ document.documentElement.style.transition = "opacity .3s"; document.documentElement.style.opacity = "0"; setTimeout(() => location.reload(), 320); }
     async function revisa(){
       if(yendo || document.visibilityState !== "visible" || navigator.onLine === false || Date.now() - ult < 3 * 60e3 || !window.NTX_CERRADO) return;
       yendo = true; ult = Date.now();
       try{
         const r = await fetch(location.pathname, { cache:"no-store" }); if(!r.ok) throw 0;
         const m = /const APP = (\{[^}]*\})/.exec(await r.text()); const n = m && JSON.parse(m[1]);
-        if(n && n.j && (n.j !== APP.j || n.h !== APP.h)){ if(aMedias()) franja(); else recarga(); }
+        if(n && n.j && (n.j !== APP.j || n.h !== APP.h)){ if(aMedias()) franjaVer(); else recarga(); }
       }catch(_){}
       yendo = false;
     }
