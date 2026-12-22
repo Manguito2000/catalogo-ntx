@@ -1195,7 +1195,7 @@ const cbRows = () => cbNotas().map(n => { const x = Object.assign({ n, d:cbVence
    Los cobros propios ya los descuenta cbVisible; administración además ve los de los demás vendedores (vienen de ?a=adcob). */
 function cbRowsT(){
   const mios = cbCobros(), ids = new Set(mios.map(c => c.id));
-  let adm = []; try{ adm = (S.adm && AD.cb.d && AD.cb.d.cob) || []; }catch(e){}
+  let adm = []; try{ adm = (S.adm && VISTA !== "admin" && AD.cb.d && AD.cb.d.cob) || []; }catch(e){}
   return cbRows().map(x => {
     const vale = c => c.n === x.n.id && (c.est === "cobrado" || c.est === "revisar" || c.est === "cola");
     const otros = adm.filter(c => !ids.has(c.id) && vale(c)), trans = mios.filter(vale).concat(otros);
@@ -1205,6 +1205,8 @@ function cbRowsT(){
     return Object.assign({}, x, { saldo, trans, otros });
   });
 }
+/* (22 dic 2026) Nota ya cobrada entera y aún sin registrar: no está «por cobrar», solo por entregar (o registrar). Si le falta el IVA de su factura, sigue pendiente. */
+const cbCubierta = x => !!x.trans && x.saldo < 0.01 && !(x.n.fac && cbIvaFalta(x.n) >= cbIvaTol(x.n));
 function cbTransTxt(x, L){
   return (L || []).map(c => {
     const m = [["Efectivo", c.ef], ["USDT", c.us], ["Zelle", c.ze], ["Mercantil Panamá", c.mp], ["Bolívares", c.bs]].filter(p => Number(p[1]) > 0).map(p => p[0] + " " + money(Number(p[1]))).join(" + ");
@@ -1290,7 +1292,7 @@ const cntB = (n, k) => ` <b class="cpill ${k || ""}">${n}</b>`;
 function cbPendHtml(){
   if(!Array.isArray(S.nt)) return `<div class="box"><p class="hint">Todavía no hay datos de cobranzas en este teléfono. Se cargan en el próximo refresco de datos (9:40 am, 12:40, 3:40 y 6:40 pm).</p></div>`;
   cbTransCarga();
-  const todas = cbRowsT(), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
+  const todas = cbRowsT().filter(x => !cbCubierta(x)), venc = todas.filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01);
   const lista = CB.solo ? venc : todas;
   const pie = a => `${a.length} ${a.length === 1 ? "nota" : "notas"}`;
   let h = `<div class="cbs"><div><span class="lbl">Por cobrar</span>${cbTotHtml(todas)}<small>${pie(todas)}</small></div>
@@ -1490,7 +1492,7 @@ function cbReparto(notas, p, bcv, aplica){
 const cbMultiOk = n => !!n && !cbSolDe(n);
 const cbMk = n => n.fac ? "f" + String(n.fac[0]).replace(/^0+/, "") : esB(n) ? "b" : "u";      // grupo que se puede cobrar junto
 const cbMultiIva = x => x.n.fac ? cbIvaFalta(x.n) : 0;                                         // IVA que aún espera esa nota (con la retención marcada)
-function cbMultiCand(cid){ return cbRows().filter(x => x.n.cid === cid && cbMultiOk(x.n) && (x.saldo >= 0.01 || (x.n.fac && cbMultiIva(x) >= cbIvaTol(x.n)))).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
+function cbMultiCand(cid){ return cbRowsT().filter(x => x.n.cid === cid && cbMultiOk(x.n) && (x.saldo >= 0.01 || (x.n.fac && cbMultiIva(x) >= cbIvaTol(x.n)))).sort((a, b) => (a.n.fecha || 0) - (b.n.fecha || 0) || String(a.n.num).localeCompare(String(b.n.num))); }
 function cbMultiHay(cid, k){ const c = {}; cbMultiCand(cid).forEach(x => { const q = cbMk(x.n); c[q] = (c[q] || 0) + 1; }); return k ? c[k] || 0 : Math.max(0, ...Object.values(c)); }
 function cbMultiSel(){ const M = CB.multi; return M ? cbMultiCand(M.cid).filter(x => M.ids.indexOf(x.n.id) >= 0) : []; }
 function cbMultiAbre(cid, pre, conservar){
@@ -1928,7 +1930,7 @@ function cbDevMultiHtml(){
 }
 function cbDevCaja(n, notas, multi){
   const d = CB.dev, cid = n.cid, lista = num => { const r = cbDevUc(cid, num); return r ? r[3] || [] : null; }, tiene = (c, s) => d.l.some(x => x.c === c && x.src === s);
-  const saldoDe = q => { const r = cbRows().find(z => z.n.id === q.id); return r ? r.saldo : 0; };
+  const saldoDe = q => { const r = cbRowsT().find(z => z.n.id === q.id); return r ? r.saldo : 0; };
   const chip = (c, k, src, m, tn) => { const r = cbDevUc(cid, src), p = tn ? price(c, r ? (r[2] === "b" ? "bcv" : r[2] === "l" ? "lista" : "usd") : esB(tn) ? "bcv" : "usd") : 0;
     return `<button type="button" class="tg cbdp" data-cb="devadd" data-c="${esc(c)}" data-s="${esc(src)}" data-m="${esc(m)}" aria-pressed="${tiene(c, src)}"><b>${esc(c)}</b><small>${k != null ? "llevó " + esc(k) : "compra seguido"}${p ? " · " + esc(cbM(p, tn)) + " c/u" : ""}</small></button>`; };
   let h = "";
@@ -4065,11 +4067,12 @@ function f2Render(){
   const v = $("vCli"); if(!v) return; cbTransCarga(); const M = f2Cuentas();
   if(F2.det){
     const c = (S.clientes || []).find(x => x.id === F2.det), nombre = c ? c.n : cbCliente(F2.det), o = M.get(F2.det) || { n:[], sal:0, ven:0 };
-    const notas = o.n.map(x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(x.trans && !x.saldo ? "Cobrada, en tránsito" : cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo)}</b></span>${x.trans && !x.saldo ? `<span></span>` : `<button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button>`}${cbTransTxt(x, x.trans)}</div>`).join("");
-    const wa = o.n.length ? `<button class="ghost" data-f2="eimg" data-id="${esc(F2.det)}">Estado de cuenta como imagen</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
+    const fila = x => `<div class="clnt${x.d != null && x.d < 0 ? " venc" : ""}"><span><b class="bs">${esc(x.n.num)}</b>${esB(x.n) ? ` <span class="tg">BCV</span>` : ""}<small>${esc(x.trans && !x.saldo ? "Cobrada, en tránsito" : cbVTxt(x.d) || "sin vencimiento")}</small></span><span class="num"><b>${cbCubierta(x) ? "" : cbDuda(x.n) ? "Por confirmar" : f2Dolar(x.saldo)}</b></span>${x.trans && !x.saldo ? `<span></span>` : `<button class="mini" data-f2="cobrar" data-id="${esc(x.n.id)}">Cobrar</button>`}${cbTransTxt(x, x.trans)}</div>`;
+    const pend = o.n.filter(x => !cbCubierta(x)), ent = o.n.filter(cbCubierta), notas = pend.map(fila).join(""), efe = ent.some(x => x.trans.some(c => Number(c.ef) > 0));
+    const wa = pend.length ? `<button class="ghost" data-f2="eimg" data-id="${esc(F2.det)}">Estado de cuenta como imagen</button><button class="ghost" data-f2="wa" data-id="${esc(F2.det)}">Enviar solo el texto por WhatsApp</button>` : "";
     v.innerHTML = `<button class="txt" data-f2="lista" style="justify-self:start">‹ Clientes</button><h2 class="bs">${esc(nombre)}</h2>
-      <div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(o.n)}</span><span><small>Vencido</small>${cbTotHtml(f2Venc(o), o.ven >= 0.01 ? "rojo" : "")}</span></div>${o.n.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
-      ${o.n.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}
+      <div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(o.n)}</span><span><small>Vencido</small>${cbTotHtml(f2Venc(o), o.ven >= 0.01 ? "rojo" : "")}</span></div>${pend.length ? "" : `<p class="hint"><span class="st ok">Al día</span> No tiene notas por cobrar.</p>`}</div>
+      ${pend.length ? `<div class="box"><span class="lbl">Notas por cobrar</span>${notas}</div>` : ""}${ent.length ? `<div class="box"><span class="lbl">Cobrado · ${efe ? "por entregar" : "por registrar"}</span>${ent.map(fila).join("")}</div>` : ""}
       ${wa}${typeof f5Ok === "function" && f5Ok() ? `<button class="ghost" data-f2="devol" data-id="${esc(F2.det)}">↩ Registrar una devolución o garantía</button>` : ""}${f2ComprasHtml()}${f2Pie(o)}`;
     return;
   }
@@ -5632,7 +5635,9 @@ function p2DetHtml(){
   let h = atras + `<h2 class="bs">${tp} ${esc(x.doc || "")}</h2><div class="box"><b class="p2t">${esc(x.cli)}</b>${x.pre || x.anu ? "" : p2Barra(x.p, [p2Cuando(x.t), x.ne, x.p >= 3 && x.listo ? p2Cuando(x.listo, 1) : "", x.ts ? p2Cuando(x.ts, 1) : ""])}${tx ? `<p class="hint">${esc(tx)}</p>` : ""}${bt}</div>`;
   if(L.length) h += `<div class="box p2l"><div class="p2sh"><b>${u ? "Qué lleva la nota" : "Qué lleva"}</b><span class="hint">${p2Pz(pz)}</span></div>${L.map(l => `<div class="p2i"><b>${esc(l[0])}</b><span>${esc(p2Desc(l[0]))}</span><b class="num">${esc(l[1])}</b></div>`).join("")}${x.total ? `<div class="p2i tot"><span>Total del ${tp.toLowerCase()}${x.tarifa ? " · tarifa " + esc(TNAME[x.tarifa] || x.tarifa.toUpperCase()) : ""}</span><b class="num">${money(x.total)}</b></div>` : ""}</div>`;
   if(x.nota) h += `<div class="box" style="gap:4px"><b>Tu comentario</b><p class="hint">${esc(x.nota)}</p></div>`;
-  if(x.n) h += `<div class="box"><b class="p2t">${x.cob ? "Esta nota ya está cobrada" : "Cuando el cliente pague o devuelva"}</b><p class="hint">${x.cob ? "Si el cliente devuelve una pieza, se registra en la nota, en Cobros." : "El pago y la devolución se registran en la nota, en Cobros."}</p><button type="button" class="ghost" data-p2="cob" data-id="${esc(x.n[0])}">Abrir la ${esc(x.ne)} en Cobros</button></div>`;
+  const cub = x.n && !x.cob && cbRowsT().some(r => r.n.num === x.ne && cbCubierta(r));
+  if(cub) h += `<div class="box"><b class="p2t">Esta nota ya está cobrada</b><p class="hint">El cobro está anotado: falta entregarlo o registrarlo. No hay que volver a cobrarlo.</p></div>`;
+  else if(x.n) h += `<div class="box"><b class="p2t">${x.cob ? "Esta nota ya está cobrada" : "Cuando el cliente pague o devuelva"}</b><p class="hint">${x.cob ? "Si el cliente devuelve una pieza, se registra en la nota, en Cobros." : "El pago y la devolución se registran en la nota, en Cobros."}</p><button type="button" class="ghost" data-p2="cob" data-id="${esc(x.n[0])}">Abrir la ${esc(x.ne)} en Cobros</button></div>`;
   return h;
 }
 /* el vendedor anula un pedido suyo mientras no sea nota (los presupuestos no); el receptor lo vuelve a comprobar antes de cancelarlo */
@@ -5665,7 +5670,7 @@ function dvNota(id, dev){ CB.multi = null; CB.msgOk = ""; CB.nota = id; CB.edit 
 function dvAbre(q){ CB.nota = null; CB.ok = null; CB.rec = null; CB.fac = null; CB.multi = null; CB.rc.ficha = null; CB.msgOk = ""; CB.tab = "pend"; CB.dv = { q:q || "", n:8 }; if(F2.ucz !== S.uz) f2Compras().then(() => { if(CB.dv && !CB.nota) dvPinta(); }); }
 /* todas las notas que conoce el teléfono: las de datos.json (pendientes y cobradas) y las últimas compras de cada cliente, con sus piezas */
 function dvNotas(){
-  const m = new Map(), vis = new Map(cbRows().map(x => [x.n.id, x]));
+  const m = new Map(), vis = new Map(cbRowsT().map(x => [x.n.id, x]));
   (S.nt || []).forEach(r => { if(r[1]) m.set(r[1], { num:r[1], id:r[0], cid:r[2], cli:cbCliente(r[2]) === "Cliente" ? r[14] || "Cliente" : cbCliente(r[2]), t:Number(r[3]) || 0, deb:vis.has(r[0]) ? vis.get(r[0]).saldo : 0, bcv:r[8] === "b", tar:r[8], l:null }); });
   if(F2.uc) Object.keys(F2.uc).forEach(cid => (F2.uc[cid][0] || []).forEach(u => { const x = m.get(u[0]); if(x) x.l = u[3]; else m.set(u[0], { num:u[0], id:"", cid, cli:cbCliente(cid), t:Number(u[1]) || 0, deb:0, tar:u[2], l:u[3] }); }));
   return [...m.values()].sort((a, b) => b.t - a.t);
@@ -5689,7 +5694,7 @@ function dvElige(num){
 }
 /* ¿la nota abierta ya está cobrada? Entonces no se ofrece cobrar: solo lo que devuelve */
 const dvPaga = x => !!x && cbDevOk() && x.saldo < 0.01 && !(x.n.fac && cbIvaPend(x.n) >= 0.5);
-const dvAbiertas = cid => cbRows().filter(x => x.n.cid === cid && x.saldo >= 0.01 && !String(x.n.id).startsWith("v:")).slice(0, 3);
+const dvAbiertas = cid => cbRowsT().filter(x => x.n.cid === cid && x.saldo >= 0.01 && !String(x.n.id).startsWith("v:")).slice(0, 3);
 function dvQ(n, pag){ if(!CB.dvq || CB.dvq.n !== n.id){ const a = pag ? dvAbiertas(n.cid) : []; CB.dvq = { n:n.id, p:pag ? (a.length === 1 ? "d" : "") : "d", nd:pag ? (a.length === 1 ? a[0].n.id : "") : n.id, ok:"", mot:"", pag }; } return CB.dvq; }
 function dvPregunta(n, pag){
   const q = dvQ(n, pag), v = cbDevValor(n), bcv = esB(n);
