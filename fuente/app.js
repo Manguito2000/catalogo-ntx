@@ -1191,6 +1191,27 @@ const cbRows = () => cbNotas().map(n => { const x = Object.assign({ n, d:cbVence
   if(x.pc >= 0.01 && x.saldo >= 0.01 && x.saldo < CENT && !x.ivaF){ x.cent = x.saldo; x.saldo = 0; }   // centavos que quedan tras un cobro anotado: no se cobran, los cuadra administración
   return x; })
   .filter(x => (x.n.pend >= 0.01 && (x.saldo >= 0.01 || x.pc >= 0.01)) || x.ivaF >= cbIvaTol(x.n));
+/* (22 dic 2026, NE4338) «En tránsito»: lo que ya cobró un vendedor y aún no está en el sistema no se muestra como deuda ni como vencido.
+   Los cobros propios ya los descuenta cbVisible; administración además ve los de los demás vendedores (vienen de ?a=adcob). */
+function cbRowsT(){
+  const mios = cbCobros(), ids = new Set(mios.map(c => c.id));
+  let adm = []; try{ adm = (S.adm && AD.cb.d && AD.cb.d.cob) || []; }catch(e){}
+  return cbRows().map(x => {
+    const vale = c => c.n === x.n.id && (c.est === "cobrado" || c.est === "revisar" || c.est === "cola");
+    const otros = adm.filter(c => !ids.has(c.id) && vale(c)), trans = mios.filter(vale).concat(otros);
+    if(!trans.length) return x;
+    let saldo = r2(x.saldo - otros.reduce((s, c) => s + cbBv(c, x.n) + cbDcPc(c, x.n), 0));
+    if(saldo < CENT) saldo = 0;
+    return Object.assign({}, x, { saldo, trans, otros });
+  });
+}
+function cbTransTxt(x, L){
+  return (L || []).map(c => {
+    const m = [["Efectivo", c.ef], ["USDT", c.us], ["Zelle", c.ze], ["Mercantil Panamá", c.mp], ["Bolívares", c.bs]].filter(p => Number(p[1]) > 0).map(p => p[0] + " " + money(Number(p[1]))).join(" + ");
+    const dia = c.t ? new Date(c.t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }) : "";
+    return `<small class="trn">En tránsito · ${esc(m)} · ${c.ven ? "cobró " + esc(c.ven) : "cobro anotado"}${dia ? " el " + esc(dia) : ""} · ${Number(c.ef) > 0 ? "falta entregarlo" : "falta registrarlo"}</small>`;
+  }).join("");
+}
 function cobBadge(){
   const b = $("cobN"); if(!b) return; cbLoad();
   const v = cbRowsT().filter(x => x.d != null && x.d < 0 && x.saldo >= 0.01).length;
@@ -4025,27 +4046,6 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden && VIS
 /* ---------- Pestaña CLIENTES (Fase 2): quién me debe, qué vence, estado de cuenta por WhatsApp, cobrar y hacer pedido ---------- */
 const F2 = { det:null, q:"" };
 const f2Ok = () => !!EXT && S.rol === "vendedor";
-/* (22 dic 2026, NE4338) «En tránsito»: lo que ya cobró un vendedor y aún no está en el sistema no se muestra como deuda ni como vencido.
-   Los cobros propios ya los descuenta cbVisible; administración además ve los de los demás vendedores (vienen de ?a=adcob). */
-function cbRowsT(){
-  const mios = cbCobros(), ids = new Set(mios.map(c => c.id));
-  let adm = []; try{ adm = (S.adm && AD.cb.d && AD.cb.d.cob) || []; }catch(e){}
-  return cbRows().map(x => {
-    const vale = c => c.n === x.n.id && (c.est === "cobrado" || c.est === "revisar" || c.est === "cola");
-    const otros = adm.filter(c => !ids.has(c.id) && vale(c)), trans = mios.filter(vale).concat(otros);
-    if(!trans.length) return x;
-    let saldo = r2(x.saldo - otros.reduce((s, c) => s + cbBv(c, x.n) + cbDcPc(c, x.n), 0));
-    if(saldo < CENT) saldo = 0;
-    return Object.assign({}, x, { saldo, trans, otros });
-  });
-}
-function cbTransTxt(x, L){
-  return (L || []).map(c => {
-    const m = [["Efectivo", c.ef], ["USDT", c.us], ["Zelle", c.ze], ["Mercantil Panamá", c.mp], ["Bolívares", c.bs]].filter(p => Number(p[1]) > 0).map(p => p[0] + " " + money(Number(p[1]))).join(" + ");
-    const dia = c.t ? new Date(c.t * 1000).toLocaleDateString("es-VE", { day:"numeric", month:"short" }) : "";
-    return `<small class="trn">En tránsito · ${esc(m)} · ${c.ven ? "cobró " + esc(c.ven) : "cobro anotado"}${dia ? " el " + esc(dia) : ""} · ${Number(c.ef) > 0 ? "falta entregarlo" : "falta registrarlo"}</small>`;
-  }).join("");
-}
 /* administración necesita la lista de cobros de todos; se pide como mucho cada 5 minutos (ahorra llamadas al sistema) */
 function cbTransCarga(){
   try{ if(!S.adm || AD.cb.cargando || Date.now() - (F2.tt || 0) < 300000 || Date.now() - (AD.cb.t || 0) < 300000) return;
