@@ -15,6 +15,11 @@ async function pendientes(){
   const r = await fetch(SRV + "?a=avlist&e=" + await huella(sub.endpoint), { cache:"no-store", redirect:"follow" });
   const o = JSON.parse(await r.text()); return o && o.estado === "ok" ? o.av || [] : null;
 }
+/* (23 dic 2026) A qué pantalla de ADMIN lleva cada aviso. Copia exacta de avDest en app.js. */
+function avDest(ti){ ti = String(ti || "");
+  return /^Cobro de |^Descuento de contado|avisa una diferencia$|(te entregó|te recuerda) una pieza$/.test(ti) ? "cob" : /^Presupuesto /.test(ti) ? "pre" : /^Pedido |^Stock por corregir/.test(ti) ? "ped"
+    : /^Factura fiscal/.test(ti) ? "fac" : /^Comprobante de retención/.test(ti) ? "ret" : /^(Garantía|Devolución) por aprobar/.test(ti) ? "dev" : /^(No alcanza|Nota corregida|No pude corregir) · /.test(ti) ? "cam"
+    : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$/.test(ti) ? "eq" : "hoy"; }
 self.addEventListener("push", e => e.waitUntil((async () => {
   const ios = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent);
   const vent = await self.clients.matchAll({ type:"window", includeUncontrolled:true });
@@ -28,16 +33,22 @@ self.addEventListener("push", e => e.waitUntil((async () => {
   if(av && av.length && av.every(a => typeof a.ir === "string" && a.ir !== "admin")){
     return Promise.all(av.map(a => self.registration.showNotification(a.ti, { body:a.tx, icon:ICONO, tag:a.id ? "ntx-eq-" + a.id : "ntx-acceso", renotify:true, silent:false, data:{ ir:a.ir } })));
   }
-  if(av && av.length === 1){ titulo = av[0].ti; cuerpo = av[0].tx; }
-  else if(av && av.length > 1){ titulo = av.length + " novedades en ADMIN"; cuerpo = av.slice(-4).reverse().map(a => "• " + a.ti).join("\n"); }
-  else if(av && !av.length && !ios) return;                        // otro teléfono ya lo leyó todo
+  if(av && av.length){                                             // una notificación por pantalla de destino (cobros, pedidos…): cada una abre la suya
+    const G = {}; av.forEach(a => { const d = avDest(a.ti); (G[d] = G[d] || []).push(a); });
+    return Promise.all(Object.keys(G).map(d => { const L = G[d], u = L[L.length - 1], uno = L.length === 1;
+      return self.registration.showNotification(uno ? u.ti : L.length + " novedades · " + u.ti, { body:uno ? u.tx : L.slice(-4).reverse().map(a => "• " + a.ti + (a.tx ? " · " + a.tx : "")).join("\n"), icon:ICONO, tag:"ntx-admin-" + d, renotify:true, silent:false,
+        data:{ ir:"admin", va:{ t:d, ti:uno ? u.ti : "", tx:uno ? u.tx : "" } } }); }));
+  }
+  if(av && !ios) return;                                           // otro teléfono ya lo leyó todo
   await self.registration.showNotification(titulo, { body:cuerpo, icon:ICONO, tag:"ntx-admin", renotify:true, silent:false, data:{ ir:"admin" } });
 })()));
 self.addEventListener("notificationclick", e => { e.notification.close(); e.waitUntil((async () => {
   const d = e.notification.data || {}, ir = typeof d.ir === "string" ? d.ir : "admin";
+  const va = ir === "admin" ? Object.assign({ t:"hoy" }, d.va, { id:Date.now() }) : null;
+  if(va) try{ await (await caches.open("ntx-ir")).put("ir", new Response(JSON.stringify(va))); }catch(_){}      // por si la app está cerrada o dormida: lo lee al abrir
   const vent = await self.clients.matchAll({ type:"window", includeUncontrolled:true });
   const c = vent.find(x => x.url.indexOf(self.registration.scope) === 0);
-  if(c){ c.postMessage({ ntxIr:ir }); return c.focus(); }
+  if(c){ c.postMessage({ ntxIr:ir, va }); return c.focus(); }
   return self.clients.openWindow(self.registration.scope + (ir ? "#" + ir : ""));
 })()); });
 /* Sin señal (Fase 1, 3 dic 2026; código separado de los datos, 4 dic 2026): la app y los últimos datos quedan guardados en el teléfono

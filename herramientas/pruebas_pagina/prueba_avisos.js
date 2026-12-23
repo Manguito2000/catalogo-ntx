@@ -24,6 +24,23 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   ctx.X.AVS.on = true; ctx.admRender(); si("barra activada fina", /avb fina/.test(mk("vCob").innerHTML) && /data-av="prueba"/.test(mk("vCob").innerHTML));
   ctx.VISTA = "cobros"; ctx.admRender(); si("fuera de ADMIN no pinta", !/avb/.test(mk("vCob").innerHTML));
 
+  // ---------- cada aviso abre su pantalla (23 dic 2026) ----------
+  const swTxt = fs.readFileSync(path.join(__dirname, "../../fuente/sw.js"), "utf8"), apTxt = fs.readFileSync(path.join(__dirname, "../../fuente/app.js"), "utf8"), fnD = s => (/function avDest\(ti\)\{[\s\S]*?"hoy"; \}\n/.exec(s) || [""])[0];
+  si("destino: app.js y sw.js iguales", fnD(swTxt) && fnD(swTxt) === fnD(apTxt)); const dest = vm.runInNewContext("(" + fnD(swTxt).trim() + ")");
+  Object.entries({ "Cobro de Gabriel":"cob", "Descuento de contado por aprobar · Elías":"cob", "Elías avisa una diferencia":"cob", "Elías te entregó una pieza":"cob", "Pedido nuevo · Randy":"ped", "Pedido por revisar · Randy":"ped", "Pedido anulado · Gabriel":"ped", "Presupuesto nuevo · Elías":"pre",
+    "Stock por corregir · NE4262":"ped", "Factura fiscal pedida · Natasha":"fac", "Comprobante de retención · Elías":"ret", "Garantía por aprobar · Elías":"dev", "Devolución por aprobar · Elías":"dev", "No alcanza · NE1":"cam", "Diferencia de inventario · MT1":"dif", "Elías pide entrar desde otro dispositivo":"eq", "Precios y stock atrasados":"hoy", "Aviso al equipo: Cobro de X":"hoy" })
+    .forEach(([k, v]) => si("destino: " + k + " → " + dest(k), dest(k) === v));
+  const oy = {}, notas = [], msgs = [], abiertas = [], guard = {}; let ventanas = [], avs = [];
+  const sw = { self:{ location:{ href:"https://x/sw.js?u=https%3A%2F%2Fr%2Fexec", origin:"https://x" }, navigator:{ userAgent:"iPhone" }, addEventListener:(k, f) => { (oy[k] = oy[k] || []).push(f); }, clients:{ matchAll:async () => ventanas, openWindow:async u => abiertas.push(u) },
+      registration:{ scope:"https://x/", pushManager:{ getSubscription:async () => ({ endpoint:"e" }) }, showNotification:async (ti, o) => notas.push([ti, o]) } }, crypto:crypto.webcrypto, TextEncoder, URL, Response, console, setTimeout,
+    fetch:async () => ({ text:async () => JSON.stringify({ estado:"ok", av:avs }) }), caches:{ open:async n => ({ put:async (k, r) => { guard[n + k] = await r.text(); } }) } };
+  vm.runInNewContext(swTxt, sw); const lanza = async (k, e) => { let p; oy[k].forEach(f => f(Object.assign({ waitUntil:x => { p = x; } }, e))); await p; };
+  avs = [{ ti:"Pedido nuevo · Elías", tx:"TALLER · SO260040" }, { ti:"Cobro de Gabriel", tx:"A · NE1 (G-0001)" }, { ti:"Cobro de Elías", tx:"B · NE2 (E-0002)" }]; await lanza("push", {});
+  si("push: una notificación por pantalla", notas.length === 2 && notas[0][1].data.va.t === "ped" && notas[1][1].data.va.t === "cob" && /^2 novedades/.test(notas[1][0]) && notas[0][1].tag !== notas[1][1].tag);
+  await lanza("notificationclick", { notification:{ close(){}, data:notas[0][1].data } }); si("toque con la app cerrada: abre y deja el destino", abiertas[0] === "https://x/#admin" && JSON.parse(guard["ntx-irir"]).t === "ped");
+  ventanas = [{ url:"https://x/#admin", postMessage:m => msgs.push(m), focus:async () => 1 }]; await lanza("notificationclick", { notification:{ close(){}, data:notas[1][1].data } }); si("toque con la app abierta: manda el destino", msgs[0].ntxIr === "admin" && msgs[0].va.t === "cob" && msgs[0].va.id > 0);
+  notas.length = 0; avs = [{ ti:"Emerson", tx:"x", ir:"", id:"a" }]; await lanza("push", {}); si("aviso de vendedor sigue igual", notas.length === 1 && notas[0][1].data.ir === "" && !notas[0][1].data.va);
+
   // ---------- receptor ----------
   const props = {}, mails = [], fetches = [], trig = [];
   const now = Math.floor(Date.now() / 1000);
