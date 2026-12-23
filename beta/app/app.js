@@ -4086,6 +4086,8 @@ function f2Render(){
       ${wa}${typeof f5Ok === "function" && f5Ok() ? `<button class="ghost" data-f2="devol" data-id="${esc(F2.det)}">↩ Registrar una devolución o garantía</button>` : ""}${f2ComprasHtml()}${f2Pie(o)}`;
     return;
   }
+  /* «Listas y catálogos» tiene su propia sección (23 dic 2026, pedido de Mango): con muchos clientes quedaba al final de la lista. El interruptor va en la cabecera (#sw3, v2Cab). */
+  if(V2 && F2.sec === "comp"){ v.innerHTML = lpHtml() + f2CatHtml(); if(LP_ON) lpCarga(); return; }
   const q = norm(F2.q.trim()), vistos = new Set();
   let L = misClientes().map(c => { vistos.add(c.id); return { id:c.id, n:c.n, k:c.k, o:M.get(c.id) || null }; });
   if(S.rol === "vendedor") M.forEach((o, id) => { if(!vistos.has(id)) L.push({ id, n:cbCliente(id), k:norm(cbCliente(id)), o }); });
@@ -4096,8 +4098,8 @@ function f2Render(){
   v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(tot)}</span><span><small>Vencido</small>${cbTotHtml(ven, ven.length ? "rojo" : "")}</span></div></div>
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
     <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>
-    ${lpHtml()}${f2CatHtml()}`;
-  if(LP_ON) lpCarga();
+    ${V2 ? "" : lpHtml() + f2CatHtml()}`;
+  if(LP_ON && !V2) lpCarga();
 }
 function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="send" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
 document.addEventListener("click", e => {
@@ -4135,7 +4137,7 @@ cobNav = function(v){
   [["navPed", "cat"], ["navMis", "mis"], ["navCob", "cob"], ["navCli", "cli"], ["navAdm", "adm"]].forEach(([id, k]) => { const b = $(id); if(b) b.setAttribute("aria-current", t === k ? "page" : "false"); });
 };
 $("nav").addEventListener("click", e => { const b = e.target.closest("[data-nav]"); if(!b || b.dataset.nav !== "cli") return; e.stopImmediatePropagation();
-  if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
+  F2.sec = ""; if(VISTA === "clientes"){ F2.det = null; f2Render(); window.scrollTo(0, 0); } else go("clientes"); }, true);
 const _f2Sum = cbSum;
 cbSum = function(){ _f2Sum(); const nx = $("cbNext"), go = $("cbGo"); if(!nx || !go) return; const P = Number((nx.closest(".cbp3w") || {dataset:{}}).dataset.paso) || 1, leyendo = cbCapLeyendo();
   nx.disabled = leyendo || (P === 2 && go.disabled); nx.textContent = leyendo ? "Leyendo las capturas…" : "Continuar"; if(P === 1 && !(CB.caps || []).length) nx.hidden = true; };
@@ -4327,7 +4329,7 @@ async function lpPdf(k){
 /* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
 const F2_CAT = [["aspas", "Aspas de electroventilador", "18 páginas · 2,5 MB · 22 dic 2026"], ["bobinas", "Bobinas", "28 páginas · 2,5 MB · 22 dic 2026"], ["carboneras", "Carboneras", "29 páginas · 6,1 MB · 22 dic 2026"], ["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "36 páginas · 7,5 MB · 18 dic 2026"]];
 const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf?v=" + encodeURIComponent(F2_CAT.find(x => x[0] === k)[2].replace(/[^0-9a-z]/gi, "")), document.baseURI).href;
-function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b><small>${esc(d)}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
+function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b><small>${esc(d.replace(" páginas", " pág."))}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
 async function f2CatComparte(k, btn){
   const c = F2_CAT.find(x => x[0] === k); if(!c) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
   const fin = msg => { btn.disabled = false; btn.textContent = t0; if(m && msg){ m.textContent = msg; m.hidden = false; } };
@@ -5921,6 +5923,8 @@ function v2Cab(){
   const bn = sw.querySelector(".pill"); bn.hidden = !n; bn.textContent = n; sw.children[2].setAttribute("aria-label", "Mis pedidos" + (n ? ", " + n + (n === 1 ? " te espera" : " te esperan") : ""));
   const pn = $("ped2N"); if(pn){ pn.hidden = !n || v === "catalogo" || v === "enviados"; pn.textContent = n; }
   if(raiz) v2Pulgar(sw);
+  const s3 = $("sw3"), rz3 = ve && v === "clientes" && !F2.det;                         // Clientes | Listas y catálogos
+  if(s3){ if(s3.hidden !== !rz3){ s3.hidden = !rz3; delete s3.querySelector(".th").dataset.x; } if(rz3){ t1.hidden = true; [["", 1], ["comp", 2]].forEach(([k, i]) => s3.children[i].setAttribute("aria-pressed", String((F2.sec || "") === k))); v2Pulgar(s3); } }
   const tb = v === "cobros" || v === "admin" ? document.querySelector("#vCob>.seg.tabs.ti4") : null, ver = !!tb && !f1BackEl();
   if(ver){ const ad = v === "admin", B = [...tb.children], h = B.map((b, i) => { const l = b.querySelector(".tlb").textContent, k = b.dataset.k, p = k === "ent" ? v2EntN() : Number((b.querySelector(".pill") || {}).textContent || 0), tx = l === "Mis recibos" ? "Historial" : l;
       return `<button type="button" data-v2="sub" data-i="${i}" aria-pressed="false"${p ? ` aria-label="${esc(tx)}, ${p}"` : ""}>${ad ? b.querySelector("svg").outerHTML : ""}<span>${esc(tx)}</span>${p ? `<b class="pill">${p}</b>` : ""}</button>`; }).join("");
@@ -5947,7 +5951,7 @@ function mvLugar(){
   const v = VISTA || "catalogo"; let k = v, n = 0, o = 0, f = "";
   if(v === "pedido"){ n = 1; if(S.enviado){ k += "/ok"; n = 2; } }
   else if(v === "enviados"){ o = 1; if(P2.det){ k += "/" + P2.det; n = 2; } else if(P2.sal){ k += "/sal"; n = 1; } }
-  else if(v === "clientes"){ if(F2.det){ k += "/" + F2.det; n = 1; } }
+  else if(v === "clientes"){ if(F2.det){ k += "/" + F2.det; n = 1; } else if(F2.sec){ k += "/" + F2.sec; o = 1; } }
   else if(v === "despachos"){ const q = (CA.vista || "") + (TA.vista || ""); if(q){ k += "/" + q; n = 1; } }
   else if(v === "cobros" || v === "admin"){
     const cb = v === "cobros" || AD.tab === "cob";
@@ -6077,6 +6081,7 @@ if(V2){
   document.body.classList.add("v2");
   Object.assign(F1_TIT, { pedido:"Revisar pedido", cobros:"Cobros y devoluciones" });
   $("ttl").insertAdjacentHTML("afterend", `<div id="sw2" class="sw2" role="group" aria-label="Pedidos" hidden><i class="th"></i><button type="button" data-v2="nuevo" aria-pressed="false"><span>Pedido nuevo</span></button><button type="button" data-v2="mis" aria-pressed="false"><span>Mis pedidos</span><b class="pill" hidden></b></button></div>`);
+  $("sw2").insertAdjacentHTML("afterend", `<div id="sw3" class="sw2" role="group" aria-label="Clientes" hidden><i class="th"></i><button type="button" data-v2="cli" aria-pressed="true"><span>Clientes</span></button><button type="button" data-v2="comp" aria-pressed="false"><span>Listas y catálogos</span></button></div>`);
   document.querySelector("header.top .t1").insertAdjacentHTML("afterend", `<div id="sub2" class="sw2 sub2" role="group" aria-label="Secciones" hidden><i class="th"></i></div>`);
   $("nav").insertAdjacentHTML("afterbegin", `<i id="navRaya" aria-hidden="true"></i>`);
   { const p = $("navPed"), m = $("navMis"); p.querySelector("svg").replaceWith(m.querySelector("svg").cloneNode(true)); p.querySelector("span").textContent = "Pedidos"; p.insertAdjacentHTML("beforeend", `<span class="bdg" id="ped2N" hidden></span>`); m.hidden = true; }
@@ -6118,6 +6123,7 @@ if(V2){
     if((b = t.closest('#nav [data-nav="cob"]')) && VISTA === "cobros" && CB.dv && !CB.nota){ CB.dv = null; cobRender(); }
     if((b = t.closest("[data-v2]"))){ const k = b.dataset.v2; e.stopImmediatePropagation();
       if(k === "nuevo") go("catalogo"); else if(k === "mis"){ P2.det = null; P2.sal = false; S.hdel = null; go("enviados"); pedEstados(); }
+      else if(k === "cli" || k === "comp"){ const s = k === "cli" ? "" : k; if((F2.sec || "") === s) window.scrollTo({ top:0, behavior:mvSi() ? "smooth" : "auto" }); else { F2.sec = s; f2Render(); window.scrollTo(0, 0); } }
       else if(k === "sub"){ const o = document.querySelectorAll("#vCob>.seg.tabs.ti4 button")[Number(b.dataset.i)]; if(o) o.click(); window.scrollTo(0, 0); }
       else if(k === "hist"){ CB.tab = "rc"; CB.rc.f = "todos"; CB.rc.q = ""; CB.rc.open = b.dataset.id; cobRender(); rcCarga(); requestAnimationFrame(() => { const r = document.querySelector("#vCob .rcf.ab"); if(r) window.scrollTo(0, Math.max(0, r.getBoundingClientRect().top + window.scrollY - 170)); }); }
       else if(k === "salio") v2Salio(b);
@@ -6142,7 +6148,7 @@ if(V2){
     if((b = t.closest('[data-cb="guardar"]')) && VISTA === "cobros" && CB.dev && !CB.devPago && cbDevHay() && !(CB.dvq && CB.dvq.p)){ e.stopImmediatePropagation(); CB.err = "Elige qué espera el cliente."; const r = $("cbErr"); if(r) r.textContent = CB.err; }
   }, true);
   document.addEventListener("input", e => { const t = e.target; if(t.id === "p2Q"){ P2.q = t.value; $("p2L").innerHTML = p2SalL(); } else if(t.id === "dvQ" && CB.dv){ CB.dv.q = t.value; CB.dv.n = 8; dvPinta(); } else if(t.dataset && t.dataset.dvi && CB.dvq) CB.dvq[t.dataset.dvi] = t.value; });
-  window.addEventListener("resize", () => { ["sw2", "sub2"].forEach(i => { const h = $(i).querySelector(".th"); if(h) delete h.dataset.x; }); delete $("navRaya").dataset.x; v2Cab(); });
+  window.addEventListener("resize", () => { ["sw2", "sw3", "sub2"].forEach(i => { const h = $(i).querySelector(".th"); if(h) delete h.dataset.x; }); delete $("navRaya").dataset.x; v2Cab(); });
   /* 3) hojas y visores: la entrada la hace el estilo (.v2 .hoja…); aquí, la salida */
   const sale = n => { if(!mvSi()) return; const c = mvSinId(n.cloneNode(true)); c.hidden = false; c.inert = true; c.setAttribute("aria-hidden", "true"); c.classList.add("mvo"); if(n.id) c.classList.add("mvo-" + n.id); document.body.append(c); const a = c.animate([{ opacity:1 }, { opacity:0 }], { duration:190, easing:"ease-in", fill:"forwards" }), h = c.firstElementChild; if(h && n.id === "pfH") h.animate([{ transform:"none" }, { transform:"translateY(60px)" }], { duration:190, easing:"ease-in", fill:"forwards" }); a.onfinish = a.oncancel = () => c.remove(); setTimeout(() => c.remove(), 500); };
   ["pfH", "zoom"].forEach(i => { const n = $(i); let ab = !n.hidden; new MutationObserver(() => { if(ab && n.hidden) sale(n); ab = !n.hidden; }).observe(n, { attributes:true, attributeFilter:["hidden"] }); });

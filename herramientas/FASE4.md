@@ -91,7 +91,7 @@ Si una nota se edita después de convertirla, «Por despachar» toma los renglon
 
 ## 4.5 Listas de precios digitales USD y BCV (23 dic 2026)
 **No se guarda ningún PDF.** El teléfono lo arma al tocar «Compartir», así que no puede quedar uno viejo publicado. Tampoco se sube nunca un PDF con precios aquí: el repositorio es público.
-- **Precios y stock**: receptor `?a=f4listas` (bloque 4.5 de `fase4_apps_script.gs`). Lee Holded como mucho cada 2 h y solo si alguien abre Clientes (3 llamadas). Guarda la última lectura buena en las propiedades `LS_*`.
+- **Precios y stock**: receptor `?a=f4listas` (bloque 4.5 de `fase4_apps_script.gs`). Lee Holded como mucho cada 2 h y solo si alguien abre Clientes › Listas y catálogos (3 llamadas). Guarda la última lectura buena en las propiedades `LS_*`.
 - **Qué artículos, orden, secciones, descripción y mínimos**: `listas.json`, que sale del Excel maestro con `python3 herramientas/listas_indice.py <excel>`. Sin precios. Correrlo cuando se agregue, quite o renombre un artículo en el Excel; por un cambio de precio o stock, no.
 - **Frenos**: lectura incompleta o tarifas a medio cambiar no reemplazan la copia buena; un artículo cuyo BCV no cuadra con el USD queda fuera y se avisa por correo.
 - **Antigüedad**: más de 24 h avisa; más de 7 días no deja compartir. La copia del teléfono va cifrada con la llave de la sesión.
