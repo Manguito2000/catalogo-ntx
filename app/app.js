@@ -545,7 +545,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.cx = d.cx || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; cbVivoRepone(); purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.cx = d.cx || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; cbVivoRepone(); purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); setTimeout(avIrPend, 0); return true;
     }catch(e){}
   }
   return false;
@@ -2266,7 +2266,7 @@ async function admCarga(forzar){
   ]);
   admBadge(); if(VISTA === "admin" && !admEscribiendo()) admRender();
 }
-function admAbre(){ admRender(); admCarga(); admVersiones(); }
+function admAbre(){ admRender(); if(!(AVS.irT && Date.now() - AVS.irT < 4000)) admCarga(); admVersiones(); }   // si se llega tocando un aviso, avVa ya está cargando
 /* ¿Falta pegar algún archivo en Apps Script? versiones.json dice lo que debería haber; el receptor, lo que hay. */
 const VERS = { falta:[], t:0 };
 async function admVersiones(){
@@ -2624,7 +2624,7 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "rec") admAcc({ r:id, e:"recibido" }, "Comprobante marcado como recibido");
   else if(k === "norec") admAcc({ r:id, e:"pendiente" }, "Marcado como pendiente otra vez");
 });
-setTimeout(() => { if(S.adm) admCarga(); }, 3000);
+setTimeout(() => { if(S.adm && Date.now() - AD.t > 10000) admCarga(); }, 3000);
 /* Ahorro de llamadas a Holded: ADMIN solo se recarga sola si la pantalla está a la vista Y hubo un toque en los últimos 10 min.
    Si se queda abierta sin tocar, se pausa; al volver a tocarla, recarga de inmediato (si pasaron más de 3 min desde la última carga). */
 const ADIDLE = { t:Date.now(), pausa:false, max:600000 };
@@ -3673,13 +3673,51 @@ function avTono(){
   try{ if(navigator.vibrate && document.hidden) navigator.vibrate(60); }catch(e){}
 }
 
-/* aviso arriba de la pantalla (en cualquier pestaña del portal); al tocarlo va a ADMIN */
+/* (23 dic 2026) Cada aviso lleva a su pantalla de ADMIN (antes abría la última pestaña vista). El destino sale del título; sw.js tiene la
+   misma función (prueba_avisos.js comprueba que digan lo mismo). «hoy» = no tiene pantalla propia. */
+function avDest(ti){ ti = String(ti || "");
+  return /^Cobro de |^Descuento de contado|avisa una diferencia$|(te entregó|te recuerda) una pieza$/.test(ti) ? "cob" : /^Presupuesto /.test(ti) ? "pre" : /^Pedido |^Stock por corregir/.test(ti) ? "ped"
+    : /^Factura fiscal/.test(ti) ? "fac" : /^Comprobante de retención/.test(ti) ? "ret" : /^(Garantía|Devolución) por aprobar/.test(ti) ? "dev" : /^(No alcanza|Nota corregida|No pude corregir) · /.test(ti) ? "cam"
+    : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$/.test(ti) ? "eq" : "hoy"; }
+/* Lleva a la pantalla del aviso. v = { t:destino, ti, tx }; con un solo aviso (ti y tx) busca además su tarjeta y la señala. */
+async function avVa(v){
+  if(!S.adm) return; const t = v.t || "hoy";
+  if(f1Sucio() || (CB.adMul && CB.multi)){ avBanner([{ ti:"Tienes algo a medio llenar", tx:"Guárdalo o ciérralo y toca aquí para ver la novedad.", dest:t }]); AVS.ban = v; return; }   // no se pierde lo escrito
+  CB.ok = null; if(CB.adMul) admMultiCierra(); if(CB.adNota) admNotaCierra();
+  AD.ven = ""; AD.venAbre = false; Object.assign(AD.cb, { pick:false, q:"", q2:"", conf:"", anular:"", corr:"" });      // sin filtros que escondan lo nuevo
+  AD.tab = t === "ret" ? "fac" : t; if(AD.tab === "fac") AD.sub = t === "ret" ? "ret" : "sol"; if(t === "cob") AD.cb.sub = "reg";
+  AVS.irT = Date.now(); AD.gen++; const n = AVS.va = (AVS.va || 0) + 1, sigo = () => n === AVS.va && VISTA === "admin" && AD.tab === (t === "ret" ? "fac" : t);
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(VISTA !== "admin") go("admin"); else { admRender(); window.scrollTo(0, 0); }
+  const pinta = () => { if(sigo()) admRender(); };
+  if(t === "eq") f3EqCarga(); else if(t === "cam") caCarga().then(pinta); else if(t === "dif") taCarga().then(pinta); else if(t === "dev") f5AdmCarga(true);
+  await admCarga(true); if(!v.tx || !sigo()) return;
+  const ks = String(v.tx).split(/[\s()·,]+/).filter(x => /^[A-ZÑ]{1,4}-?\d{2,}$/.test(x));                                  // recibo, pedido o nota
+  if(t === "cob"){
+    const cual = () => { const L = (AD.cb.d && AD.cb.d.cob) || []; return L.find(c => c.rec && ks.indexOf(c.rec) >= 0) || L.find(c => c.nn && ks.indexOf(c.nn) >= 0 && ks.length === 1); };
+    for(let i = 0; AD.cb.cargando && i < 40; i++) await new Promise(ok => setTimeout(ok, 250));
+    let c = cual(); if(!c && sigo()){ await admCobCarga(true); c = cual(); }
+    if(!c || !sigo() || AD.cb.sub !== "reg" || AD.cb.pick || CB.adNota) return;
+    const g = admAgrupa(admCobRegs(AD.cb.d)).find(x => x.indexOf(c) >= 0); AD.cb.sub = !g ? "dif" : admSoloEf(g) ? "ef" : "reg"; admRender();
+  }
+  setTimeout(() => { if(!sigo() || window.scrollY > 40) return;                                                             // si ya está mirando otra cosa, no se le mueve la pantalla
+    const L = [...$("vCob").querySelectorAll("article")]; let e = null; for(const k of ks) if((e = L.find(x => new RegExp("(^|[^A-Z0-9-])" + k + "(?![0-9])").test(x.textContent)))) break;
+    if(e){ e.scrollIntoView({ block:"center" }); if(e.animate) e.animate([{ boxShadow:"0 0 0 3px #e3b341" }, { boxShadow:"0 0 0 3px #e3b341", offset:.6 }, { boxShadow:"0 0 0 3px transparent" }], { duration:2200 }); } }, 450);
+}
+/* Toque en la notificación del teléfono: sw.js manda el destino y además lo deja guardado, por si la app estaba cerrada o dormida. Cada toque se atiende una vez. */
+function avIr(v){ if(!v || !S.adm || v.id === AVS.irId || Date.now() - v.id > 120000) return; AVS.irId = v.id; avVa(v); }
+async function avIrPend(){
+  if(!S.adm || !window.caches) return;
+  try{ const c = await caches.open("ntx-ir"), m = await c.match("ir"); if(!m) return; const v = await m.json(); await c.delete("ir"); avIr(v); }catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden) avIrPend(); });
+/* aviso arriba de la pantalla (en cualquier pestaña del portal); al tocarlo va a la pantalla de esa novedad */
 function avBanner(L){
   let b = $("avBan");
   if(!b){ b = document.createElement("button"); b.id = "avBan"; b.type = "button"; b.setAttribute("role", "status");
-    b.addEventListener("click", () => { b.className = ""; if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); });
+    b.addEventListener("click", () => { b.className = ""; avVa(AVS.ban || { t:"hoy" }); });
     document.body.appendChild(b); }
-  const u = L[L.length - 1];
+  const u = L[L.length - 1], ds = L.map(a => a.dest || avDest(a.ti)); AVS.ban = ds.every(x => x === ds[0]) ? { t:ds[0], ti:L.length > 1 ? "" : u.ti, tx:L.length > 1 ? "" : u.tx } : { t:"hoy" };   // de varias clases: a «Hoy», que las resume
   b.innerHTML = `<span class="avi" aria-hidden="true">${NI.campana}</span><span><b>${esc(L.length > 1 ? L.length + " novedades · " + u.ti : u.ti)}</b><small>${esc(L.length > 1 ? L.slice(0, -1).reverse().slice(0, 2).map(a => a.ti).join(" · ") : u.tx || "")}</small></span>`;
   b.className = "on"; clearTimeout(AVS.tt); AVS.tt = setTimeout(() => { b.className = ""; }, 9000);
 }
@@ -3705,7 +3743,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden && S.a
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
   const d = e.data || {};
   if(d.ntxAviso) avPoll();
-  if(d.ntxIr === "admin" && S.adm){ if(location.hash !== "#admin") location.hash = "#admin"; else admCarga(true); }
+  if(d.ntxIr === "admin"){ if(d.va) avIr(d.va); else if(S.adm) avVa({ t:"hoy" }); }
 });
 
 /* notificaciones push en este teléfono */
