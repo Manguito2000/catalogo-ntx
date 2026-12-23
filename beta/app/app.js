@@ -2266,7 +2266,20 @@ async function admCarga(forzar){
   ]);
   admBadge(); if(VISTA === "admin" && !admEscribiendo()) admRender();
 }
-function admAbre(){ admRender(); admCarga(); }
+function admAbre(){ admRender(); admCarga(); admVersiones(); }
+/* ¿Falta pegar algún archivo en Apps Script? versiones.json dice lo que debería haber; el receptor, lo que hay. */
+const VERS = { falta:[], t:0 };
+async function admVersiones(){
+  if(!S.adm || !SCRIPT_URL || Date.now() - VERS.t < 120000) return; VERS.t = Date.now();
+  let esp, txt;
+  try{ const a = await fetch("versiones.json?" + Date.now(), { cache:"no-store" }); if(!a.ok) return; esp = await a.json();
+    txt = await (await fetch(SCRIPT_URL + "?" + new URLSearchParams({ a:"version", k:S.adm }).toString(), { cache:"no-store", redirect:"follow" })).text(); }
+  catch(e){ VERS.t = 0; return; }                          // sin señal: no se sabe, no se avisa
+  let r = null; try{ r = JSON.parse(txt); }catch(e){}
+  VERS.falta = r && r.estado === "ok" && r.v ? Object.keys(esp).filter(n => r.v[n] !== esp[n]) : ["pedidos"];
+  if(VISTA === "admin" && !admEscribiendo()) admRender();
+}
+const admVersHtml = () => VERS.falta.length ? `<div class="msg"><b>⚠ Falta pegar en Apps Script:</b> ${esc(VERS.falta.join(", "))}.\nDespués: Implementar › Gestionar implementaciones › lápiz › Nueva versión.</div>` : "";
 async function admAcc(ex, msg){
   if(AD.busy) return; AD.busy = true;
   try{ if(admAplica(await admSrv("admacc", ex))) admToast(msg || ""); }catch(e){ AD.err = "Sin conexión: no se guardó. Intenta de nuevo."; }
@@ -2562,7 +2575,7 @@ function admRender(){
   const nF = AD.sol.filter(q => q.est === "pendiente" && admVenOk(q.ven)).length + AD.ret.filter(r => !r.rec && admVenOk(r.ven)).length;
   const tabs = tabsHtml("ad", "Administración", [["hoy", "Hoy", "hoy", 0], ["ped", "Pedidos", "bolsa", nP], ["pre", "Presupuestos", "doc", nQ], ["fac", "Facturas", "factura", nF], ["cob", "Cobros", "cobro", nC]], AD.tab);
   const err = AD.tab === "cob" ? "" : (AD.tab === "fac" ? AD.err : AD.errB) || ""; let h = tabs + (["hoy", "eq", "dem", "desp", "tar", "dif", "cam", "dev", "gar"].indexOf(AD.tab) >= 0 ? "" : admChips()) + (err && ["hoy", "eq", "dem", "desp", "tar", "dif", "cam", "dev", "gar"].indexOf(AD.tab) < 0 ? `<div class="msg">${esc(err)}</div>` : "") + (typeof f3ArribaHtml === "function" ? f3ArribaHtml() : "");
-  h += AD.tab === "hoy" ? admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "dif" ? difAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
+  h += AD.tab === "hoy" ? admVersHtml() + admHoy() : AD.tab === "dem" ? (typeof f4DemHtml === "function" ? f4DemHtml() : "") : AD.tab === "desp" ? (typeof f4DespHtml === "function" ? f4DespHtml(true) : "") : AD.tab === "tar" ? taAdmHtml() : AD.tab === "dif" ? difAdmHtml() : AD.tab === "cam" ? caAdmHtml() : AD.tab === "dev" || AD.tab === "gar" ? (typeof f5AdmHtml === "function" ? f5AdmHtml(AD.tab === "gar") : "") : AD.tab === "eq" ? (typeof f3EqHtml === "function" ? f3EqHtml() : "") : AD.tab === "fac" ? admFacturas() : AD.tab === "cob" ? (typeof f3EntAdmHtml === "function" ? f3EntAdmHtml() : "") + admCobros() : admPedidos(AD.tab === "pre" ? "presupuesto" : "pedido");
   const act = AD.recv ? "Actualizado " + esc(new Date(AD.recv).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })) + " · " : "";
   if(AD.tab !== "hoy") h += `<p class="hint">${act}Se actualiza sola; jala hacia abajo para actualizar.</p>`;
   else h += `<p class="hint">${act}Se actualiza sola cada 3 minutos; jala hacia abajo para actualizar ahora.</p>

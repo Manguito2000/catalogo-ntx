@@ -1,4 +1,5 @@
 // Avisos de administración (2 dic 2026): notificaciones al teléfono de Mango, con tono suave, cada vez que pasa algo que pide su atención
+var VER_avisos = "a7d68713";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // y que antes solo veía abriendo la pestaña ADMIN del portal. Archivo aparte en el mismo proyecto de Apps Script del receptor (sin secretos).
 //
 // Qué avisa (lo mismo que cuenta la insignia de ADMIN, más los dispositivos nuevos). Nunca avisa lo que hizo Mango mismo:
@@ -74,13 +75,13 @@ function avProntoCorre() {
 // Devuelve cuántas novedades encontró. silencio === true: solo las marca como vistas (instalación).
 // (el disparador de cada 5 min pasa un objeto «evento» como primer dato: por eso se compara con true y no basta con «!silencio»)
 function avRevisar(silencio) {
-  if (silencio !== true) { try { avAlmEnvia(); } catch (e) { Logger.log("avisos del almacén: " + (e && e.message || e)); } try { avEquipo(); } catch (e) { Logger.log("avisos al equipo: " + (e && e.message || e)); } }
+  if (silencio !== true) { try { avCopiaDiaria(); } catch (e) { Logger.log("copia diaria: " + (e && e.message || e)); } try { avAlmEnvia(); } catch (e) { Logger.log("avisos del almacén: " + (e && e.message || e)); } try { avEquipo(); } catch (e) { Logger.log("avisos al equipo: " + (e && e.message || e)); } }
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
   try {
     var props = PropertiesService.getScriptProperties(), ahora = Math.floor(Date.now() / 1000), desde = ahora - AV.dias * 86400;
     var vistos = avVistosLee(props);
     var nuevos = [], mira = function (clave, aviso) {
-      var h = sha(clave).slice(0, 10); if (vistos[h]) return; vistos[h] = ahora; if (aviso) nuevos.push(aviso);
+      var h = sha(clave).slice(0, 10); if (vistos[h]) return; vistos[h] = ahora; if (aviso) nuevos.push(aviso); return true;
     };
     avFuentes(desde, mira);
     for (var h in vistos) if (vistos[h] < ahora - (AV.dias + 2) * 86400) delete vistos[h];
@@ -163,6 +164,8 @@ function avFuentes(desde, mira) {
       mira("v:" + f.id, { ti: (ga ? "Garantía" : "Devolución") + " por aprobar · " + avPrim(f.Vendedor), tx: [String(f.Cliente || "Cliente"), f.Nota ? "nota " + f.Nota : "", String(f.Motivo || "").slice(0, 80)].filter(String).join(" · ") });
     });
   });
+  // 6) precios y stock sin actualizarse, y copia diaria sin hacerse (23 dic 2026)
+  prueba(function () { avVigila(mira); });
   // 5) vendedor que pide entrar desde otro dispositivo (la aprobación sigue siendo por el correo)
   prueba(function () {
     var p = PropertiesService.getScriptProperties().getProperties();
@@ -171,6 +174,56 @@ function avFuentes(desde, mira) {
       var v = VENDEDORES[r.tag] || {}; mira("d:" + k, { ti: avPrim(v.nombre || r.tag) + " pide entrar desde otro dispositivo", tx: (r.et || "Dispositivo nuevo") + " · apruébalo o recházalo desde el correo" });
     }
   });
+}
+
+/* ---------- vigilante: la app no debe mostrar datos viejos sin que se note ---------- */
+var AV_DATOS = { url: "https://manguito2000.github.io/catalogo-ntx/datos.json", horas: 5 };
+// Lunes a sábado de 10:30 a 19:00 (los datos se refrescan a las 9:40, 12:40, 15:40 y 18:40). Mira cada 30 min y avisa una vez al día.
+function avVigila(mira, ahora) {
+  ahora = ahora || new Date();
+  var p = Utilities.formatDate(ahora, "America/Caracas", "u HH mm yyyy-MM-dd").split(" "), min = Number(p[1]) * 60 + Number(p[2]), hoy = p[3];
+  var copia = PropertiesService.getScriptProperties().getProperty("COPIA_DIA");
+  if (copia && (Date.parse(hoy) - Date.parse(copia)) / 86400000 >= 3)
+    mira("copia:" + hoy, { ti: "La copia diaria no se está haciendo", tx: "La última copia de la hoja de cobranzas es del " + copia + ". Díselo a Claude." });
+  if (Number(p[0]) === 7 || min < 630 || min >= 1140) return;
+  var c = CacheService.getScriptCache(); if (c.get("AV_DATOS")) return;
+  var r = UrlFetchApp.fetch(AV_DATOS.url + "?" + ahora.getTime(), { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) return;
+  var f = Date.parse(JSON.parse(r.getContentText()).fecha); if (!f) return;
+  c.put("AV_DATOS", "1", 1700);
+  var horas = (ahora.getTime() - f) / 3600000; if (horas <= AV_DATOS.horas) return;
+  var desde = Utilities.formatDate(new Date(f), "America/Caracas", "dd/MM h:mm a");
+  var a = { ti: "Precios y stock atrasados", tx: "La app muestra datos del " + desde + " (hace " + Math.round(horas) + " horas). Pídele a Claude que los refresque." };
+  if (mira("datos:" + hoy, a)) { try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Portal NTX: " + a.ti, a.tx); } catch (e) {} }
+}
+
+/* ---------- copia diaria de la hoja de cobranzas ---------- */
+var AV_COPIA = "Copia Cobranzas NTX ";
+function avCopiaCarpeta() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty("COPIA_DIR");
+  if (id) try { return DriveApp.getFolderById(id); } catch (e) {}
+  var c = DriveApp.createFolder("Copias Cobranzas NTX"); props.setProperty("COPIA_DIR", c.getId()); return c;
+}
+// Una vez al día desde las 8 pm. Guarda 30 días y, para siempre, la del día 1 de cada mes.
+function avCopiaDiaria(forzar, ahora) {
+  ahora = ahora || new Date();
+  var p = Utilities.formatDate(ahora, "America/Caracas", "yyyy-MM-dd HH").split(" "), hoy = p[0];
+  var props = PropertiesService.getScriptProperties(), antes = props.getProperty("COPIA_DIA"), id = props.getProperty("COB_HOJA");
+  if (!id || (!forzar && (Number(p[1]) < 20 || antes === hoy))) return "";
+  props.setProperty("COPIA_DIA", hoy);                                                  // primero: dos revisiones a la vez no hacen dos copias
+  var dir;
+  try { dir = avCopiaCarpeta(); DriveApp.getFileById(id).makeCopy(AV_COPIA + hoy, dir); }
+  catch (e) { if (antes) props.setProperty("COPIA_DIA", antes); else props.deleteProperty("COPIA_DIA"); throw e; }
+  var limite = Utilities.formatDate(new Date(ahora.getTime() - 30 * 86400000), "America/Caracas", "yyyy-MM-dd"), it = dir.getFiles();
+  while (it.hasNext()) {
+    var f = it.next(), n = f.getName(), d = n.slice(AV_COPIA.length);
+    if (n.indexOf(AV_COPIA) === 0 && /^\d{4}-\d\d-\d\d$/.test(d) && d < limite && d.slice(-2) !== "01") f.setTrashed(true);
+  }
+  return AV_COPIA + hoy;
+}
+// Ejecutar UNA vez desde el editor: hace la primera copia y pide los permisos que falten.
+function avCopiaPrueba() {
+  var n = avCopiaDiaria(true);
+  Logger.log(n ? "Listo: quedó «" + n + "» en la carpeta «Copias Cobranzas NTX» de Drive." : "No se hizo: falta la propiedad COB_HOJA.");
 }
 
 /* ---------- lista de avisos y envío ---------- */
