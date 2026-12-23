@@ -55,7 +55,17 @@ def todo(ruta):
         out += d; p += 1
         if ruta == 'contacts' and len(d) < 500: break
     return out
+def seg(v):
+    """fecha de Holded en segundos. Casi siempre es un número; desde el 21 dic 2026 algunos pagos (NE4345) la traen como texto «2026-12-20T23:00:00+00:00» y el refresco se caía."""
+    if v is None or isinstance(v, (int, float)): return v
+    try: return int(float(v))
+    except ValueError: pass
+    try: f = datetime.datetime.fromisoformat(str(v).strip().replace('Z', '+00:00')); return int((f if f.tzinfo else f.replace(tzinfo=datetime.timezone.utc)).timestamp())
+    except ValueError: return None
 prods, conts, notas = todo('products'), todo('contacts'), todo('documents/invoice')
+for n in notas:
+    for k in ('date', 'dueDate'): n[k] = seg(n.get(k))
+    for y in n.get('paymentsDetail') or []: y['date'] = seg(y.get('date'))
 try: presup = todo(f'documents/estimate?starttmp={int(datetime.datetime.now().timestamp()) - 125 * 86400}&endtmp={int(datetime.datetime.now().timestamp()) + 86400}')   # presupuestos recientes: solo para la carpeta digital; si falla, la carpeta va sin ellos
 except Exception as e: presup = []; print('AVISO: no se leyeron los presupuestos:', e)
 API[0] += 1
