@@ -4424,9 +4424,12 @@ async function lpPdf(k){
 /* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
 const F2_CAT = [["aspas", "Aspas de electroventilador", "18 páginas · 2,5 MB · 22 dic 2026"], ["bobinas", "Bobinas", "28 páginas · 2,5 MB · 22 dic 2026"], ["carboneras", "Carboneras", "29 páginas · 6,1 MB · 22 dic 2026"], ["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "36 páginas · 7,5 MB · 18 dic 2026"]];
 const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf?v=" + encodeURIComponent(F2_CAT.find(x => x[0] === k)[2].replace(/[^0-9a-z]/gi, "")), document.baseURI).href;
-function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b><small>${esc(d.replace(" páginas", " pág."))}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
+// Catálogos reservados (23 dic 2026, pedido de Mango): se marcan en la lista y piden confirmar antes de compartir.
+const F2_CONF = { motores:1 };
+function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b>${F2_CONF[k] ? `<small style="color:var(--warn);font-weight:700">⚠ Solo para clientes de absoluta confianza</small>` : ""}<small>${esc(d.replace(" páginas", " pág."))}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
 async function f2CatComparte(k, btn){
-  const c = F2_CAT.find(x => x[0] === k); if(!c) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
+  const c = F2_CAT.find(x => x[0] === k); if(!c) return;
+  if(F2_CONF[k] && !confirm("Este catálogo es reservado: solo para clientes de absoluta confianza.\n\n¿El cliente que lo va a recibir lo es?")) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
   const fin = msg => { btn.disabled = false; btn.textContent = t0; if(m && msg){ m.textContent = msg; m.hidden = false; } };
   const nombre = "Catálogo NTX " + c[1] + ".pdf";
   try{
