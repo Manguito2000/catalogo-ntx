@@ -3787,8 +3787,10 @@ $("vCob").addEventListener("click", e => {
    Con la app abierta a la hora de «desde», sale solo con el tono suave. Vence solo: no hay que borrarlo. */
 const EQ = { L:[], visto:{}, fuera:0, ini:Date.now() };
 try{ EQ.L = JSON.parse(localStorage.getItem("ntx-eq") || "[]") || []; }catch(e){}
+// Avisos con «una_vez» en config.json (23 dic 2026): al tocar «Entendido» no vuelven a salir en ese teléfono.
+try{ EQ.ya = JSON.parse(localStorage.getItem("ntx-eqya") || "{}") || {}; }catch(e){ EQ.ya = {}; }
 const eqBaja = () => fetch("config.json?" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => { EQ.L = j && Array.isArray(j.avisos_equipo) ? j.avisos_equipo : []; try{ localStorage.setItem("ntx-eq", JSON.stringify(EQ.L)); }catch(e){} eqMira(); }).catch(() => {});
-const eqHoy = () => { const t = Date.now(); return EQ.L.concat(EQ.sint ? [EQ.sint] : []).find(a => a && a.id && a.titulo && !EQ.visto[a.id] && t >= Date.parse(a.desde) && t < Date.parse(a.hasta)); };
+const eqHoy = () => { const t = Date.now(); return EQ.L.concat(EQ.sint ? [EQ.sint] : []).find(a => a && a.id && a.titulo && !EQ.visto[a.id] && !EQ.ya[a.id] && t >= Date.parse(a.desde) && t < Date.parse(a.hasta)); };
 /* «Emerson ya llegó al almacén» (16 dic 2026): lo que el almacén marca con «Ya llegué»; sale como un aviso más, con el mismo «Entendido» */
 EQ.sint = null;
 EQ.almDia = "";   // día (Caracas) en que ya se vio el aviso de llegada: ese día no se vuelve a consultar
@@ -3808,7 +3810,7 @@ function eqMira(){
   if(b) b.remove();
   b = document.createElement("div"); b.id = "eqAv"; b.dataset.id = a.id; b.setAttribute("role", "status");
   b.innerHTML = `<span class="avi" aria-hidden="true">${NI.campana}</span><span class="eqt"><b>${esc(a.titulo)}</b>${a.texto ? `<small>${esc(a.texto)}</small>` : ""}</span><button class="mini" type="button">Entendido</button>`;
-  b.querySelector("button").addEventListener("click", () => { EQ.visto[a.id] = 1; eqMira(); });
+  b.querySelector("button").addEventListener("click", () => { EQ.visto[a.id] = 1; if(a.una_vez){ EQ.ya[a.id] = 1; try{ localStorage.setItem("ntx-eqya", JSON.stringify(EQ.ya)); }catch(e){} } eqMira(); });
   document.body.appendChild(b);
   if(Date.parse(a.desde) > EQ.ini) try{ avTono(); }catch(e){}
 }

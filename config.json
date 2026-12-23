@@ -54,7 +54,7 @@
     "*"
   ],
   "_nota_devoluciones": "Vendedores (etiqueta) que ven «Devoluciones y garantías»; [\"*\"] = todos. Se abre a todos cuando el archivo devoluciones_apps_script.gs ya está pegado en Apps Script.",
-  "avisos_equipo": [
+  "avisos_equipo": [{"id": "listas-usd-bcv-2026-12-23", "desde": "2026-12-23T12:00:00-04:00", "hasta": "2027-01-09T00:00:00-04:00", "una_vez": true, "titulo": "Listas de precios USD y BCV", "texto": "La app ya tiene las listas más recientes en USD y BCV. Están en la pestaña Clientes, en «Listas y catálogos»."}, 
     {
       "id": "emerson-va-2026-12-21",
       "desde": "2026-12-19T12:00:00-04:00",
