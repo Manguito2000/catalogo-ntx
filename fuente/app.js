@@ -543,7 +543,7 @@ async function unlock(code){
       S.clientes = (d.cl || []).map(x => ({ id:x[0], n:x[1], t:x[2] || "", k:norm(x[1] + " " + (x[2] || "") + " " + (x[3] || "")) }));
       if(S.cliente && !S.cliente.nuevo && !S.clientes.some(x => x.id === S.cliente.id)){ S.cliente = null; save(); }
       
-      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; cbVivoRepone(); purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
+      S.nt = d.nt || []; S.uz = d.uz || ""; S.cdz = d.cdz || ""; S.hoy = d.hoy || null; S.cx = d.cx || null; S.gar = d.gar || null; S.adm = d.adm || ""; S.ntar = d.ntar || {}; S.prx = d.prx || {}; if(Array.isArray(d.ctas)) CB_CTAS = d.ctas; cbVivoRepone(); purgaSinStock(); codeUI(); renderGrid(); route(); cobBadge(); return true;
     }catch(e){}
   }
   return false;
@@ -2468,11 +2468,12 @@ function admHoy(){
      Con «Mes anterior» elegido se ven las del mes anterior; con los otros periodos, las de este mes. */
   const mA = p === 3 ? 1 : 0, mes = mA ? "mes anterior" : "este mes";
   const pc100 = r => r[10] == null ? 5 : r[10];                                       // % de comisión del vendedor (config.json › comisiones)
+  const exDe = (r, n) => { const x = (S.cx || {})[r[0]]; return !x ? null : x.nota ? { m:x.nota * n, t:"$" + x.nota + " × " + n + (n === 1 ? " nota" : " notas") } : x.mes ? { m:x.mes, t:"$" + x.mes + " fijos del mes" } : null; };   // extras (privados: vienen cifrados en datos.json)
   const C = V.filter(r => r[0] !== "rm" && r[0] !== "sin" && pc100(r) > 0 && Array.isArray(r[9]) && r[9].some(x => x[5] === mA));
-  const vend = r => { const L = r[9].filter(x => x[5] === mA), con = L.filter(x => !x[6]), b = con.reduce((s, x) => s + x[3], 0), pb = con.reduce((s, x) => s + Math.min(x[3], x[4]), 0), np = con.filter(x => x[4] >= 0.01).length, ab = !!AD.fold["com" + r[0]];
+  const vend = r => { const L = r[9].filter(x => x[5] === mA), con = L.filter(x => !x[6]), b = con.reduce((s, x) => s + x[3], 0), pb = con.reduce((s, x) => s + Math.min(x[3], x[4]), 0), np = con.filter(x => x[4] >= 0.01).length, ab = !!AD.fold["com" + r[0]], ex = exDe(r, con.length);
     const notas = L.map(x => { const pen = x[4] >= 0.01;
       return `<div class="hcn${pen ? " pen" : ""}${x[6] ? " sc" : ""}"><span><b>${esc(x[0])}</b><small>${esc(x[1] || "")} · día ${x[2]}</small></span><span class="num"><b>${money(x[3])}</b><small>${x[6] ? "sin comisión" : pen ? "por cobrar " + money(x[4]) : "cobrada"}</small></span><span class="num">${x[6] ? "—" : money(x[3] * pc100(r) / 100)}</span></div>`; }).join("");
-    return `<div class="hcv"><button class="hch" data-ad="fold" data-k="com${esc(r[0])}" aria-expanded="${ab}"><span><b>${esc(r[1])}</b><small>${pc100(r)} % · Base ${money(b)} · ${con.length} ${con.length === 1 ? "nota" : "notas"}${np ? ` · <em>${np} por cobrar</em>` : ""}</small></span><span class="num"><b class="bs">${money(b * pc100(r) / 100)}</b><small>${pb >= 0.01 ? money(pb * pc100(r) / 100) + " aún sin cobrar" : "todo cobrado"}</small></span></button>${ab ? `<div class="hcl"><div class="hcn hd"><span>Nota</span><span>Base</span><span>${pc100(r)} %</span></div>${notas}</div>` : ""}</div>`; };
+    return `<div class="hcv"><button class="hch" data-ad="fold" data-k="com${esc(r[0])}" aria-expanded="${ab}"><span><b>${esc(r[1])}</b><small>${pc100(r)} % · Base ${money(b)}${ex ? " · extra " + money(ex.m) : ""} · ${con.length} ${con.length === 1 ? "nota" : "notas"}${np ? ` · <em>${np} por cobrar</em>` : ""}</small></span><span class="num"><b class="bs">${money(b * pc100(r) / 100 + (ex ? ex.m : 0))}</b><small>${pb >= 0.01 ? money(pb * pc100(r) / 100) + " aún sin cobrar" : "todo cobrado"}</small></span></button>${ab ? `<div class="hcl"><div class="hcn hd"><span>Nota</span><span>Base</span><span>${pc100(r)} %</span></div>${notas}${ex ? `<div class="hcn"><span><b>Extra</b><small>${esc(ex.t)}</small></span><span></span><span class="num">${money(ex.m)}</span></div>` : ""}</div>` : ""}</div>`; };
   const com = `<div class="box"><span class="lbl">Comisiones · ${mes} (sobre la base)</span>${C.length ? C.map(vend).join("") : `<p class="hint">Sin notas de vendedores en el ${mes}.</p>`}
     <p class="hint" style="margin:6px 0 0">Toca un vendedor para ver sus notas; en amarillo las que aún no se cobran. Base en dólares reales. Los clientes «sincomision» se muestran pero no suman.</p></div>`;
   const corte = S.fecha ? new Date(S.fecha).toLocaleString("es-VE", { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }) : "";

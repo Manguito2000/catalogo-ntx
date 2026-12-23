@@ -35,13 +35,18 @@ def previos(V):
 VJ = json.load(open(a.vendedores, encoding='utf-8'))
 CTAS = VJ.get('cuentas') or None
 if not CTAS: CTAS = next((d['ctas'] for d in previos(VJ['v']).values() if d.get('ctas')), None)
+# Extras de comisión por vendedor ({tag: {"nota": $ por nota, "mes": $ fijos al mes}}): privados, van solo en el paquete cifrado de 'rm' (campo "cx"). Igual que las
+# cuentas: salen de "extras" de vendedores.json y, si no viene, se conservan los anteriores. Para cambiarlos: correr con --solo-cuentas y "extras" en vendedores.json.
+# La misma regla está en el archivo «tareas» de Apps Script (TM.extra): si cambia, cambiar los dos.
+EXTRAS = VJ.get('extras')
+if EXTRAS is None: EXTRAS = (previos([v for v in VJ['v'] if v['tag'] == 'rm']).get('rm') or {}).get('cx')
 if a.solo_cuentas:
     assert CTAS, 'vendedores.json no trae "cuentas"'
     P, D = previos(VJ['v']), json.load(open(a.salida, encoding='utf-8'))
     assert len(P) == len(VJ['v']), 'no pude abrir el paquete de: ' + ', '.join(v['tag'] for v in VJ['v'] if v['tag'] not in P)
     blobs = []
-    for v in VJ['v']: d = P[v['tag']]; d['ctas'] = CTAS; blobs.append(cierra(d, v))
-    json.dump(dict(fecha=D.get('fecha'), v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
+    for v in VJ['v']: d = P[v['tag']]; d['ctas'] = CTAS; d.update(cx=EXTRAS) if v['tag'] == 'rm' and EXTRAS else None; blobs.append(cierra(d, v))
+    json.dump(dict(D, v=blobs), open(a.salida, 'w', encoding='utf-8'), separators=(',', ':'))
     print('cuentas puestas:', len(CTAS), '· vendedores', len(blobs)); raise SystemExit
 h = {'Accept': 'application/json'}
 if a.clave_archivo: h['key'] = max(re.findall(r'[A-Za-z0-9]{20,}', open(a.clave_archivo, encoding='utf-8-sig').read()), key=len)
@@ -314,6 +319,7 @@ for v in VJ['v']:
     if v['tag'] == 'rm' and HOY: data['hoy'] = HOY   # tarifa de las notas de todos: ADMIN › Cobros (equivalente BCV en la carpeta y cobro de administración)
     if v['tag'] == 'rm' and GAR: data['gar'] = GAR   # piezas vendidas y costo por código: reporte «Garantías por modelo»
     if CTAS: data['ctas'] = CTAS
+    if v['tag'] == 'rm' and EXTRAS: data['cx'] = EXTRAS
     ucv = {r[0]: UC[r[0]] for r in data['cl'] if r[0] in UC}
     if ucv: data['uz'] = comprime(ucv)
     cdv = {r[0]: CD[r[0]] for r in data['cl'] if r[0] in CD}
