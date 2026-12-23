@@ -4230,7 +4230,7 @@ sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presup
    No hay un PDF guardado que se quede viejo: el teléfono lo arma al tocar «Compartir», con los precios y el stock que da el receptor (?a=f4listas) y
    el índice listas.json (secciones, orden y descripciones del Excel maestro; público, sin precios). La última copia buena queda en el teléfono, cifrada
    con la misma llave de la sesión (NTX_KM), para armar la lista sin señal. Más de 24 h: avisa. Más de 7 días: no deja compartir. */
-const LP_ON = window.NTX_SWU === "beta/sw.js";   // por ahora solo en la versión de prueba; para todos, ponlo en true
+const LP_ON = true;   // para todos desde el 23 dic 2026; en false se ocultan las listas
 const LP = { d:null, i:null, abierto:false, t:0, prom:null, ocu:"", msg:"" }, LPLS = "ntx-listas";
 const LP_VIEJA = 24 * 3600, LP_VENCE = 7 * 86400, LP_FRESCA = 2 * 3600;
 const lpEdad = () => LP.d ? Date.now() / 1000 - LP.d.t : Infinity;

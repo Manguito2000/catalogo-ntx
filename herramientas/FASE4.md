@@ -96,4 +96,4 @@ Si una nota se edita después de convertirla, «Por despachar» toma los renglon
 - **Frenos**: lectura incompleta o tarifas a medio cambiar no reemplazan la copia buena; un artículo cuyo BCV no cuadra con el USD queda fuera y se avisa por correo.
 - **Antigüedad**: más de 24 h avisa; más de 7 días no deja compartir. La copia del teléfono va cifrada con la llave de la sesión.
 - **Pruebas**: `node herramientas/pruebas_pagina/receptor_listas.js` y `python3 herramientas/pruebas_e2e/prueba_listas.py`.
-- **Para todos**: `LP_ON = true` en `fuente/app.js` y `armar.py` (después de pegar fase4 en Apps Script).
+- **Para todos** desde el 23 dic 2026 (`LP_ON = true`).

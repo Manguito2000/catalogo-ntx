@@ -32,7 +32,7 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 | Aprobar o rechazar devoluciones | Admin › Devoluciones; con pago, en la tarjeta de Admin › Cobros | Admin › Hoy › «Te toca a ti» |
 | Estado de cuenta, últimas compras, carpeta de PDF | Clientes | — |
 | Catálogos PDF para compartir | Clientes › Listas y catálogos (`F2.sec = "comp"`, interruptor `#sw3`) | — |
-| Listas de precios USD y BCV para compartir (`lpHtml`, receptor `?a=f4listas`). Hoy solo en `/beta/`: `LP_ON` | Clientes › Listas y catálogos | — |
+| Listas de precios USD y BCV para compartir (`lpHtml`, receptor `?a=f4listas`). Para todos desde el 23 dic 2026 (`LP_ON`) | Clientes › Listas y catálogos | — |
 
 ## Código (todo en `fuente/app.js`, bloque `/*V2*/ … /*FIN-V2*/`; estilos en `fuente/app.html`, mismo nombre)
 * Pedidos: `p2Lista`, `p2DetHtml`, `p2SalHtml`; los pasos salen de `p2X`. Cobros: `dvBuscaHtml` (buscar la nota), `cbFormHtml` (nota cobrada), `dvPregunta` (qué espera el cliente), `cbEntHtml`, `dvHistHtml`.

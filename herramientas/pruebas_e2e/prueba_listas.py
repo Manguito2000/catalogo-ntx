@@ -44,5 +44,5 @@ with sync_playwright() as pw:
         pg.evaluate('o=>{LP.d={t:o.t,p:o.p}}', dict(json.load(open(sys.argv[1])), t=int(time.time())))
         for k in ('usd', 'bcv'): t0 = time.time(); pdf(pg, k, f'{sys.argv[2]}/real_{k}.pdf'); print('   PDF real', k, round(time.time() - t0, 2), 's')
     b.close()
-    b, cx, pg, errs = abre(pw, ''); cli(pg); ok(('Listas de precios' in pg.inner_text('#vCli')) == pg.evaluate('LP_ON'), 'la versión para todos muestra las listas solo si está encendida'); ok(not errs, 'sin errores en la versión para todos: ' + str(errs)); b.close()
+    b, cx, pg, errs = abre(pw, ''); cli(pg); pg.click('#sw3 [data-v2="comp"]'); pg.wait_for_timeout(1500); ok((pg.is_visible('#lpBox [data-lp="usd"]') and pg.is_visible('#lpBox [data-lp="bcv"]') and 'listas de precios' in pg.inner_text('#vCli').lower()) == pg.evaluate('LP_ON'), 'la versión para todos muestra las listas solo si está encendida'); ok(not errs, 'sin errores en la versión para todos: ' + str(errs)); b.close()
 print('RESULTADO:', 'todo bien' if not fallas else fallas); sys.exit(bool(fallas))
