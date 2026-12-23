@@ -78,16 +78,34 @@ function avRevisar(silencio) {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return 0;
   try {
     var props = PropertiesService.getScriptProperties(), ahora = Math.floor(Date.now() / 1000), desde = ahora - AV.dias * 86400;
-    var vistos = {}; try { vistos = JSON.parse(props.getProperty("AV_VISTOS") || "{}"); } catch (e) {}
+    var vistos = avVistosLee(props);
     var nuevos = [], mira = function (clave, aviso) {
       var h = sha(clave).slice(0, 10); if (vistos[h]) return; vistos[h] = ahora; if (aviso) nuevos.push(aviso);
     };
     avFuentes(desde, mira);
     for (var h in vistos) if (vistos[h] < ahora - (AV.dias + 2) * 86400) delete vistos[h];
-    props.setProperty("AV_VISTOS", JSON.stringify(vistos));
+    avVistosGuarda(props, vistos);
     if (silencio !== true && nuevos.length) avEmite(nuevos);
     return nuevos.length;
   } finally { lock.releaseLock(); }
+}
+// Lo ya avisado se reparte en varias propiedades: Google solo admite unos 9 KB en cada una (AV_VISTOS, AV_VISTOS_1, …).
+function avVistosLee(props) {
+  var v = {};
+  for (var i = 0; i < 10; i++) {
+    var s = props.getProperty("AV_VISTOS" + (i ? "_" + i : "")); if (!s) break;
+    try { var o = JSON.parse(s); for (var k in o) v[k] = o[k]; } catch (e) {}
+  }
+  return v;
+}
+function avVistosGuarda(props, v) {
+  var ks = Object.keys(v).sort(function (a, b) { return v[b] - v[a]; });
+  for (var i = 0; i < 10; i++) {
+    var nombre = "AV_VISTOS" + (i ? "_" + i : ""), parte = ks.slice(i * 300, (i + 1) * 300);
+    if (!parte.length && i) { if (props.getProperty(nombre)) props.deleteProperty(nombre); continue; }
+    var o = {}; parte.forEach(function (k) { o[k] = v[k]; });
+    props.setProperty(nombre, JSON.stringify(o));
+  }
 }
 var avEsYo = function (tag, nombre) { var t = String(tag || "").toLowerCase(), n = String(nombre || "").toLowerCase(); return t === "rm" || n.indexOf("mango") === 0 || n.indexOf("reinhard") === 0; };
 var avPrim = function (s) { return String(s || "").replace(/\s*\(.*\)$/, "").trim(); };

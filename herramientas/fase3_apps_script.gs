@@ -127,8 +127,9 @@ function f3Convertir(q) {
     if (!so || so.id !== id) return { estado: "error", msg: "No encontré el pedido en Holded." };
     if (Number(so.status) !== 0) return { estado: "error", msg: "El pedido " + so.docNumber + " ya no está abierto en Holded." };
     var ahora = Math.floor(Date.now() / 1000), num = String(so.docNumber || "").toLowerCase();
-    var ya = pdGet("documents/invoice?starttmp=" + (ahora - 75 * 86400) + "&endtmp=" + (ahora + 86400)).filter(function (n) {
-      return (n.from || {}).id === id || (n.tags || []).indexOf(num) >= 0; })[0];
+    var buscaNota = function () { return pdGet("documents/invoice?starttmp=" + (ahora - 75 * 86400) + "&endtmp=" + (ahora + 86400)).filter(function (n) {
+      return (n.from || {}).id === id || (n.tags || []).indexOf(num) >= 0; })[0]; };
+    var ya = buscaNota();
     if (ya) return { estado: "ya", msg: "El pedido " + so.docNumber + " ya tiene la nota " + ya.docNumber + ".", nota: ya.docNumber, notaId: ya.id };
     if (so.contact === PD.nuevo) return { estado: "error", msg: "Es de CLIENTE NUEVO: crea su ficha y cámbiala en el pedido antes de convertirlo." };
     var P = pdProductos(true), u = {}, falta = [], cortas = [], sinFicha = false;
@@ -153,8 +154,17 @@ function f3Convertir(q) {
     var r = f3V2("post", "documents/convert", { source_type: "salesorder", source_id: id, target_type: "invoice", date: f3Hoy(0), due_date: f3Hoy(dias),
       description: so.desc ? String(so.desc) : null, draft: ens });
     var nid = r.datos && (r.datos.id || (r.datos.data || {}).id);
-    if (!(r.codigo === 200 || r.codigo === 201) || !nid) return { estado: "error", msg: "Holded no convirtió el pedido (respondió " + r.codigo + (r.datos && r.datos.message ? ": " + r.datos.message : "") + "). Conviértelo en Holded." };
+    var perdida = false;
+    if (!(r.codigo === 200 || r.codigo === 201) || !nid) {
+      // (23 dic 2026) Si la respuesta se perdió, la nota pudo haberse creado: se busca antes de pedir que la haga a mano
+      var dudoso = r.codigo === 0 || r.codigo === 200 || r.codigo === 201 || r.codigo === 429 || r.codigo >= 500, hallada = null;
+      if (dudoso) { try { Utilities.sleep(4000); hallada = buscaNota(); } catch (eB) {} }
+      if (hallada) { nid = hallada.id; perdida = true; }
+      else if (dudoso) return { estado: "error", msg: "Holded no confirmó si la nota se creó (respondió " + r.codigo + "). NO la hagas a mano todavía: espera un minuto y toca «Convertir» otra vez (si ya existe, te lo dice)." };
+      else return { estado: "error", msg: "Holded no convirtió el pedido (respondió " + r.codigo + (r.datos && r.datos.message ? ": " + r.datos.message : "") + "). Conviértelo en Holded." };
+    }
     var n = pdGet("documents/invoice/" + nid), avisos = [], quitadas = [];
+    if (perdida) avisos.push("La respuesta de Holded se perdió, pero la nota sí se creó.");
     if (cortas.length && sin) {                                                      // quita de la nota las líneas sin stock (con relectura y marcha atrás)
       var rq = f3QuitaLineas(nid, n, quitan, ens);
       if (!rq.ok) return { estado: "error", msg: rq.msg };
