@@ -20,7 +20,7 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 |---|---|---|
 | Armar un pedido (piezas, precios, stock) | Pedidos › Pedido nuevo | Clientes › «Hacer un pedido», «Repetir»; Mis pedidos › «Continuar» |
 | Cómo va un pedido · guardados sin enviar · anulados | Pedidos › Mis pedidos (una sola lista) | «Ver mis pedidos» al enviar |
-| Anular un pedido que aún no es nota (el vendedor) | Mis pedidos › el pedido › «Anular pedido» (`p2Anula`, receptor `?a=pdanula`). Hoy solo en `/beta/`: `ANU_ON` | — |
+| Anular un pedido que aún no es nota (el vendedor) | Mis pedidos › el pedido › «Anular pedido» (`p2Anula`, receptor `?a=pdanula`). Para todos desde el 23 dic 2026 (`ANU_ON`) | — |
 | Anular un pedido que ya no va (administración) | Admin › Pedidos › ⋯ › «Anular pedido» (`admAnula`, `?a=bacc&e=anular`) | — |
 | «Ya lo retiré» | Mis pedidos (tarjeta con «Listo» y detalle) | — |
 | «Ya salió» | Almacén › Por despachar | Admin › Hoy › Por despachar; Admin › Pedidos, en el aviso «Nota creada» |

@@ -6,7 +6,7 @@ def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + t)
     if not c: fallas.append(t)
 def srv(**q): return json.loads(urllib.request.urlopen(M + urllib.parse.urlencode(q)).read())
-def abre(pw, ruta='beta/', w=390):
+def abre(pw, ruta='', w=390):
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = b.new_context(viewport={'width': w, 'height': 844}, is_mobile=True, has_touch=True).new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(12000)
     pg.goto(BASE + ruta); pg.fill('#accCod', 'PRUEBA-AAAA-BBBB-CCCC'); pg.click('#accBtn'); pg.wait_for_selector('#grid .cd'); pg.wait_for_timeout(1500); pg.evaluate("document.getElementById('bienvOk').click()")
@@ -31,6 +31,6 @@ with sync_playwright() as pw:
     ok(pg.evaluate('document.documentElement.scrollWidth-document.documentElement.clientWidth') == 0, 'cabe en un teléfono angosto'); b.close()
     srv(a='_v2', v=2); b, pg, errs = abre(pw); det(pg, 'v1') if pg.locator('.p2o[data-id="v1"]').count() else pg.evaluate("S.misSrv.push({id:'q',ts:Date.now()/1000,est:'holded',doc:'SO1',total:5,cliente:'X',tipo:'pedido',tarifa:'USD',lin:'2 MT1',obs:'',nota:'',bor:0});P2.det='q';renderEnv()")
     ok(pg.locator(B).count() == 0, 'con el receptor sin instalar, no hay botón'); b.close()
-    srv(a='_v2', v=1); b, pg, errs = abre(pw, ''); pg.evaluate("S.misSrv.push({id:'q',ts:Date.now()/1000,est:'holded',doc:'SO1',total:5,cliente:'X',tipo:'pedido',tarifa:'USD',lin:'2 MT1',obs:'',nota:'',bor:0});P2.det='q';renderEnv()"); pg.wait_for_timeout(300)
-    ok('SO1' in pg.inner_text('#vEnv') and pg.locator(B).count() == 0, 'la versión para todos no lo muestra'); b.close()
+    srv(a='_v2', v=1); b, pg, errs = abre(pw, 'beta/'); pg.evaluate("S.misSrv.push({id:'q',ts:Date.now()/1000,est:'holded',doc:'SO1',total:5,cliente:'X',tipo:'pedido',tarifa:'USD',lin:'2 MT1',obs:'',nota:'',bor:0});P2.det='q';renderEnv()"); pg.wait_for_timeout(300)
+    ok('SO1' in pg.inner_text('#vEnv') and pg.locator(B).count() == 1, 'la versión de prueba también lo muestra'); b.close()
 print('RESULTADO:', 'todo bien' if not fallas else fallas); sys.exit(bool(fallas))

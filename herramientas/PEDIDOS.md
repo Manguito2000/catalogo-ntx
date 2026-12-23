@@ -78,11 +78,11 @@ Hoy Mango convierte a mano y cumple a mano lo que piden las notas de los vendedo
 - Si la nota no se puede interpretar con seguridad, preguntar a Mango antes de emitir.
 - Stock regularizado el 21 nov 2026 por esta causa: NE4262 (A612 −1, MT1 −2) y NE4256 (C251A −10, C128A −8), con la descripción «NEXXXX CLIENTE FECHA - Regularización: línea facturada no descontada», fechados el día de la nota.
 
-## Anular un pedido desde la app (19 dic 2026, en prueba)
+## Anular un pedido desde la app (19 dic 2026)
 - `?a=pdanula&cod&d&id=<pid>` → `{estado:"ok", doc}` | `{estado:"nota"|"error"|"no", msg}`. Solo pedidos del propio vendedor, abiertos y sin nota; los presupuestos no. Cancela con API v2 (`sales-orders/<id>/cancel`), relee y anota «anulado» en la hoja. Avisa a administración (notificación y correo).
 - `?a=misped` trae `anu:1`: sin eso (receptor viejo) la app no muestra el botón.
 - Instalar: reemplazar el archivo «pedidos», ejecutar `probarAnular` (no cancela nada; dice si la clave HOLDED_KEY_V2 tiene permiso de pedidos de venta) y publicar versión nueva.
-- Para pasarlo a todos: `const ANU_ON = true` en `fuente/app.js` y `armar.py` (con y sin `--beta`).
+- Para todos desde el 23 dic 2026 (`ANU_ON = true`).
 - Pruebas: `node herramientas/anular_pruebas.js` y `herramientas/pruebas_e2e/prueba_anular.py`.
 
 ### Desde ADMIN (20 dic 2026, para todos en cuanto el receptor esté instalado)

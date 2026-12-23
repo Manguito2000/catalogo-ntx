@@ -5661,7 +5661,7 @@ document.addEventListener("click", e => { if(e.target.closest('[data-act="salir"
    · COBROS Y DEVOLUCIONES: Pendientes · Por entregar (efectivo y piezas) · Historial (recibos y devoluciones). Única puerta para devolver, también de notas cobradas.
    · TRANSICIONES (MV): al cerrar una página o pestaña, la pantalla se retira y entra la otra; la tarjeta que se resuelve dice qué pasó, se cierra y las demás suben.
    Todo va dentro de «if(V2)»: si V2 es falso, nada de esto existe para los vendedores. */
-const ANU_ON = window.NTX_SWU === "beta/sw.js";   // «Anular pedido»: por ahora solo en la versión de prueba; para todos, ponlo en true
+const ANU_ON = true;   // «Anular pedido» del vendedor: para todos desde el 23 dic 2026
 const P2 = { anu:"", anuB:false, anuE:"", det:null, sal:false, q:"", ult:"catalogo", s:{}, mio:{} };
 const V2_IC = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const V2_SIG = V2_IC('<path d="M9 5l7 7-7 7"/>'), V2_DEV = V2_IC('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'), V2_OK = V2_IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), V2_LUPA = V2_IC('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>');
