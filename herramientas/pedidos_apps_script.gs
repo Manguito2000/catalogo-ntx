@@ -44,7 +44,8 @@ var PD = {
   hechosDias: 7, presVence: 15,            // bandeja: hechos visibles 7 días; presupuestos vencidos a los 15
   revisarDias: 3,                          // solo se corrigen notas de los últimos 3 días...
   piso: 1794783600, pisoHasta: 1796097600, // ...salvo la primera vez: hasta el 1 dic 2026 se revisan también las notas desde el 16 nov (NE4248, NE4254, NE4258…)
-  enviarSolo: true, corregirVencimiento: true
+  enviarSolo: true, corregirVencimiento: true,
+  exigeDisp: Date.UTC(2027, 0, 4, 4)     // desde el 4 ene 2027 (hora de Caracas) un pedido sin teléfono aprobado queda por revisar
 };
 var PD_COLS = ["Recibido", "Vendedor", "Cliente", "Tipo", "Tarifa", "Desc %", "Contado", "Líneas", "Nota", "Estado", "Documento", "Total", "Observación",
   "ts", "tag", "pid", "docId", "clienteId", "intentos", "ref"];
@@ -84,41 +85,68 @@ function pdRuta0(q) {
     var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
     return pdAnula(tag, String(q.id || ""));
   }));
-  if (!q.a && q.p && q.fmt === "json") return json(pdSeguro(function () { return pdRecibirJson(String(q.p)); }));   // envío desde la app, sin abrir pestaña
-  if (!q.a && q.p) return pdRecibir(String(q.p));
+  if (!q.a && q.p && q.fmt === "json") return json(pdSeguro(function () { return pdRecibirJson(String(q.p), q); }));   // envío desde la app, sin abrir pestaña
+  if (!q.a && q.p) return pdRecibir(String(q.p), q);
   return null;
 }
 function pdSeguro(f) { try { return f(); } catch (e) { return { estado: "error", msg: String(e.message || e) }; } }
 
 /* ---------- 1) pedido que llega del portal ---------- */
-function pdRecibir(p) {
-  var x = pdNucleo(p);
+function pdRecibir(p, q) {
+  var x = pdNucleo(p, q);
   if (x.err) return pagina(x.err[0], x.err[1]);
   return pdPagina(x.d, x.r);
 }
 // Envío desde la app (fetch con &fmt=json): mismo trabajo que pdRecibir; responde {estado, doc, total, obs, cliente}. Repetir el envío no duplica (mismo id).
-function pdRecibirJson(p) {
-  var x = pdNucleo(p);
+function pdRecibirJson(p, q) {
+  var x = pdNucleo(p, q);
   if (x.err) return { estado: "error", msg: x.err[0] + ". " + x.err[1] };
   return { estado: x.r.estado, doc: x.r.doc || "", total: x.r.total || 0, obs: x.r.obs || "", cliente: x.r.cliente || "" };
 }
-function pdNucleo(p) {
+/* Quién puede meter un pedido (23 dic 2026): el vendedor no bloqueado y desde un teléfono aprobado. La app manda cod y d igual que para los cobros.
+   Las versiones viejas de la app no los mandan: hasta PD.exigeDisp se aceptan; después quedan «por revisar» (nunca se pierden). */
+function pdVeto(tag, q) {
+  if (!tag || tag === "rm") return "";
+  if (typeof estado === "function" && estado(tag).bloq) return "Vendedor bloqueado: no se creó en el sistema.";
+  if (q && (q.d || Date.now() >= PD.exigeDisp) && !vendedorDe(q)) return "Enviado desde un teléfono no autorizado (o con la app sin actualizar): no se creó en el sistema.";
+  return "";
+}
+function pdBusca(h, pid) { return pdFilas(h, PD_COLS).filter(function (x) { return String(x.pid) === String(pid); })[0]; }
+function pdYaEsta(x) { return { estado: String(x.Estado), doc: String(x.Documento || ""), total: Number(x.Total) || 0, obs: String(x["Observación"] || ""), cliente: String(x.Cliente || ""), tag: String(x.tag || "") }; }
+function pdAnota(h, d, r, p) {                                                        // completa la fila que se anotó antes de llamar a Holded
+  var x = pdBusca(h, d.id), fi = pdFilaPedido(d, r, p);
+  if (!x) return h.appendRow(pdFila(PD_COLS, fi));
+  pdPon(h, PD_COLS, x.fila, { "Estado": r.estado, "Documento": fi["Documento"], "Total": fi["Total"], "Observación": fi["Observación"], "docId": fi["docId"],
+    "Cliente": fi["Cliente"], "Vendedor": fi["Vendedor"], "tag": fi["tag"] });
+}
+function pdNucleo(p, q) {
   if (!/^[A-Za-z0-9_-]{20,6000}$/.test(p)) return { err: ["No llegó ningún pedido", "Vuelve al catálogo y envíalo de nuevo."] };
   var d = pdDecodificar(p);
   if (!d || !d.id) return { err: ["No se pudo leer el pedido", "Envíalo por WhatsApp desde el catálogo."] };
+  var tag = pdTag(d.k), veto = pdVeto(tag, q), o = pdOrden(d);
+  var antes = function (estado, obs) { return { estado: estado, obs: obs, tag: tag, vend: tag ? pdNombre(tag) : "", cliente: o.cn ? "CLIENTE NUEVO: " + o.cn : o.nm }; };
   var lock = LockService.getScriptLock(), r, nuevo = false;
   if (!lock.tryLock(30000)) {                                                          // muy ocupado: queda en cola y lo pasa pdCiclo
-    r = { estado: "cola", obs: "Recibido con el sistema ocupado; se pasa solo en unos minutos.", tag: pdTag(d.k) };
-    pdHoja("Pedidos", PD_COLS).appendRow(pdFila(PD_COLS, pdFilaPedido(d, r, p)));
+    var hb = pdHoja("Pedidos", PD_COLS), ya = pdBusca(hb, d.id);
+    if (ya) return { d: d, r: pdYaEsta(ya) };                                          // ya estaba anotado: no se anota dos veces
+    r = veto ? antes("revisar", veto) : antes("cola", "Recibido con el sistema ocupado; se pasa solo en unos minutos.");
+    hb.appendRow(pdFila(PD_COLS, pdFilaPedido(d, r, p)));
     pdMisBorra(r.tag);
     return { d: d, r: r };
   }
   try {
-    var h = pdHoja("Pedidos", PD_COLS), prev = pdFilas(h, PD_COLS).filter(function (x) { return String(x.pid) === String(d.id); })[0];
-    if (prev) r = { estado: String(prev.Estado), doc: String(prev.Documento), total: Number(prev.Total) || 0, obs: String(prev["Observación"]), cliente: String(prev.Cliente || "") };
+    var h = pdHoja("Pedidos", PD_COLS), prev = pdBusca(h, d.id);
+    if (prev) r = pdYaEsta(prev);
     else {
-      r = pdProcesar(d); nuevo = true;
+      nuevo = true;
+      // Primero se anota y después se crea en Holded: si algo se corta a mitad de camino, pdCiclo ve la fila «en cola», la busca en Holded por su «Ref» y no la duplica.
+      r = veto ? antes("revisar", veto) : antes("cola", "Recibido; pasando al sistema.");
       h.appendRow(pdFila(PD_COLS, pdFilaPedido(d, r, p)));
+      if (typeof SpreadsheetApp !== "undefined") SpreadsheetApp.flush();
+      if (!veto) {
+        r = pdProcesar(d);
+        try { pdAnota(h, d, r, p); } catch (eA) { Logger.log("No pude completar la fila del pedido " + d.id + ": " + eA.message); }   // queda «en cola» y pdCiclo la completa
+      }
     }
   } finally { lock.releaseLock(); }
   if (nuevo) { pdMisBorra(r.tag); try { cgBorra("PD_BANDEJA"); } catch (e0) {} try { pdCorreo(d, p, r); } catch (e) {} }   // el pedido nuevo aparece de inmediato en ADMIN
@@ -423,6 +451,7 @@ function pdReintentar() {
     var d = pdDecodificar(String(x.ref)); if (!d) return;
     var ya = recientes.filter(function (y) { return String(y.notes || "").indexOf("Ref " + d.id) >= 0; })[0];
     var r = ya ? { estado: "holded", doc: ya.docNumber, docId: ya.id, total: Math.round(Number(ya.total) * 100) / 100, obs: "Creado en Holded (confirmado al reintentar).", tag: pdTag(d.k), vend: pdNombre(pdTag(d.k)), cliente: ya.contactName }
+      : pdVeto(pdTag(d.k)) ? { estado: "revisar", obs: pdVeto(pdTag(d.k)), tag: pdTag(d.k), vend: pdNombre(pdTag(d.k)), cliente: String(x.Cliente || "") }
       : pdProcesar(d), fi = pdFilaPedido(d, r, String(x.ref));
     pdPon(h, PD_COLS, x.fila, { "Estado": r.estado, "Documento": fi["Documento"], "Total": fi["Total"], "Observación": fi["Observación"], "docId": fi["docId"],
       "Cliente": fi["Cliente"], "Vendedor": fi["Vendedor"], "tag": fi["tag"], "intentos": (Number(x.intentos) || 1) + 1 });
@@ -432,7 +461,14 @@ function pdReintentar() {
 }
 
 // Revisa las notas (facturas NE) que salieron de un pedido o presupuesto en los últimos días
+// Una sola revisión a la vez: si el reloj y «Convertir» la piden juntos, la segunda se salta (lo que falte entra en la siguiente vuelta).
 function pdRevisarNotas(seco) {
+  if (seco) return pdRevisarNotas0(true);
+  var c = CacheService.getScriptCache(); if (c.get("PD_REVISANDO")) return "revisión de notas ya en curso";
+  c.put("PD_REVISANDO", "1", 360);
+  try { return pdRevisarNotas0(false); } finally { c.remove("PD_REVISANDO"); }
+}
+function pdRevisarNotas0(seco) {
   var ahora = Math.floor(Date.now() / 1000), desde = ahora - (PD.revisarDias + 1) * 86400;
   if (ahora < PD.pisoHasta) desde = Math.min(desde, PD.piso);
   var notas = pdGet("documents/invoice?starttmp=" + desde + "&endtmp=" + (ahora + 86400) + "&sort=created-desc");

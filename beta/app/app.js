@@ -174,7 +174,9 @@ function ref(o){
   return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 const waHref = o => "https://wa.me/?text=" + encodeURIComponent(orderText(o));
-const sendHref = o => SCRIPT_URL ? SCRIPT_URL + "?p=" + ref(o) : waHref(o);
+// El receptor comprueba que el pedido salga de un teléfono aprobado (mismo código y dispositivo que los cobros)
+function pdAut(){ let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){} return cod && d ? "&" + new URLSearchParams({ cod, d }).toString() : ""; }
+const sendHref = o => SCRIPT_URL ? SCRIPT_URL + "?p=" + ref(o) + pdAut() : waHref(o);
 function buildOrder(){
   const lines = cartLines();
   const now = new Date().toISOString();
@@ -4016,7 +4018,7 @@ sendHint = function(){ const h = _f1SendHint(); return S.rcv2 && /^Al enviar se 
 document.addEventListener("input", () => { if(!S.rcv2) return; const x = $("sendA"); if(x && x.tagName === "BUTTON") x.disabled = !canSend(); });
 async function f1Manda(o){
   let j = null;
-  try{ const r = await fetch(SCRIPT_URL + "?p=" + o.ref + "&fmt=json", { cache:"no-store", redirect:"follow" }); j = JSON.parse(await r.text()); }
+  try{ const r = await cbFetch(SCRIPT_URL + "?p=" + o.ref + "&fmt=json" + pdAut(), { cache:"no-store", redirect:"follow" }, 90000); j = JSON.parse(r.text); }
   catch(e){ return { e:"local" }; }                                              // sin señal (o el servidor no respondió): queda en cola
   if(j && (j.estado === "holded" || j.estado === "cola" || j.estado === "revisar")){
     o.estado = "srv"; o.sv = { est:j.estado, doc:j.doc || "", total:Number(j.total) || o.total, obs:j.estado === "revisar" ? String(j.obs || "") : "" }; delete o.ref; pedGuarda();
