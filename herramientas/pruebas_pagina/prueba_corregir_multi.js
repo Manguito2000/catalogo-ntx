@@ -14,7 +14,7 @@ const u = X.cbColapsa(X.cbCobros())[0]; si("pago unido", u.unido); si("Corregir 
 X.CB.cobros[0].est = "confirmado"; X.CB.cobros[1].est = "confirmado"; si("confirmado: sin Corregir", !/data-cb="edit"/.test(X.cbAcc(X.cbColapsa(X.cbCobros())[0]))); X.CB.cobros[0].est = "cobrado"; X.CB.cobros[1].est = "cobrado";
 // abrir la corrección
 let anul = [], env = [];
-ctx.cbSrv = async (a, q) => { anul.push([a, q]); if(a === "anular") return { estado: "ok", cobros: [] }; return {}; };
+ctx.cbSrv = async (a, q) => { anul.push([a, q]); if(a === "anular") return { estado: "ok", cobros: [] }; if(a === "cobros") return { estado: "ok", cobros: X.CB.cobros.slice() }; return {}; };
 ctx.cbEnviar = async o => { env.push(o); return { ok: true, cobro: Object.assign({}, o, { rec: "R-10", est: "cobrado" }) }; };
 require("vm").runInContext("cbSrv = globalThis.cbSrv; cbEnviar = globalThis.cbEnviar; cbCapGuarda = function(){}; cbCapTrae = async function(){}; cbSigRec = function(){ return 'R-10'; };", ctx);
 X.cbMultiEdita(X.CB.cobros[0]);

@@ -554,7 +554,7 @@ async function bootVend(){
   S.rol = saved ? "cargando" : "sincodigo"; try{ S.pedidos = JSON.parse(localStorage.getItem(LSE) || "[]") || []; }catch(e){ S.pedidos = []; }
   cargaEspera();
   /* los pedidos enviados se borran solos de esta lista a los 7 días */
-  { const lim = Date.now() - 7 * 864e5, n0 = S.pedidos.length; S.pedidos = S.pedidos.filter(o => !(Date.parse(o.creado) < lim)); if(S.pedidos.length !== n0){ try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} } }
+  { const lim = Date.now() - 7 * 864e5, n0 = S.pedidos.length; S.pedidos = S.pedidos.filter(o => !(Date.parse(o.creado) < lim) || (o.estado === "cola" && o.ref) || o.estado === "error"); if(S.pedidos.length !== n0){ try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos)); }catch(_){} } }
   codeUI(); route();
   /* precios, stock, clientes y cuentas: datos.json (cifrado por vendedor). La portada ya lo bajó y abrió al entrar (window.NTX_D0). */
   if(window.NTX_D0 && Array.isArray(window.NTX_D0.lista)) VENDS = window.NTX_D0.lista;
@@ -1134,22 +1134,33 @@ const cbFecha2 = f => { const d = new Date(f + "T12:00:00"); return isNaN(d) ? f
 /* la captura se sube a administración después de guardar el cobro (cola en el teléfono: si no hay señal, se intenta luego) */
 async function cbCapGuarda(id, rec, f, i, gr){
   i = i || 0;
-  try{ const a = await cbArchivo(f, 1400, .75); CB.capCola = (CB.capCola || []).filter(x => !(x.id === id && (x.i || 0) === i)).concat([{ id, i, rec, tipo:a.tipo, b64:a.b64, n:0, gr:gr || "" }]); cbSave(); }catch(e){}
+  try{ const a = await cbArchivo(f, 1400, .75); CB.capCola = (CB.capCola || []).filter(x => !(x.id === id && (x.i || 0) === i)).concat([{ id, i, rec, tipo:a.tipo, b64:a.b64, n:0, gr:gr || "" }]); cbSave(); }
+  catch(e){ CB.avisos.push("No se pudo preparar la captura del recibo " + rec + ". Adjúntala de nuevo o mándala por WhatsApp."); }
   CB.capNueva = true; cbCapFlush();
+}
+/* (23 dic 2026) Todo envío tiene un tope de espera: con señal mala no se queda esperando para siempre. */
+async function cbFetch(url, op, ms){
+  const ac = window.AbortController ? new AbortController() : null, t = setTimeout(() => ac && ac.abort(), ms || 60000);
+  try{ const res = await fetch(url, Object.assign({}, op, ac ? { signal:ac.signal } : {})); const txt = await res.text(); return { status:res.status, text:txt }; }
+  finally{ clearTimeout(t); }
 }
 async function cbCapFlush(){
   if(CB.capSub || !(CB.capCola || []).length) return; CB.capSub = true; CB.capNueva = false;
   let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
+  try{
   for(const it of CB.capCola.slice()){
     if(CB.cola.some(o => (o.id === it.id || (it.gr && o.gr === it.gr)) && o.est === "cola")) continue;           // el cobro (o alguna nota del mismo pago) aún no llegó al receptor
+    if(it.sig > Date.now()) continue;
     let r = null;
-    try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"cap", cod, d, k:S.adm || "", x:{ id:it.id, i:it.i || 0 }, tipo:it.tipo, b64:it.b64 }) }); r = JSON.parse(await res.text()); }
+    try{ const res = await cbFetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"cap", cod, d, k:S.adm || "", x:{ id:it.id, i:it.i || 0 }, tipo:it.tipo, b64:it.b64 }) }, 90000); r = JSON.parse(res.text); }
     catch(e){ break; }                                                              // sin conexión: se intenta luego
     const fuera = () => { CB.capCola = CB.capCola.filter(x => !(x.id === it.id && (x.i || 0) === (it.i || 0))); };
     if(r && r.estado === "ok"){ fuera(); const c = (CB.cobros || []).find(x => x.id === it.id); if(c) c.cap = Math.max(Number(c.cap) || 0, (it.i || 0) + 1); }
-    else if(++it.n >= 6 || (r && r.estado === "no")) fuera();                         // el receptor no la acepta: no se insiste para siempre
+    else if(r && /Solo se aceptan|vacía o pesa/.test(r.msg || "")){ fuera(); CB.avisos.push("La captura del recibo " + it.rec + " no sirve (" + r.msg + "). Adjúntala de nuevo o mándala por WhatsApp."); }
+    else if(++it.n >= 6){ it.sig = Date.now() + 36e5;                               // no se descarta: se vuelve a intentar cada hora
+      if(it.n === 6) CB.avisos.push("La captura del recibo " + it.rec + " todavía no ha subido. Se sigue intentando; si no sube hoy, mándala por WhatsApp."); }
   }
-  cbSave(); CB.capSub = false;
+  } finally { cbSave(); CB.capSub = false; }
   if(CB.capNueva){ CB.capNueva = false; setTimeout(cbCapFlush, 300); }   // llegó otra captura mientras se subía la anterior
 }
 const cbLoad = () => {
@@ -1160,9 +1171,20 @@ const cbLoad = () => {
   try{ CB.capCola = JSON.parse(localStorage.getItem(CAPLS) || "[]") || []; }catch(e){ CB.capCola = []; }
   try{ CB.tasas = JSON.parse(localStorage.getItem("ntx-tasas") || "[]") || []; }catch(e){ CB.tasas = []; }
 };
-const cbSave = () => { try{ localStorage.setItem(LSK, JSON.stringify(CB.cobros || [])); localStorage.setItem(LSQ, JSON.stringify(CB.cola || [])); localStorage.setItem("ntx-cobros-fx", JSON.stringify({ sol:CB.sol || [], ret:CB.ret || {}, otras:CB.otras || {} })); localStorage.setItem("ntx-tasas", JSON.stringify(CB.tasas || [])); }catch(e){}
-  try{ localStorage.setItem(CAPLS, JSON.stringify(CB.capCola || [])); }catch(e){} };   // las capturas van aparte: si no caben, se quedan en memoria hasta subir
-const cbCobros = () => { cbLoad(); const ids = new Set((CB.cobros || []).map(c => c.id)); return (CB.cobros || []).concat(CB.cola.filter(c => !ids.has(c.id))); };
+const cbPon = (k, v) => { try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } };
+/* (23 dic 2026) Primero los cobros sin enviar. Si no caben, les hace sitio lo que se puede volver a bajar. Si aun así no caben, se avisa en pantalla. */
+const cbSave = () => {
+  const cola = JSON.stringify(CB.cola || []); let ok = cbPon(LSQ, cola);
+  if(!ok){ try{ localStorage.removeItem(LSK); localStorage.removeItem(CAPLS); }catch(e){} ok = cbPon(LSQ, cola); }
+  CB.sinMem = !ok && (CB.cola || []).some(o => o.est === "cola");
+  cbPon(LSK, JSON.stringify(CB.cobros || [])); cbPon("ntx-cobros-fx", JSON.stringify({ sol:CB.sol || [], ret:CB.ret || {}, otras:CB.otras || {} })); cbPon("ntx-tasas", JSON.stringify(CB.tasas || []));
+  CB.sinMemCap = !cbPon(CAPLS, JSON.stringify(CB.capCola || [])) && (CB.capCola || []).length > 0;   // las capturas van aparte: si no caben, se quedan en memoria hasta subir
+  return ok; };
+const cbMemHtml = () => CB.sinMem ? `<div class="msg"><b>⚠ El teléfono no tiene espacio.</b> Hay un cobro que NO quedó guardado aquí. No cierres la app hasta que deje de salir este aviso, y libera espacio en el teléfono.</div>`
+  : CB.sinMemCap ? `<div class="msg"><b>⚠ El teléfono no tiene espacio</b> para guardar las capturas sin subir. No cierres la app hasta que suban, y libera espacio.</div>` : "";
+/* un cobro que está corrigiendo a otro tapa al anterior mientras no se anule en el receptor */
+const cbCobros = () => { cbLoad(); const fuera = new Set(); CB.cola.forEach(c => { if(c.est === "cola" && c.corr) c.corr.ids.forEach(i => fuera.add(i)); });
+  const ids = new Set((CB.cobros || []).map(c => c.id)); return (CB.cobros || []).filter(c => !fuera.has(c.id)).concat(CB.cola.filter(c => !ids.has(c.id))); };
 const pendiente = c => c.est === "cobrado" || c.est === "revisar" || c.est === "cola";
 /* (10 dic 2026, NE4279) Retención municipal: con el comprobante subido, al registrar un cobro el sistema pone además un pago en «Retenciones municipales a favor»
    de abono × % / (100 − %) (igual que munParte del receptor). Lo que falta de la nota cuenta con él; una sola vez por nota (si ya está en el sistema, no). */
@@ -1265,7 +1287,7 @@ function cobRender(){
   try{ const b = document.querySelector(".top"); document.documentElement.style.setProperty("--cbTopH", (b ? b.offsetHeight : 0) + "px"); }catch(e){}   // la caja de la nota se queda fija debajo de la banda
   if(!(EXT && S.rol === "vendedor")){ el.innerHTML = `<div class="box"><p class="hint">Entra con tu código para ver tus cobranzas.</p></div>`; return; }
   if(VISTA === "admin"){ admRender(); return; }
-  const av = CB.avisos.length ? CB.avisos.map((a, i) => `<div class="msg">${esc(a)} <button class="txt" data-cb="avok" data-i="${i}">Entendido</button></div>`).join("") : "";
+  const av = cbMemHtml() + (CB.avisos.length ? CB.avisos.map((a, i) => `<div class="msg">${esc(a)} <button class="txt" data-cb="avok" data-i="${i}">Entendido</button></div>`).join("") : "");
   if(CB.ok){ el.innerHTML = av + cbOkHtml(); cbRecPinta(CB.ok.cobro); return; }
   if(CB.rec){ const c = rcTodos().find(x => x.id === CB.rec);
     if(c && c.rec){ el.innerHTML = av + `<button class="txt" data-cb="recx" style="justify-self:start">‹ Volver</button><h2 class="bs">Recibo ${esc(c.rec)}</h2>` + cbRecHtml(c); cbRecPinta(c); return; }
@@ -1631,16 +1653,7 @@ async function cbMultiGuarda(){
   const caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec), filas = R.filas.filter(f => f.ef + f.us + f.ze + f.mp + f.bs + f.iv > 0.004); if(!filas.length) return;
   CB.err = ""; CB.busy = true; cbMrRefresca();
   const ED = CB.multi && CB.multi.ed;
-  if(ED){   // corrección: primero se anula el pago anterior completo; el nuevo sale con recibo nuevo
-    const viejos = cbCobros().filter(x => x.gr === ED.gr && x.est !== "anulado");
-    if(viejos.length && viejos.every(x => x.est === "cola")){ CB.cola = CB.cola.filter(k => k.gr !== ED.gr); cbSave(); }
-    else {
-      let r = null; try{ r = await cbSrv("anular", { r:ED.rec }); }catch(e){}
-      if(!(r && r.estado === "ok" && Array.isArray(r.cobros))){ CB.busy = false; CB.err = (r && r.msg) || "Sin conexión: no se pudo corregir. Intenta de nuevo."; cbMrRefresca(); return; }
-      CB.cobros = r.cobros; cbSave();
-    }
-    CB.multi.ed = null;
-  }
+  const viejos = ED ? cbCobros().filter(x => x.gr === ED.gr && x.est !== "anulado") : [];
   const AM = !!(CB.adMul && VISTA === "admin" && S.adm), regs = [];
   const gr = cbUid(), gn = filas.map(f => f.num).join(" + "), rec = cbSigRec(AM), t = Math.floor(Date.now() / 1000), bsbT = cbNumBs(CB.f.bsb), tbc = bcv && bsbT > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0;
   const sf = {}; ["ef", "us", "ze", "mp", "bs"].forEach(k => { if(R.sobra[k] > 0.004) sf[k] = r2(R.sobra[k]); });
@@ -1660,21 +1673,31 @@ async function cbMultiGuarda(){
     if(AM) o.ad = 1;
     if(dev){ const t = [cbDevTxt(null, f.id)]; if(i === 0) dev.l.filter(z => !filas.some(q => q.id === z.tn.id)).map(z => z.tn).filter((v, j, A) => A.indexOf(v) === j).forEach(tn => t.push(cbDevTxt(null, tn.id).replace(/\.$/, "") + " (se descuenta de la " + tn.num + ").")); const nv = t.filter(Boolean).join(" ").slice(0, 300); if(nv) o.nv = nv; }
     return o; });
-  const out = []; let aCola = false;
+  /* (23 dic 2026) primero se guardan todas las notas del pago en el teléfono y después se envían; si corrige otro pago, ese se anula ya con el nuevo guardado */
+  const corr = ED ? cbCorrDe(viejos) : null, prevs = ED ? CB.cola.filter(k => k.gr === ED.gr) : [];
+  if(ED){ CB.cola = CB.cola.filter(k => k.gr !== ED.gr); if(corr) rows[0].corr = corr; }
+  rows.forEach(o => CB.cola.push(o)); cbSave();
+  const rec0 = rows[0].rec;
+  for(let i = 0; i < caps.length; i++) if(caps[i].f) await cbCapGuarda(rows[0].id, rec0, caps[i].f, i, gr);
+  if(dev) await cbDevCola(dev, rec0, rows[0].id);
+  const out = [];
   for(let i = 0; i < rows.length; i++){
-    const o = rows[i]; if(aCola){ CB.cola.push(o); out.push(o); continue; }
-    const r = await cbEnviar(o);
-    if(r.err){
+    const o = rows[i], r = await cbManda(o);
+    if(r.err && !r.temp){
+      const sinAnular = !!rows[0].corr;
       let deshecho = true;
-      if(i > 0){ deshecho = false; try{ const q = await cbSrv("anular", { r:rec }); if(q && q.estado === "ok" && Array.isArray(q.cobros)){ CB.cobros = q.cobros; cbSave(); deshecho = true; } }catch(e){} }
-      CB.busy = false; CB.t0 = 0; CB.err = r.err + (deshecho ? "" : " El cobro quedó a medias: avisa a administración del recibo " + rec + "."); cobRender(); if(deshecho) cbRefresca(); return;
+      if(i > 0){ deshecho = false; try{ const q = await cbSrv("anular", { r:o.rec }); if(q && q.estado === "ok" && Array.isArray(q.cobros)){ CB.cobros = q.cobros; deshecho = true; } }catch(e){} }
+      cbSaca(rows.map(q => q.id)); if(i === 0 && prevs.length){ CB.cola = CB.cola.concat(prevs); cbSave(); }
+      if(ED && !sinAnular && CB.multi) CB.multi.ed = null;
+      CB.busy = false; CB.t0 = 0; CB.err = r.err + (deshecho ? "" : " El cobro quedó a medias: avisa a administración del recibo " + o.rec + "."); cobRender(); if(deshecho) cbRefresca(); return;
     }
-    if(r.ok){ if(r.cobro.rec && r.cobro.rec !== rec){ rows.forEach(q => { q.rec = r.cobro.rec; }); } cbMerge(r.cobro); out.push(r.cobro); if(AM) regs.push([o.nn, r.reg]); }
-    else { CB.cola.push(o); out.push(o); aCola = true; }
+    if(r.ok){ if(r.cobro.rec && r.cobro.rec !== o.rec) rows.forEach(q => { q.rec = r.cobro.rec; });
+      CB.cola = CB.cola.filter(k => k.id !== o.id); cbMerge(r.cobro); out.push(r.cobro); if(AM) regs.push([o.nn, r.reg]); if(i === 0) cbDevSuelta(rows[0], r.cobro.rec); }
+    else { if(r.temp) CB.diag = r.err; out.push(...rows.slice(i)); break; }   // el resto queda en la cola y sale solo, en orden
   }
-  if(aCola) cbSave(); CB.busy = false;
-  const rec2 = out[0].rec || rec; caps.forEach((k, i) => { if(k.f) cbCapGuarda(rows[0].id, rec2, k.f, i, gr); });
-  if(dev) await cbDevCola(dev, rec2);
+  if(CB.multi) CB.multi.ed = null;
+  cbSave(); CB.busy = false; cbCapFlush();
+  const rec2 = out[0].rec || rec;
   let reg = null;
   if(AM){ const mal = regs.filter(q => !(q[1] && (q[1].ok || q[1].ya)));   // (21 dic 2026) administración: cada nota se registró en Holded al guardarse
     reg = !regs.length ? null : mal.length ? { error:mal.map(q => q[0] + ": " + ((q[1] && (q[1].msg || q[1].error)) || "no se registró")).join(" · ") }
@@ -1746,10 +1769,10 @@ function cbOkHtml(){
   const c0 = CB.ok.cobro, c = cbUnido(c0), n = cbNotas().find(x => x.id === c.n), sc = n ? cbVisible(n).saldo : 0;
   if(c.unido){ const ns = (c.partes || []).map(p => cbNotas().find(q => q.id === p.n)).filter(Boolean), sT = r2(ns.reduce((s, q) => s + cbVisible(q).saldo, 0));
     return `<div class="okb"><b>Cobro ${esc(c.rec || "")} guardado</b>${esc(c.cn || "")} · Notas ${esc(c.nn || "")}\n${money(c.nom)} cobrados${ns.length ? (sT < 0.01 ? " · notas saldadas" : " · quedan " + (ns[0] ? cbM(sT, ns[0]) : money(sT)) + " por cobrar") : ""}${c.sfT > 0 ? " · saldo a favor del cliente " + money(c.sfT) : ""}</div>
-    ${c.est === "cola" ? `<div class="msg">Ya puedes enviar el recibo. El cobro quedó guardado en este teléfono y se avisará a administración solo, en cuanto ${navigator.onLine === false ? "vuelva la conexión" : "responda el servidor de cobranzas"}.${CB.diag ? `<br><small style="font-weight:500">Detalle para soporte: ${esc(CB.diag)}</small>` : ""}</div>` : ""}
+    ${cbMemHtml()}${c.est === "cola" ? `<div class="msg">Ya puedes enviar el recibo. El cobro quedó guardado en este teléfono y se avisará a administración solo, en cuanto ${navigator.onLine === false ? "vuelva la conexión" : "responda el servidor de cobranzas"}.${CB.diag ? `<br><small style="font-weight:500">Detalle para soporte: ${esc(CB.diag)}</small>` : ""}</div>` : ""}
     ${c.rec ? cbRecHtml(c0) : ""}<button class="ghost" data-cb="listo">Listo</button>`; }
   return `<div class="okb"><b>Cobro ${esc(c.rec || "")} guardado</b>${esc(c.cn || "")} · Nota ${esc(c.nn || "")}\n${money(c.nom)} cobrados${n ? " · quedan " + cbM(sc, n) + " por cobrar de la nota" : ""}</div>
-    ${c.est === "cola" ? `<div class="msg">Ya puedes enviar el recibo. El cobro quedó guardado en este teléfono y se avisará a administración solo, en cuanto ${navigator.onLine === false ? "vuelva la conexión" : "responda el servidor de cobranzas"}.${CB.diag ? `<br><small style="font-weight:500">Detalle para soporte: ${esc(CB.diag)}</small>` : ""}</div>` : ""}
+    ${cbMemHtml()}${c.est === "cola" ? `<div class="msg">Ya puedes enviar el recibo. El cobro quedó guardado en este teléfono y se avisará a administración solo, en cuanto ${navigator.onLine === false ? "vuelva la conexión" : "responda el servidor de cobranzas"}.${CB.diag ? `<br><small style="font-weight:500">Detalle para soporte: ${esc(CB.diag)}</small>` : ""}</div>` : ""}
     ${c.rec ? cbRecHtml(c) : ""}<button class="ghost" data-cb="listo">Listo</button>`;
 }
 /* ¿este teléfono puede mandar la imagen directo a otra aplicación? En computadora no: ahí se manda el texto y la imagen se descarga. */
@@ -1771,11 +1794,11 @@ function cbRecPinta(c){
 }
 
 /* ---------- servidor ---------- */
-async function cbSrv(a, ex){
+async function cbSrv(a, ex, ms){
   let cod = "", d = ""; try{ cod = localStorage.getItem(LSC) || ""; d = localStorage.getItem("ntx-disp") || ""; }catch(e){}
   const q = new URLSearchParams(Object.assign({ a, cod, d }, ex || {}));
-  let res; try{ res = await fetch(SCRIPT_URL + "?" + q.toString(), { cache:"no-store", redirect:"follow" }); }catch(e){ CB.diag = "sin respuesta (" + ((e && e.message) || e) + ")"; throw e; }
-  const t = await res.text();
+  let res; try{ res = await cbFetch(SCRIPT_URL + "?" + q.toString(), { cache:"no-store", redirect:"follow" }, ms); }catch(e){ CB.diag = "sin respuesta (" + ((e && e.message) || e) + ")"; throw e; }
+  const t = res.text;
   try{ const j = JSON.parse(t); CB.diag = ""; return j; }catch(e){ CB.diag = "respuesta inesperada " + res.status + ": " + t.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160); throw e; }
 }
 /* El número de recibo lo pone el teléfono, para poder entregar el recibo en el momento aunque no haya conexión.
@@ -1795,25 +1818,72 @@ function cbCambioRec(o, c){ if(o.rec && c.rec && o.rec !== c.rec) CB.avisos.push
 const cbB64 = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const cbUid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
 function cbMerge(c){ CB.cobros = [c].concat((CB.cobros || []).filter(x => x.id !== c.id)); cbSave(); }
-/* devuelve {ok, cobro} | {err} (el servidor lo rechazó) | {net:true} (sin conexión) */
+/* devuelve {ok, cobro} | {err} (el servidor lo rechazó por una regla) | {temp, err} (falló de paso: se reintenta) | {net:true} (sin conexión) */
+/* rechazos definitivos del receptor (cobroNuevo en cobranzas_apps_script.gs) */
+const CB_NO = /^(Cobro incompleto|No se pudo leer el cobro|El monto debe|El abono |Esa nota no es|Esta nota no tiene factura|Las notas |El descuento |La nota )/;
+CB.vuelo = new Set();
 async function cbEnviar(o){
   let r;
   try{ r = await cbSrv("cobro", { x:cbB64({ id:o.id, rec:o.rec || "", n:o.n, ef:o.ef, us:o.us, ze:o.ze, mp:o.mp || 0, bs:o.bs, iv:o.iv || 0, ab:o.ab, bv:o.bv, dd:o.dd || 0, tb:o.tb || "", ta:o.ta || 0,
-    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.dv ? { dv:o.dv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }); }catch(e){ return { net:true }; }
+    bsb:o.bsb || 0, tbc:o.tbc || 0, fp:o.fp || "", ct:o.ct || "", cd:o.cd || "", lx:o.lx || "", rf:o.rf || "", cn:o.cn, ...(o.dc > 0 ? { dc:o.dc } : {}), ...(o.nv ? { nv:o.nv } : {}), ...(o.dv ? { dv:o.dv } : {}), ...(o.aj ? { aj:o.aj } : {}), ...(o.gr ? { gr:o.gr, gn:o.gn || "", ...(o.sf ? { sf:o.sf } : {}) } : {}) }), ...(o.ad ? { k:S.adm } : {}) }, o.ad ? 90000 : 30000); }catch(e){ return { net:true }; }
   if(r && r.estado === "ok" && r.cobro){ if(r.aviso) CB.avisos.push(r.aviso); return { ok:true, cobro:Object.assign(r.cobro, o.ad ? { ad:1 } : {}), reg:r.reg }; }
   if(r && r.estado === "dup") return { dup:true, err:r.msg };
   if(r && r.estado === "no") return { err:"Este dispositivo ya no está autorizado. Habla con administración." };
-  return { err:(r && r.msg) || "No se pudo guardar el cobro." };
+  const msg = (r && r.msg) || "No se pudo guardar el cobro.";
+  return CB_NO.test(msg) ? { err:msg } : { temp:true, err:msg.replace(/holded/gi, "el sistema") };   // lo demás es una falla de paso: se reintenta
+}
+/* envía un cobro que YA está guardado en la cola. Si corrige a otro, primero anula el anterior (si el receptor lo tiene). */
+async function cbManda(o, dv){
+  CB.vuelo.add(o.id);
+  try{
+    o.mand = 1; cbSave();
+    if(o.corr){
+      let q; try{ q = await cbSrv("cobros", {}); }catch(e){ return { net:true }; }
+      if(q && q.estado === "no") return { err:"Este dispositivo ya no está autorizado. Habla con administración." };
+      if(!(q && q.estado === "ok" && Array.isArray(q.cobros))) return { temp:true, err:"No se pudo revisar el cobro anterior." };
+      const v = q.cobros.find(c => o.corr.ids.includes(c.id) && c.est !== "anulado"); let lista = q.cobros;
+      if(v){
+        let a; try{ a = await cbSrv("anular", { r:v.rec }, 30000); }catch(e){ return { net:true }; }
+        if(!(a && a.estado === "ok" && Array.isArray(a.cobros))){ const msg = String((a && a.msg) || "No se pudo anular el cobro anterior."); return /no se puede anular|No encontré ese recibo/.test(msg) ? { err:"No se pudo corregir: " + msg } : { temp:true, err:msg.replace(/holded/gi, "el sistema") }; }
+        lista = a.cobros;
+      }
+      CB.cobros = lista; delete o.corr; cbSave();
+    }
+    return await cbEnviar(dv ? Object.assign({}, o, { dv }) : o);
+  } finally { CB.vuelo.delete(o.id); }
+}
+/* qué cobros anteriores puede tener el receptor y hay que anular antes de registrar la corrección */
+function cbCorrDe(viejos){
+  const ids = []; viejos.forEach(v => { const q = CB.cola.find(k => k.id === v.id); if(!q){ ids.push(v.id); return; } if(q.corr) ids.push(...q.corr.ids); if(q.mand) ids.push(q.id); });
+  return ids.length ? { ids:Array.from(new Set(ids)) } : null;
+}
+/* el cobro salió de la cola con el receptor de acuerdo: la devolución que esperaba por él ya puede salir */
+function cbDevSuelta(o, rec){
+  if(typeof F5 === "undefined") return;
+  let hay = false; (F5.cola || []).forEach(it => { if(it.espera !== o.id) return; delete it.espera; hay = true; if(rec && o.rec && rec !== o.rec) it.x.mot = String(it.x.mot || "").replace("(recibo " + o.rec + ")", "(recibo " + rec + ")"); });
+  if(hay){ f5Save(); f5Flush(); }
+}
+/* se quita de la cola un cobro que no llegó a registrarse (rechazado al guardar, o descartado) */
+function cbSaca(ids){
+  CB.cola = CB.cola.filter(k => !ids.includes(k.id)); CB.capCola = (CB.capCola || []).filter(k => !ids.includes(k.id));
+  if(typeof F5 !== "undefined" && F5.cola.some(it => ids.includes(it.espera))){ F5.cola = F5.cola.filter(it => !ids.includes(it.espera)); f5Save(); }
+  cbSave();
 }
 async function cbFlush(){
-  if(CB.flushing || !CB.cola.some(o => o.est === "cola")) return; CB.flushing = true;
-  for(const o of CB.cola.slice()){
-    if(o.est !== "cola") continue;
-    const r = await cbEnviar(o); if(r.net) break;
-    if(r.ok){ CB.cola = CB.cola.filter(x => x.id !== o.id); cbCambioRec(o, r.cobro); cbMerge(r.cobro); }
-    else { o.est = "rechazo"; o.obs = r.err; CB.avisos.push("El cobro " + (o.rec || "") + " de " + (o.cn || "un cliente") + " (" + money(o.nom) + ") no quedó registrado en administración: " + r.err + " Sigue a la vista en " + (V2 ? "el Historial." : "«Por entregar».")); }
-  }
-  cbSave(); CB.flushing = false;
+  if(CB.flushing || CB.busy || !CB.cola.some(o => o.est === "cola")) return; CB.flushing = true;
+  const salta = new Set();
+  try{
+    for(const o of CB.cola.slice()){
+      if(CB.busy) break;
+      if(o.est !== "cola" || !CB.cola.includes(o) || CB.vuelo.has(o.id) || (o.gr && (salta.has(o.gr) || CB.cola.some(k => k.gr === o.gr && CB.vuelo.has(k.id))))) continue;
+      const r = await cbManda(o); if(r.net) break;
+      if(r.ok){ CB.cola = CB.cola.filter(x => x.id !== o.id); cbCambioRec(o, r.cobro); cbMerge(r.cobro); cbDevSuelta(o, r.cobro.rec); }
+      else if(r.temp){ o.intentos = (o.intentos || 0) + 1; if(o.gr) salta.add(o.gr);       // sigue en la cola
+        if(o.intentos === 5) CB.avisos.push("El cobro " + (o.rec || "") + " de " + (o.cn || "un cliente") + " (" + money(o.nom) + ") todavía no llega a administración: " + r.err + " Se sigue intentando solo; si mañana sigue igual, avisa a administración."); }
+      else { o.est = "rechazo"; o.obs = r.err; CB.avisos.push("El cobro " + (o.rec || "") + " de " + (o.cn || "un cliente") + " (" + money(o.nom) + ") no quedó registrado en administración: " + r.err + " Sigue a la vista en " + (V2 ? "el Historial." : "«Por entregar».")); cbDevSuelta(o, ""); }
+      cbSave();
+    }
+  } finally { cbSave(); CB.flushing = false; }
 }
 async function cbRefresca(){
   CB.sync = "";
@@ -1855,15 +1925,6 @@ async function cbGuardar(){
   if(c.nom <= 0 || (c.bv > x.saldo + 0.5 && !ajG) || c.iv > cbIvaPend(x.n) + (cbIvaPend(x.n) > 0 ? cbIvaTol(x.n) : 0.5) || (!esB(x.n) && c.bs > 0 && !(cbNum(CB.f.ta) > 0))) return;
   const det = cbIvaDetecta(x.n, x.saldo, c), caps = (CB.caps || []).slice(), lecs = caps.filter(k => k.lec).map(k => k.lec);   // se calcula antes de guardar: después el cobro ya cuenta en el IVA recibido
   CB.err = ""; CB.busy = true; cbSum();
-  if(x.ed){   // corrección: primero se anula el cobro anterior; el nuevo sale con recibo nuevo
-    if(x.ed.est === "cola"){ CB.cola = CB.cola.filter(k => k.id !== x.ed.id); cbSave(); }
-    else {
-      let r = null; try{ r = await cbSrv("anular", { r:x.ed.rec }); }catch(e){}
-      if(!(r && r.estado === "ok" && Array.isArray(r.cobros))){ CB.busy = false; CB.err = (r && r.msg) || "Sin conexión: no se pudo corregir. Intenta de nuevo."; cbSum(); return; }
-      CB.cobros = r.cobros; cbSave();
-    }
-    CB.edit = null;
-  }
   const o = { id:cbUid(), n:x.n.id, nn:x.n.num, cn:cbCliente(x.n.cid), t:Math.floor(Date.now() / 1000), nom:c.nom, ab:c.ab, bv:c.bv, iv:c.iv, dd:c.dd, tb:esB(x.n) ? "b" : "", ef:c.ef, us:c.us, ze:c.ze, mp:c.mp, bs:c.bs,
     ta:c.bs > 0 && !esB(x.n) ? cbNum(CB.f.ta) : 0, bsb:c.bs > 0 ? cbNumBs(CB.f.bsb) : 0, tbc:c.bs > 0 && esB(x.n) && cbNumBs(CB.f.bsb) > 0 ? Number(String(CB.f.tb || "").replace(",", ".")) || 0 : 0,
     fp:/^\d{4}-\d{2}-\d{2}$/.test(CB.f.fp || "") ? CB.f.fp : "", ct:lecs.filter(l => l.met && l.met !== "ef").map(l => l.ct || "?").join(","), cd:lecs.filter(l => l.met && l.met !== "ef" && !l.ct).map(l => l.dest || "").filter(Boolean).join(" · ").slice(0, 120),
@@ -1875,14 +1936,25 @@ async function cbGuardar(){
   if(S.adm && CB.adNota && CB.adNota[0] === x.n.id && VISTA === "admin"){ o.ad = 1; if(ajG) o.aj = ajG === "f" ? "f" : "1"; }
   o.rec = cbSigRec(!!o.ad);
   /* (17 dic 2026) ¿ese pago ya está registrado? el receptor lo compara con todos los recibos (dv 1); si es otro pago, se confirma tocando Guardar otra vez (dv 2) */
-  const dk = [o.n, o.fp, o.nom, o.rf].join("|"); o.dv = CB.dupOk === dk ? 2 : 1; CB.dupOk = "";
-  const r = await cbEnviar(o); CB.busy = false; o.dv = o.dv === 2 ? 2 : 3;   // si queda en cola sin señal (3), no se rechaza: le llega el aviso a administración
-  if(r.dup){ CB.dupOk = dk; CB.err = r.err + " Si es el mismo, no lo guardes. Si de verdad es otro pago, toca «Guardar cobro» otra vez."; cobRender(); return; }
-  if(r.err){ CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
+  const dk = [o.n, o.fp, o.nom, o.rf].join("|"), dv1 = CB.dupOk === dk ? 2 : 1; CB.dupOk = "";
+  o.dv = 3;   // si queda en cola y se envía después, no se rechaza: le llega el aviso a administración
+  /* (23 dic 2026) El cobro se guarda en el teléfono ANTES de enviarlo. Si corrige a otro, el anterior no se anula hasta que este ya esté guardado. */
+  let prevs = [];
+  if(x.ed){ const corr = cbCorrDe([x.ed]); prevs = CB.cola.filter(k => k.id === x.ed.id); CB.cola = CB.cola.filter(k => k.id !== x.ed.id); if(corr) o.corr = corr;
+    if(!caps.length) (CB.capCola || []).forEach(k => { if(k.id === x.ed.id){ k.id = o.id; k.rec = o.rec; } }); }
+  CB.cola.push(o); cbSave();
+  for(let i = 0; i < caps.length; i++) if(caps[i].f) await cbCapGuarda(o.id, o.rec, caps[i].f, i);
+  if(dev) await cbDevCola(dev, o.rec, o.id);                       // queda guardada y sale cuando el cobro esté registrado
+  const r = await cbManda(o, dv1); CB.busy = false;
+  if(r.dup || (r.err && !r.temp)){
+    const sinAnular = !!o.corr; cbSaca([o.id]); if(prevs.length){ CB.cola = CB.cola.concat(prevs); cbSave(); }
+    if(x.ed && !sinAnular) CB.edit = null;   // el anterior ya se anuló: lo que queda es un cobro nuevo
+    if(r.dup){ CB.dupOk = dk; CB.err = r.err + " Si es el mismo, no lo guardes. Si de verdad es otro pago, toca «Guardar cobro» otra vez."; cobRender(); return; }
+    CB.err = /mayor que lo que falta/.test(r.err) ? r.err + ". El sistema ya tiene registrado un pago de esta nota; el saldo de esta pantalla estaba atrasado y se está actualizando." : r.err; CB.t0 = 0; cobRender(); cbRefresca(); return; }
+  CB.edit = null;
   let cobro, reg = null;
-  if(r.ok){ cobro = r.cobro; reg = r.reg || null; cbCambioRec(o, cobro); cbMerge(cobro); } else { cobro = o; CB.cola.push(o); cbSave(); }
-  caps.forEach((k, i) => { if(k.f) cbCapGuarda(o.id, cobro.rec, k.f, i); });
-  if(dev) await cbDevCola(dev, cobro.rec || o.rec);                // las capturas se suben aparte, sin hacer esperar el recibo
+  if(r.ok){ cobro = r.cobro; reg = r.reg || null; CB.cola = CB.cola.filter(k => k.id !== o.id); cbCambioRec(o, cobro); cbMerge(cobro); cbDevSuelta(o, cobro.rec); cbCapFlush(); }
+  else { cobro = o; if(r.temp) CB.diag = r.err; cbSave(); }
   if(det){ CB.avisos.push("Nota " + x.n.num + ": " + det.txt);                                 // IVA: completo, retención 75/100 o incompleto
     if((det.est === "completo" || det.est === "r75") && det.rt !== ((cbRet(x.n) || {}).rt || 0)) cbRetSet(x.n.id, det.rt, null); }
   cbCapLimpia();
@@ -1916,13 +1988,13 @@ function cbDevTxt(n, id){   // texto para la nota del cobro; con id, solo las pi
   const v = r2(L.reduce((s, x) => s + cbDevV(x, x.tn), 0));
   return "DEVUELVE " + L.map(x => x.q + " " + x.c + (x.src && x.src !== x.tn.num ? " (de la " + x.src + ")" : "") + (x.f ? " falló" : " buena")).join(", ") + (v ? ", " + money(v) : "") + ".";
 }
-async function cbDevCola(dev, rec){   // manda la devolución a administración junto con el cobro (o sola): un caso por nota de compra, estado y nota que se descuenta
+async function cbDevCola(dev, rec, espera){   // manda la devolución a administración junto con el cobro (o sola): un caso por nota de compra, estado y nota que se descuenta
   if(!dev || !dev.l.length) return;
   const fotos = []; for(const q of dev.fotos){ try{ const a = await cbArchivo(q.file, 1400, .75); fotos.push({ tipo:a.tipo, b64:a.b64, n:0 }); }catch(_){} }
   const G = {}; dev.l.forEach(x => { const src = x.src || x.tn.num, k = src + "|" + (x.f ? "g" : "e") + "|" + x.tn.id; (G[k] = G[k] || { src, f:x.f, tn:x.tn, l:[] }).l.push([x.c, x.q]); });
   let conFoto = false;
   Object.values(G).forEach(g => { const n = g.tn, ft = g.f && !conFoto ? (conFoto = true, fotos) : [];
-    F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(n.cid), nota:g.src, t:g.f ? "g" : "e", l:g.l, mot:"Devolución " + (rec ? "con el pago de la " + n.num + " (recibo " + rec + "). " : "de la " + n.num + " sin pago. ") + (g.f ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (g.src !== n.num ? " La pieza es de la " + g.src + "; el descuento se aplica a la " + n.num + "." : ""), prop:"d", cid:n.cid, rb:rec || "", nd:n.id, ndn:n.num }, fotos:ft }); });
+    F5.cola.push({ x:{ id:cbUid(), cli:cbCliente(n.cid), nota:g.src, t:g.f ? "g" : "e", l:g.l, mot:"Devolución " + (rec ? "con el pago de la " + n.num + " (recibo " + rec + "). " : "de la " + n.num + " sin pago. ") + (g.f ? "La pieza falló." : "La pieza está buena: no la quiso o no era la que pidió.") + (g.src !== n.num ? " La pieza es de la " + g.src + "; el descuento se aplica a la " + n.num + "." : ""), prop:"d", cid:n.cid, rb:rec || "", nd:n.id, ndn:n.num }, fotos:ft, ...(espera ? { espera } : {}) }); });
   f5Save(); f5Flush();
 }
 function cbDevElige(n){   // lo primero que ve el vendedor al abrir una nota: pagó o devuelve
@@ -3126,7 +3198,7 @@ function admCobros(){
 }
 /* el formulario del cobro de administración (y su pantalla de «guardado») se pinta dentro de ADMIN */
 function admCobForm(el){
-  const av = CB.avisos.length ? CB.avisos.map((a, i) => `<div class="msg">${esc(a)} <button class="txt" data-cb="avok" data-i="${i}">Entendido</button></div>`).join("") : "";
+  const av = cbMemHtml() + (CB.avisos.length ? CB.avisos.map((a, i) => `<div class="msg">${esc(a)} <button class="txt" data-cb="avok" data-i="${i}">Entendido</button></div>`).join("") : "");
   if(CB.ok){ el.innerHTML = av + cbOkHtml() + admRegOk(); cbRecPinta(CB.ok.cobro); return true; }
   if(CB.adMul && CB.multi){ let h = ""; if(CB.multi.paso === "reparto") h = cbRepartoHtml(); if(!h && CB.multi.paso === "reparto") CB.multi.paso = "pago"; if(!h && CB.multi.paso === "pago") h = cbFormHtml();
     if(h){ el.innerHTML = av + h; if($("cbSum")) cbSum(); return true; } admMultiCierra(); return false; }
@@ -3305,7 +3377,7 @@ $("vCob").addEventListener("click", async e => {
   else if(k === "delno"){ CB.del = null; cobRender(); }
   else if(k === "delok"){
     const c = cbCobros().find(x => x.id === a.dataset.id); CB.del = null; if(!c){ cobRender(); return; }
-    if(c.est === "cola" || c.est === "rechazo"){ CB.cola = CB.cola.filter(x => x.id !== c.id && !(c.gr && x.gr === c.gr)); cbSave(); cobRender(); cobBadge(); return; }
+    if(c.est === "cola" || c.est === "rechazo"){ cbSaca(CB.cola.filter(x => x.id === c.id || (c.gr && x.gr === c.gr)).map(x => x.id)); cobRender(); cobBadge(); return; }
     try{ const r = await cbSrv("anular", { r:c.rec }); if(r && r.estado === "ok" && Array.isArray(r.cobros)){ CB.cobros = r.cobros; cbSave(); } else CB.avisos.push((r && r.msg) || "No se pudo anular el cobro."); }
     catch(err){ CB.avisos.push("Sin conexión: no se pudo anular el cobro. Intenta de nuevo."); }
     cobRender(); cobBadge();
@@ -3340,6 +3412,11 @@ $("nav").addEventListener("click", e => {
 window.addEventListener("online", () => { cbLoad(); cbFlush().then(() => { cbCapFlush(); if(VISTA === "cobros") cobRender(); cobBadge(); }); });
 /* cobros guardados sin conexión: se intentan enviar al abrir el portal, sin esperar a que entren a Cobros */
 setTimeout(() => { cbLoad(); if(CB.cola.length) cbFlush().then(() => { cbCapFlush(); cobBadge(); }); else cbCapFlush(); }, 5000);
+/* (23 dic 2026) lo que quedó sin enviar se reintenta solo cada minuto y al volver a la app, sin esperar a que entren a Cobros */
+const cbPendientes = () => { if(!CB.cargado || CB.busy || !(CB.cola.some(o => o.est === "cola") || (CB.capCola || []).length || F5.cola.length)) return;
+  cbFlush().then(() => { cbCapFlush(); f5Flush(); cobBadge(); if(VISTA === "cobros" && !CB.nota && !CB.multi && !CB.ok && !CB.fac && !document.activeElement.matches("input,textarea")) cobRender(); }); };
+setInterval(cbPendientes, 60000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) cbPendientes(); });
 /* iPhone: al cerrarse el teclado, la pantalla puede quedar "corrida" y las barras fijas flotan a media pantalla.
    Mientras se escribe se oculta la barra inferior; al terminar se le da un empujón mínimo al scroll para que el teléfono recoloque todo. */
 { const esCampo = el => !!(el && el.matches && el.matches("input,textarea,select"));
@@ -3930,7 +4007,7 @@ const _f1SetLinea = setLinea;
 setLinea = function(id, q){ if(q == null && S.q){ S.q = ""; $("q").value = ""; POSQ = null; } _f1SetLinea(id, q); };
 
 /* ---------- envío dentro de la app y cola sin señal ---------- */
-const pedGuarda = () => { try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos || [])); }catch(e){} marcaEspera(); };
+const pedGuarda = () => { try{ localStorage.setItem(LSE, JSON.stringify(S.pedidos || [])); S.sinMemPed = false; }catch(e){ S.sinMemPed = true; } marcaEspera(); };
 const _f1SendCtl = sendCtl;
 sendCtl = function(can){ if(!S.rcv2) return _f1SendCtl(can);
   return `<button class="send" id="sendA" data-act="enviar2"${can ? "" : " disabled"}>Enviar ${S.tipo === "presupuesto" ? "presupuesto" : "pedido"}</button>`; };
@@ -3981,6 +4058,7 @@ renderPed = function(){
   else if(r.e === "holded") box = `<div class="okb"><b>${tp} recibido · ${esc(r.doc)}</b>${res}\nYa está en el sistema. Su avance lo ves en ${V2 ? "Mis pedidos" : "la pestaña Pedidos"}.</div>`;
   else if(r.e === "cola") box = `<div class="okb"><b>${tp} recibido</b>${res}\nEntra al sistema en unos minutos. Su número aparece en ${V2 ? "Mis pedidos" : "la pestaña Pedidos"}.</div>`;
   else if(r.e === "revisar") box = `<div class="okb"><b>${tp} recibido</b>${res}</div><div class="msg"><b>Tiene un detalle:</b> ${esc(r.obs || "")}\nAdministración ya lo ve. Si hace falta, corrígelo${V2 ? "" : " en el catálogo"} y envíalo de nuevo.</div>`;
+  else if(r.e === "local" && S.sinMemPed) box = `<div class="msg"><b>⚠ Sin señal y sin espacio en el teléfono.</b> El ${tl} de ${res} NO quedó guardado. No cierres la app, o envíalo por WhatsApp.</div><a class="ghost" href="${esc(waHref(o))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
   else if(r.e === "local") box = `<div class="msg"><b>Sin señal.</b> El ${tl} de ${res} quedó guardado en este teléfono y se envía solo al volver la conexión. Puedes seguir trabajando.</div>`;
   else box = `<div class="msg"><b>No se pudo enviar.</b> ${esc(r.msg || "")}\nEnvíalo por WhatsApp con el botón de abajo.</div><a class="ghost" href="${esc(waHref(o))}" target="_blank" rel="noopener">Enviar por WhatsApp</a>`;
   $("vPed").innerHTML = `<div class="envres">${box}<button class="send" data-act="nuevo">Hacer otro pedido</button><button class="ghost" data-act="verped">Ver mis pedidos</button></div>`;
@@ -5131,18 +5209,20 @@ async function f5Flush(){
   if(F5.busy || !F5.cola.length || !f5Ok() || navigator.onLine === false) return; F5.busy = true;
   try{
     for(const it of F5.cola.slice()){
+      if(it.espera){ cbLoad(); if(CB.cola.some(c => c.id === it.espera && c.est === "cola")) continue; delete it.espera; }
       if(!it.sent){
-        const r = await cbSrv("dvnueva", { x:cbB64(it.x) });
+        const r = await cbSrv("dvnueva", { x:cbB64(it.x) }, 45000);
         if(r && r.estado === "ok"){ it.sent = 1; F5.lista = r.dev || F5.lista; }
         else if(r && r.estado === "no"){ F5.msg = (r.msg || "Este dispositivo no está autorizado."); F5.cola = F5.cola.filter(x => x !== it); }
-        else { F5.msg = "No se pudo enviar la devolución de " + it.x.cli + ": " + ((r && r.msg) || "intenta de nuevo"); F5.cola = F5.cola.filter(x => x !== it); }
+        else if(/No se pudo leer|^Falta |Cuenta brevemente/.test((r && r.msg) || "")){ F5.msg = "No se pudo enviar la devolución de " + it.x.cli + ": " + r.msg; F5.cola = F5.cola.filter(x => x !== it); }
+        else F5.msg = "La devolución de " + it.x.cli + " todavía no se ha enviado. Se vuelve a intentar sola.";
         f5Save(); if(!it.sent) continue;
       }
       let falla = false; const { cod, d } = f5Cred();
       for(let i = 0; i < (it.fotos || []).length; i++){
         const f = it.fotos[i]; if(f.ok) continue;
-        try{ const res = await fetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"dvfoto", cod, d, x:{ id:it.x.id, i }, tipo:f.tipo, b64:f.b64 }) }); const r = JSON.parse(await res.text());
-          if(r && r.estado === "ok"){ f.ok = 1; } else if(++f.n >= 6) f.ok = 1; else falla = true; }
+        try{ const res = await cbFetch(SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, redirect:"follow", body:JSON.stringify({ a:"dvfoto", cod, d, x:{ id:it.x.id, i }, tipo:f.tipo, b64:f.b64 }) }, 90000); const r = JSON.parse(res.text);
+          if(r && r.estado === "ok"){ f.ok = 1; } else if(r && /Solo se aceptan|vacía o pesa/.test(r.msg || "")){ f.ok = 1; F5.msg = "Una foto de la devolución de " + it.x.cli + " no sirve: mándala por WhatsApp."; } else falla = true; }
         catch(e){ falla = true; break; }
       }
       if(!falla) F5.cola = F5.cola.filter(x => x !== it); f5Save();
