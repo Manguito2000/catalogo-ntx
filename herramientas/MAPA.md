@@ -55,4 +55,4 @@ Formulario y lista `#devol` (`f5FormHtml`, `f5ListaHtml`, `#vDev`), `renderEnv` 
 Cada `.gs` que cambia lleva `var VER_<nombre>`; lo pone `herramientas/sellos.py` (armar.py lo llama). `versiones.json` dice lo que debería estar pegado y ADMIN avisa si no coincide. Antes de dar archivos para pegar: correr `sellos.py` y `node herramientas/vigila_pruebas.js`.
 
 ## Refresco automático (3B, 23 dic 2026)
-`.github/workflows/refrescar.yml` + `herramientas/refrescar_auto.sh` refrescan datos.json en GitHub Actions (secretos HOLDED_KEY y NTX_VENDEDORES). Falta que Mango cargue los secretos y probarlo; hasta entonces sigue la tarea programada. Los registros son públicos: no imprimir datos.
+`.github/workflows/refrescar.yml` + `herramientas/refrescar_auto.sh` refrescan datos.json en GitHub Actions (secretos HOLDED_KEY y NTX_VENDEDORES). Probado y en marcha desde el 23 dic; la tarea programada "Refrescar catálogo NTX vendedores" quedó apagada. Vendedor nuevo o llave ADMIN nueva: actualizar el secreto NTX_VENDEDORES. Los registros son públicos: no imprimir datos.
