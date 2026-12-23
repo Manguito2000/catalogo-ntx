@@ -1,4 +1,5 @@
 // Acceso de dispositivos, versión 2 (4 dic 2026). Archivo «acceso» del proyecto del receptor (script.google.com). No tiene secretos:
+var VER_acceso = "17e8ebd0";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // usa VENDEDORES, ADMIN y las utilidades (estado, guardar, buscar, sha, corto, fecha, url, aviso, esc, json, html) de
 // receptor_apps_script.gs, y las llaves de avisos (avClaves, avJwt) de avisos_apps_script.gs. pdRuta (pedidos) lo llama primero.
 // Reemplaza a entrar(), paginaRevisar() y decidir() del receptor (que quedan de respaldo), con tres cambios:
@@ -54,7 +55,7 @@ function acEntrar(q) {
       st.usado = true; guardar(tag, st);
       aviso(v.nombre + " registró su primer dispositivo",
         v.nombre + " entró al portal de ventas NTX por primera vez.\n\nDispositivo: " + etiqueta + " (" + corto(disp) + ")\nFecha: " + fecha(ahora) +
-        "\n\nDesde ahora, si entra desde otro dispositivo, te llegará un correo para aprobarlo.\n\nPanel de control: " + url("admin", "k=" + ADMIN));
+        "\n\nDesde ahora, si entra desde otro dispositivo, te llegará un correo para aprobarlo.\n\nPara ver, quitar o bloquear equipos: abre la app › ADMIN › Hoy › Equipo.");
       return ok(v, tag, disp);
     }
     if (d) { d.visto = ahora; if (etiqueta && d.et !== etiqueta) d.et = etiqueta; guardar(tag, st); return ok(v, tag, disp); }
@@ -71,7 +72,7 @@ function acEntrar(q) {
         "\nDispositivos ya aprobados: " + (st.disp.map(function (x) { return x.et + " (" + corto(x.id) + ")"; }).join(", ") || "ninguno") +
         (nota ? "\n\n" + nota : "") +
         "\n\nNo verá precios ni inventario hasta que lo apruebes. Aprobar o rechazar:\n" + url("revisar", "r=" + rid) +
-        "\n\nSi no fue él, rechaza y considera bloquear su código desde el panel:\n" + url("admin", "k=" + ADMIN));
+        "\n\nSi no fue él, rechaza y considera bloquear su código: abre la app › ADMIN › Hoy › Equipo.");
     }
     var clave = ""; try { if (typeof avClaves === "function") clave = avClaves().pub; } catch (e) {}
     return { estado: "pendiente", nombre: v.nombre, push: clave };

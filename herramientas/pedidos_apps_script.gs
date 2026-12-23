@@ -1,4 +1,5 @@
 // Pedidos del portal de ventas NTX directo a Holded + bandeja de Mango + revisión de notas que salen de pedidos (nov 2026).
+var VER_pedidos = "003dd763";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // Archivo aparte dentro del proyecto de Apps Script del receptor (junto a receptor y cobranzas). No contiene secretos.
 // Usa del receptor: VENDEDORES, ADMIN, destinatarios(), correoPedido(), din(), esc(), html(), json(), pagina(), fecha(), sha().
 // Usa de cobranzas: la propiedad HOLDED_KEY y la hoja de cálculo COB_HOJA.
@@ -71,6 +72,10 @@ function pdRuta0(q) {
     try { if (typeof conciliarCobros === "function") { conciliarCobros(true); c = " · cobros al día"; } } catch (e) { c = " · cobros: " + e.message; }
     return { estado: "ok", msg: "Revisión hecha: " + r + c };
   }));
+  if (q.a === "version") return json(pdSeguro(function () {                                  // qué versión de cada archivo está publicada (la app avisa si falta pegar)
+    if (String(q.k || "") !== ADMIN) return { estado: "no", msg: "No autorizado" };
+    return { estado: "ok", v: pdVersiones() };
+  }));
   if (q.a === "bandeja") return json(pdSeguro(function () { return pdBandeja(q); }));
   if (q.a === "bacc") return json(pdSeguro(function () { return pdAccion(q); }));
   if (q.a === "misped") return json(pdSeguro(function () {                                  // estado de los pedidos del vendedor (portal, Fase 1: 3 dic 2026)
@@ -88,6 +93,18 @@ function pdRuta0(q) {
   if (!q.a && q.p && q.fmt === "json") return json(pdSeguro(function () { return pdRecibirJson(String(q.p), q); }));   // envío desde la app, sin abrir pestaña
   if (!q.a && q.p) return pdRecibir(String(q.p), q);
   return null;
+}
+function pdVersiones() {
+  var v = {};
+  if (typeof VER_acceso !== "undefined") v.acceso = VER_acceso;
+  if (typeof VER_avisos !== "undefined") v.avisos = VER_avisos;
+  if (typeof VER_cobranzas !== "undefined") v.cobranzas = VER_cobranzas;
+  if (typeof VER_devoluciones !== "undefined") v.devoluciones = VER_devoluciones;
+  if (typeof VER_fase3 !== "undefined") v.fase3 = VER_fase3;
+  if (typeof VER_fase4 !== "undefined") v.fase4 = VER_fase4;
+  if (typeof VER_medidor !== "undefined") v.medidor = VER_medidor;
+  if (typeof VER_pedidos !== "undefined") v.pedidos = VER_pedidos;
+  return v;
 }
 function pdSeguro(f) { try { return f(); } catch (e) { return { estado: "error", msg: String(e.message || e) }; } }
 

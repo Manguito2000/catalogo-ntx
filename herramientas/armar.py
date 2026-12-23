@@ -14,6 +14,8 @@ en datos.json (herramientas/refrescar_datos.py). Cada publicación cambia la ver
 La versión de prueba vive en /catalogo-ntx/beta/ y usa los mismos datos.json, config.json, fotos y letras que la de todos."""
 import argparse, hashlib, json, os, re, subprocess
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); F = os.path.join(R, 'fuente')
+if os.path.exists(os.path.join(R, "herramientas", "sellos.py")):   # sellos de los archivos de Apps Script (versiones.json)
+    import sys; sys.path.insert(0, os.path.join(R, "herramientas")); sys.dont_write_bytecode = True; import sellos; sellos.sellar()
 ap = argparse.ArgumentParser(); ap.add_argument('--beta', action='store_true'); a = ap.parse_args()
 dest, pre = (os.path.join(R, 'beta'), 'beta/') if a.beta else (R, '')
 lee = lambda n: open(os.path.join(F, n), encoding='utf-8').read()

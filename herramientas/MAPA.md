@@ -50,3 +50,6 @@ Una pantalla nueva: envuélvela con `mvCon`, dale su lugar en `mvLugar` y, si ti
 
 ## Para borrar cuando V2 sea la versión de todos
 Formulario y lista `#devol` (`f5FormHtml`, `f5ListaHtml`, `#vDev`), `renderEnv` de las fases 1 y 5, `renderEspera` como pestaña, botón `#navMis`, aviso «Listo para retirar» de `f4Ban`, `.cbdevh`, y las pruebas `prueba_dev_*.py` y `prueba_entrega.py` que miran la versión anterior.
+
+## Sellos de Apps Script (23 dic 2026)
+Cada `.gs` que cambia lleva `var VER_<nombre>`; lo pone `herramientas/sellos.py` (armar.py lo llama). `versiones.json` dice lo que debería estar pegado y ADMIN avisa si no coincide. Antes de dar archivos para pegar: correr `sellos.py` y `node herramientas/vigila_pruebas.js`.
