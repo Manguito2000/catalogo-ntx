@@ -94,7 +94,7 @@
     try{ [D, A] = await Promise.all([datosAbre(km, datosGuardados), appP.catch(() => (appP = bajaApp()))]); }catch(e){ return "red"; }
     if(!D.d) return "datos";
     const [rh, rj] = A, [th, tj] = await Promise.all([rh.clone().text(), rj.clone().text()]);
-    window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true; window.NTX_D0 = { lista:D.lista, d:D.d, i:D.i };
+    window.NTX_PASE = pase || "*"; window.NTX_KM = km; window.NTX_CERRADO = true; window.NTX_VER = (/[?&]v=([a-f0-9]+)/.exec(APP.j) || [])[1] || ""; window.NTX_D0 = { lista:D.lista, d:D.d, i:D.i };
     if(!kmGuardada){ paseGuarda(km, r); guardaSinSenal(rh, rj, D.res); }
     swRegistra();
     const fondo = $("ntxFondo"); if(fondo) fondo.remove();

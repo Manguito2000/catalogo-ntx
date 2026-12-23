@@ -47,3 +47,9 @@ Prueba: `node herramientas/pruebas_pagina/prueba_avisos.js`.
 - Llegan juntas varias novedades: sale una notificación por pantalla. Con un solo aviso se busca su tarjeta y se señala.
 - App cerrada o dormida: el destino queda en la Cache «ntx-ir» (vale 2 min, una vez) y `avIrPend` lo lee al abrir. Con algo a medio llenar no se mueve la pantalla: sale un cartel.
 - No cambia Apps Script. Pruebas: `prueba_avisos.js` y `pruebas_e2e/prueba_aviso_destino.py` (`--chrome` usa el Chrome instalado; `--todos` la versión para todos).
+
+## Alcance del equipo (23 dic 2026)
+- **Confirmación** «Aviso al equipo: …»: dice a quién se envió y «No les llegó: …» con el motivo (nunca han entrado, avisos sin activar, bloqueados, sin teléfono aprobado, falló el envío). Al tocarla abre Equipo.
+- **Equipo** (ADMIN › Hoy): último aviso (a quién salió, a quién no, quién tocó «Entendido»); por teléfono, avisos activos y si la app está al día; orden: quien pide entrar, luego los que llevan más tiempo sin entrar, administración al final. Horas de Caracas.
+- **Receptor:** `avvisto` (avisos) guarda último uso y versión en `EST_<tag>` (`visto`, `ver`) y los leídos en `AV_EQ_REG` (últimos 4 avisos). `f3Equipo` (fase3) lo entrega con `nv:1`. Sin los archivos nuevos, la app se ve como antes.
+- **App:** `eqPing` al abrir, al volver (máx. una vez por hora) y con «Entendido». No usa Holded. Prueba: `pruebas_e2e/prueba_equipo_alcance.py --chrome`.

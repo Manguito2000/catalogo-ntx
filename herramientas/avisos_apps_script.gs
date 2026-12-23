@@ -1,5 +1,5 @@
 // Avisos de administración (2 dic 2026): notificaciones al teléfono de Mango, con tono suave, cada vez que pasa algo que pide su atención
-var VER_avisos = "a7d68713";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_avisos = "40fd20bf";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // y que antes solo veía abriendo la pestaña ADMIN del portal. Archivo aparte en el mismo proyecto de Apps Script del receptor (sin secretos).
 //
 // Qué avisa (lo mismo que cuenta la insignia de ADMIN, más los dispositivos nuevos). Nunca avisa lo que hizo Mango mismo:
@@ -24,6 +24,7 @@ var VER_avisos = "a7d68713";   // sello de versión: lo pone herramientas/sellos
 // teléfono de vendedor suscrito. Nunca reciben lo de administración. El almacén (config.json › almacen) no los recibe.
 //   ?a=avvclave&cod&d                → llave pública (vendedor con dispositivo aprobado)
 //   ?a=avvsub&cod&d&s=<b64url JSON>  → suscribe el teléfono del vendedor   ·   ?a=avvbaja&cod&d → lo apaga
+//   ?a=avvisto&cod&d&v=<versión>&i=<ids>  → la app se abrió (o se volvió a ella): último uso, versión y avisos al equipo que ya leyó
 // Instalar: pegar este archivo (Archivo nuevo «avisos»), pegar el pedidos_apps_script.gs nuevo, ejecutar avInstalar una vez y hacer versión nueva.
 
 var AV = { cada: 5, dias: 3, log: 25, sub: "mailto:humboldtpartsca@gmail.com" };
@@ -35,6 +36,7 @@ function avRuta(q) {
     if (a === "avlist" && !adm && q.e) return json(avListaSw(String(q.e)));
     if (a === "avvclave" || a === "avvsub" || a === "avvbaja") return json(avVend(a, q));
     if (a === "avalm") return json(avAlm(q));
+    if (a === "avvisto") return json(avVisto(q));
     if (!adm) return json({ estado: "no", msg: "No autorizado" });
     if (a === "avclave") return json({ estado: "ok", clave: avClaves().pub });
     if (a === "avsub") return json(avSuscribe(String(q.s || "")));
@@ -231,7 +233,7 @@ function avSec() { return Number(PropertiesService.getScriptProperties().getProp
 function avLog() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("AV_LOG") || "[]"); } catch (e) { return []; } }
 function avEmite(lista) {
   var props = PropertiesService.getScriptProperties(), L = avLog(), t = Math.floor(Date.now() / 1000), n = avSec();
-  lista.forEach(function (a) { L.push({ n: ++n, t: t, ti: String(a.ti).slice(0, 80), tx: String(a.tx || "").slice(0, 160) }); });
+  lista.forEach(function (a) { L.push({ n: ++n, t: t, ti: String(a.ti).slice(0, 80), tx: String(a.tx || "").slice(0, 400) }); });
   props.setProperty("AV_SEC", String(n));
   L = L.slice(-AV.log); while (JSON.stringify(L).length > 8000) L.shift();
   props.setProperty("AV_LOG", JSON.stringify(L));
@@ -316,8 +318,55 @@ function avEquipo() {
   var alm = (cfg.almacen || []).map(String);
   var av = toca.map(function (a) { return { n: 1, t: Math.floor(ahora / 1000), ir: "", id: String(a.id).slice(0, 60), ti: String(a.titulo).slice(0, 80), tx: String(a.texto || "").slice(0, 160) }; });
   var env = avEnviaEquipo(av, alm), llego = env.llego, nom = env.nom;
-  avEmite(toca.map(function (a) { return { ti: "Aviso al equipo: " + a.titulo, tx: llego ? "Enviado a " + nom.join(", ") : "Ningún vendedor tiene los avisos activados todavía; lo ven al abrir la app." }; }));   // confirmación para administración
+  var res = { si: Object.keys(env.si), no: {} }, faltan = "";
+  try { res = avAlcance(env, alm); faltan = avFaltan(res.no); avRegistra(toca.map(function (a) { return { id: String(a.id).slice(0, 60), ti: String(a.titulo).slice(0, 80), t: Math.floor(ahora / 1000), si: res.si, no: res.no, vis: {} }; })); }
+  catch (e) { Logger.log("alcance del aviso: " + (e && e.message || e)); }
+  avEmite(toca.map(function (a) { return { ti: "Aviso al equipo: " + a.titulo, tx: (llego ? "Enviado a " + nom.join(", ") + "." : "No salió a ningún teléfono; lo ven al abrir la app.") + (faltan ? " No les llegó: " + faltan + "." : "") }; }));   // confirmación para administración
   return llego;
+}
+
+/* ---------- alcance de los avisos al equipo (23 dic 2026) ----------
+   A quién le salió, a quién no y por qué, y quién ya lo leyó dentro de la app. Lo muestra ADMIN › Hoy › Equipo (f3Equipo).
+   Propiedad AV_EQ_REG = los últimos 4 avisos: [{ id, ti, t, si:[tags], no:{ tag: motivo }, vis:{ tag: hora } }]. No usa Holded. */
+var AV_MOTIVO = { nunca: "nunca han entrado", bloq: "bloqueados", sin: "sin teléfono aprobado", apag: "avisos sin activar", fallo: "falló el envío" };
+function avAlcance(env, alm) {
+  var S = avVSubs(), si = [], no = {};
+  Object.keys(VENDEDORES).forEach(function (tag) {
+    if (alm.indexOf(tag) >= 0 || avEsYo(tag, "")) return;
+    if (env.si[tag]) { si.push(tag); return; }
+    var st = estado(tag);
+    no[tag] = st.bloq ? "bloq" : !st.disp.length ? (st.usado ? "sin" : "nunca") : env.mal[tag] || S.some(function (s) { return s.tag === tag && buscar(st.disp, s.d); }) ? "fallo" : "apag";
+  });
+  return { si: si, no: no };
+}
+function avFaltan(no) {
+  var G = {}; Object.keys(no).forEach(function (t) { (G[no[t]] = G[no[t]] || []).push(avPrim(VENDEDORES[t].nombre)); });
+  return Object.keys(AV_MOTIVO).filter(function (m) { return G[m]; }).map(function (m) { return G[m].join(", ") + " (" + AV_MOTIVO[m] + ")"; }).join("; ");
+}
+function avReg() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("AV_EQ_REG") || "[]"); } catch (e) { return []; } }
+function avRegistra(L) {
+  var ids = L.map(function (x) { return x.id; }), R = avReg().filter(function (x) { return ids.indexOf(x.id) < 0; }).concat(L).slice(-4);
+  PropertiesService.getScriptProperties().setProperty("AV_EQ_REG", JSON.stringify(R));
+}
+function avVisto(q) {
+  var tag = vendedorDe(q); if (!tag) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(8000)) return { estado: "error", msg: "Ocupado" };       // la app lo vuelve a intentar
+  try {
+    var st = estado(tag), d = buscar(st.disp, String(q.d || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40)), ver = String(q.v || "").replace(/[^a-f0-9]/g, "").slice(0, 12);
+    if (st.bloq || !d) return { estado: "no", msg: "Dispositivo o código no autorizado" };
+    d.visto = new Date().toISOString(); if (ver) d.ver = ver; guardar(tag, st);
+    var ids = String(q.i || "").split(",").map(function (x) { return x.slice(0, 60); }).filter(String).slice(0, 10);
+    if (ids.length && !avEsYo(tag, "")) {
+      var props = PropertiesService.getScriptProperties(), R = avReg(), h = {}, cambia = false; try { h = JSON.parse(props.getProperty("AV_EQ_HECHO") || "{}"); } catch (e) {}
+      ids.forEach(function (id) {
+        var a = R.filter(function (x) { return x.id === id; })[0];
+        if (!a) { if (!h[id]) return; a = { id: id, ti: "", t: Math.floor(h[id] / 1000), si: null, no: {}, vis: {} }; R.push(a); }     // salió antes de instalar esto: solo se sabe quién lo leyó
+        if (!a.vis[tag]) { a.vis[tag] = Math.floor(Date.now() / 1000); cambia = true; }
+      });
+      if (cambia) props.setProperty("AV_EQ_REG", JSON.stringify(R.sort(function (x, y) { return x.t - y.t; }).slice(-4)));
+    }
+    return { estado: "ok" };
+  } finally { lock.releaseLock(); }
 }
 
 // Manda un aviso (o varios) al teléfono de cada vendedor con la app activada (nunca al almacén). Devuelve { llego, nom: [nombres] }.
@@ -327,7 +376,7 @@ function avEnviaA(tags, av) { return avEnvia(av, function (s) { return tags.inde
 function avEnvia(av, filtro) {
   var props = PropertiesService.getScriptProperties(), ahora = Date.now();
   var S = avVSubs().filter(function (s) { var st = VENDEDORES[s.tag] && estado(s.tag); return st && !st.bloq && buscar(st.disp, s.d) && filtro(s); });   // solo dispositivos que siguen aprobados
-  var llego = 0, nom = {};
+  var llego = 0, nom = {}, si = {}, mal = {};
   if (S.length) {
     var K = avClaves(), jwts = {};
     var R = UrlFetchApp.fetchAll(S.map(function (s) {
@@ -336,11 +385,12 @@ function avEnvia(av, filtro) {
       return { url: s.ep, method: "post", payload: "", muteHttpExceptions: true, headers: { TTL: "43200", Urgency: "high", Authorization: "vapid t=" + jwts[aud] + ", k=" + K.pub } };
     }));
     R.forEach(function (x, i) { var c = x.getResponseCode();
-      if (c < 300) { llego++; nom[avPrim(VENDEDORES[S[i].tag].nombre)] = 1; return; }
+      if (c < 300) { llego++; nom[avPrim(VENDEDORES[S[i].tag].nombre)] = 1; si[S[i].tag] = 1; return; }
+      mal[S[i].tag] = 1;
       props.deleteProperty("AVM_" + S[i].e);
       if (c === 404 || c === 410) props.deleteProperty("AVV_" + S[i].e); else Logger.log("avisos al equipo push " + c + ": " + x.getContentText().slice(0, 200)); });
   }
-  return { llego: llego, nom: Object.keys(nom) };
+  return { llego: llego, nom: Object.keys(nom), si: si, mal: mal };
 }
 
 /* ---------- «Estoy en el almacén» (16 dic 2026) ----------

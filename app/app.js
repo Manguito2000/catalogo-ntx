@@ -3678,7 +3678,7 @@ function avTono(){
 function avDest(ti){ ti = String(ti || "");
   return /^Cobro de |^Descuento de contado|avisa una diferencia$|(te entregó|te recuerda) una pieza$/.test(ti) ? "cob" : /^Presupuesto /.test(ti) ? "pre" : /^Pedido |^Stock por corregir/.test(ti) ? "ped"
     : /^Factura fiscal/.test(ti) ? "fac" : /^Comprobante de retención/.test(ti) ? "ret" : /^(Garantía|Devolución) por aprobar/.test(ti) ? "dev" : /^(No alcanza|Nota corregida|No pude corregir) · /.test(ti) ? "cam"
-    : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$/.test(ti) ? "eq" : "hoy"; }
+    : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$|^Aviso al equipo: /.test(ti) ? "eq" : "hoy"; }
 /* Lleva a la pantalla del aviso. v = { t:destino, ti, tx }; con un solo aviso (ti y tx) busca además su tarjeta y la señala. */
 async function avVa(v){
   if(!S.adm) return; const t = v.t || "hoy";
@@ -3848,7 +3848,7 @@ function eqMira(){
   if(b) b.remove();
   b = document.createElement("div"); b.id = "eqAv"; b.dataset.id = a.id; b.setAttribute("role", "status");
   b.innerHTML = `<span class="avi" aria-hidden="true">${NI.campana}</span><span class="eqt"><b>${esc(a.titulo)}</b>${a.texto ? `<small>${esc(a.texto)}</small>` : ""}</span><button class="mini" type="button">Entendido</button>`;
-  b.querySelector("button").addEventListener("click", () => { EQ.visto[a.id] = 1; if(a.una_vez){ EQ.ya[a.id] = 1; try{ localStorage.setItem("ntx-eqya", JSON.stringify(EQ.ya)); }catch(e){} } eqMira(); });
+  b.querySelector("button").addEventListener("click", () => { EQ.visto[a.id] = 1; if(!/^alm-/.test(a.id)) eqLeido(a.id); if(a.una_vez){ EQ.ya[a.id] = 1; try{ localStorage.setItem("ntx-eqya", JSON.stringify(EQ.ya)); }catch(e){} } eqMira(); });
   document.body.appendChild(b);
   if(Date.parse(a.desde) > EQ.ini) try{ avTono(); }catch(e){}
 }
@@ -3857,6 +3857,20 @@ document.addEventListener("visibilitychange", () => {
   if(EQ.fuera && Date.now() - EQ.fuera > 120000) EQ.visto = {};
   eqMira(); eqBaja(); eqAlm();
 });
+/* (23 dic 2026) La app le cuenta al receptor que se abrió: último uso, versión y avisos leídos («Entendido»). Lo ve administración en Equipo.
+   Al abrir, al volver a ella (máximo una vez por hora) y al tocar «Entendido». No usa Holded. Lo que no se pudo mandar queda para la próxima. */
+const EQP = { t:0, busy:false, L:{} };
+try{ EQP.L = JSON.parse(localStorage.getItem("ntx-eqvis") || "{}") || {}; }catch(e){}   // { id: 0 por mandar | 1 mandado }
+Object.keys(EQ.ya).forEach(k => { if(!(k in EQP.L)) EQP.L[k] = 0; });
+const eqpGuarda = () => { try{ localStorage.setItem("ntx-eqvis", JSON.stringify(EQP.L)); }catch(e){} };
+function eqLeido(id){ if(EQP.L[id] === 1) return; EQP.L[id] = 0; eqpGuarda(); eqPing(true); }
+async function eqPing(ya){
+  if(S.rol !== "vendedor" || !S.yo || document.hidden || navigator.onLine === false || EQP.busy || (!ya && Date.now() - EQP.t < 36e5)) return;
+  EQP.busy = true; const ids = Object.keys(EQP.L).filter(k => !EQP.L[k]).slice(-10);
+  try{ const r = await cbSrv("avvisto", { v:window.NTX_VER || "", i:ids.join(",") }); if(r && r.estado !== "error") EQP.t = Date.now(); if(r && r.estado === "ok"){ ids.forEach(k => { EQP.L[k] = 1; }); eqpGuarda(); } }catch(e){}
+  EQP.busy = false;
+}
+setTimeout(eqPing, 9000); document.addEventListener("visibilitychange", () => { if(!document.hidden) setTimeout(eqPing, 4000); });
 setInterval(eqMira, 3000); eqBaja(); setTimeout(eqAlm, 2500); setInterval(eqAlm, 300000);
 
 /* Notificación en el teléfono del vendedor para esos mismos avisos, con la app cerrada. Cada quien la activa una vez por teléfono, desde la tarjeta
@@ -4554,19 +4568,39 @@ function f3ArribaHtml(){
   return h;
 }
 /* --- Equipo --- */
+/* Alcance del último aviso al equipo y estado de cada teléfono (23 dic 2026). E.nv = el receptor ya tiene la versión que lo guarda. */
+const f3Ccs = t => t ? new Date(t * 1000).toLocaleString("es-VE", { day:"2-digit", month:"short", hour:"numeric", minute:"2-digit", timeZone:"America/Caracas" }) : "";
+const F3_MOT = { nunca:"nunca ha entrado", bloq:"bloqueado", sin:"sin teléfono aprobado", apag:"avisos sin activar", fallo:"falló el envío" };
+function f3EqAviso(E){
+  const a = E.nv && (E.reg || [])[E.reg.length - 1]; if(!a) return "";
+  const n = t => { const v = E.v.find(x => x.tag === t); return v ? v.n : t; }, c = EQ.L.find(x => x.id === a.id), no = Object.keys(a.no || {}), vis = Object.keys(a.vis || {}), fila = (l, x) => `<p class="f3al"><b>${l}</b> ${esc(x)}</p>`;
+  return `<div class="box"><span class="lbl">Último aviso al equipo</span><b>${esc(a.ti || (c && c.titulo) || a.id)}</b><p class="hint" style="margin:2px 0 0">${esc(f3Ccs(a.t))}</p>`
+    + (a.si ? fila("Enviado a:", a.si.map(n).join(", ") || "nadie") + (no.length ? fila("No les llegó:", no.map(t => n(t) + " (" + (F3_MOT[a.no[t]] || "sin dato") + ")").join(", ")) : "") : "")
+    + fila("Tocaron «Entendido» en la app:", vis.map(n).join(", ") || "nadie todavía") + `</div>`;
+}
+function f3EqSt(E, v, d){
+  if(!E.nv) return ""; const p = [];
+  if(v.tag !== "rm") p.push(d.av ? "Avisos activos" : "<em>Avisos sin activar</em>");
+  p.push(!d.ver ? "Versión: se sabrá cuando abra la app" : !F3.verHoy ? "" : d.ver === F3.verHoy ? "App al día" : "<em>App sin actualizar</em>");
+  return `<small class="f3st">${p.filter(Boolean).join(" · ")}</small>`;
+}
+/* versión publicada ahora mismo (la portada del sitio, GitHub: no gasta API) */
+async function f3VerHoy(){ try{ const m = /const APP = \{[^}]*app\.js\?v=([a-f0-9]+)/.exec(await (await fetch(location.pathname, { cache:"no-store" })).text()); if(m) F3.verHoy = m[1]; }catch(e){} }
 function f3EqHtml(){
   const E = F3.eq; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>`;
   if(F3.eqMsg) h += `<div class="okb">${esc(F3.eqMsg)}</div>`;
   if(!E) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   if(E.err) return h + `<div class="msg">${esc(E.err)}</div>`;
-  h += E.v.map(v => `<div class="box f3eq"><div class="h"><b class="bs">${esc(v.n)}</b>${v.bloq ? `<span class="st dif">Bloqueado</span>` : ""}</div>
+  h += f3EqAviso(E);
+  const ult = v => Math.max(0, ...v.disp.map(d => Date.parse(d.visto) || 0)), yo = v => v.tag === "rm" ? 1 : 0;      // primero quien pide entrar; luego, los que llevan más tiempo sin entrar
+  h += E.v.slice().sort((a, b) => yo(a) - yo(b) || (b.pend.length > 0) - (a.pend.length > 0) || ult(a) - ult(b)).map(v => `<div class="box f3eq"><div class="h"><b class="bs">${esc(v.n)}</b>${v.bloq ? `<span class="st dif">Bloqueado</span>` : ""}</div>
     ${v.pend.map(p => `<div class="f3pe"><span><b>Pide entrar:</b> ${esc(p.et)} <small>(${esc(p.c)})</small></span><div class="f"><button class="txt" data-f3="eqa" data-acc="agregar" data-r="${esc(p.r)}">Aprobar como adicional</button><button class="txt" data-f3="eqa" data-acc="reemplazar" data-r="${esc(p.r)}" data-c="Toca otra vez: saca los demás equipos">Aprobar y quitar los demás</button><button class="txt" data-f3="eqa" data-acc="rechazar" data-r="${esc(p.r)}" data-c="Toca otra vez para rechazar">Rechazar</button></div></div>`).join("")}
-    ${v.disp.length ? v.disp.map(d => `<div class="f3di"><span>${esc(d.et || "Equipo")} <small>(${esc(d.c)})${d.visto ? " · último uso " + esc(cbHora(Date.parse(d.visto) / 1000)) : ""}</small></span><button class="txt" data-f3="eqa" data-acc="quitar" data-tag="${esc(v.tag)}" data-d="${esc(d.d)}" data-c="Toca otra vez para quitarlo">Quitar</button></div>`).join("") : `<p class="hint">${v.usado ? "Sin equipos aprobados." : "Aún no ha entrado."}</p>`}
+    ${v.disp.length ? v.disp.map(d => `<div class="f3di"><span>${esc(d.et || "Equipo")} <small>(${esc(d.c)})${d.visto ? " · último uso " + esc(f3Ccs(Date.parse(d.visto) / 1000)) : ""}</small>${f3EqSt(E, v, d)}</span><button class="txt" data-f3="eqa" data-acc="quitar" data-tag="${esc(v.tag)}" data-d="${esc(d.d)}" data-c="Toca otra vez para quitarlo">Quitar</button></div>`).join("") : `<p class="hint">${v.usado ? "Sin equipos aprobados." : "Aún no ha entrado."}</p>`}
     ${v.rech.length ? `<p class="hint">Rechazados: ${v.rech.map(r => `${esc(r.c)} <button class="txt" data-f3="eqa" data-acc="perdonar" data-tag="${esc(v.tag)}" data-d="${esc(r.d)}">dejar que vuelva a pedir</button>`).join(" · ")}</p>` : ""}
     <div class="f"><button class="txt" data-f3="eqa" data-acc="${v.bloq ? "desbloquear" : "bloquear"}" data-tag="${esc(v.tag)}"${v.bloq ? "" : ` data-c="Toca otra vez: no podrá entrar desde ningún equipo"`}>${v.bloq ? "Desbloquear" : "Bloquear"} a ${esc(v.n)}</button></div></div>`).join("");
-  return h + `<p class="hint">Los códigos de acceso no se cambian aquí: van cifrados en los datos de cada vendedor. Para dar de alta a alguien o cambiarle el código, pídeselo a Claude.</p>`;
+  return h + `<p class="hint">Las horas son de Caracas. Los códigos de acceso no se cambian aquí: van cifrados en los datos de cada vendedor. Para dar de alta a alguien o cambiarle el código, pídeselo a Claude.</p>`;
 }
-async function f3EqCarga(){ try{ const r = await admSrv("f3eq"); F3.eq = r.estado === "ok" ? r : { err:r.msg || "No se pudo cargar el equipo." }; }catch(e){ F3.eq = { err:"Sin conexión." }; } if(VISTA === "admin" && AD.tab === "eq") admRender(); }
+async function f3EqCarga(){ try{ const [r] = await Promise.all([admSrv("f3eq"), f3VerHoy()]); F3.eq = r.estado === "ok" ? r : { err:r.msg || "No se pudo cargar el equipo." }; }catch(e){ F3.eq = { err:"Sin conexión." }; } if(VISTA === "admin" && AD.tab === "eq") admRender(); }
 /* --- Entregas de efectivo: vendedor --- */
 async function f3EntCarga(){ if(F3.entBusy) return; F3.entBusy = true; try{ const r = await cbSrv("f3ents"); if(r && r.estado === "ok") F3.ent = r.ent; }catch(e){} F3.entBusy = false; if(VISTA === "cobros" && CB.tab === "ent" && !CB.nota) cobRender(); }
 const f3Nn = c => c.nn || ((typeof cbNotas === "function" ? cbNotas() : []).find(n => n.id === c.n) || {}).num || "";

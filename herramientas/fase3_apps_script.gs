@@ -1,4 +1,5 @@
 // FASE 3 del portal de ventas NTX (administración). Archivo aparte dentro del mismo proyecto de Apps Script del receptor
+var VER_fase3 = "7bfb821c";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, pdGet, pdHttp, pdHoja, pdFilas, pdPon, pdFila, pdProductos, pdRevisarNotas,
 // pdSeguro, PD, descuentoBcv, estado, adminAccion, decidir, acDecidir). No contiene secretos: las claves de Holded van en las propiedades
 // HOLDED_KEY (API V1) y HOLDED_KEY_V2 (API v2, solo para convertir en nota; clave nueva con permisos de ventas).
@@ -301,16 +302,17 @@ function f3Bcv(q) {
 /* ---------- equipo: vendedores y dispositivos ---------- */
 function f3Equipo() {
   var props = PropertiesService.getScriptProperties().getProperties(), v = [];
+  var nv = typeof avVisto === "function", con = {}; if (nv) avVSubs().forEach(function (s) { con[s.tag + " " + s.d] = 1; });   // avisos activos por teléfono (avisos_apps_script.gs)
   Object.keys(VENDEDORES).forEach(function (tag) {
     var st = estado(tag);
     var pend = Object.keys(props).filter(function (p) { return p.indexOf("PEND_" + tag + "_") === 0; }).map(function (p) {
       var rid = props[p], r = {}; try { r = JSON.parse(props["REQ_" + rid] || "{}"); } catch (e) {}
       return { r: rid, et: r.et || "", c: corto(r.d || ""), f: r.fecha || "" }; }).filter(function (x) { return x.r; });
     v.push({ tag: tag, n: String(VENDEDORES[tag].nombre || tag).replace(/\s*\(.*\)$/, ""), bloq: !!st.bloq, usado: !!st.usado,
-      disp: st.disp.map(function (x) { return { d: x.id, c: corto(x.id), et: x.et || "", alta: x.alta || "", visto: x.visto || "" }; }),
+      disp: st.disp.map(function (x) { return { d: x.id, c: corto(x.id), et: x.et || "", alta: x.alta || "", visto: x.visto || "", ver: x.ver || "", av: con[tag + " " + x.id] ? 1 : 0 }; }),
       pend: pend, rech: (st.rech || []).map(function (d) { return { d: d, c: corto(d) }; }) });
   });
-  return { estado: "ok", v: v };
+  return { estado: "ok", v: v, nv: nv ? 1 : 0, reg: nv ? avReg() : [] };
 }
 function f3EquipoAcc(q) {
   var acc = String(q.acc || ""), msg;

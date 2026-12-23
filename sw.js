@@ -19,7 +19,7 @@ async function pendientes(){
 function avDest(ti){ ti = String(ti || "");
   return /^Cobro de |^Descuento de contado|avisa una diferencia$|(te entregó|te recuerda) una pieza$/.test(ti) ? "cob" : /^Presupuesto /.test(ti) ? "pre" : /^Pedido |^Stock por corregir/.test(ti) ? "ped"
     : /^Factura fiscal/.test(ti) ? "fac" : /^Comprobante de retención/.test(ti) ? "ret" : /^(Garantía|Devolución) por aprobar/.test(ti) ? "dev" : /^(No alcanza|Nota corregida|No pude corregir) · /.test(ti) ? "cam"
-    : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$/.test(ti) ? "eq" : "hoy"; }
+    : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$|^Aviso al equipo: /.test(ti) ? "eq" : "hoy"; }
 self.addEventListener("push", e => e.waitUntil((async () => {
   const ios = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent);
   const vent = await self.clients.matchAll({ type:"window", includeUncontrolled:true });

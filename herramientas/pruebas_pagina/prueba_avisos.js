@@ -28,7 +28,7 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   const swTxt = fs.readFileSync(path.join(__dirname, "../../fuente/sw.js"), "utf8"), apTxt = fs.readFileSync(path.join(__dirname, "../../fuente/app.js"), "utf8"), fnD = s => (/function avDest\(ti\)\{[\s\S]*?"hoy"; \}\n/.exec(s) || [""])[0];
   si("destino: app.js y sw.js iguales", fnD(swTxt) && fnD(swTxt) === fnD(apTxt)); const dest = vm.runInNewContext("(" + fnD(swTxt).trim() + ")");
   Object.entries({ "Cobro de Gabriel":"cob", "Descuento de contado por aprobar · Elías":"cob", "Elías avisa una diferencia":"cob", "Elías te entregó una pieza":"cob", "Pedido nuevo · Randy":"ped", "Pedido por revisar · Randy":"ped", "Pedido anulado · Gabriel":"ped", "Presupuesto nuevo · Elías":"pre",
-    "Stock por corregir · NE4262":"ped", "Factura fiscal pedida · Natasha":"fac", "Comprobante de retención · Elías":"ret", "Garantía por aprobar · Elías":"dev", "Devolución por aprobar · Elías":"dev", "No alcanza · NE1":"cam", "Diferencia de inventario · MT1":"dif", "Elías pide entrar desde otro dispositivo":"eq", "Precios y stock atrasados":"hoy", "Aviso al equipo: Cobro de X":"hoy" })
+    "Stock por corregir · NE4262":"ped", "Factura fiscal pedida · Natasha":"fac", "Comprobante de retención · Elías":"ret", "Garantía por aprobar · Elías":"dev", "Devolución por aprobar · Elías":"dev", "No alcanza · NE1":"cam", "Diferencia de inventario · MT1":"dif", "Elías pide entrar desde otro dispositivo":"eq", "Precios y stock atrasados":"hoy", "Aviso al equipo: Cobro de X":"eq" })
     .forEach(([k, v]) => si("destino: " + k + " → " + dest(k), dest(k) === v));
   const oy = {}, notas = [], msgs = [], abiertas = [], guard = {}; let ventanas = [], avs = [];
   const sw = { self:{ location:{ href:"https://x/sw.js?u=https%3A%2F%2Fr%2Fexec", origin:"https://x" }, navigator:{ userAgent:"iPhone" }, addEventListener:(k, f) => { (oy[k] = oy[k] || []).push(f); }, clients:{ matchAll:async () => ventanas, openWindow:async u => abiertas.push(u) },
@@ -96,8 +96,8 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   G.avPronto(); si("pronto crea disparador", trig.includes("avProntoCorre"));
   // ---------- avisos al equipo (15 dic 2026) ----------
   const cfg = { almacen:["emerson"], avisos_equipo:[{ id:"a1", desde:new Date(Date.now() + 3600e3).toISOString(), hasta:new Date(Date.now() + 7200e3).toISOString(), titulo:"Emerson está hoy en el almacén", texto:"Martes" }] };
-  const est = { elias:{ disp:[{ id:"DISPELIAS0001" }, { id:"DISPELIAS0002" }] }, natasha:{ disp:[{ id:"DISPNATASHA01" }] }, emerson:{ disp:[{ id:"DISPEMERSON01" }] } };
-  Object.assign(G.VENDEDORES, { natasha:{ nombre:"Natasha" }, emerson:{ nombre:"Emerson" } });
+  const est = { elias:{ disp:[{ id:"DISPELIAS0001" }, { id:"DISPELIAS0002" }] }, natasha:{ disp:[{ id:"DISPNATASHA01" }] }, emerson:{ disp:[{ id:"DISPEMERSON01" }] }, randy:{ usado:true, disp:[{ id:"DISPRANDY0001" }] } };
+  Object.assign(G.VENDEDORES, { natasha:{ nombre:"Natasha" }, nersi:{ nombre:"Nersi" }, randy:{ nombre:"Randy" }, rm:{ nombre:"Mango (prueba)" }, emerson:{ nombre:"Emerson" } });
   Object.assign(G, { estado:t => est[t] || { disp:[] }, buscar:(L, id) => L.find(x => x.id === id) || null, vendedorDe:q => est[q.cod] && est[q.cod].disp.some(x => x.id === q.d) && !est[q.cod].bloq ? q.cod : null });
   G.PropertiesService = { getScriptProperties:() => ({ getProperty:k => props[k] || null, setProperty:(k, v) => { props[k] = v; }, deleteProperty:k => { delete props[k]; }, getProperties:() => Object.assign({}, props) }) };
   let cod = 201; const eq = []; G.UrlFetchApp = { fetch:() => ({ getResponseCode:() => 200, getContentText:() => JSON.stringify(cfg) }), fetchAll:r => { eq.push(...r); return r.map(x => ({ getResponseCode:() => /natasha/.test(x.url) ? cod : 201, getContentText:() => "" })); } };
@@ -110,10 +110,15 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   cfg.avisos_equipo[0].desde = new Date(Date.now() - 1000).toISOString(); est.elias.disp.pop();          // y se quitó un dispositivo de Elías
   G.avRevisar({ triggerUid:"1" }); const v = eq.filter(x => x.url !== "https://fcm.googleapis.com/fcm/send/abc").map(x => x.url.split("/").pop()).sort().join();
   si("eq: a la hora llega a los vendedores aprobados, no al almacén ni al dispositivo retirado: " + v, v === "elias1,natasha");
-  const conf = JSON.parse(props.AV_LOG).pop(); si("eq: confirmación para administración", conf.ti === "Aviso al equipo: Emerson está hoy en el almacén" && conf.tx === "Enviado a Elías, Natasha");
+  const conf = JSON.parse(props.AV_LOG).pop(); si("eq: confirmación para administración", conf.ti === "Aviso al equipo: Emerson está hoy en el almacén" && conf.tx === "Enviado a Elías, Natasha. No les llegó: Nersi (nunca han entrado); Randy (avisos sin activar).");
+  G.guardar = (tg, st) => { est[tg] = st; }; const V = q => G.avRuta(Object.assign({ a:"avvisto", cod:"elias", d:"DISPELIAS0001", v:"abc123" }, q)), reg = () => JSON.parse(props.AV_EQ_REG);
+  si("alcance: guardado", reg().length === 1 && reg()[0].si.join() === "elias,natasha" && reg()[0].no.nersi === "nunca" && reg()[0].no.randy === "apag" && !("rm" in reg()[0].no) && !("emerson" in reg()[0].no));
+  si("visto: último uso, versión y aviso leído", V({ i:"a1,inventado" }).estado === "ok" && est.elias.disp[0].ver === "abc123" && est.elias.disp[0].visto && reg().length === 1 && reg()[0].vis.elias > 0);
+  si("visto: sin dispositivo aprobado no", V({ d:"OTRODISPOSITIVO" }).estado === "no");
+  { const h = JSON.parse(props.AV_EQ_HECHO); h.viejo = Date.now() - 864e5; props.AV_EQ_HECHO = JSON.stringify(h); V({ i:"viejo" }); si("visto: aviso anterior a esta versión", reg().length === 2 && reg()[0].id === "viejo" && reg()[0].si === null && reg()[1].id === "a1"); }
   const n1 = eq.length; G.avRevisar({}); si("eq: no se repite", eq.length === n1);
   const l1 = G.avRuta({ a:"avlist", e:hu(U("elias1")) }); si("eq: el teléfono lee solo el aviso al equipo, una vez", l1.av.length === 1 && l1.av[0].ir === "" && /Emerson/.test(l1.av[0].ti) && G.avRuta({ a:"avlist", e:hu(U("elias1")) }).estado === "no");
-  cod = 410; cfg.avisos_equipo[0].id = "a2"; G.avRevisar({}); si("eq: 410 borra el teléfono", !G.avVSubs().some(x => x.tag === "natasha"));
+  cod = 410; cfg.avisos_equipo[0].id = "a2"; G.avRevisar({}); si("alcance: envío fallido", reg().pop().no.natasha === "fallo"); si("eq: 410 borra el teléfono", !G.avVSubs().some(x => x.tag === "natasha"));
   G.avRuta({ a:"avvbaja", cod:"elias", d:"DISPELIAS0001" }); si("eq: apagar", !G.avVSubs().some(x => x.d === "DISPELIAS0001"));
   hojas.Pedidos.push({ Vendedor:"Randy", Cliente:"EVENTO", Tipo:"pedido", Estado:"holded", Documento:"SO9", Total:1, ts:now, tag:"randy", pid:"p10" });
   G.avRevisar({ triggerUid:"1" }); si("el disparador de 5 min (pasa un evento) sí avisa", JSON.parse(props.AV_LOG).some(a => /EVENTO/.test(a.tx)));
