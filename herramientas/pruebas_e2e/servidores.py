@@ -7,6 +7,10 @@ F4 = {'av': {}, 'desp': [], 'log': []}
 F5 = {'casos': [], 'fotos': [], 'bor': 0}
 ADC = {'cob': []}   # Admin › Cobros de mentira   # devoluciones: el receptor de mentira guarda los casos y cuenta las fotos
 V2 = {'on': 0, 'sal': {}}   # rediseño de Pedidos (18 dic 2026): ?a=_v2&v=1 enciende pedidos en todos los estados; v=2 además simula el receptor viejo (sin «Ya lo retiré»)
+LS = {'n': 0, 'mal': 0, 'edad': 0, 'p': None}
+def lsp():
+    C = [c[0].upper() for s in json.load(open(SITIO + '/catalogo-ntx/listas.json', encoding='utf-8'))['s'] for c in s[2]]
+    return {c: [round(2 + i * .13, 2), round((2 + i * .13) * 1.2, 2), (i % 4) * 7] for i, c in enumerate(C)}
 def v2ped():
     t = int(time.time()); P = lambda i, h, est, doc, tot, cli, lin, nota='', sal=0, **k: dict({'id': i, 'ts': t - h * 3600, 'est': est, 'doc': doc, 'total': tot, 'cliente': cli, 'tipo': 'pedido', 'tarifa': 'USD', 'lin': lin, 'obs': '', 'nota': nota, 'bor': 0, 'sal': 2 if nota in V2['sal'] else sal}, **k)
     return [P('v1', 2, 'holded', 'SO260101', 150, 'REPUESTOS LA 5', '12 C251A, 3 MT1'), P('v2', 20, 'holded', 'SO260098', 310, 'ELECTRIASIA', '6 MT1004, 12 C251A', 'NE0102', 1), P('v3', 26, 'holded', 'SO260095', 88, 'REPUESTOS LA 5', '8 MT608', 'NE0103', 1),
@@ -50,6 +54,11 @@ class Mock(http.server.BaseHTTPRequestHandler):
             self.send_response(400); self.end_headers(); return
         if a == '_pend': PEND['v'] = int(q.get('v', 0)); r = {'estado': 'ok'}
         elif a == 'espera': r = {'estado': 'ok'}
+        elif a == '_ls': LS.update({k: json.loads(v) for k, v in q.items() if k != 'a'}); r = {'estado': 'ok', 'n': LS['n']}
+        elif a == 'f4listas':   # listas de precios: precios inventados para los artículos reales del índice; edad y fallas a pedido (?a=_ls)
+            LS['n'] += 1
+            if LS['mal']: self.send_response(500); self.end_headers(); return
+            r = {'estado': 'ok', 't': int(time.time()) - LS['edad'], 'p': LS['p'] or lsp()}
         elif a == 'avvclave': r = {'estado': 'ok', 'clave': 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U'}
         elif a in ('avvsub', 'avvbaja'): r = {'estado': 'ok'}
         elif a == 'f4tars': r = {'estado': 'ok', 'fija': {'on': True, 'hecha': bool(F4.get('arch'))}, 'libres': [{'id': 't1', 'ti': 'Ordenar estante de relays', 'no': 'Pasillo 2', 'hecha': bool(F4.get('t1')), 'para': '', 't': 1}] + ti_(), 'conteo': cnt_()['conteo'], 'v': 2, 'hoy': '2026-12-16', 'admin': False}

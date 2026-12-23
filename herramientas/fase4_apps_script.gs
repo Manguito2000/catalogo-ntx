@@ -15,6 +15,10 @@
 //     ?a=f4pdf&t=n|p&id=<documento>                     el PDF en base64 ({estado:"ok", pdf}); solo si el documento es de un cliente de su cartera
 //                                                       y, para el vendedor, nunca una nota BCV con descuento (es el ajuste interno del diferencial cambiario)
 //   (nunca uses «c» ni «sid» como nombre de parámetro: Apps Script los reserva y la petición no llega)
+// 4.5 Listas de precios digitales (23 dic 2026)
+//   De cualquier vendedor (con su código y dispositivo) o de administración:
+//     ?a=f4listas                                       {estado:"ok", t:<hora de lectura>, p:{código:[USD, BCV, stock]}}: el teléfono arma el PDF con esto y listas.json
+//   No depende de la PC, del Excel ni de tareas programadas. Lee Holded como mucho cada 2 h (3 llamadas) y solo si alguien abre la sección.
 // 4.3 Por despachar (hoja «Despachos»)
 //   Cada nota que administración convierte desde el portal entra sola a la cola (f3Convertir llama a f4DespAlta). También se puede agregar a mano.
 //   Del almacén (vendedor cuyo tag esté en config.json › almacen) o de administración:
@@ -30,6 +34,7 @@ var F4_DESP = ["Nota", "Cliente", "Vendedor", "Líneas", "Total $", "Estado", "E
 function f4Ruta(q) {
   var a = String(q.a || "");
   if (a.indexOf("f4") !== 0) return null;
+  if (a === "f4listas") return json(pdSeguro(function () { return String(q.k || "") === ADMIN || vendedorDe(q) ? lsListas() : { estado: "no", msg: "Dispositivo o código no autorizado" }; }));
   if (a === "f4dem") return json(pdSeguro(function () { return f4DemNueva(q); }));
   if (a === "f4demx") return json(pdSeguro(function () { return f4DemCancela(q); }));
   if (a === "f4dems") return json(pdSeguro(function () { return f4DemMias(q); }));
@@ -790,4 +795,56 @@ function f4AjustaInv(L, cam, num) {
     if (r.codigo === 200 || r.codigo === 201 || r.codigo === 204) ok.push(k + " " + dv); else mal.push(k + " (respondió " + r.codigo + ")");
   });
   return (ok.length ? "Inventario ajustado: " + ok.join(", ") + "." : "") + (mal.length ? " No pude ajustar el inventario de " + mal.join(", ") + ": hazlo a mano." : "");
+}
+
+/* ---------- 4.5 listas de precios digitales (USD y BCV) ---------- */
+// Siempre se conserva la última lectura BUENA (propiedades LS_*). Una lectura incompleta o con las tarifas a medio cambiar no la reemplaza: se avisa
+// por correo (una vez al día; los artículos fuera, solo cuando cambian) y se sigue entregando la anterior con su fecha. Un artículo cuyo BCV no cuadra con su USD se deja fuera hasta corregirlo.
+var LS_CADA = 2 * 3600, LS_REINTENTO = 300, LS_TROZO = 8000;
+function lsListas() {
+  var P = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), ahora = Math.floor(Date.now() / 1000), b = lsLee(P);
+  if (b && ahora - b.t < LS_CADA) return lsSale(b);
+  if (cache.get("LS_OCUPADO")) {                                                        // otro teléfono la está leyendo, o acaba de fallar: no se insiste
+    if (!b) { Utilities.sleep(6000); b = lsLee(P); }
+    return b ? lsSale(b) : { estado: "error", msg: "El sistema no respondió. Intenta de nuevo en unos minutos." };
+  }
+  cache.put("LS_OCUPADO", "1", LS_REINTENTO);
+  try {
+    var n = lsRevisa(pdProductos(true), b, ahora);
+    lsGuarda(P, n); b = n; cache.remove("LS_OCUPADO");
+    var xs = n.x.join(", "), xa = P.getProperty("LS_X") || ""; P.setProperty("LS_X", xs);
+    if (xs && xs !== xa) lsAvisa(P, "artículos fuera de la lista por precio", "Estos artículos tienen existencia, pero su precio BCV no cuadra con el USD (o falta uno de los dos). Quedan fuera de las listas de la app hasta corregirlos:\n\n" + xs);
+  } catch (e) {
+    if (!b || ahora - b.t > 86400) lsAvisa(P, "las listas de precios no se han podido actualizar", "Motivo: " + (e.message || e) + "\n\n" + (b ? "Los vendedores siguen usando la última copia buena, del " + Utilities.formatDate(new Date(b.t * 1000), "America/Caracas", "dd/MM/yyyy HH:mm") + "." : "Todavía no hay ninguna copia guardada."));
+    if (!b) return { estado: "error", msg: "El sistema no respondió. Intenta de nuevo en unos minutos." };
+  }
+  return lsSale(b);
+}
+function lsSale(b) { return { estado: "ok", t: b.t, p: b.p }; }
+// idx = pdProductos: {CÓDIGO: {usd, bcv, stock}}. Devuelve {t, p, x} o lanza el motivo por el que no sirve.
+function lsRevisa(idx, antes, ahora) {
+  var ks = Object.keys(idx).filter(function (k) { return idx[k].usd > 0 && idx[k].bcv > 0; }), na = antes ? Object.keys(antes.p).length : 0;
+  if (ks.length < 300 || (antes && ahora - antes.t < 3 * 86400 && ks.length < na * 0.9)) throw new Error("llegaron solo " + ks.length + " artículos con precio" + (na ? " (antes " + na + ")" : ""));
+  var rs = ks.map(function (k) { return idx[k].bcv / idx[k].usd; }).sort(function (a, b) { return a - b; }), med = rs[Math.floor(rs.length / 2)];
+  var raro = function (k) { var i = idx[k]; return Math.abs(i.bcv - i.usd * med) > 0.02 + i.usd * 0.005; }, malos = ks.filter(raro);
+  if (malos.length > ks.length * 0.05) throw new Error("las tarifas USD y BCV no cuadran en " + malos.length + " artículos (¿un cambio de precios a medias?)");
+  var p = {}, x = [], R = function (n) { return Math.round(n * 100) / 100; };
+  ks.forEach(function (k) { if (malos.indexOf(k) < 0) p[k] = [R(idx[k].usd), R(idx[k].bcv), Math.round(idx[k].stock * 100) / 100]; });
+  Object.keys(idx).forEach(function (k) { if (!p[k] && idx[k].stock > 0) x.push(k); });
+  return { t: ahora, p: p, x: x };
+}
+function lsGuarda(P, n) {
+  var t = JSON.stringify({ t: n.t, p: n.p }), o = {}, i = 0;
+  for (; i * LS_TROZO < t.length; i++) o["LS_" + i] = t.slice(i * LS_TROZO, (i + 1) * LS_TROZO);
+  o.LS_N = i + ":" + t.length; P.setProperties(o);
+}
+function lsLee(P) {
+  try {
+    var m = String(P.getProperty("LS_N") || "").split(":"), t = ""; if (m.length !== 2) return null;
+    var o = P.getProperties(); for (var i = 0; i < Number(m[0]); i++) t += o["LS_" + i] || "";
+    return t.length === Number(m[1]) ? JSON.parse(t) : null;                            // copia incompleta: como si no hubiera
+  } catch (e) { return null; }
+}
+function lsAvisa(P, asunto, cuerpo) {
+  try { var h = Utilities.formatDate(new Date(), "America/Caracas", "yyyy-MM-dd") + asunto; if (P.getProperty("LS_AVISO") === h) return; P.setProperty("LS_AVISO", h); aviso(asunto, cuerpo); } catch (e) {}
 }

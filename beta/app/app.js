@@ -4095,7 +4095,8 @@ function f2Render(){
   v.innerHTML = `<div class="box"><div class="clsum"><span><small>Por cobrar</small>${cbTotHtml(tot)}</span><span><small>Vencido</small>${cbTotHtml(ven, ven.length ? "rojo" : "")}</span></div></div>
     <input class="fld" id="f2q" type="search" autocomplete="off" placeholder="Busca un cliente" aria-label="Buscar cliente" value="${esc(F2.q)}">
     <div class="cllista">${filas || `<p class="hint">${S.clientes && S.clientes.length ? "Ningún cliente coincide." : "Aún no hay clientes cargados."}</p>`}${L.length > 80 ? `<p class="hint">Se muestran 80 de ${L.length}: escribe para buscar.</p>` : ""}</div>
-    ${f2CatHtml()}`;
+    ${lpHtml()}${f2CatHtml()}`;
+  if(LP_ON) lpCarga();
 }
 function f2Pie(o){ const c = (S.clientes || []).find(x => x.id === F2.det); return c ? `<button class="send" data-f2="pedido" data-id="${esc(c.id)}">Hacer un pedido para este cliente</button>` : ""; }
 document.addEventListener("click", e => {
@@ -4221,6 +4222,107 @@ sendCtl = function(can){ const h = _f2SendCtl(can); if(!(EXT && S.tipo === "pres
 const _f2SendHint = sendHint;
 sendHint = function(){ const h = _f2SendHint(); return EXT && S.tipo === "presupuesto" && S.precios && /^Al enviar/.test(h)
   ? "Usa «Solicitar presupuesto a administración» solo si el cliente necesita un presupuesto con número, o si hay algo que la app no puede calcular." : h; };
+/*LISTAS*/
+/* ---------- Listas de precios USD y BCV para compartir (23 dic 2026) ----------
+   No hay un PDF guardado que se quede viejo: el teléfono lo arma al tocar «Compartir», con los precios y el stock que da el receptor (?a=f4listas) y
+   el índice listas.json (secciones, orden y descripciones del Excel maestro; público, sin precios). La última copia buena queda en el teléfono, cifrada
+   con la misma llave de la sesión (NTX_KM), para armar la lista sin señal. Más de 24 h: avisa. Más de 7 días: no deja compartir. */
+const LP_ON = window.NTX_SWU === "beta/sw.js";   // por ahora solo en la versión de prueba; para todos, ponlo en true
+const LP = { d:null, i:null, abierto:false, t:0, prom:null, ocu:"", msg:"" }, LPLS = "ntx-listas";
+const LP_VIEJA = 24 * 3600, LP_VENCE = 7 * 86400, LP_FRESCA = 2 * 3600;
+const lpEdad = () => LP.d ? Date.now() / 1000 - LP.d.t : Infinity;
+async function lpLlave(){ return crypto.subtle.deriveKey({ name:"PBKDF2", salt:new TextEncoder().encode(LPLS), iterations:150000, hash:"SHA-256" }, window.NTX_KM, { name:"AES-GCM", length:256 }, false, ["encrypt", "decrypt"]); }
+async function lpGuarda(){
+  try{ const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await lpLlave(), new TextEncoder().encode(JSON.stringify({ d:LP.d, i:LP.i }))));
+    let s = ""; for(let k = 0; k < c.length; k += 8192) s += String.fromCharCode.apply(null, c.subarray(k, k + 8192));
+    localStorage.setItem(LPLS, btoa(String.fromCharCode.apply(null, iv)) + "." + btoa(s)); }catch(e){}
+}
+async function lpAbre(){
+  if(LP.abierto) return; LP.abierto = true;
+  try{ const g = localStorage.getItem(LPLS); if(!g) return; const [iv, c] = g.split(".").map(x => Uint8Array.from(atob(x), y => y.charCodeAt(0)));
+    const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv }, await lpLlave(), c))); if(o && o.d && o.i && !LP.d){ LP.d = o.d; LP.i = o.i; } }catch(e){}   // de otro vendedor o dañada: se baja de nuevo
+}
+const lpTope = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), ms))]);
+/* trae lo último; si algo falla se queda con la copia buena. Una sola petición a la vez y, si falló, no insiste antes de 1 min (salvo al tocar «Compartir»). */
+function lpCarga(ya){
+  if(LP.prom) return LP.prom; if(lpEdad() < LP_FRESCA && LP.i) return Promise.resolve(); if(!ya && Date.now() - LP.t < 60000) return Promise.resolve();
+  LP.t = Date.now();
+  LP.prom = (async () => {
+    await lpAbre(); if(lpEdad() < LP_FRESCA && LP.i) return;
+    const [r, i] = await Promise.all([lpTope(cbSrv("f4listas"), 30000), lpTope(fetch("listas.json?" + Date.now(), { cache:"no-store" }).then(x => x.json()), 30000)]);
+    if(!r || r.estado !== "ok" || !r.p || !(r.t > 0) || Object.keys(r.p).length < 300) throw new Error((r && r.msg) || "respuesta incompleta");
+    if(!i || !Array.isArray(i.s) || !i.s.length) throw new Error("índice incompleto");
+    if(!LP.d || r.t >= LP.d.t) LP.d = { t:r.t, p:r.p }; LP.i = i; await lpGuarda();
+  })().catch(() => {}).finally(() => { LP.prom = null; lpPinta(); });
+  return LP.prom;
+}
+const lpFecha = () => new Date(LP.d.t * 1000).toLocaleString("es-VE", { timeZone:"America/Caracas", day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit" }).replace(/[\u202f\u00a0]/g, " ").replace(/a\. ?m\.?/i, "am").replace(/p\. ?m\.?/i, "pm").replace(/\. (\d{4})/, " $1");
+/* artículos que van: los del índice, en su orden, con precio y con existencia (y al menos el mínimo de su sección) */
+function lpFilas(k){ return LP.i.s.map(([n, min, L]) => ({ n, L:L.map(([c, d]) => { const p = LP.d.p[c.toUpperCase()]; return p && p[2] > 0 && p[2] >= min ? { c, d, v:p[k] } : null; }).filter(Boolean) })).filter(s => s.L.length); }
+function lpHtml(){
+  if(!LP_ON) return "";
+  const hay = LP.d && LP.i, e = lpEdad(), ven = hay && e > LP_VENCE;
+  const est = !hay ? (LP.prom ? "Buscando los precios de hoy…" : "Necesitas señal la primera vez.") : ven ? "Los precios guardados son del " + lpFecha() + ". Conéctate para actualizarlos antes de compartir." : "Precios y existencias del " + lpFecha() + ".";
+  const fila = (k, n, s) => `<div class="clnt"><span><b class="bs">${n}</b><small>${s}</small></span><span></span><button class="mini" data-lp="${k}"${LP.ocu ? " disabled" : ""}>${LP.ocu === k ? "Preparando…" : "Compartir"}</button></div>`;
+  return `<div class="box" id="lpBox"><span class="lbl">Listas de precios</span><p class="hint" style="margin:0${ven ? ";color:var(--warn)" : ""}">${esc(est)}</p>${hay && !ven && e > LP_VIEJA ? `<p class="hint" style="margin:0;color:var(--warn)">Tienen más de un día. Con señal se actualizan solas.</p>` : ""}${fila("bcv", "Lista BCV", "Dólares a tasa BCV")}${fila("usd", "Lista USD", "Dólares en efectivo o divisas")}${LP.msg && !ven ? `<p class="hint" role="status" style="color:var(--warn)">${esc(LP.msg)}</p>` : ""}</div>`;
+}
+function lpPinta(){ const b = $("lpBox"); if(b) b.outerHTML = lpHtml(); }
+async function lpComparte(k){
+  if(LP.ocu) return; LP.ocu = k; LP.msg = ""; lpPinta();
+  try{
+    await lpAbre(); if(lpEdad() >= LP_FRESCA && navigator.onLine !== false) await lpCarga(true);
+    if(!LP.d || !LP.i) throw new Error("No se pudieron traer los precios. Revisa la señal e inténtalo otra vez.");
+    if(lpEdad() > LP_VENCE) throw new Error("Los precios guardados tienen más de 7 días. Conéctate para actualizarlos antes de compartir.");
+    const f = await lpPdf(k), d = new Date(LP.d.t * 1000), dia = new Intl.DateTimeFormat("es-VE", { timeZone:"America/Caracas", day:"2-digit", month:"2-digit", year:"numeric" }).format(d).replace(/\//g, "-");
+    LP.ocu = ""; lpPinta(); await prevCompartir(new File([f], "Lista de precios NTX " + k.toUpperCase() + " " + dia + ".pdf", { type:"application/pdf" }), "Lista de precios NTX · " + (k === "bcv" ? "tasa BCV" : "USD") + " · " + dia);
+  }catch(e){ LP.msg = /[.]$/.test((e && e.message) || "") ? e.message : "No se pudo armar la lista. Inténtalo otra vez."; }
+  LP.ocu = ""; lpPinta();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-lp]"); if(b) lpComparte(b.dataset.lp); });
+/* PDF en el tamaño de siempre (sobre DL, se lee a pantalla completa en el teléfono): portada con índice que salta a cada sección y 17 artículos por página */
+const LP_W = [[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584], [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584]];
+const lpTxt = t => String(t == null ? "" : t).replace(/[\u00a0\u202f\s]+/g, " ").replace(/[\u2013\u2014]/g, "-").replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/[^\x20-\x7e\xa1-\xff]/g, "?").trim();
+const lpAncho = (t, z, n) => { let w = 0; for(const c of t.normalize("NFD")){ const k = c.charCodeAt(0); if(k >= 0x300 && k < 0x370) continue; w += k > 31 && k < 127 ? LP_W[n ? 1 : 0][k - 32] : k === 0xb7 ? 278 : 700; } return w * z / 1000; };
+function lpRenglones(t, z, max){ const R = [""]; for(let w of t.split(" ")){ const k = R.length - 1, j = R[k] ? R[k] + " " + w : w; if(lpAncho(j, z) <= max){ R[k] = j; continue; }
+    if(R[k]) R.push(""); while(lpAncho(w, z) > max){ let n = w.length; while(n > 1 && lpAncho(w.slice(0, n), z) > max) n--; R[R.length - 1] = w.slice(0, n); R.push(""); w = w.slice(n); } R[R.length - 1] = w; } return R; }
+async function lpPdf(k){
+  const S0 = lpFilas(k === "bcv" ? 1 : 0), W = 311.76, H = 623.64, M = 17.6, POR = 17; if(!S0.length) throw new Error("No hay artículos para la lista.");
+  let logo = null; try{ const r = await fetch("img/lista-logo.jpg"); if(r.ok) logo = new Uint8Array(await r.arrayBuffer()); }catch(e){}   // sin logo guardado y sin señal: va el nombre en letras
+  const n2 = x => Math.round(x * 100) / 100, f = lpTxt, NEG = "0.07 g ", ROJ = "0.784 0.063 0.18 rg ", GRI = "0.4 g ";
+  const tx = (x, y, z, t, b, col) => `BT ${col || NEG}/F${b ? 2 : 1} ${z} Tf ${n2(x)} ${n2(y)} Td (${t.replace(/([()\\])/g, "\\$1")}) Tj ET\n`;
+  const der = (x, y, z, t, b, col) => tx(x - lpAncho(t, z, b), y, z, t, b, col), cen = (y, z, t, b, col) => tx((W - lpAncho(t, z, b)) / 2, y, z, t, b, col);
+  const linea = (y, roja) => `${roja ? "0.784 0.063 0.18 RG 0.9" : "0.85 G 0.5"} w ${M} ${n2(y)} m ${n2(W - M)} ${n2(y)} l S\n`, barra = (y, h) => `${NEG}${M} ${n2(y)} ${n2(W - 2 * M)} ${h} re f\n`;
+  const dinero = v => "$" + v.toFixed(2), tar = k === "bcv" ? "PRECIOS A TASA BCV" : "PRECIOS EN USD";
+  const pg = []; S0.forEach(s => { s.p = pg.length + 2; for(let i = 0; i < s.L.length; i += POR) pg.push([s, s.L.slice(i, i + POR)]); });
+  const tot = pg.length + 1, pie = n => cen(13, 7, "Pág. " + n + " de " + tot, false, GRI), links = [];
+  let y = H - 14, c = "";
+  if(logo){ const lw = 196, lh = lw * 340 / 900; y -= lh; c += `q ${lw} 0 0 ${n2(lh)} ${n2((W - lw) / 2)} ${n2(y)} cm /L Do Q\n`; } else { y -= 40; c += cen(y, 40, "NTX", true); }
+  c += cen(y -= 18, 15, "LISTA DE PRECIOS", true); c += cen(y -= 17, 12, tar, true, ROJ); c += cen(y -= 13, 8, "Actualizada: " + f(lpFecha()), true); c += cen(y -= 10, 7, "Material para entrega inmediata. Sustituye las listas anteriores.", false, GRI); c += linea(y -= 7, true);
+  if(LP.i.desc){ let z = 10.5; const t = f(LP.i.desc); while(lpAncho(t, z, true) > W - 2 * M) z -= .5; c += cen(y -= 14, z, t, true, ROJ); }
+  c += barra(y -= 22, 16) + cen(y + 5, 9, "CATEGORÍAS", true, "1 g "); y -= 2;
+  const alto = Math.min(17, (y - 48) / S0.length);
+  S0.forEach(s => { const yb = y - alto, base = yb + alto / 2 - 2.8; c += tx(M + 12 - lpAncho(String(s.p), 9, true) / 2, base, 9, String(s.p), true, ROJ) + tx(M + 30, base, 7.8, f(s.n), true) + der(W - M - 2, base, 7, s.L.length + " art.", false, GRI) + linea(yb); links.push([yb, y, s.p]); y = yb; });
+  c += cen(Math.max(y - 14, 26), 6.5, f(LP.i.nota), false, GRI) + pie(1);
+  const cont = [c], XD = 79, XP = W - M - 2;
+  pg.forEach(([s, L], n) => {
+    let y = H - 38, c = barra(y, 22) + cen(y + 7.3, 11, f(s.n), true, "1 g "); c += tx(M + 1, y -= 11, 6.5, "Código", false, GRI) + tx(XD, y, 6.5, "Descripción", false, GRI) + der(XP, y, 6.5, k === "bcv" ? "PRECIO BCV" : "PRECIO USD", false, GRI) + linea(y -= 5, true);
+    const h = (y - 28) / POR;
+    L.forEach(a => { const pr = dinero(a.v), cod = f(a.c), med = y - h / 2; let zc = 9; while(lpAncho(cod, zc, true) > XD - M - 6) zc -= .25;
+      const max = XP - lpAncho(pr, 10, true) - 8 - XD; let z = 7.8, R = lpRenglones(f(a.d), z, max); while(R.length > 3 && z > 5){ z -= .2; R = lpRenglones(f(a.d), z, max); }
+      const e = z * 1.12, y0 = med + (R.length - 1) * e / 2 - z * .35; c += tx(M + 1, med - zc * .35, zc, cod, true); R.forEach((t, i) => { c += tx(XD, y0 - i * e, z, t, false, "0.15 g "); }); c += der(XP, med - 3.5, 10, pr, true) + linea(y -= h); });
+    cont.push(c + pie(n + 2));
+  });
+  /* armado del archivo: 1 catálogo · 2 páginas · 3 y 4 letras · 5 logo · 6 datos · luego contenido y página de cada una */
+  const bin = u => { let s = ""; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return s; }, id = n => 7 + (n - 1) * 2 + 1, let_ = b => `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica${b ? "-Bold" : ""} /Encoding /WinAnsiEncoding >>`;
+  const O = ["<< /Type /Catalog /Pages 2 0 R /Lang (es-VE) >>", `<< /Type /Pages /Kids [${cont.map((_, i) => id(i + 1) + " 0 R").join(" ")}] /Count ${tot} >>`, let_(), let_(1),
+    logo ? `<< /Type /XObject /Subtype /Image /Width 900 /Height 340 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.length} >>\nstream\n${bin(logo)}\nendstream` : "<< >>", `<< /Title (Lista de precios NTX ${k.toUpperCase()}) /Author (NTX) >>`];
+  cont.forEach((t, i) => { const an = i ? "" : " /Annots [" + links.map(([a, b, p]) => `<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${M} ${n2(a)} ${n2(W - M)} ${n2(b)}] /Dest [${id(p)} 0 R /Fit] >>`).join(" ") + "]";
+    O.push(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${logo && !i ? " /XObject << /L 5 0 R >>" : ""} >> /Contents ${id(i + 1) - 1} 0 R${an} >>`); });
+  let out = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"; const pos = O.map((o, i) => { const p = out.length; out += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; return p; }), xr = out.length;
+  out += "xref\n0 " + (O.length + 1) + "\n0000000000 65535 f \n" + pos.map(x => String(x).padStart(10, "0") + " 00000 n \n").join("") + "trailer\n<< /Size " + (O.length + 1) + " /Root 1 0 R /Info 6 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+  const u = new Uint8Array(out.length); for(let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255; return u;
+}
+/*FIN-LISTAS*/
 /* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
 const F2_CAT = [["aspas", "Aspas de electroventilador", "18 páginas · 2,5 MB · 22 dic 2026"], ["bobinas", "Bobinas", "28 páginas · 2,5 MB · 22 dic 2026"], ["carboneras", "Carboneras", "29 páginas · 6,1 MB · 22 dic 2026"], ["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "36 páginas · 7,5 MB · 18 dic 2026"]];
 const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf?v=" + encodeURIComponent(F2_CAT.find(x => x[0] === k)[2].replace(/[^0-9a-z]/gi, "")), document.baseURI).href;

@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     ok(pg.locator('#vCli .clr').count() == 2, 'lista sus 2 clientes')
     ok('Debe $120,50' in pg.inner_text('#vCli .clr:first-child'), 'el que debe va primero con su saldo: ' + pg.inner_text('#vCli .clr:first-child').replace('\n', ' '))
     pg.screenshot(path=OUT + 'e2e-2b-clientes.png')
-    ok(pg.locator('[data-f2="cat"]').count() == 3, 'Clientes ofrece 3 catálogos PDF para compartir')
+    ok(pg.locator('[data-f2="cat"]').count() == 6, 'Clientes ofrece 6 catálogos PDF para compartir')
     pg.evaluate('(() => { window.__c = null; navigator.canShare = () => true; navigator.share = async d => { window.__c = [d.files[0].name, d.files[0].type, d.files[0].size]; }; })()')
     pg.click('[data-f2="cat"][data-id="motores"]'); prev_ok(pg, 'catálogo'); pg.wait_for_function('window.__c', timeout=20000)
     cn = pg.evaluate('window.__c')
