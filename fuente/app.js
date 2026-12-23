@@ -4423,18 +4423,25 @@ async function lpPdf(k){
 /*FIN-LISTAS*/
 /* ---------- Catálogos PDF para compartir (Fase 2): los aprobados de «Catálogos HP › Teléfono», sin precios, listos para mandar al cliente ---------- */
 const F2_CAT = [["aspas", "Aspas de electroventilador", "18 páginas · 2,5 MB · 22 dic 2026"], ["bobinas", "Bobinas", "28 páginas · 2,5 MB · 22 dic 2026"], ["carboneras", "Carboneras", "29 páginas · 6,1 MB · 22 dic 2026"], ["conectores", "Conectores", "63 páginas · 5,5 MB · 17 nov 2026"], ["motores", "Motores de electroventilador", "36 páginas · 6 MB · 21 nov 2026"], ["relays", "Relays y flashers", "36 páginas · 7,5 MB · 18 dic 2026"]];
-const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + ".pdf?v=" + encodeURIComponent(F2_CAT.find(x => x[0] === k)[2].replace(/[^0-9a-z]/gi, "")), document.baseURI).href;
-// Catálogos reservados (23 dic 2026, pedido de Mango): se marcan en la lista y piden confirmar antes de compartir.
+const f2CatUrl = k => new URL((/\/beta\/$/.test(new URL(document.baseURI).pathname) ? "../" : "") + "catalogos/" + k + (F2_CONF[k] ? ".bin" : ".pdf") + "?v=" + encodeURIComponent(F2_CAT.find(x => x[0] === k)[2].replace(/[^0-9a-z]/gi, "")), document.baseURI).href;
+// Catálogos reservados (23 dic 2026, pedido de Mango): solo administración los comparte; al vendedor se le ofrece pedirlos por WhatsApp.
+// En el repositorio (público) van cifrados con la llave ADMIN: catalogos/<línea>.bin = 12 bytes de IV + AES-GCM. Ver publicar_catalogo.py.
 const F2_CONF = { motores:1 };
-function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => `<div class="clnt"><span><b class="bs">${esc(n)}</b>${F2_CONF[k] ? `<small style="color:var(--warn);font-weight:700">⚠ Solo para clientes de absoluta confianza</small>` : ""}<small>${esc(d.replace(" páginas", " pág."))}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
+const f2CatPide = n => "https://wa.me/584122644055?text=" + encodeURIComponent("Hola, necesito el catálogo de " + n + " para un cliente: ");
+async function f2CatAbre(buf, llave){
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(llave));
+  const k = await crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]);
+  return crypto.subtle.decrypt({ name:"AES-GCM", iv:buf.slice(0, 12) }, k, buf.slice(12));
+}
+function f2CatHtml(){ return `<div class="box"><span class="lbl">Catálogos para compartir</span><p class="hint" style="margin:0">PDF sin precios, para mandarle al cliente por WhatsApp. Necesitas señal.</p>${F2_CAT.map(([k, n, d]) => F2_CONF[k] && !S.adm ? `<div class="clnt"><span><b class="bs">${esc("Catálogo de " + n.toLowerCase())}</b><small>Disponible en administración</small></span><a class="mini" href="${f2CatPide(n.toLowerCase())}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Pedir por WhatsApp</a></div>` : `<div class="clnt"><span><b class="bs">${esc(n)}</b>${F2_CONF[k] ? `<small style="color:var(--warn);font-weight:700">⚠ Reservado: solo tú lo puedes enviar</small>` : ""}<small>${esc(d.replace(" páginas", " pág."))}</small></span><span></span><button class="mini" data-f2="cat" data-id="${k}">Compartir</button></div>`).join("")}<p class="hint cbcent" id="f2catm" hidden></p></div>`; }
 async function f2CatComparte(k, btn){
   const c = F2_CAT.find(x => x[0] === k); if(!c) return;
-  if(F2_CONF[k] && !confirm("Este catálogo es reservado: solo para clientes de absoluta confianza.\n\n¿El cliente que lo va a recibir lo es?")) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
+  if(F2_CONF[k] && !S.adm) return; const m = $("f2catm"), t0 = btn.textContent; btn.disabled = true; btn.textContent = "Preparando…"; if(m) m.hidden = true;
   const fin = msg => { btn.disabled = false; btn.textContent = t0; if(m && msg){ m.textContent = msg; m.hidden = false; } };
   const nombre = "Catálogo NTX " + c[1] + ".pdf";
   try{
     const r = await fetch(f2CatUrl(k)); if(!r.ok) throw new Error("http");
-    const file = new File([await r.blob()], nombre, { type:"application/pdf" });
+    const file = new File([F2_CONF[k] ? await f2CatAbre(await r.arrayBuffer(), S.adm) : await r.blob()], nombre, { type:"application/pdf" });
     fin(); await prevCompartir(file, "Catálogo NTX · " + c[1]); return;
   }catch(e){ fin("No se pudo bajar el catálogo. Revisa la señal e inténtalo otra vez."); }
 }

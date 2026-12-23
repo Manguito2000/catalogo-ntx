@@ -56,3 +56,6 @@ Cada `.gs` que cambia lleva `var VER_<nombre>`; lo pone `herramientas/sellos.py`
 
 ## Refresco automático (3B, 23 dic 2026)
 `.github/workflows/refrescar.yml` + `herramientas/refrescar_auto.sh` refrescan datos.json en GitHub Actions (secretos HOLDED_KEY y NTX_VENDEDORES). Probado y en marcha desde el 23 dic; la tarea programada "Refrescar catálogo NTX vendedores" quedó apagada. Vendedor nuevo o llave ADMIN nueva: actualizar el secreto NTX_VENDEDORES. Los registros son públicos: no imprimir datos.
+
+## Catálogos reservados (23 dic 2026)
+Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave ADMIN; no volver a subir motores.pdf en claro. Publicar con publicar_catalogo.py --llave-archivo; si cambia la llave ADMIN, volver a publicar.
