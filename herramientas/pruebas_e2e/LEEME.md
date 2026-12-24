@@ -26,4 +26,4 @@ Debe terminar con «RESULTADO: todo bien». Córrela antes de pasar una versión
     python3 herramientas/pruebas_e2e/prueba_menos.py      # Cobros, ficha, Clientes, Revisar pedido, Perfil, Admin › Cobros y «cada pantalla según lo que se hace» (FQ)
 
 ## Administrar | Vender (MO, 24 dic 2026)
-    python3 herramientas/pruebas_e2e/prueba_modo.py       # los dos modos, la puerta, los números, los 19 avisos uno por uno y siete anchos (/beta/; con --todos cuando pase a todos)
+    python3 herramientas/pruebas_e2e/prueba_modo.py       # los dos modos, la puerta, los números, los 19 avisos uno por uno y siete anchos (/beta/; con --todos, la versión para todos)

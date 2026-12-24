@@ -84,9 +84,9 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Trabajar tarjetas o consultar (Mis pedidos, ficha, almacén, administración): todo fijo; `.dmul` y `.adsel` solo con algo marcado.
 - `mvTapa()`: lámina que evita toques mientras una tarjeta se cierra (para todos). No volver a `pointer-events:none` en `main`: en Chrome dejaba la pantalla sin responder.
 
-## Administrar y Vender (MO, 24 dic 2026) — en prueba (/beta/)
+## Administrar y Vender (MO, 24 dic 2026) — para todos
 - Son dos ambientes, no dos pestañas. La primera vuelta falló («todo sigue viéndose igual»): mismo negro, mismos nombres, puerta con forma de pestaña y un giro que tapaba el cambio. Regla que quedó: el lado se reconoce por varias cosas a la vez, nunca solo por el color.
-- Bloque `/*MO*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.mo` y, en Administrar, `body.moadm`. localStorage `ntx-mo` = 1 lo enciende y = 0 lo apaga en un teléfono. Para pasarlo a todos: que `MO` no mire `/beta/`.
+- Bloque `/*MO*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.mo` y, en Administrar, `body.moadm`. localStorage `ntx-mo` = 0 vuelve a lo anterior en un teléfono. Solo lo ve quien tiene administración.
 - Color: Administrar cambia las variables (`--band`, `--bg`, `--surface`…) en `body.moadm`; no pintar nada de azul a mano. El azul de los estados (`--az`, «en manos de otro») sigue siendo solo de las etiquetas.
 - Marco: `#moHoja` (fondo) y `#moMarco` (borde, encima del contenido y debajo de cabecera y barra). Usan `--cbTopH`, `--navH` y `--pin`; una barra fija nueva en administración debe tener z-index 8 o más.
 - En pantalla ese lado se llama «Admin» (en el código y aquí, Administrar).

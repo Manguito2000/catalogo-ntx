@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     srv(a='_adset', j=json.dumps([C('1', 'q1', 'ELECTRIASIA', 92), C('2', 'q2', 'REPUESTOS LA 5', 40), C('3', 'q3', 'TALLER DEMO', 75)]))
     ev("(() => { S.adm = 'LLAVE-PRUEBA'; AD.tab = 'cob'; AD.cb.sub = 'reg'; go('admin'); return 1; })()"); pg.wait_for_timeout(2500)
     if pg.locator('.mrmenu').count(): pg.tap('.mrmenu [data-k="reg"]'); pg.wait_for_timeout(700)   # Admin › Cobros abre en lista
-    ok(pg.locator('#sub2.ico button').count() == 5 and ancho(pg) <= 0, 'las cinco subpestañas de Admin, en la banda'); ok(pg.locator('.nav button:visible').count() == 4, 'abajo: Pedidos · Cobros · Clientes · Admin')
+    ok(not pg.is_visible('#sub2') and ancho(pg) <= 0, 'Admin: sin fila de pestañas arriba'); ok(pg.locator('.nav button:visible').count() == 5, 'abajo: Hoy · Ventas · Facturas · Ingresos y «Ir a vender»')
     n0 = pg.locator('.adw').count(); pg.tap('.adw [data-ad="cbreg"] >> nth=0'); pg.wait_for_timeout(300); q = ev("document.querySelector('[data-ad=cbsi]').dataset.id"); pg.tap('[data-ad="cbsi"]'); pg.wait_for_selector('.mvg .mvl', timeout=15000); g = tx(pg, '.mvg .mvl')
     nn = {'1': 'ELECTRIASIA', '2': 'REPUESTOS LA 5', '3': 'TALLER DEMO'}[q]; ok('Registrado en Holded' in g and nn in g and 'NE41' + q in g, 'al registrar un cobro, la tarjeta dice cuál se cerró: ' + g.replace('\n', ' · ')); pg.screenshot(path=OUT + 'v2-adm-cierre.png')
     ok(pg.locator('.adw').count() == n0, 'mientras tanto ocupa su sitio (la siguiente no salta a su lugar)'); pg.wait_for_timeout(2300); ok(pg.locator('.adw').count() == n0 - 1 and pg.locator('.mvg').count() == 0, 'después se cierra y las demás suben')

@@ -6605,7 +6605,7 @@ if(FQ()){
 }
 /*FIN-FQ*/
 /*MO*/
-/* ---------- Administrar y Vender: dos ambientes, no dos pestañas (24 dic 2026, en prueba) ----------
+/* ---------- Administrar y Vender: dos ambientes, no dos pestañas (24 dic 2026, para todos) ----------
    Primera vuelta (la misma tarde): barra propia para cada lado y una puerta en la esquina. Reinhard la probó: «siento que todo sigue viéndose igual».
    Tenía razón: mismo negro, mismos nombres, la puerta parecía otra pestaña, y el giro dejaba la pantalla en blanco un instante, que es justo lo que tapa un cambio.
    Segunda vuelta. Cada lado se reconoce por cinco cosas a la vez, para que ninguna dependa del color sola:
@@ -6618,8 +6618,8 @@ if(FQ()){
    Al cruzar, el color sale de la puerta, llena la pantalla con el nombre del lado y se recoge en la cabecera (moCambia).
    El modo NO se guarda aparte: es la pantalla en la que se está (VISTA === "admin"). Por eso avisos, «atrás» y enlaces siguen llegando a donde llegaban.
    La puerta a Vender no lleva número: el rojo es solo lo que espera a la administración (admPend).
-   En prueba: solo /beta/ (localStorage «ntx-mo» = 1 la enciende, = 0 la apaga en un teléfono). Quien no es administración no ve ningún cambio. */
-const MO = FQ() && (() => { let l = null; try{ l = localStorage.getItem("ntx-mo"); }catch(e){} return l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); })();
+   Publicado el 24 dic 2026 (localStorage «ntx-mo» = 0 vuelve a lo anterior en un teléfono). Quien no es administración no ve ningún cambio. */
+const MO = FQ() && (() => { try{ return localStorage.getItem("ntx-mo") !== "0"; }catch(e){ return true; } })();
 if(MO){
   document.body.classList.add("mo"); F1_TIT.admin = "Admin";
   const nv = $("nav"), puerta = $("navAdm"), MOV = { ult:"catalogo", va:false }, tema = document.querySelector('meta[name="theme-color"]'), tema0 = tema ? tema.content : "";

@@ -2115,7 +2115,7 @@ async function cbShare(id){
 function cbFilaAcc(n, saldo){
   const s = cbSolDe(n);
   if(n.fac){ const rt = (cbRet(n) || {}).rt || 0, f = cbIvaFalta(n);
-    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en Administración › Cobros › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
+    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en " + (MO ? "Admin › Ingresos" : "Administración › Cobros") + " › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
     return `<div class="cbx"><small>${f >= 0.01 ? `IVA aparte: <b class="num">${cbM(f, n)}</b>` : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
   if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
   if(!cbPideFac(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
@@ -6568,7 +6568,7 @@ if(MR){
       [...resto.children].slice([...resto.children].indexOf(chips) + 1).forEach(e => { if(!e.matches(".msg")) e.remove(); });   // la lista reemplaza a lo de abajo; los avisos se quedan
       chips.after(L);
     } else {
-      const a = document.createElement("button"); a.type = "button"; a.className = "txt mratras"; a.dataset.mr = "menu"; a.textContent = "‹ Cobros"; chips.after(a);
+      const a = document.createElement("button"); a.type = "button"; a.className = "txt mratras"; a.dataset.mr = "menu"; a.textContent = MO ? "‹ Ingresos" : "‹ Cobros"; chips.after(a);
       const nu = resto.querySelector(':scope>[data-ad="cbnew"]'); if(nu) nu.remove();   // el buscador de arriba ya registra un cobro
     }
     return r;
@@ -6605,51 +6605,69 @@ if(FQ()){
 }
 /*FIN-FQ*/
 /*MO*/
-/* ---------- Administrar | Vender (24 dic 2026, en prueba): administrar es un modo, no una pestaña más ----------
-   Antes, dentro de Admin había dos «Pedidos» y dos «Cobros» a la vez (arriba y abajo). Ahora la barra de abajo es la del modo en que se está:
-     Vender:      Pedidos · Cobros · Clientes            | Administrar
-     Administrar: Hoy · Pedidos · Facturas · Cobros      | Vender
-   La puerta entre los dos queda siempre en la misma esquina, separada y con otra forma, porque no es una sección. No va arriba: en Pedido nuevo sería una fila de botones más.
-   El modo NO se guarda aparte: es la pantalla en la que se está (VISTA === "admin"). Por eso los avisos, «atrás» y los enlaces siguen llegando a donde llegaban.
-   Presupuestos va dentro de Pedidos (interruptor en la cabecera). Los números rojos salen de admPend(): la suma de abajo es la misma que la de la puerta.
-   En prueba: solo /beta/ (localStorage «ntx-mo» = 1 la enciende, = 0 la apaga en un teléfono). Quien no es administración no ve ningún cambio. */
-const MO = FQ() && (() => { let l = null; try{ l = localStorage.getItem("ntx-mo"); }catch(e){} return l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); })();
+/* ---------- Administrar y Vender: dos ambientes, no dos pestañas (24 dic 2026, para todos) ----------
+   Primera vuelta (la misma tarde): barra propia para cada lado y una puerta en la esquina. Reinhard la probó: «siento que todo sigue viéndose igual».
+   Tenía razón: mismo negro, mismos nombres, la puerta parecía otra pestaña, y el giro dejaba la pantalla en blanco un instante, que es justo lo que tapa un cambio.
+   Segunda vuelta. Cada lado se reconoce por cinco cosas a la vez, para que ninguna dependa del color sola:
+     1. Color: Administrar es azul (cabecera, barra y borde); Vender sigue siendo el negro de NTX.
+     2. Forma: en Administrar el contenido es una hoja de esquinas redondas dentro de un marco (#moMarco); en Vender va de borde a borde.
+     3. Nombre: arriba, maletín y «Admin» (así lo pidió Reinhard; antes «Administrar»); en Vender, el logo NTX.
+     4. Palabras: ningún nombre se repite entre lados. Vender: Pedidos · Cobros · Clientes. Administrar: Hoy · Ventas (pedidos y presupuestos) · Facturas · Ingresos (el dinero que entra).
+        «Bandeja» no sirvió: había que entrar para saber qué tenía. «Ventas» es como lo agrupa el sistema. Para que no se confunda con el otro lado, su puerta dice «Ir a vender».
+     5. La puerta es un óvalo lleno del color del lado al que lleva, con dibujo sólido al lado del nombre; las secciones son dibujo de línea encima del nombre.
+   Al cruzar, el color sale de la puerta, llena la pantalla con el nombre del lado y se recoge en la cabecera (moCambia).
+   El modo NO se guarda aparte: es la pantalla en la que se está (VISTA === "admin"). Por eso avisos, «atrás» y enlaces siguen llegando a donde llegaban.
+   La puerta a Vender no lleva número: el rojo es solo lo que espera a la administración (admPend).
+   Publicado el 24 dic 2026 (localStorage «ntx-mo» = 0 vuelve a lo anterior en un teléfono). Quien no es administración no ve ningún cambio. */
+const MO = FQ() && (() => { try{ return localStorage.getItem("ntx-mo") !== "0"; }catch(e){ return true; } })();
 if(MO){
-  document.body.classList.add("mo"); F1_TIT.admin = "Administrar";
-  const nv = $("nav"), puerta = $("navAdm"), MOV = { ult:"catalogo" };
+  document.body.classList.add("mo"); F1_TIT.admin = "Admin";
+  const nv = $("nav"), puerta = $("navAdm"), MOV = { ult:"catalogo", va:false }, tema = document.querySelector('meta[name="theme-color"]'), tema0 = tema ? tema.content : "";
   const ico = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  puerta.insertAdjacentHTML("beforebegin", [["hoy", "Hoy", "hoy"], ["ped", "Pedidos", "bolsa"], ["fac", "Facturas", "factura"], ["cob", "Cobros", "cobro"]].map(([k, l, i]) => `<button type="button" class="moa" data-moa="${k}" aria-current="false">${ico(TAB_ICO[i])}<span>${l}</span><span class="bdg" hidden></span></button>`).join(""));
-  { const v = puerta.querySelector("svg"); if(v) v.outerHTML = ico(`<path d="M7 4 3.5 7.5 7 11"/><path d="M4 7.5h16"/><path d="m17 13 3.5 3.5L17 20"/><path d="M20 16.5H4"/>`); }
-  const pTx = puerta.querySelector("span:not(.bdg)"), pN = document.createElement("span"); pN.className = "bdg"; pN.hidden = true; puerta.append(pN);
+  const lleno = d => `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
+  const LADO = {   // el dibujo sólido de cada lado: sale en la puerta, en la cortina y (Administrar) en la cabecera
+    adm:["Admin", lleno("M9 3.5h6A2.5 2.5 0 0 1 17.5 6v1H20a2 2 0 0 1 2 2v3.6H2V9a2 2 0 0 1 2-2h2.5V6A2.5 2.5 0 0 1 9 3.5zM9 5.7a.4.4 0 0 0-.4.4V7h6.8v-.9a.4.4 0 0 0-.4-.4zM2 14.2h7.8v1.9h4.4v-1.9H22V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z")],
+    ven:["Vender", lleno("M2.8 4.6c0-1 .8-1.8 1.8-1.8h7.1c.5 0 1.1.2 1.5.6l7.9 7.9c.8.8.8 2.1 0 3l-6.8 6.8c-.9.8-2.2.8-3 0l-7.9-7.9c-.4-.4-.6-1-.6-1.5zM7.6 9.5a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8z")] };
+  puerta.insertAdjacentHTML("beforebegin", [["hoy", "Hoy", TAB_ICO.hoy], ["ped", "Ventas", `<path d="M2.5 4h2.8l2.4 11h10.8l2-7.7H6.1"/><circle cx="9.3" cy="19.3" r="1.3"/><circle cx="17.2" cy="19.3" r="1.3"/>`], ["fac", "Facturas", TAB_ICO.factura], ["cob", "Ingresos", `<rect x="2.5" y="10" width="19" height="10.5" rx="2"/><circle cx="12" cy="15.2" r="2.1"/><path d="M12 2.5v4.7M9.7 5 12 7.3 14.3 5"/>`]].map(([k, l, i]) => `<button type="button" class="moa" data-moa="${k}" aria-current="false">${ico(i)}<span>${l}</span><span class="bdg" hidden></span></button>`).join(""));
+  const pTx = puerta.querySelector("span:not(.bdg)"), pIc = document.createElement("i"); { const v = puerta.querySelector("svg"); if(v) v.remove(); puerta.prepend(pIc); }
+  $("ttl").insertAdjacentHTML("beforebegin", `<i id="moEmb" aria-hidden="true">${LADO.adm[1]}</i>`);
+  document.body.insertAdjacentHTML("beforeend", `<div id="moHoja" aria-hidden="true"></div><div id="moMarco" aria-hidden="true"></div><div id="moCort" aria-hidden="true" hidden><i></i><b class="bs"></b></div>`);
   const enAdm = () => VISTA === "admin" && !!S.adm;
   const secDe = t => t === "pre" ? "ped" : ["ped", "fac", "cob"].indexOf(t) >= 0 ? t : "hoy";   // Equipo, Tareas, Devoluciones… cuelgan de Hoy
   const pone = (b, n) => { b.hidden = !n; if(b.textContent !== String(n || "")) b.textContent = n || ""; };
   function moPinta(){
-    const a = enAdm(), sec = secDe(AD.tab); document.body.classList.toggle("moadm", a);
+    const a = enAdm(), sec = secDe(AD.tab), l = LADO[a ? "ven" : "adm"]; document.body.classList.toggle("moadm", a);
     if(!a && VISTA && VISTA !== "admin" && VISTA !== "despachos") MOV.ult = VISTA;
-    puerta.setAttribute("aria-current", "false"); const tx = a ? "Vender" : "Administrar"; if(pTx.textContent !== tx) pTx.textContent = tx;
+    puerta.setAttribute("aria-current", "false"); const tx = a ? "Ir a vender" : l[0]; if(pTx.textContent !== tx || !pIc.firstChild){ pTx.textContent = tx; pIc.innerHTML = l[1]; puerta.setAttribute("aria-label", "Pasar a " + l[0]); }
+    if(tema){ const c = a ? getComputedStyle(document.body).getPropertyValue("--band").trim() : tema0; if(tema.content !== c) tema.content = c; }
     if(a){
       const P = admPend(), n = { hoy:0, ped:0, fac:0, cob:0 }; P.forEach(x => { n[x[0] === "ad" ? x[1] : "hoy"] += x[3]; });
       nv.querySelectorAll(".moa").forEach(b => { const k = b.dataset.moa; b.setAttribute("aria-current", k === sec ? "page" : "false"); pone(b.querySelector(".bdg"), n[k]); });
       const sb = $("sub2");
       if(sb && !sb.hidden){ if(sec !== "ped") sb.hidden = true; else { sb.classList.remove("ico"); [...sb.querySelectorAll("button")].forEach(b => { b.hidden = b.dataset.i !== "1" && b.dataset.i !== "2"; }); v2Pulgar(sb); } }
     } else nv.querySelectorAll(".moa").forEach(b => b.setAttribute("aria-current", "false"));
-    const suma = ["ped2N", "cobN"].reduce((t, i) => { const b = $(i); return t + (b && b.textContent && (i === "ped2N" || !b.hidden) ? Number(b.textContent) || 0 : 0); }, 0); pone(pN, a ? suma : 0);
     v2Raya(); document.documentElement.style.setProperty("--cbTopH", document.querySelector("header.top").offsetHeight + "px");
   }
   const _moCab = v2Cab; v2Cab = function(){ const r = _moCab.apply(this, arguments); moPinta(); return r; };
   const _moNav = cobNav; cobNav = function(){ const r = _moNav.apply(this, arguments); moPinta(); return r; };
   const _moBdg = admBadge; admBadge = function(){ const r = _moBdg.apply(this, arguments); moPinta(); return r; };
-  /* cambiar de modo gira la pantalla, igual que Almacén | Ventas: se está pasando al otro lado, no a otra pestaña */
+  const _moLbl = f1Lbl; f1Lbl = function(b){ const t = _moLbl(b); return VISTA !== "admin" ? t : t === "Cobros" ? "Ingresos" : t === "Pedidos" ? "Ventas" : t; };   // el «‹» de arriba dice el nombre de la barra
+  document.addEventListener("focusout", () => setTimeout(moPinta, 450));   // la barra se esconde mientras se escribe: al volver, el óvalo claro se pone donde toca
+  /* Cruzar: el color del otro lado sale de la puerta, llena la pantalla con su nombre y se recoge en la cabecera, que es de ese mismo color. Nunca hay un instante en blanco. */
   async function moCambia(){
-    if(MD.gira) return; if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")) return;
-    const a = enAdm(), dest = a ? (MOV.ult === "pedido" && !cartLines().length ? "catalogo" : MOV.ult) : "admin", s = a ? 1 : -1, m = document.querySelector("main.wrap");
-    if(!m || !m.animate || matchMedia("(prefers-reduced-motion: reduce)").matches){ go(dest); return; }
-    MD.gira = true; const eje = () => { m.style.transformOrigin = "50% " + Math.max(0, window.innerHeight / 2 - m.getBoundingClientRect().top) + "px"; }, P = g => ({ transform:`perspective(1100px) rotateY(${g}deg)` });
-    try{ eje(); await m.animate([P(0), P(90 * s)], { duration:190, easing:"ease-in", fill:"forwards" }).finished; go(dest); await new Promise(r => setTimeout(r, 40)); window.scrollTo(0, 0); eje();
-      m.getAnimations().forEach(x => x.cancel()); await m.animate([P(-90 * s), P(0)], { duration:230, easing:"ease-out" }).finished; }
-    catch(e){ if(enAdm() === a) go(dest); }
-    finally{ m.getAnimations().forEach(x => x.cancel()); m.style.transformOrigin = ""; MD.gira = false; }
+    if(MOV.va || MD.gira) return; if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")) return;
+    const a = enAdm(), dest = a ? (MOV.ult === "pedido" && !cartLines().length ? "catalogo" : MOV.ult) : "admin", l = LADO[a ? "ven" : "adm"], c = $("moCort");
+    if(!c.animate || matchMedia("(prefers-reduced-motion: reduce)").matches){ go(dest); window.scrollTo(0, 0); return; }
+    MOV.va = true; const r = puerta.getBoundingClientRect(), W = innerWidth, H = innerHeight, x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, W - x), y) + 60, cj = c.querySelector("i"), nm = c.querySelector("b"), lim = p => Promise.race([p.finished, new Promise(z => setTimeout(z, 700))]);
+    cj.innerHTML = l[1]; nm.textContent = l[0]; c.className = a ? "ven" : "adm"; c.hidden = false;
+    try{
+      nm.animate([{ opacity:0, transform:"translateY(14px)" }, { opacity:1, transform:"none" }], { duration:220, delay:130, easing:"cubic-bezier(.2,.7,.2,1)", fill:"both" }); cj.animate([{ opacity:0, transform:"scale(.6)" }, { opacity:1, transform:"none" }], { duration:240, delay:90, easing:"cubic-bezier(.2,.7,.2,1)", fill:"both" });
+      await lim(c.animate([{ clipPath:`circle(24px at ${x}px ${y}px)` }, { clipPath:`circle(${R}px at ${x}px ${y}px)` }], { duration:300, easing:"cubic-bezier(.4,0,.2,1)", fill:"both" }));
+      go(dest); window.scrollTo(0, 0); await new Promise(z => setTimeout(z, 260));
+      const h = document.querySelector("header.top").getBoundingClientRect().bottom; [cj, nm].forEach(e => e.animate([{ opacity:1, transform:"none" }, { opacity:0, transform:"translateY(-70px)" }], { duration:200, easing:"ease-in", fill:"both" }));
+      await lim(c.animate([{ clipPath:"inset(0px 0px 0px 0px)" }, { clipPath:`inset(0px 0px ${Math.max(0, H - h)}px 0px)` }], { duration:300, easing:"cubic-bezier(.4,0,.2,1)", fill:"both" }));
+    }catch(e){ if(enAdm() === a) go(dest); }
+    finally{ [c, cj, nm].forEach(e => e.getAnimations().forEach(z => z.cancel())); c.hidden = true; MOV.va = false; }
   }
   document.addEventListener("click", e => {
     if(!e.target.closest) return; const d = e.target.closest("#navAdm"), b = e.target.closest("[data-moa]"); if(!d && !b) return;
