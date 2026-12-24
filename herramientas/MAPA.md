@@ -15,7 +15,7 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 
 6. **El número de la nota manda.** Los pedidos se ordenan por su SO, pero almacén, cobros y carpeta trabajan con la NE: en Pedidos va siempre en placa negra (`p2Ne`, clase `.ne`); el SO, en texto normal. Rojo queda para «vencido» o «toca aquí» y azul para «presupuesto».
 
-7. **Una forma por nivel** (24 dic 2026). Interruptor con pieza blanca = parte de la sección · campo con lupa = buscar · dibujo y nombre con rayita roja = línea (y pestaña de abajo) · pastilla que se pone negra, en la franja clara = filtro de la lista · botón lleno = acción. No usar una forma para dos cosas.
+7. **Una forma por nivel** (24 dic 2026). Interruptor con pieza blanca = parte de la sección · campo con lupa = buscar · dibujo y nombre con rayita roja = línea (y pestaña de abajo) · pastilla que se pone negra, en la franja clara = filtro de la lista · botón lleno = acción. No usar una forma para dos cosas. En la ficha de una pieza: AGREGAR en negro, y rojo solo lo que ya está en el pedido (cantidad y barra); AVÍSAME con campana y borde fino (24 dic 2026).
 
 ## Dónde vive cada cosa
 | Función | Puerta única | Enlaces que llevan ahí |
@@ -59,7 +59,7 @@ Cada función que pinta una pantalla está envuelta con `mvCon(...)`. El envolto
 Una pantalla nueva: envuélvela con `mvCon`, dale su lugar en `mvLugar` y, si tiene tarjetas, agrégalas a `MV_SEL` y `mvKey`. Con «reducir movimiento» del teléfono no hay animaciones.
 
 ## Para borrar cuando V2 sea la versión de todos
-Formulario y lista `#devol` (`f5FormHtml`, `f5ListaHtml`, `#vDev`), `renderEnv` de las fases 1 y 5, `renderEspera` como pestaña, botón `#navMis`, aviso «Listo para retirar» de `f4Ban`, `.cbdevh`, y las pruebas `prueba_dev_*.py` y `prueba_entrega.py` que miran la versión anterior.
+Formulario y lista `#devol` (`f5FormHtml`, `f5ListaHtml`, `#vDev`), `renderEnv` de las fases 1 y 5, `renderEspera` como pestaña, botón `#navMis`, aviso «Listo para retirar» de `f4Ban`, `.cbdevh`. (Las pruebas `prueba_dev_multi.py` y `prueba_entrega.py` ya miran la versión actual; `prueba_dev_form.py` se quitó con el formulario viejo.)
 
 ## Sellos de Apps Script (23 dic 2026)
 Cada `.gs` que cambia lleva `var VER_<nombre>`; lo pone `herramientas/sellos.py` (armar.py lo llama). `versiones.json` dice lo que debería estar pegado y ADMIN avisa si no coincide. Antes de dar archivos para pegar: correr `sellos.py` y `node herramientas/vigila_pruebas.js`.
@@ -83,3 +83,11 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - «Un pago para varias», paso 1: `.mrpie` con cuántas notas, cuánto suman y Continuar.
 - Trabajar tarjetas o consultar (Mis pedidos, ficha, almacén, administración): todo fijo; `.dmul` y `.adsel` solo con algo marcado.
 - `mvTapa()`: lámina que evita toques mientras una tarjeta se cierra (para todos). No volver a `pointer-events:none` en `main`: en Chrome dejaba la pantalla sin responder.
+
+## Administrar | Vender (MO, 24 dic 2026) — en prueba (/beta/)
+- Bloque `/*MO*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.mo` y, en Administrar, `body.moadm`. localStorage `ntx-mo` = 1 lo enciende y = 0 lo apaga en un teléfono. Para pasarlo a todos: que `MO` no mire `/beta/`.
+- El modo no se guarda aparte: es `VISTA === "admin"`. Por eso avisos (`avVa`), «atrás» y enlaces no cambiaron.
+- Barra de abajo: Vender = Pedidos · Cobros · Clientes; Administrar = Hoy · Pedidos · Facturas · Cobros (`.moa`, `data-moa`). La puerta al otro modo es `#navAdm`, siempre en la esquina derecha y con otra forma. Al cambiar, la pantalla gira (como Almacén | Ventas) y vuelve a donde se quedó.
+- Presupuestos: interruptor Pedidos | Presupuestos en `#sub2`. Equipo, Tareas, Devoluciones, Cambios, Diferencias, Demanda y Por despachar cuelgan de Hoy (`secDe`): una pantalla nueva de administración cae en Hoy si no se agrega ahí.
+- Números rojos: `admPend()` repartido por sección; suman lo mismo que la puerta.
+- Prueba: `prueba_modo.py` (los 19 títulos de aviso, uno por uno, desde Vender).

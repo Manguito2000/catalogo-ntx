@@ -3804,7 +3804,7 @@ setInterval(() => { if(S.adm && !AVS.arr) avArranca(); }, 3000);
 function avBarra(){
   const est = AVS.on ? `<span class="avd on"></span><span><b>Avisos activados</b></span>`
     : AVS.perm === "denied" ? `<span class="avd off"></span><span><b>Avisos bloqueados</b><small>Actívalos en los ajustes del teléfono › Notificaciones del portal.</small></span>`
-    : `<span class="avd"></span><span><b>Avisos apagados</b><small>Activa los avisos para enterarte sin abrir ADMIN.</small></span>`;
+    : `<span class="avd"></span><span><b>Avisos apagados</b><small>Activa los avisos para enterarte sin abrir la app.</small></span>`;
   const cierra = AVS.on ? "" : `<button class="mini" data-av="oculta">Ahora no</button>`;
   const bt = AVS.on ? `<button class="mini" data-av="prueba"${AVS.busy ? " disabled" : ""}>Probar</button><button class="mini" data-av="apaga"${AVS.busy ? " disabled" : ""}>Apagar</button>`
     : `<button class="mini avon" data-av="activa"${AVS.busy ? " disabled" : ""}>Activar avisos en este teléfono</button>${cierra}`;
@@ -4846,7 +4846,7 @@ buyHtml = function(c){
   const h = _f4Buy(c); if(!f4Ok() || !sinStock(c) || S.cart[c]) return h; const on = F4.av[c], q0 = F4.edit === c;
   const quita = h.replace(/<button class="add" disabled[^>]*>AGREGAR<\/button>/, "");
   if(q0) return quita + `<span class="f4ed"><span class="f4st"><button data-f4="qm" data-c="${esc(c)}" aria-label="Pedir menos de ${esc(c)}">−</button><input class="num" id="f4q-${esc(c)}" type="number" inputmode="numeric" min="1" max="999" value="${F4.q}" data-c="${esc(c)}" aria-label="Cantidad que te pidieron de ${esc(c)}"><button data-f4="qp" data-c="${esc(c)}" aria-label="Pedir más de ${esc(c)}">+</button></span><button class="add f4av" data-f4="avok" data-c="${esc(c)}">AVISAR</button>${on ? `<button class="txt f4x" data-f4="avx" data-c="${esc(c)}">Quitar aviso</button>` : ""}</span>`;
-  return quita + `<button class="add f4av${on ? " on" : ""}" data-f4="avi" data-c="${esc(c)}" aria-label="${on ? "Cambiar o quitar el aviso de " : "Avisarme cuando haya stock de "}${esc(c)}">${on ? "AVISARÉ ✓ " + on.q : "AVÍSAME"}</button>`;
+  return quita + `<button class="add f4av${on ? " on" : ""}" data-f4="avi" data-c="${esc(c)}" aria-label="${on ? "Cambiar o quitar el aviso de " : "Avisarme cuando haya stock de "}${esc(c)}">${on ? NI.ok : NI.campana}<span>${on ? "AVISARÉ " + on.q : "AVÍSAME"}</span></button>`;
 };
 async function f4Sync(){
   if(F4.busy || !F4.cola.length || !f4Ok() || navigator.onLine === false) return; F4.busy = true;
@@ -6289,7 +6289,7 @@ if(V2){
   cobAbre = function(){ const f = CB.ini; CB.ini = null; CB.dv = null; CB.dvRow = null; CB.dvq = null; CB.dev = null; MV.prof++; try{ abre0(); if(f){ f(); cobRender(); } }finally{ MV.prof--; } };
   f3ArribaHtml = function(){ const h = arriba0.apply(this, arguments); return F3.ult && F3.ult.notaId ? h.replace('<button class="txt" data-f3="cerrar">', `<button class="ghost v2s" data-v2="salio" data-id="${esc(F3.ult.notaId)}">Ya salió</button><button class="txt" data-f3="cerrar">`) : h; };   // cuando Reinhard convierte y despacha él mismo
   cobRender = mvCon(function(){
-    if(!CB.nota){ CB.dvRow = null; CB.dvq = null; CB.dev = null; CB.devPago = false; }
+    if(!CB.nota){ CB.dvRow = null; CB.dvq = null; if(!CB.multi){ CB.dev = null; CB.devPago = false; } }   // (24 dic 2026) al pasar a «varias notas» la devolución marcada se conserva: antes se perdía callada
     if(VISTA === "cobros" && CB.dv && !CB.nota && !CB.ok && !CB.rec && !CB.fac && !CB.multi && EXT && S.rol === "vendedor" && f5Ok()){ $("vCob").innerHTML = dvBuscaHtml(); return; }
     return cob0.apply(this, arguments); });
   admRender = mvCon(admRender); f2Render = mvCon(f2Render); f4DesRender = mvCon(f4DesRender); renderPed = mvCon(renderPed);
@@ -6604,4 +6604,62 @@ if(FQ()){
   };
 }
 /*FIN-FQ*/
+/*MO*/
+/* ---------- Administrar | Vender (24 dic 2026, en prueba): administrar es un modo, no una pestaña más ----------
+   Antes, dentro de Admin había dos «Pedidos» y dos «Cobros» a la vez (arriba y abajo). Ahora la barra de abajo es la del modo en que se está:
+     Vender:      Pedidos · Cobros · Clientes            | Administrar
+     Administrar: Hoy · Pedidos · Facturas · Cobros      | Vender
+   La puerta entre los dos queda siempre en la misma esquina, separada y con otra forma, porque no es una sección. No va arriba: en Pedido nuevo sería una fila de botones más.
+   El modo NO se guarda aparte: es la pantalla en la que se está (VISTA === "admin"). Por eso los avisos, «atrás» y los enlaces siguen llegando a donde llegaban.
+   Presupuestos va dentro de Pedidos (interruptor en la cabecera). Los números rojos salen de admPend(): la suma de abajo es la misma que la de la puerta.
+   En prueba: solo /beta/ (localStorage «ntx-mo» = 1 la enciende, = 0 la apaga en un teléfono). Quien no es administración no ve ningún cambio. */
+const MO = FQ() && (() => { let l = null; try{ l = localStorage.getItem("ntx-mo"); }catch(e){} return l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); })();
+if(MO){
+  document.body.classList.add("mo"); F1_TIT.admin = "Administrar";
+  const nv = $("nav"), puerta = $("navAdm"), MOV = { ult:"catalogo" };
+  const ico = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  puerta.insertAdjacentHTML("beforebegin", [["hoy", "Hoy", "hoy"], ["ped", "Pedidos", "bolsa"], ["fac", "Facturas", "factura"], ["cob", "Cobros", "cobro"]].map(([k, l, i]) => `<button type="button" class="moa" data-moa="${k}" aria-current="false">${ico(TAB_ICO[i])}<span>${l}</span><span class="bdg" hidden></span></button>`).join(""));
+  { const v = puerta.querySelector("svg"); if(v) v.outerHTML = ico(`<path d="M7 4 3.5 7.5 7 11"/><path d="M4 7.5h16"/><path d="m17 13 3.5 3.5L17 20"/><path d="M20 16.5H4"/>`); }
+  const pTx = puerta.querySelector("span:not(.bdg)"), pN = document.createElement("span"); pN.className = "bdg"; pN.hidden = true; puerta.append(pN);
+  const enAdm = () => VISTA === "admin" && !!S.adm;
+  const secDe = t => t === "pre" ? "ped" : ["ped", "fac", "cob"].indexOf(t) >= 0 ? t : "hoy";   // Equipo, Tareas, Devoluciones… cuelgan de Hoy
+  const pone = (b, n) => { b.hidden = !n; if(b.textContent !== String(n || "")) b.textContent = n || ""; };
+  function moPinta(){
+    const a = enAdm(), sec = secDe(AD.tab); document.body.classList.toggle("moadm", a);
+    if(!a && VISTA && VISTA !== "admin" && VISTA !== "despachos") MOV.ult = VISTA;
+    puerta.setAttribute("aria-current", "false"); const tx = a ? "Vender" : "Administrar"; if(pTx.textContent !== tx) pTx.textContent = tx;
+    if(a){
+      const P = admPend(), n = { hoy:0, ped:0, fac:0, cob:0 }; P.forEach(x => { n[x[0] === "ad" ? x[1] : "hoy"] += x[3]; });
+      nv.querySelectorAll(".moa").forEach(b => { const k = b.dataset.moa; b.setAttribute("aria-current", k === sec ? "page" : "false"); pone(b.querySelector(".bdg"), n[k]); });
+      const sb = $("sub2");
+      if(sb && !sb.hidden){ if(sec !== "ped") sb.hidden = true; else { sb.classList.remove("ico"); [...sb.querySelectorAll("button")].forEach(b => { b.hidden = b.dataset.i !== "1" && b.dataset.i !== "2"; }); v2Pulgar(sb); } }
+    } else nv.querySelectorAll(".moa").forEach(b => b.setAttribute("aria-current", "false"));
+    const suma = ["ped2N", "cobN"].reduce((t, i) => { const b = $(i); return t + (b && b.textContent && (i === "ped2N" || !b.hidden) ? Number(b.textContent) || 0 : 0); }, 0); pone(pN, a ? suma : 0);
+    v2Raya(); document.documentElement.style.setProperty("--cbTopH", document.querySelector("header.top").offsetHeight + "px");
+  }
+  const _moCab = v2Cab; v2Cab = function(){ const r = _moCab.apply(this, arguments); moPinta(); return r; };
+  const _moNav = cobNav; cobNav = function(){ const r = _moNav.apply(this, arguments); moPinta(); return r; };
+  const _moBdg = admBadge; admBadge = function(){ const r = _moBdg.apply(this, arguments); moPinta(); return r; };
+  /* cambiar de modo gira la pantalla, igual que Almacén | Ventas: se está pasando al otro lado, no a otra pestaña */
+  async function moCambia(){
+    if(MD.gira) return; if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")) return;
+    const a = enAdm(), dest = a ? (MOV.ult === "pedido" && !cartLines().length ? "catalogo" : MOV.ult) : "admin", s = a ? 1 : -1, m = document.querySelector("main.wrap");
+    if(!m || !m.animate || matchMedia("(prefers-reduced-motion: reduce)").matches){ go(dest); return; }
+    MD.gira = true; const eje = () => { m.style.transformOrigin = "50% " + Math.max(0, window.innerHeight / 2 - m.getBoundingClientRect().top) + "px"; }, P = g => ({ transform:`perspective(1100px) rotateY(${g}deg)` });
+    try{ eje(); await m.animate([P(0), P(90 * s)], { duration:190, easing:"ease-in", fill:"forwards" }).finished; go(dest); await new Promise(r => setTimeout(r, 40)); window.scrollTo(0, 0); eje();
+      m.getAnimations().forEach(x => x.cancel()); await m.animate([P(-90 * s), P(0)], { duration:230, easing:"ease-out" }).finished; }
+    catch(e){ if(enAdm() === a) go(dest); }
+    finally{ m.getAnimations().forEach(x => x.cancel()); m.style.transformOrigin = ""; MD.gira = false; }
+  }
+  document.addEventListener("click", e => {
+    if(!e.target.closest) return; const d = e.target.closest("#navAdm"), b = e.target.closest("[data-moa]"); if(!d && !b) return;
+    e.stopImmediatePropagation(); if(d){ moCambia(); return; }
+    if(f1Sucio() && !confirm("¿Salir sin guardar? Se pierde lo que escribiste.")) return;
+    const k = b.dataset.moa; CB.ok = null; if(CB.adMul) admMultiCierra(); if(CB.adNota) admNotaCierra(); AD.cb.pick = false;
+    if(k === AD.tab && $("hBack").hidden) admCarga();   // tocar donde ya se está: arriba y al día
+    const t = document.querySelector('#vCob>.seg.tabs.ti4 [data-k="' + k + '"]'); if(t) t.click(); else { AD.tab = k; admRender(); const q = document.querySelector('#vCob>.seg.tabs.ti4 [data-k="' + k + '"]'); if(q) q.click(); }
+    window.scrollTo(0, 0);
+  }, true);
+}
+/*FIN-MO*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

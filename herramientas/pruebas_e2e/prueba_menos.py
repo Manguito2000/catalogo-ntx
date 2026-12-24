@@ -118,7 +118,7 @@ with sync_playwright() as pw:
         va(pg, '[data-act="vaciar"]'); ok('Toca otra vez' in pg.inner_text('[data-act="vaciar"]'), 'vaciar pide un segundo toque'); va(pg, '[data-act="vaciar"]'); ok(ev("Object.keys(S.cart).length") == 0, 'y vacía')
         va(pg, '#btnPerfil'); ok(pg.inner_text('#pfX') == '✕' and pg.locator('#pfX').bounding_box()['height'] >= 44, 'Perfil: la ✕ en la esquina'); va(pg, '#pfX'); ok(not pg.is_visible('#pfH'), 'y cierra')
         ev("(() => { S.adm = 'LLAVE-PRUEBA'; AD.tab = 'hoy'; go('admin'); })()"); pg.wait_for_timeout(1500); ok('jala hacia' not in pg.inner_text('#vCob'), 'Admin: al pie solo la hora')
-        va(pg, '#sub2 [data-i="4"]'); pg.wait_for_timeout(600); ok(pg.locator('.mrmenu button').count() == 5 and not pg.is_visible('.cbsubs') and ancho(), 'Admin › Cobros abre en lista de cinco')
+        va(pg, '[data-moa="cob"]' if pg.is_visible('[data-moa="cob"]') else '#sub2 [data-i="4"]'); pg.wait_for_timeout(600); ok(pg.locator('.mrmenu button').count() == 5 and not pg.is_visible('.cbsubs') and ancho(), 'Admin › Cobros abre en lista de cinco')
         for k in ['ef', 'reg', 'dif', 'car', 'iva']:
             va(pg, f'.mrmenu [data-k="{k}"]'); c = ev("AD.cb.sub") == k and pg.locator('.mrmenu').count() == 0
             va(pg, '#hBack'); ok(c and pg.locator('.mrmenu button').count() == 5, f'entra a «{k}» y vuelve con atrás')

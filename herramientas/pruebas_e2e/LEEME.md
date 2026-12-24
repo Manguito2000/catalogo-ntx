@@ -16,7 +16,7 @@ Debe terminar con «RESULTADO: todo bien». Córrela antes de pasar una versión
 ## Versión nueva de Pedidos y Cobros (V2, 18 dic 2026)
     python3 herramientas/pruebas_e2e/prueba_pedidos_cobros.py   # la lista única, «Ya lo retiré», devoluciones de notas cobradas, transiciones y teléfonos angostos (/beta/)
 
-Mientras V2 esté solo en `/beta/`, `prueba_dev_*.py`, `prueba_entrega.py` y `prueba_cobro_dev_admin.py` corren sobre la versión para todos (la de siempre). Enciende el servidor de nuevo antes de cada una: guardan casos en memoria.
+`prueba_dev_multi.py`, `prueba_entrega.py` y `prueba_cobro_dev_admin.py` corren sobre la versión para todos. Enciende el servidor de nuevo antes de cada una: guardan casos en memoria.
 
 ## Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026)
     python3 herramientas/pruebas_e2e/prueba_cabecera.py   # niveles, marcas, búsqueda que se acota, vacíos, gesto atrás y siete anchos (/beta/)
@@ -24,3 +24,6 @@ Mientras V2 esté solo en `/beta/`, `prueba_dev_*.py`, `prueba_entrega.py` y `pr
 ## Menos repetición (MR, 24 dic 2026)
 
     python3 herramientas/pruebas_e2e/prueba_menos.py      # Cobros, ficha, Clientes, Revisar pedido, Perfil, Admin › Cobros y «cada pantalla según lo que se hace» (FQ)
+
+## Administrar | Vender (MO, 24 dic 2026)
+    python3 herramientas/pruebas_e2e/prueba_modo.py       # los dos modos, la puerta, los números, los 19 avisos uno por uno y siete anchos (/beta/; con --todos cuando pase a todos)

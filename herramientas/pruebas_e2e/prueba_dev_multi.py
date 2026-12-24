@@ -54,6 +54,7 @@ with sync_playwright() as pw:
     ok(ev(pg, 'CB.dev') is None, 'un cobro nuevo empieza sin devolución')
     pg.click('[data-cb="devchkd"]'); pg.wait_for_timeout(300)
     if pg.locator('[data-cb="devver"]').count(): pg.click('[data-cb="devver"] >> nth=0'); pg.wait_for_timeout(300)
+    if not pg.is_visible('#cbDevCod'): pg.click('text=¿No está aquí?'); pg.wait_for_timeout(300)
     pg.fill('#cbDevCod', 'MT608'); pg.click('[data-cb="devtyp"]'); pg.wait_for_timeout(300)
     ok('¿A cuál nota se le descuenta?' in pg.inner_text('#cbDevW') and pg.locator('[data-cb="devlm"]').count() == 2, 'pieza escrita a mano (o de otra nota): pregunta a cuál de las notas del cobro se le descuenta')
     ok(ev(pg, 'cbDevListo()') is False, 'sin elegir la nota no deja continuar')

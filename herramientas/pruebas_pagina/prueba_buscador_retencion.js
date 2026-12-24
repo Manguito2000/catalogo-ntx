@@ -12,7 +12,7 @@ const sec = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) /
   W.X.AD.cb.d = { cob: [], arch: [], car: [], ivp: [], tasas: [["2026-12-10", 40]], nn: 6, nf: "2026-11-27", np: [nota("n4", "NE4279", "ESTACION DE SERVICIO MARIPEREZ CA", "Natasha", ["000019", 16387]), nota("n5", "NE4300", "TALLER SIN DUEÑO", "Sin vendedor"), nota("n6", "NE4001", "CLIENTE DE GABRIEL", "Gabriel")] };
   W.X.AD.cb.sub = "reg"; W.X.AD.cb.msg = [];
   let h = W.X.admCobros();
-  si("1 buscador fijo arriba", /id="admQ2"/.test(h) && /Anotar un cobro/.test(h)); si("1 resto envuelto", /id="admResto"/.test(h) && /<\/div>$/.test(h.trim()));
+  si("1 buscador fijo arriba", /id="admQ2"/.test(h) && /Registrar un cobro/.test(h)); si("1 resto envuelto", /id="admResto"/.test(h) && /<\/div>$/.test(h.trim()));
   let p = W.X.admPicker("4279"); si("2 NE4279 de otra vendedora sale pese al filtro", /NE4279/.test(p) && /FACTURA 000019/.test(p));
   p = W.X.admPicker("mariperez"); si("2 por nombre", /NE4279/.test(p));
   p = W.X.admPicker("4300"); si("2 sin vendedor sale", /NE4300/.test(p));
