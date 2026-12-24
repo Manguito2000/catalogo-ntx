@@ -1251,7 +1251,7 @@ function cobBadge(){
 function cobNav(v){
   const on = EXT && S.rol === "vendedor", c = v === "cobros", ad = on && !!S.adm; $("nav").hidden = !on; document.body.classList.toggle("con-nav", on);
   $("navAdm").hidden = !ad; $("nav").classList.toggle("n3", ad); $("navAdm").setAttribute("aria-current", v === "admin" ? "page" : "false");
-  if(v !== "catalogo") solCero();
+  if(SOL.vista !== v){ SOL.vista = v; solCero(); }   // al cambiar de pantalla las barras vuelven; un refresco de datos en la misma pantalla no las mueve
   if(v !== "admin" && CB.adNota){ admNotaCierra(); if(CB.ok && CB.ok.cobro && CB.ok.cobro.ad) CB.ok = null; }   // al salir de ADMIN se suelta el cobro de administración
   if(v !== "admin"){ try{ admToast(""); }catch(e){} }
   $("navCob").setAttribute("aria-current", c ? "page" : "false"); $("navPed").setAttribute("aria-current", c || v === "admin" ? "false" : "page");
@@ -3483,7 +3483,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden) cbPen
   } }
 /* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
    (acompañan al dedo, no saltan); al deslizar hacia arriba regresan igual de suave, un poco más rápido. La barra roja del pedido baja al borde y sigue visible. */
-const SOL = { f:0, v:0, y:0, t:false, a:false };
+const SOL = { f:0, v:0, y:0, t:false, a:false, en:{ catalogo:0 } };   // en = pantallas donde las barras se retiran, con el recorrido mínimo de la página para hacerlo
 /* f = destino que marca el scroll; v = lo que se ve. v persigue a f un poco en cada cuadro de pantalla (unos 60 por segundo),
    así el movimiento es una pendiente continua aunque el teléfono avise del scroll a saltos. Se mueve cada barra directamente (sin recalcular toda la página). */
 function solPinta(){
@@ -3502,7 +3502,7 @@ function solAnda(){
 function solCero(){ SOL.f = 0; SOL.y = Math.max(0, window.scrollY); solAnda(); }
 window.addEventListener("scroll", () => {
   const y = Math.max(0, window.scrollY), max = document.documentElement.scrollHeight - window.innerHeight; let d = y - SOL.y; SOL.y = y;
-  if((VISTA || "catalogo") !== "catalogo" || document.body.classList.contains("tecl") || y < 12 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
+  if(!(max >= SOL.en[VISTA || "catalogo"]) || document.body.classList.contains("tecl") || y < 12 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
   if(y > max - 2 || !d) return;                       // rebote del final de la página en iPhone
   d = Math.max(-90, Math.min(90, d));                 // un salto programado no las esconde de golpe
   const f = Math.max(0, Math.min(1, SOL.f + (d > 0 ? d / 420 : d / 200)));
@@ -6500,20 +6500,38 @@ if(MR){
     return r;
   };
   const k2 = (b, l) => ({ eimg:"Estado de cuenta como imagen", wa:"Enviar el estado de cuenta por WhatsApp", devol:"Registrar una devolución o garantía" })[b.dataset.f2] || l;
-  /* --- Revisar pedido: el total y Enviar siempre a la vista; vaciar es un enlace, no un botón igual al de guardar --- */
+  /* --- Revisar pedido (24 dic): la pantalla es para revisar las piezas, así que ellas mandan.
+     Arriba, un solo cuadro con el cliente y las condiciones, sin rótulos que repitan lo que ya dice cada interruptor. Cada pieza en dos renglones.
+     Al bajar se retiran la cabecera y el menú (la misma «puesta de sol» de Pedido nuevo) y la barra del total baja al borde y sigue a la vista: el total cambia mientras se ajustan cantidades.
+     Los avisos de stock van arriba: con Enviar siempre a mano, abajo podían pasar sin verse. --- */
+  SOL.en.pedido = 160;
+  const _mrSol = solPinta;
+  solPinta = function(){ _mrSol.apply(this, arguments); const p = document.querySelector("#vPed>.mrpie"); if(p) p.style.setProperty("--mrv", SOL.v.toFixed(4)); };
+  { const n = $("nav"), mide = () => { if(n.offsetHeight) document.documentElement.style.setProperty("--navH", n.offsetHeight + "px"); }; mide(); if(window.ResizeObserver) new ResizeObserver(mide).observe(n); }
+  const mrAlto = t => { t.style.height = "auto"; t.style.height = Math.max(48, Math.min(180, t.scrollHeight + 3)) + "px"; };
   const _mrPed = renderPed;
   renderPed = function(){
-    const r = _mrPed.apply(this, arguments), el = $("vPed"), send = el && $("sendA"), sum = el && el.querySelector(".sum");
-    if(!send || !sum || S.enviado) return r;
+    const r = _mrPed.apply(this, arguments), el = $("vPed"), send = el && $("sendA"), sum = el && el.querySelector(".sum"), two = el && el.querySelector(".two");
+    if(!send || !sum || !two || S.enviado) return r;
+    const oculta = l => { if(l) l.classList.add("mrsr"); }, cli = el.querySelector(":scope>.box"), hint = $("sendHint");
     el.querySelectorAll(".sel small").forEach(s => { if(/^#\S+$/.test(s.textContent)) s.remove(); });
-    const v = el.querySelector('[data-act="vaciar"]'); if(v) v.className = "txt mrvac";
-    const pie = document.createElement("div"), hint = $("sendHint"); pie.className = "mrpie"; pie.append(sum, send);
-    /* barra de un renglón (24 dic): la explicación de siempre se va con la página; solo cuando falta algo se queda en la barra, diciendo qué */
-    if(hint){ if(send.disabled) pie.append(hint); else el.append(hint); } el.append(pie);
-    /* pegada a la barra de abajo, sin rendija: su alto real cambia según el teléfono */
-    requestAnimationFrame(() => { const n = $("nav"); if(n && n.offsetHeight) pie.style.bottom = (n.offsetHeight - 1) + "px"; });
+    /* cliente y condiciones, juntos */
+    const cond = two.closest(".box"); oculta(cli.querySelector(":scope>.lbl")); two.querySelectorAll(".lbl").forEach(oculta); if(cond !== cli){ cli.append(two); cond.remove(); } cli.classList.add("mrcli");
+    const nu = cli.querySelector('[data-act="clnew"]'); if(nu) nu.className = "txt";
+    /* piezas: quitar a la izquierda, el dinero a la derecha; con una sola pieza el precio no se escribe dos veces */
+    const lin = el.querySelector(".ln"), caja = lin && lin.closest(".box"); if(caja){ caja.classList.add("mrlin"); oculta(caja.querySelector(":scope>.lbl")); }
+    el.querySelectorAll(".ln").forEach(l => { const m = l.querySelector(".m"), u = m.querySelector("span"), q = l.querySelector(".stp input"); m.prepend(m.querySelector('[data-act="del"]')); if(q && q.value === "1" && / c\/u$/.test(u.textContent)) u.remove(); });
+    const av = [...el.children].filter(e => e.matches(".msg")); if(av.length) cli.before(...av);
+    const nt = $("nota"); if(nt){ const l = el.querySelector('label[for="nota"]'); oculta(l); nt.closest(".box").classList.add("mrnota"); nt.rows = 1; nt.placeholder = "Nota (opcional): despachar el viernes"; mrAlto(nt); }
+    const g = el.querySelector('[data-act="hold"]'), v = el.querySelector('[data-act="vaciar"]'), fin = document.createElement("div"); fin.className = "mrfin"; if(g) g.textContent = "Guardar para después"; if(v) v.className = "txt mrvac"; fin.append(...[g, v].filter(Boolean));
+    /* la barra lleva la acción principal: Enviar pedido o, en un presupuesto, la cotización como imagen (pedirlo a administración queda en la página, como segunda opción) */
+    const cot = el.querySelector('[data-f2="cotimg"]'), pie = document.createElement("div"); pie.className = "mrpie"; pie.style.setProperty("--mrv", SOL.v.toFixed(4));
+    if(cot){ const p = cot.nextElementSibling; if(p && p.matches("p.hint")) p.remove(); cot.textContent = "Cotización como imagen"; pie.append(sum, cot); el.append(send); if(hint) el.append(hint); el.append(fin, pie); }
+    else { pie.append(sum, send); el.append(fin); if(hint){ if(send.disabled) pie.append(hint); else el.append(hint); } el.append(pie); }   // en la barra solo se explica lo que falta para poder enviar
     return r;
   };
+  document.addEventListener("input", e => { if(e.target.id === "nota") mrAlto(e.target); });
+  document.addEventListener("click", e => { const d = e.target.closest("#vPed .ln .d"); if(d) d.classList.toggle("ab"); });   // descripción cortada: un toque la muestra completa
   /* --- Perfil: cerrar es la ✕ de la esquina (antes iba pegado debajo de «Cerrar sesión») --- */
   { const x = $("pfX"); if(x){ x.className = "mrx2"; x.textContent = "✕"; x.setAttribute("aria-label", "Cerrar"); } }
   /* --- Listas: la hora de hoy, escrita igual que en el catálogo --- */

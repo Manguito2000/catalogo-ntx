@@ -103,7 +103,7 @@ with sync_playwright() as pw:
     pg.evaluate('S.tipo = "pedido"; save(); go("pedido")'); pg.wait_for_selector('#sendA'); pg.wait_for_timeout(200)
     ok(pg.locator('[data-f2="cotimg"]').count() == 0 and ev(pg, 'document.getElementById("sendA").classList.contains("send")'), 'en Pedido no hay cotización como imagen y Enviar pedido sigue siendo el botón principal')
     pg.click('[data-tipo="presupuesto"]'); pg.wait_for_selector('[data-f2="cotimg"]'); pg.wait_for_timeout(200)
-    ok(ev(pg, 'document.querySelector("[data-f2=cotimg]").compareDocumentPosition(document.getElementById("sendA")) & 4') and ev(pg, 'document.getElementById("sendA").classList.contains("ghost")') and 'Solicitar presupuesto a administración' in pg.inner_text('#sendA'),
+    ok(ev(pg, 'document.querySelector("[data-f2=cotimg]").compareDocumentPosition(document.getElementById("sendA")) & 4 || document.querySelector(".mrpie [data-f2=cotimg]")') and ev(pg, 'document.getElementById("sendA").classList.contains("ghost")') and 'Solicitar presupuesto a administración' in pg.inner_text('#sendA'),
        'en Presupuesto la imagen va primero en grande y «Solicitar presupuesto a administración» queda como segunda opción')
     pg.screenshot(path=OUT + 'e2e-2c4-presupuesto.png'); pg.evaluate('window.__f = null')
     pg.click('[data-f2="cotimg"]'); prev_ok(pg, 'cotización'); pg.wait_for_function('window.__f', timeout=8000)

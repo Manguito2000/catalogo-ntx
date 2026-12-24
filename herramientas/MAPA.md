@@ -74,3 +74,4 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Bloque `/*MR*/` en `fuente/app.js` y `fuente/app.html`: envuelve cbPendHtml, rcHtml, v2Cab, f2Render, renderPed, lpHtml, admRender y avVa. No toca datos ni Apps Script.
 - Cobros (enlace «Un pago para varias», devolución al final, interruptor en la primera fila), ficha del cliente, Clientes sin totales, barra fija en Revisar pedido, ✕ en Perfil, Admin › Cobros en lista.
 - La bandera se enciende sola en `/beta/` (localStorage `ntx-mr` = 0/1 la fuerza). **Para pasarlo a todos: `const MR = V2;`** y `armar.py`.
+- Revisar pedido: cliente y condiciones en un cuadro, piezas en dos renglones, avisos de stock arriba, barra `.mrpie` (total + acción principal; en presupuesto lleva la cotización). `SOL.en` dice en qué pantallas se retiran cabecera y menú al bajar (`catalogo`, y `pedido` con MR) y el recorrido mínimo; `--navH` = alto real del menú, `--mrv` = cuánto se han retirado.
