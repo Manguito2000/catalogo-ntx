@@ -46,7 +46,7 @@ Bloques `/*CAB4*/ … /*FIN-CAB4*/` en `fuente/app.js` y `fuente/app.html`; todo
 * Orden: interruptor → buscador (todo el catálogo) → líneas con dibujo (`C4_LIN`) → franja `.c4f`: Marca (hoja `#maH`), Con stock, USD | BCV. `#cnt` y `#dfe` comparten renglón.
 * Al buscar, `#lin` muestra «Todo» y las líneas con resultados; `C4.sc` es la línea a la que se acotó (no cambia `S.linea`). La marca puesta antes de buscar se guarda en `C4.br0` y vuelve al borrar.
 * `c4Lista({l,b,s})` es la única cuenta de piezas: lista, números de las líneas, números de las marcas y salidas de «sin resultados» salen de ahí.
-* Línea nueva en `LINEAS`: agregar su dibujo en `C4_LIN` (sin dibujo sale la cuadrícula).
+* Línea nueva en `LINEAS`: agregar su dibujo en `C4_LIN` (sin dibujo sale la cuadrícula). El orden de `LINEAS` es el de la fila, los resultados y las piezas dentro de un pedido; Electroventiladores va junto a Aspas porque son de la misma familia.
 * Prueba: `herramientas/pruebas_e2e/prueba_cabecera.py`.
 
 ## Transiciones (MV)
