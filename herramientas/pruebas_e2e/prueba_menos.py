@@ -125,7 +125,7 @@ with sync_playwright() as pw:
         ev("go('catalogo')"); pg.wait_for_timeout(500); ev("avVa({ t:'cob' })"); pg.wait_for_timeout(1800); ok(ev("AD.cb.sub") == 'reg' and pg.locator('.mrmenu').count() == 0, 'un aviso de cobro abre directo, sin pasar por la lista')
         ok(not errs, 'sin errores: ' + '; '.join(errs)); b.close()
     print('LA DE TODOS'); b, pg, errs = abre(pw, url=''); va(pg, '#navCob'); t = pg.inner_text('#vCob')
-    ok(pg.evaluate("document.body.classList.contains('mr')") and '¿Un solo pago cubre varias notas?' not in t and not errs, 'los vendedores ya tienen lo mismo'); va(pg, '[data-cb="open"] >> nth=0'); ok(not pg.evaluate("document.body.classList.contains('fq')") and pg.is_visible('#nav'), 'lo de cada pantalla a lo suyo (FQ) sigue solo en la prueba'); b.close()
+    ok(pg.evaluate("document.body.classList.contains('mr')") and '¿Un solo pago cubre varias notas?' not in t and not errs, 'los vendedores ya tienen lo mismo'); va(pg, '[data-cb="open"] >> nth=0'); ok(pg.evaluate("document.body.classList.contains('fq') && document.body.classList.contains('sinnav')"), 'y cada pantalla según lo que se hace en ella (FQ)'); b.close()
     print('APAGADA (ntx-mr = 0)'); b, pg, errs = abre(pw, url=''); pg.evaluate("localStorage.setItem('ntx-mr', '0')"); pg.reload(); pg.wait_for_selector('#grid .cd'); pg.wait_for_timeout(1200)
     ok(not pg.evaluate("document.body.classList.contains('mr')") and not errs, 'se puede volver a lo de antes en un teléfono'); b.close()
 print('RESULTADO: ' + ('todo bien' if not fallas else 'FALLAS: ' + '; '.join(fallas)))

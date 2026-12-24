@@ -70,7 +70,9 @@ with sync_playwright() as pw:
     t = tx(pg, '#vCob'); ok('$50,00' in t and '1 cobro' in t and 'Entregar el efectivo' in t, 'el efectivo y las piezas, en la misma pantalla')
     pg.tap('[data-v2="hist"]'); pg.wait_for_timeout(500); t = tx(pg, '.rcf.ab'); ok('P-0009' in t and 'Corregir' in t and 'Anular' in t, 'tocar el cobro lo abre en el Historial, con Corregir y Anular')
     ev("location.hash = 'devol'"); pg.wait_for_timeout(700); ok('¿De qué nota es la pieza?' in tx(pg, '#vCob') and not pg.is_visible('#vDev'), 'el formulario viejo ya no existe: lleva al nuevo')
+    if not pg.is_visible('#navCli'): pg.tap('#hBack'); pg.wait_for_timeout(600)   # dentro de un paso no sale la barra de abajo: se sale con ‹ (FQ)
     pg.tap('#navCli'); pg.wait_for_timeout(600); pg.tap('[data-f2="det"] >> nth=0'); pg.wait_for_timeout(500); pg.tap('[data-f2="devol"]'); pg.wait_for_timeout(800); ok('¿De qué nota es la pieza?' in tx(pg, '#vCob') and len(pg.input_value('#dvQ')) > 3, 'desde Clientes entra con el cliente puesto: ' + pg.input_value('#dvQ'))
+    if not pg.is_visible('#navPed'): pg.tap('#hBack'); pg.wait_for_timeout(600)
     pg.tap('#navPed'); pg.wait_for_timeout(500); pg.tap('[data-v2="mis"]'); pg.wait_for_timeout(500); ev('document.querySelector("[data-p2=dev]").click()'); pg.wait_for_timeout(700); ok('¿De qué nota es la pieza?' in tx(pg, '#vCob') and pg.input_value('#dvQ') == '', 'desde Pedidos, el mismo lugar')
     pg.tap('#hBack'); pg.wait_for_timeout(600); ok(pg.is_visible('#sub2') and 'Por cobrar' in tx(pg, '#vCob').replace('POR COBRAR', 'Por cobrar'), 'y atrás queda en Pendientes')
 

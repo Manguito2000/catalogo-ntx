@@ -6460,7 +6460,7 @@ if(CAB4){
 }
 /*FIN-CAB4*/
 /*MR*/
-function FQ(){ if(FQ.v === undefined){ let l = null; try{ l = localStorage.getItem("ntx-fq"); }catch(e){} FQ.v = l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); } return MR && FQ.v; }   // ver bloque FQ
+function FQ(){ if(FQ.v === undefined){ try{ FQ.v = localStorage.getItem("ntx-fq") !== "0"; }catch(e){ FQ.v = true; } } return MR && FQ.v; }   // ver bloque FQ
 /* ---------- Menos repetición (24 dic 2026, para todos): cada cosa se dice una vez y lo que más se usa va arriba.
    Cobros: un enlace corto por cliente, la devolución al final, el interruptor en la primera fila. Ficha del cliente: «Hacer un pedido» arriba y tres botones con dibujo.
    Clientes: buscador primero (los totales están en Cobros). Revisar pedido: total y Enviar fijos abajo. Admin › Cobros: una lista en vez de cinco pastillas.
@@ -6583,7 +6583,7 @@ if(MR){
 }
 /*FIN-MR*/
 /*FQ*/
-/* ---------- Cada pantalla según lo que se hace en ella (24 dic 2026, solo en /beta/; localStorage «ntx-fq» = 0/1 lo fuerza) ----------
+/* ---------- Cada pantalla según lo que se hace en ella (24 dic 2026, para todos; localStorage «ntx-fq» = 0 vuelve a lo anterior en un teléfono) ----------
    1) Recorrer listas largas (Pedido nuevo, Revisar pedido, Pendientes, Historial, Clientes): cabecera y menú se retiran al bajar.
    2) Anotar dinero o una devolución: nada se mueve y no hay menú de abajo (tocarlo por error borraba lo escrito). Se sale con ‹, que pregunta. El botón va en el borde, con el motivo si no deja guardar.
       En el reparto y en la devolución el botón va al final a propósito: primero se lee lo de arriba.
