@@ -1053,15 +1053,31 @@ body.sinnav .mrpie{bottom:calc(-1*var(--pin,0px));transform:none;padding-bottom:
 .tecl.fq .cbpie,.tecl.fq .dmul{position:static}
 /*FIN-FQ*/
 /*MO*/
-/* Administrar | Vender (en prueba): ver app.js, bloque MO. La barra de abajo es la del modo; la puerta al otro lado va aparte, en la esquina */
+/* Administrar y Vender (en prueba): dos ambientes. Ver app.js, bloque MO. Azul + marco + hoja redonda = Administrar; negro de borde a borde = Vender */
+:root{--mo-az:#1F5BC4}
+body.moadm{--band:#123F8F;--band-field:#2A57A8;--band-mut:#D3DFF5;--bg:#E4ECF9;--chip:#E4ECF9;--line:#C9D6EC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.moadm{--band:#123F8F;--band-field:#2A57A8;--band-mut:#D3DFF5;--bg:#0A1424;--surface:#15233B;--chip:#22334F;--line:#2F4365;--mut:#B1BED4}}
+:root[data-theme="dark"] body.moadm{--band:#123F8F;--band-field:#2A57A8;--band-mut:#D3DFF5;--bg:#0A1424;--surface:#15233B;--chip:#22334F;--line:#2F4365;--mut:#B1BED4}
+body.moadm{background:var(--band)}#moMarco,#moHoja{display:none}.moadm :is(#moMarco,#moHoja){display:block;position:fixed;z-index:7;pointer-events:none;left:6px;right:6px;top:calc(var(--cbTopH,58px) + env(safe-area-inset-top,0px));bottom:calc(var(--navH,56px) - var(--pin,0px));border-radius:22px;box-shadow:0 0 0 44px var(--band)}.moadm #moHoja{z-index:-1;box-shadow:none;background:var(--bg)}
+.moadm.sinnav :is(#moMarco,#moHoja){bottom:env(safe-area-inset-bottom,0px)}.moadm.tecl :is(#moMarco,#moHoja){bottom:0;border-radius:22px 22px 0 0}
+.moadm main.wrap{padding-top:0}
+#moEmb{display:none}.moadm header.top .t1>img{display:none}.moadm #moEmb{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:#fff;color:#123F8F}#moEmb svg{width:23px;height:23px}.moadm header.top:has(#hBack:not([hidden])) #moEmb{display:none}
+/* barra: secciones de línea y una puerta que no se parece a ellas */
 .nav .moa{display:none}.moadm .nav .moa{display:flex}.moadm .nav #navPed,.moadm .nav #navCob,.moadm .nav #navCli,.moadm #admN{display:none}
-.mo.v2 .nav.n5{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(92px,1.05fr)}.mo.moadm.v2 .nav.n5{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(68px,1.05fr)}
-.mo.v2 .nav #navAdm{color:#fff;letter-spacing:0}.mo .nav #navAdm::after{content:"";position:absolute;inset:7px 6px 6px 5px;border-radius:12px;background:rgba(255,255,255,.12);z-index:-1}
-.mo .nav #navAdm{z-index:0}
+.mo.v2 .nav.n5{grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:center}.mo.moadm.v2 .nav.n5{grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+.moadm .nav{border-top-color:transparent}.moadm.v2 .nav button.moa{color:#B9CBEE}.moadm.v2 .nav button.moa[aria-current="page"]{color:#fff}.moadm #navRaya{top:5px;height:29px;border-radius:15px;background:rgba(255,255,255,.2);z-index:-1}.moadm .nav .moa .bdg{box-shadow:0 0 0 2px var(--band)}
+.mo.v2 .nav #navAdm{flex-direction:row;gap:6px;min-height:44px;margin:0 8px 0 6px;padding:0 13px 0 10px;border-radius:22px;background:var(--mo-az);color:#fff;letter-spacing:0;font-size:var(--f14)}
+.moadm.v2 .nav #navAdm{background:#101014;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.nav #navAdm i{display:grid}.nav #navAdm i svg{width:20px;height:20px}.mo .nav #navAdm .bdg{left:auto;right:-3px;top:-6px;box-shadow:0 0 0 2px var(--band)}
+.mo .nav #navAdm:active{transform:scale(.96)}
 .moadm #sub2 button[hidden],.moadm #sub2 button svg{display:none}
-/* en Cobros, rojo = lo que suma el número de la barra; Efectivo y Por anotar no suman */
+/* la cortina: sale de la puerta y se recoge en la cabecera */
+#moCort{position:fixed;inset:0;z-index:2147481000;display:grid;place-content:center;justify-items:center;gap:14px;color:#fff;background:#123F8F}#moCort[hidden]{display:none}#moCort.ven{background:#0B0B0D}
+#moCort i{display:grid;place-items:center;width:92px;height:92px;border-radius:28px;background:#fff;color:#123F8F}#moCort.ven i{color:#D7141E}#moCort i svg{width:56px;height:56px}#moCort b{font-size:44px;line-height:1}
+/* en Ingresos, rojo = lo que suma el número de la barra; Efectivo y Por anotar no suman */
 .mo .mrmenu :is([data-k="reg"],[data-k="dif"],[data-k="iva"]) .cpill{background:var(--red);color:#fff}
-@media(max-width:374px){.moadm .nav button{font-size:11px;padding-inline:1px}.mo.moadm.v2 .nav.n5{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(60px,1fr)}}
+@media(max-width:389px){.mo.v2 .nav button{padding-inline:2px}.mo.v2 .nav #navAdm{font-size:var(--f12);padding:0 10px 0 8px;margin:0 6px 0 4px}}
+@media(max-width:374px){.moadm.v2 .nav button.moa{font-size:11px;padding-inline:0}.moadm.v2 .nav #navAdm{gap:4px;padding:0 8px 0 6px;margin:0 4px 0 2px}.nav #navAdm i svg{width:17px;height:17px}}
 /*FIN-MO*/
 </style>
 

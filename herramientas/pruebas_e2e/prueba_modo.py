@@ -1,4 +1,4 @@
-"""Administrar | Vender (MO, 24 dic 2026): la barra de abajo es la del modo, la puerta al otro lado va en la esquina, y cada aviso sigue llegando a su pantalla. Datos inventados."""
+"""Administrar y Vender (MO, 24 dic 2026): dos ambientes que se distinguen por color, marco, nombre y palabras; la puerta va en la esquina, y cada aviso sigue llegando a su pantalla. Datos inventados."""
 import sys, os
 from playwright.sync_api import sync_playwright
 fallas = []; OUT = '/tmp/ntx-e2e/capturas/'; TODOS = '--todos' in sys.argv; BASE = 'http://localhost:8701/catalogo-ntx/' + ('' if TODOS else 'beta/')
@@ -20,15 +20,21 @@ with sync_playwright() as pw:
     ok(ev(BARRA) == ['Pedidos', 'Cobros', 'Clientes', 'Administrar'] and ev(AQUI) == 'Pedidos', 'Vender: sus tres secciones y la puerta a Administrar: ' + str(ev(BARRA)))
     n = ev(NUM, '#admN'); ok(n > 0, f'la puerta dice cuánto espera del otro lado: {n}')
     pg.tap('#navAdm'); pg.wait_for_timeout(1300)
-    ok(ev(BARRA) == ['Hoy', 'Pedidos', 'Facturas', 'Cobros', 'Vender'] and ev(AQUI) == 'Hoy' and pg.inner_text('#ttl') == 'Administrar', 'Administrar: cuatro secciones, la puerta a Vender y el modo escrito arriba')
+    ok(ev(BARRA) == ['Hoy', 'Bandeja', 'Facturas', 'Ingresos', 'Vender'] and ev(AQUI) == 'Hoy' and pg.inner_text('#ttl') == 'Administrar', 'Administrar: cuatro secciones, la puerta a Vender y el modo escrito arriba')
     s = [ev(NUM, f'[data-moa={k}] .bdg') for k in ('hoy', 'ped', 'fac', 'cob')]; ok(sum(s) == n, f'los números de abajo suman lo que decía la puerta: {s} = {n}')
     ok(pg.is_hidden('#sub2'), 'ya no hay segunda fila de pestañas arriba'); pg.screenshot(path=OUT + 'modo-hoy.png')
     ok(ev("[...document.querySelectorAll('#nav button')].filter(b => b.offsetWidth).map(b => b.querySelector('span:not(.bdg)').textContent).filter((t, i, a) => a.indexOf(t) !== i).length") == 0, 'ningún nombre sale dos veces')
+    print('SE NOTA EN QUÉ LADO ESTÁ')
+    AMB = "(() => { const c = e => getComputedStyle(e), h = document.querySelector('header.top'); return { cab: c(h).backgroundColor, barra: c(document.querySelector('#nav')).backgroundColor, fondo: c(document.body).backgroundColor, marco: c(document.querySelector('#moMarco')).display, puerta: c(document.querySelector('#navAdm')).backgroundColor, tema: document.querySelector('meta[name=theme-color]').content, emb: document.querySelector('#moEmb').offsetWidth, logo: h.querySelector('.t1>img').offsetWidth, cort: document.querySelector('#moCort').hidden }; })()"
+    A = ev(AMB); ba = ev(BARRA); ev("go('catalogo')"); pg.wait_for_timeout(600); V = ev(AMB); bv = ev(BARRA); ev("go('admin')"); pg.wait_for_timeout(700)
+    ok(all(A[k] != V[k] for k in ('cab', 'barra', 'fondo', 'puerta', 'tema')), f"cabecera, barra, fondo, puerta y borde del teléfono cambian de color: {V['cab']} → {A['cab']}"); ok(A['marco'] == 'block' and V['marco'] == 'none', 'el marco solo existe en Administrar'); ok(A['emb'] and not A['logo'] and V['logo'] and not V['emb'], 'arriba, el maletín en un lado y el logo NTX en el otro'); ok(A['cort'] and V['cort'], 'la cortina no se queda puesta')
+    ok(not set(ba[:-1]) & set(bv[:-1]), f'ningún nombre se repite entre los dos lados: {bv[:-1]} / {ba[:-1]}'); ok(ev(NUM, '#admN') == 0, 'la puerta a Vender no lleva número')
+    ct = ev("""(() => { const l = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, r = (a, b) => { const x = l(a), y = l(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }, c = e => getComputedStyle(e), n = c(document.querySelector('#nav')).backgroundColor, d = c(document.querySelector('#navAdm')), m = document.querySelector('.moa[aria-current=false]'); return [r(c(m).color, n), r(d.color, d.backgroundColor)]; })()"""); ok(min(ct) >= 4.5, 'se lee bien (contraste mínimo 4,5): ' + str([round(x, 1) for x in ct]))
     pg.tap('[data-moa="ped"]'); pg.wait_for_timeout(700); t = ev("[...document.querySelectorAll('#sub2 button')].filter(b => b.offsetWidth).map(b => b.querySelector('span').textContent)")
-    ok(t == ['Pedidos', 'Presupuestos'] and 'SO2600' in pg.inner_text('#vCob'), 'Pedidos: el interruptor Pedidos | Presupuestos'); pg.screenshot(path=OUT + 'modo-ped.png')
-    pg.tap('#sub2 [data-i="2"]'); pg.wait_for_timeout(700); ok(ev('AD.tab') == 'pre' and ev(AQUI) == 'Pedidos' and ev("document.querySelector('#sub2 [data-i=\"2\"]').getAttribute('aria-pressed')") == 'true', 'Presupuestos sigue dentro de Pedidos')
-    pg.tap('[data-moa="cob"]'); pg.wait_for_timeout(900); ok(pg.locator('.mrmenu button:visible').count() == 5 and pg.is_hidden('#sub2') and ev(AQUI) == 'Cobros', 'Cobros abre en su lista de cinco')
-    pg.tap('.mrmenu [data-k="reg"]'); pg.wait_for_timeout(700); pg.tap('[data-moa="cob"]'); pg.wait_for_timeout(700); ok(pg.locator('.mrmenu button:visible').count() == 5, 'tocar Cobros otra vez vuelve a la lista')
+    ok(t == ['Pedidos', 'Presupuestos'] and 'SO2600' in pg.inner_text('#vCob'), 'Bandeja: el interruptor Pedidos | Presupuestos'); pg.screenshot(path=OUT + 'modo-ped.png')
+    pg.tap('#sub2 [data-i="2"]'); pg.wait_for_timeout(700); ok(ev('AD.tab') == 'pre' and ev(AQUI) == 'Bandeja' and ev("document.querySelector('#sub2 [data-i=\"2\"]').getAttribute('aria-pressed')") == 'true', 'Presupuestos sigue dentro de Bandeja')
+    pg.tap('[data-moa="cob"]'); pg.wait_for_timeout(900); ok(pg.locator('.mrmenu button:visible').count() == 5 and pg.is_hidden('#sub2') and ev(AQUI) == 'Ingresos', 'Ingresos abre en su lista de cinco')
+    pg.tap('.mrmenu [data-k="reg"]'); pg.wait_for_timeout(700); ok('Ingresos' in pg.inner_text('#hBack'), 'dentro, el «‹» de arriba dice Ingresos'); pg.tap('[data-moa="cob"]'); pg.wait_for_timeout(700); ok(pg.locator('.mrmenu button:visible').count() == 5, 'tocar Ingresos otra vez vuelve a la lista')
     pg.tap('[data-moa="hoy"]'); pg.wait_for_timeout(700); pg.tap('.esf[data-f3="eq"]'); pg.wait_for_timeout(700); ok(ev('AD.tab') == 'eq' and ev(AQUI) == 'Hoy' and pg.is_visible('#hBack'), 'Equipo cuelga de Hoy')
     pg.go_back(); pg.wait_for_timeout(800); ok(ev('AD.tab') == 'hoy' and ev('VISTA') == 'admin', '«atrás» del teléfono vuelve a Hoy')
     print('LA PUERTA VUELVE A DONDE ESTABA')
@@ -37,8 +43,8 @@ with sync_playwright() as pw:
     ok(ev("document.querySelector('main.wrap').getAnimations().length") == 0, 'el giro no deja restos')
     ev("(() => { const t = document.querySelector('#navAdm'); t.click(); t.click(); t.click(); return 1; })()"); pg.wait_for_timeout(1300); ok(ev('VISTA') == 'admin' and ev(AQUI) == 'Hoy', 'tres toques seguidos no la confunden')
     print('CADA AVISO, DESDE VENDER')
-    for ti, tab, sec in [('Cobro de Gabriel', 'cob', 'Cobros'), ('Descuento de contado · G-0010', 'cob', 'Cobros'), ('Emerson avisa una diferencia', 'cob', 'Cobros'), ('Gabriel te entregó una pieza', 'cob', 'Cobros'), ('Gabriel te recuerda una pieza', 'cob', 'Cobros'),
-                         ('Pedido nuevo · Gabriel', 'ped', 'Pedidos'), ('Stock por corregir · NE4310', 'ped', 'Pedidos'), ('Presupuesto nuevo · Gabriel', 'pre', 'Pedidos'), ('Factura fiscal · Gabriel', 'fac', 'Facturas'), ('Comprobante de retención · Gabriel', 'fac', 'Facturas'),
+    for ti, tab, sec in [('Cobro de Gabriel', 'cob', 'Ingresos'), ('Descuento de contado · G-0010', 'cob', 'Ingresos'), ('Emerson avisa una diferencia', 'cob', 'Ingresos'), ('Gabriel te entregó una pieza', 'cob', 'Ingresos'), ('Gabriel te recuerda una pieza', 'cob', 'Ingresos'),
+                         ('Pedido nuevo · Gabriel', 'ped', 'Bandeja'), ('Stock por corregir · NE4310', 'ped', 'Bandeja'), ('Presupuesto nuevo · Gabriel', 'pre', 'Bandeja'), ('Factura fiscal · Gabriel', 'fac', 'Facturas'), ('Comprobante de retención · Gabriel', 'fac', 'Facturas'),
                          ('Garantía por aprobar · Gabriel', 'dev', 'Hoy'), ('Devolución por aprobar · Gabriel', 'dev', 'Hoy'), ('No alcanza · NE4310', 'cam', 'Hoy'), ('Nota corregida · NE4310', 'cam', 'Hoy'), ('No pude corregir · NE4310', 'cam', 'Hoy'), ('Diferencia de inventario · MT1', 'dif', 'Hoy'),
                          ('Gabriel pide entrar desde otro dispositivo', 'eq', 'Hoy'), ('Aviso al equipo: hola', 'eq', 'Hoy'), ('Revisión de la mañana', 'hoy', 'Hoy')]:
         ev("go('cobros')"); pg.wait_for_timeout(350); ev("t => { avBanner([{ ti:t, tx:'x' }]); document.getElementById('avBan').click(); }", ti); pg.wait_for_timeout(1000)
