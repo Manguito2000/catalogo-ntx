@@ -6507,7 +6507,11 @@ if(MR){
     if(!send || !sum || S.enviado) return r;
     el.querySelectorAll(".sel small").forEach(s => { if(/^#\S+$/.test(s.textContent)) s.remove(); });
     const v = el.querySelector('[data-act="vaciar"]'); if(v) v.className = "txt mrvac";
-    const pie = document.createElement("div"), hint = $("sendHint"); pie.className = "mrpie"; pie.append(sum, send); if(hint) pie.append(hint); el.append(pie);
+    const pie = document.createElement("div"), hint = $("sendHint"); pie.className = "mrpie"; pie.append(sum, send);
+    /* barra de un renglón (24 dic): la explicación de siempre se va con la página; solo cuando falta algo se queda en la barra, diciendo qué */
+    if(hint){ if(send.disabled) pie.append(hint); else el.append(hint); } el.append(pie);
+    /* pegada a la barra de abajo, sin rendija: su alto real cambia según el teléfono */
+    requestAnimationFrame(() => { const n = $("nav"); if(n && n.offsetHeight) pie.style.bottom = (n.offsetHeight - 1) + "px"; });
     return r;
   };
   /* --- Perfil: cerrar es la ✕ de la esquina (antes iba pegado debajo de «Cerrar sesión») --- */

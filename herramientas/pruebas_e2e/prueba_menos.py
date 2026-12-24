@@ -37,6 +37,7 @@ with sync_playwright() as pw:
         ev("go('catalogo')"); pg.wait_for_timeout(600); va(pg, '#grid .add:not(.f4av):not([disabled]) >> nth=0'); va(pg, '#btnCart')
         r = ev("(() => { const b = document.getElementById('sendA').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return [b.bottom, n.top] })()")
         ok(r[0] <= r[1] and ancho(), 'Revisar: Enviar siempre a la vista, sobre la barra de abajo'); ok(pg.locator('#vPed .mrpie .sum').count() == 1 and pg.locator('#vPed .sel small', has_text='#').count() == 0, 'con el total al lado y sin la etiqueta interna')
+        alto = ev("document.querySelector('.mrpie').offsetHeight"); ok(alto <= 104 and ev("getComputedStyle(document.querySelector('#sendA')).display") == 'flex', f'la barra fija es baja: {alto} px')
         va(pg, '#vPed [data-act="inc"] >> nth=0'); ok(pg.locator('#vPed .mrpie').count() == 1 and pg.locator('#vPed .sum').count() == 1 and '2 piezas' in pg.inner_text('.mrpie').lower(), 'al cambiar cantidades la barra se actualiza y no se duplica')
         va(pg, '[data-act="vaciar"]'); ok('Toca otra vez' in pg.inner_text('[data-act="vaciar"]'), 'vaciar pide un segundo toque'); va(pg, '[data-act="vaciar"]'); ok(ev("Object.keys(S.cart).length") == 0, 'y vacía')
         va(pg, '#btnPerfil'); ok(pg.inner_text('#pfX') == '✕' and pg.locator('#pfX').bounding_box()['height'] >= 44, 'Perfil: la ✕ en la esquina'); va(pg, '#pfX'); ok(not pg.is_visible('#pfH'), 'y cierra')
