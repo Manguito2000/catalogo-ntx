@@ -15,6 +15,8 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 
 6. **El número de la nota manda.** Los pedidos se ordenan por su SO, pero almacén, cobros y carpeta trabajan con la NE: en Pedidos va siempre en placa negra (`p2Ne`, clase `.ne`); el SO, en texto normal. Rojo queda para «vencido» o «toca aquí» y azul para «presupuesto».
 
+7. **Una forma por nivel** (24 dic 2026). Interruptor con pieza blanca = parte de la sección · campo con lupa = buscar · dibujo y nombre con rayita roja = línea (y pestaña de abajo) · pastilla que se pone negra, en la franja clara = filtro de la lista · botón lleno = acción. No usar una forma para dos cosas.
+
 ## Dónde vive cada cosa
 | Función | Puerta única | Enlaces que llevan ahí |
 |---|---|---|
@@ -38,6 +40,14 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 * Pedidos: `p2Lista`, `p2DetHtml`, `p2SalHtml`; los pasos salen de `p2X`. Cobros: `dvBuscaHtml` (buscar la nota), `cbFormHtml` (nota cobrada), `dvPregunta` (qué espera el cliente), `cbEntHtml`, `dvHistHtml`.
 * Cabecera: `v2Cab` (interruptor `#sw2` y subpestañas `#sub2`, que tocan los botones de siempre, escondidos).
 * Receptor: `?a=f4retira` y las fechas de salida en `?a=f4listos` (`fase4_apps_script.gs`). Con el receptor viejo la app funciona; solo «Ya lo retiré» responde que todavía no se puede.
+
+## Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026) — solo en /beta/
+Bloques `/*CAB4*/ … /*FIN-CAB4*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.c4`. La bandera se enciende sola en `/beta/` (localStorage `ntx-cab4` = 0/1 la fuerza). **Para pasarla a todos: `const CAB4 = V2;`** y `armar.py`.
+* Orden: interruptor → buscador (todo el catálogo) → líneas con dibujo (`C4_LIN`) → franja `.c4f`: Marca (hoja `#maH`), Con stock, USD | BCV. `#cnt` y `#dfe` comparten renglón.
+* Al buscar, `#lin` muestra «Todo» y las líneas con resultados; `C4.sc` es la línea a la que se acotó (no cambia `S.linea`). La marca puesta antes de buscar se guarda en `C4.br0` y vuelve al borrar.
+* `c4Lista({l,b,s})` es la única cuenta de piezas: lista, números de las líneas, números de las marcas y salidas de «sin resultados» salen de ahí.
+* Línea nueva en `LINEAS`: agregar su dibujo en `C4_LIN` (sin dibujo sale la cuadrícula).
+* Prueba: `herramientas/pruebas_e2e/prueba_cabecera.py`.
 
 ## Transiciones (MV)
 Cada función que pinta una pantalla está envuelta con `mvCon(...)`. El envoltorio compara dónde estaba y dónde quedó (`mvLugar`), y anima solo:

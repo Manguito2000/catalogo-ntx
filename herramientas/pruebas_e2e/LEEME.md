@@ -17,3 +17,6 @@ Debe terminar con «RESULTADO: todo bien». Córrela antes de pasar una versión
     python3 herramientas/pruebas_e2e/prueba_pedidos_cobros.py   # la lista única, «Ya lo retiré», devoluciones de notas cobradas, transiciones y teléfonos angostos (/beta/)
 
 Mientras V2 esté solo en `/beta/`, `prueba_dev_*.py`, `prueba_entrega.py` y `prueba_cobro_dev_admin.py` corren sobre la versión para todos (la de siempre). Enciende el servidor de nuevo antes de cada una: guardan casos en memoria.
+
+## Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026)
+    python3 herramientas/pruebas_e2e/prueba_cabecera.py   # niveles, marcas, búsqueda que se acota, vacíos, gesto atrás y siete anchos (/beta/)
