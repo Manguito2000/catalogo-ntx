@@ -17,10 +17,11 @@ def abre(pw, w=402, h=800, ini='', adm=True, **k):
     return b, pg, errs
 with sync_playwright() as pw:
     print('LOS DOS MODOS'); b, pg, errs = abre(pw); ev = pg.evaluate
-    ok(ev(BARRA) == ['Pedidos', 'Cobros', 'Clientes', 'Administrar'] and ev(AQUI) == 'Pedidos', 'Vender: sus tres secciones y la puerta a Administrar: ' + str(ev(BARRA)))
+    ok(ev(BARRA) == ['Pedidos', 'Cobros', 'Clientes', 'Admin'] and ev(AQUI) == 'Pedidos', 'Vender: sus tres secciones y la puerta a Administrar: ' + str(ev(BARRA)))
+    ok(ev("document.querySelector('#navAdm i svg') && document.querySelector('#navAdm i svg').getBoundingClientRect().width > 10"), 'la puerta lleva su dibujo desde el principio')
     n = ev(NUM, '#admN'); ok(n > 0, f'la puerta dice cuánto espera del otro lado: {n}')
     pg.tap('#navAdm'); pg.wait_for_timeout(1300)
-    ok(ev(BARRA) == ['Hoy', 'Ventas', 'Facturas', 'Ingresos', 'Ir a vender'] and ev(AQUI) == 'Hoy' and pg.inner_text('#ttl') == 'Administrar', 'Administrar: cuatro secciones, la puerta a Vender y el modo escrito arriba')
+    ok(ev(BARRA) == ['Hoy', 'Ventas', 'Facturas', 'Ingresos', 'Ir a vender'] and ev(AQUI) == 'Hoy' and pg.inner_text('#ttl') == 'Admin', 'Administrar: cuatro secciones, la puerta a Vender y el modo escrito arriba')
     s = [ev(NUM, f'[data-moa={k}] .bdg') for k in ('hoy', 'ped', 'fac', 'cob')]; ok(sum(s) == n, f'los números de abajo suman lo que decía la puerta: {s} = {n}')
     ok(pg.is_hidden('#sub2'), 'ya no hay segunda fila de pestañas arriba'); pg.screenshot(path=OUT + 'modo-hoy.png')
     ok(ev("[...document.querySelectorAll('#nav button')].filter(b => b.offsetWidth).map(b => b.querySelector('span:not(.bdg)').textContent).filter((t, i, a) => a.indexOf(t) !== i).length") == 0, 'ningún nombre sale dos veces')

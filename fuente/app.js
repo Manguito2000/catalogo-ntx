@@ -2115,7 +2115,7 @@ async function cbShare(id){
 function cbFilaAcc(n, saldo){
   const s = cbSolDe(n);
   if(n.fac){ const rt = (cbRet(n) || {}).rt || 0, f = cbIvaFalta(n);
-    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en " + (MO ? "Administrar › Ingresos" : "Administración › Cobros") + " › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
+    if(saldo < 0.01) return `<div class="cbx"><small>Neto cobrado · ${f >= 0.01 ? "falta IVA <b class=\"num\">" + cbM(f, n) + "</b>" : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}${f >= 0.01 && S.adm ? "<br>¿Ya lo cobraste junto con un pago registrado en Holded? Márcalo en " + (MO ? "Admin › Ingresos" : "Administración › Cobros") + " › IVA." : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${f >= 0.01 ? "Anotar IVA" : "Ver"}</button></div>`;
     return `<div class="cbx"><small>${f >= 0.01 ? `IVA aparte: <b class="num">${cbM(f, n)}</b>` : "IVA resuelto"}${rt ? " · retiene " + rt + " %" : ""}</small><button class="mini" data-cb="open" data-id="${esc(n.id)}">${rt ? "Retención" : "IVA y retención"}</button></div>`; }
   if(s) return `<div class="cbx"><span class="st low">Factura solicitada</span><button class="mini" data-cb="facnew" data-id="${esc(n.id)}">Ver o cambiar</button></div>`;
   if(!cbPideFac(n)) return "";   // la factura legal solo se pide para notas emitidas en BCV
@@ -6611,7 +6611,7 @@ if(FQ()){
    Segunda vuelta. Cada lado se reconoce por cinco cosas a la vez, para que ninguna dependa del color sola:
      1. Color: Administrar es azul (cabecera, barra y borde); Vender sigue siendo el negro de NTX.
      2. Forma: en Administrar el contenido es una hoja de esquinas redondas dentro de un marco (#moMarco); en Vender va de borde a borde.
-     3. Nombre: arriba, maletín y «Administrar»; en Vender, el logo NTX.
+     3. Nombre: arriba, maletín y «Admin» (así lo pidió Reinhard; antes «Administrar»); en Vender, el logo NTX.
      4. Palabras: ningún nombre se repite entre lados. Vender: Pedidos · Cobros · Clientes. Administrar: Hoy · Ventas (pedidos y presupuestos) · Facturas · Ingresos (el dinero que entra).
         «Bandeja» no sirvió: había que entrar para saber qué tenía. «Ventas» es como lo agrupa el sistema. Para que no se confunda con el otro lado, su puerta dice «Ir a vender».
      5. La puerta es un óvalo lleno del color del lado al que lleva, con dibujo sólido al lado del nombre; las secciones son dibujo de línea encima del nombre.
@@ -6621,12 +6621,12 @@ if(FQ()){
    En prueba: solo /beta/ (localStorage «ntx-mo» = 1 la enciende, = 0 la apaga en un teléfono). Quien no es administración no ve ningún cambio. */
 const MO = FQ() && (() => { let l = null; try{ l = localStorage.getItem("ntx-mo"); }catch(e){} return l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); })();
 if(MO){
-  document.body.classList.add("mo"); F1_TIT.admin = "Administrar";
+  document.body.classList.add("mo"); F1_TIT.admin = "Admin";
   const nv = $("nav"), puerta = $("navAdm"), MOV = { ult:"catalogo", va:false }, tema = document.querySelector('meta[name="theme-color"]'), tema0 = tema ? tema.content : "";
   const ico = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const lleno = d => `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${d}"/></svg>`;
   const LADO = {   // el dibujo sólido de cada lado: sale en la puerta, en la cortina y (Administrar) en la cabecera
-    adm:["Administrar", lleno("M9 3.5h6A2.5 2.5 0 0 1 17.5 6v1H20a2 2 0 0 1 2 2v3.6H2V9a2 2 0 0 1 2-2h2.5V6A2.5 2.5 0 0 1 9 3.5zM9 5.7a.4.4 0 0 0-.4.4V7h6.8v-.9a.4.4 0 0 0-.4-.4zM2 14.2h7.8v1.9h4.4v-1.9H22V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z")],
+    adm:["Admin", lleno("M9 3.5h6A2.5 2.5 0 0 1 17.5 6v1H20a2 2 0 0 1 2 2v3.6H2V9a2 2 0 0 1 2-2h2.5V6A2.5 2.5 0 0 1 9 3.5zM9 5.7a.4.4 0 0 0-.4.4V7h6.8v-.9a.4.4 0 0 0-.4-.4zM2 14.2h7.8v1.9h4.4v-1.9H22V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z")],
     ven:["Vender", lleno("M2.8 4.6c0-1 .8-1.8 1.8-1.8h7.1c.5 0 1.1.2 1.5.6l7.9 7.9c.8.8.8 2.1 0 3l-6.8 6.8c-.9.8-2.2.8-3 0l-7.9-7.9c-.4-.4-.6-1-.6-1.5zM7.6 9.5a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8z")] };
   puerta.insertAdjacentHTML("beforebegin", [["hoy", "Hoy", TAB_ICO.hoy], ["ped", "Ventas", `<path d="M2.5 4h2.8l2.4 11h10.8l2-7.7H6.1"/><circle cx="9.3" cy="19.3" r="1.3"/><circle cx="17.2" cy="19.3" r="1.3"/>`], ["fac", "Facturas", TAB_ICO.factura], ["cob", "Ingresos", `<rect x="2.5" y="10" width="19" height="10.5" rx="2"/><circle cx="12" cy="15.2" r="2.1"/><path d="M12 2.5v4.7M9.7 5 12 7.3 14.3 5"/>`]].map(([k, l, i]) => `<button type="button" class="moa" data-moa="${k}" aria-current="false">${ico(i)}<span>${l}</span><span class="bdg" hidden></span></button>`).join(""));
   const pTx = puerta.querySelector("span:not(.bdg)"), pIc = document.createElement("i"); { const v = puerta.querySelector("svg"); if(v) v.remove(); puerta.prepend(pIc); }
@@ -6638,7 +6638,7 @@ if(MO){
   function moPinta(){
     const a = enAdm(), sec = secDe(AD.tab), l = LADO[a ? "ven" : "adm"]; document.body.classList.toggle("moadm", a);
     if(!a && VISTA && VISTA !== "admin" && VISTA !== "despachos") MOV.ult = VISTA;
-    puerta.setAttribute("aria-current", "false"); const tx = a ? "Ir a vender" : l[0]; if(pTx.textContent !== tx){ pTx.textContent = tx; pIc.innerHTML = l[1]; puerta.setAttribute("aria-label", "Pasar a " + l[0]); }
+    puerta.setAttribute("aria-current", "false"); const tx = a ? "Ir a vender" : l[0]; if(pTx.textContent !== tx || !pIc.firstChild){ pTx.textContent = tx; pIc.innerHTML = l[1]; puerta.setAttribute("aria-label", "Pasar a " + l[0]); }
     if(tema){ const c = a ? getComputedStyle(document.body).getPropertyValue("--band").trim() : tema0; if(tema.content !== c) tema.content = c; }
     if(a){
       const P = admPend(), n = { hoy:0, ped:0, fac:0, cob:0 }; P.forEach(x => { n[x[0] === "ad" ? x[1] : "hoy"] += x[3]; });
