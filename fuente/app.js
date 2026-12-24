@@ -6612,7 +6612,8 @@ if(FQ()){
      1. Color: Administrar es azul (cabecera, barra y borde); Vender sigue siendo el negro de NTX.
      2. Forma: en Administrar el contenido es una hoja de esquinas redondas dentro de un marco (#moMarco); en Vender va de borde a borde.
      3. Nombre: arriba, maletín y «Administrar»; en Vender, el logo NTX.
-     4. Palabras: ningún nombre se repite entre lados. Vender: Pedidos · Cobros · Clientes. Administrar: Hoy · Bandeja (pedidos y presupuestos que llegan) · Facturas · Ingresos (el dinero que entra).
+     4. Palabras: ningún nombre se repite entre lados. Vender: Pedidos · Cobros · Clientes. Administrar: Hoy · Ventas (pedidos y presupuestos) · Facturas · Ingresos (el dinero que entra).
+        «Bandeja» no sirvió: había que entrar para saber qué tenía. «Ventas» es como lo agrupa el sistema. Para que no se confunda con el otro lado, su puerta dice «Ir a vender».
      5. La puerta es un óvalo lleno del color del lado al que lleva, con dibujo sólido al lado del nombre; las secciones son dibujo de línea encima del nombre.
    Al cruzar, el color sale de la puerta, llena la pantalla con el nombre del lado y se recoge en la cabecera (moCambia).
    El modo NO se guarda aparte: es la pantalla en la que se está (VISTA === "admin"). Por eso avisos, «atrás» y enlaces siguen llegando a donde llegaban.
@@ -6627,7 +6628,7 @@ if(MO){
   const LADO = {   // el dibujo sólido de cada lado: sale en la puerta, en la cortina y (Administrar) en la cabecera
     adm:["Administrar", lleno("M9 3.5h6A2.5 2.5 0 0 1 17.5 6v1H20a2 2 0 0 1 2 2v3.6H2V9a2 2 0 0 1 2-2h2.5V6A2.5 2.5 0 0 1 9 3.5zM9 5.7a.4.4 0 0 0-.4.4V7h6.8v-.9a.4.4 0 0 0-.4-.4zM2 14.2h7.8v1.9h4.4v-1.9H22V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z")],
     ven:["Vender", lleno("M2.8 4.6c0-1 .8-1.8 1.8-1.8h7.1c.5 0 1.1.2 1.5.6l7.9 7.9c.8.8.8 2.1 0 3l-6.8 6.8c-.9.8-2.2.8-3 0l-7.9-7.9c-.4-.4-.6-1-.6-1.5zM7.6 9.5a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8z")] };
-  puerta.insertAdjacentHTML("beforebegin", [["hoy", "Hoy", TAB_ICO.hoy], ["ped", "Bandeja", `<path d="M3 13.5 6 5h12l3 8.5V19H3z"/><path d="M3 13.5h5l1.5 2.8h5l1.5-2.8h5"/>`], ["fac", "Facturas", TAB_ICO.factura], ["cob", "Ingresos", `<rect x="2.5" y="10" width="19" height="10.5" rx="2"/><circle cx="12" cy="15.2" r="2.1"/><path d="M12 2.5v4.7M9.7 5 12 7.3 14.3 5"/>`]].map(([k, l, i]) => `<button type="button" class="moa" data-moa="${k}" aria-current="false">${ico(i)}<span>${l}</span><span class="bdg" hidden></span></button>`).join(""));
+  puerta.insertAdjacentHTML("beforebegin", [["hoy", "Hoy", TAB_ICO.hoy], ["ped", "Ventas", `<path d="M2.5 4h2.8l2.4 11h10.8l2-7.7H6.1"/><circle cx="9.3" cy="19.3" r="1.3"/><circle cx="17.2" cy="19.3" r="1.3"/>`], ["fac", "Facturas", TAB_ICO.factura], ["cob", "Ingresos", `<rect x="2.5" y="10" width="19" height="10.5" rx="2"/><circle cx="12" cy="15.2" r="2.1"/><path d="M12 2.5v4.7M9.7 5 12 7.3 14.3 5"/>`]].map(([k, l, i]) => `<button type="button" class="moa" data-moa="${k}" aria-current="false">${ico(i)}<span>${l}</span><span class="bdg" hidden></span></button>`).join(""));
   const pTx = puerta.querySelector("span:not(.bdg)"), pIc = document.createElement("i"); { const v = puerta.querySelector("svg"); if(v) v.remove(); puerta.prepend(pIc); }
   $("ttl").insertAdjacentHTML("beforebegin", `<i id="moEmb" aria-hidden="true">${LADO.adm[1]}</i>`);
   document.body.insertAdjacentHTML("beforeend", `<div id="moHoja" aria-hidden="true"></div><div id="moMarco" aria-hidden="true"></div><div id="moCort" aria-hidden="true" hidden><i></i><b class="bs"></b></div>`);
@@ -6637,7 +6638,7 @@ if(MO){
   function moPinta(){
     const a = enAdm(), sec = secDe(AD.tab), l = LADO[a ? "ven" : "adm"]; document.body.classList.toggle("moadm", a);
     if(!a && VISTA && VISTA !== "admin" && VISTA !== "despachos") MOV.ult = VISTA;
-    puerta.setAttribute("aria-current", "false"); if(pTx.textContent !== l[0]){ pTx.textContent = l[0]; pIc.innerHTML = l[1]; puerta.setAttribute("aria-label", "Pasar a " + l[0]); }
+    puerta.setAttribute("aria-current", "false"); const tx = a ? "Ir a vender" : l[0]; if(pTx.textContent !== tx){ pTx.textContent = tx; pIc.innerHTML = l[1]; puerta.setAttribute("aria-label", "Pasar a " + l[0]); }
     if(tema){ const c = a ? getComputedStyle(document.body).getPropertyValue("--band").trim() : tema0; if(tema.content !== c) tema.content = c; }
     if(a){
       const P = admPend(), n = { hoy:0, ped:0, fac:0, cob:0 }; P.forEach(x => { n[x[0] === "ad" ? x[1] : "hoy"] += x[3]; });
@@ -6650,7 +6651,7 @@ if(MO){
   const _moCab = v2Cab; v2Cab = function(){ const r = _moCab.apply(this, arguments); moPinta(); return r; };
   const _moNav = cobNav; cobNav = function(){ const r = _moNav.apply(this, arguments); moPinta(); return r; };
   const _moBdg = admBadge; admBadge = function(){ const r = _moBdg.apply(this, arguments); moPinta(); return r; };
-  const _moLbl = f1Lbl; f1Lbl = function(b){ const t = _moLbl(b); return VISTA !== "admin" ? t : t === "Cobros" ? "Ingresos" : t === "Pedidos" ? "Bandeja" : t; };   // el «‹» de arriba dice el nombre de la barra
+  const _moLbl = f1Lbl; f1Lbl = function(b){ const t = _moLbl(b); return VISTA !== "admin" ? t : t === "Cobros" ? "Ingresos" : t === "Pedidos" ? "Ventas" : t; };   // el «‹» de arriba dice el nombre de la barra
   document.addEventListener("focusout", () => setTimeout(moPinta, 450));   // la barra se esconde mientras se escribe: al volver, el óvalo claro se pone donde toca
   /* Cruzar: el color del otro lado sale de la puerta, llena la pantalla con su nombre y se recoge en la cabecera, que es de ese mismo color. Nunca hay un instante en blanco. */
   async function moCambia(){

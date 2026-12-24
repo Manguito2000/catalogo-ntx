@@ -89,7 +89,7 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Bloque `/*MO*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.mo` y, en Administrar, `body.moadm`. localStorage `ntx-mo` = 1 lo enciende y = 0 lo apaga en un teléfono. Para pasarlo a todos: que `MO` no mire `/beta/`.
 - Color: Administrar cambia las variables (`--band`, `--bg`, `--surface`…) en `body.moadm`; no pintar nada de azul a mano. El azul de los estados (`--az`, «en manos de otro») sigue siendo solo de las etiquetas.
 - Marco: `#moHoja` (fondo) y `#moMarco` (borde, encima del contenido y debajo de cabecera y barra). Usan `--cbTopH`, `--navH` y `--pin`; una barra fija nueva en administración debe tener z-index 8 o más.
-- Nombres: ninguno se repite. Vender = Pedidos · Cobros · Clientes; Administrar = Hoy · Bandeja (pedidos y presupuestos) · Facturas · Ingresos (cobros). Las claves internas no cambiaron: `ped`, `pre`, `fac`, `cob`.
+- Nombres: ninguno se repite. Vender = Pedidos · Cobros · Clientes; Administrar = Hoy · Ventas (pedidos y presupuestos; antes «Bandeja», que no se entendía) · Facturas · Ingresos (cobros). La puerta de vuelta dice «Ir a vender» para no confundirse con «Ventas». Las claves internas no cambiaron: `ped`, `pre`, `fac`, `cob`.
 - Puerta: `#navAdm`, óvalo lleno del color del lado al que lleva, dibujo sólido. Hacia Administrar lleva número (`admPend()`); hacia Vender, no.
 - Cruzar: `moCambia()` y `#moCort`. El color sale de la puerta, muestra el nombre y se recoge en la cabecera; con «reducir movimiento» cambia sin animación.
 - El modo no se guarda aparte: es `VISTA === "admin"`. Por eso avisos (`avVa`), «atrás» y enlaces no cambiaron.
