@@ -1,12 +1,12 @@
 """Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026): cada nivel con su forma, la búsqueda que se acota por línea y por marca sin borrar lo escrito,
-la hoja de marcas, los vacíos con salida, el gesto atrás y las pantallas angostas. Datos inventados. Corre sobre /beta/."""
+la hoja de marcas, los vacíos con salida, el gesto atrás y las pantallas angostas. Datos inventados. Corre sobre /beta/; con --todos, sobre la versión para todos."""
 import sys
 from playwright.sync_api import sync_playwright
-BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; fallas = []
+BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; fallas = []; URL = '' if '--todos' in sys.argv else 'beta/'
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + str(t))
     if not c: fallas.append(t)
-def abre(pw, w=402, h=874, url='beta/', cab=None):
+def abre(pw, w=402, h=874, url=URL, cab=None):
     b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
     ctx.add_init_script("localStorage.setItem('ntx-bienv','1')" + (f";localStorage.setItem('ntx-cab4','{cab}')" if cab is not None else ''))
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(9000)
@@ -60,5 +60,5 @@ with sync_playwright() as pw:
     print('ZONA DE TOQUE'); b, pg, errs = abre(pw); pg.evaluate("S.brand = 'TOYOTA'; renderGrid()"); pg.wait_for_timeout(200)
     z = pg.evaluate("[...document.querySelectorAll('.c4f button, .c4f .tog, #lin button, #sw2 button')].filter(e => e.getBoundingClientRect().right <= innerWidth).map(e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let a = 0, b = 0; while(a < 30 && e.contains(document.elementFromPoint(x, y - a - 1))) a++; while(b < 30 && e.contains(document.elementFromPoint(x, y + b + 1))) b++; return [e.textContent.trim(), a + b + 1] })"); ok(all(v[1] >= 44 for v in z), 'todos los botones de arriba se tocan en 44 px o más: ' + ', '.join(f'{a} {c}' for a, c in z if c < 44)); b.close()
     b, pg, errs = abre(pw, 874, 402); ok(pg.evaluate("document.querySelector('header.top').offsetHeight") < 200, f'acostado, la banda baja a {pg.evaluate("document.querySelector('header.top').offsetHeight")} px'); b.close()
-    print('LA DE TODOS'); b, pg, errs = abre(pw, url=''); ok(not pg.evaluate("document.body.classList.contains('c4')") and pg.locator('.c4f').count() == 0 and pg.is_visible('#brands') and not errs, 'la versión de los vendedores sigue como estaba'); b.close()
+    print('APAGADA'); b, pg, errs = abre(pw, cab=0); ok(not pg.evaluate("document.body.classList.contains('c4')") and pg.is_visible('#brands') and not errs, 'con ntx-cab4 = 0 vuelve la cabecera anterior'); b.close()
 print('RESULTADO: ' + ('todo bien' if not fallas else str(len(fallas)) + ' fallas: ' + ' | '.join(fallas))); sys.exit(1 if fallas else 0)

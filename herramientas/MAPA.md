@@ -41,8 +41,8 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 * Cabecera: `v2Cab` (interruptor `#sw2` y subpestañas `#sub2`, que tocan los botones de siempre, escondidos).
 * Receptor: `?a=f4retira` y las fechas de salida en `?a=f4listos` (`fase4_apps_script.gs`). Con el receptor viejo la app funciona; solo «Ya lo retiré» responde que todavía no se puede.
 
-## Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026) — solo en /beta/
-Bloques `/*CAB4*/ … /*FIN-CAB4*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.c4`. La bandera se enciende sola en `/beta/` (localStorage `ntx-cab4` = 0/1 la fuerza). **Para pasarla a todos: `const CAB4 = V2;`** y `armar.py`.
+## Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026) — para todos
+Bloques `/*CAB4*/ … /*FIN-CAB4*/` en `fuente/app.js` y `fuente/app.html`; todo cuelga de `body.c4`. localStorage `ntx-cab4` = 0 la apaga en ese teléfono (para comparar).
 * Orden: interruptor → buscador (todo el catálogo) → líneas con dibujo (`C4_LIN`) → franja `.c4f`: Marca (hoja `#maH`), Con stock, USD | BCV. `#cnt` y `#dfe` comparten renglón.
 * Al buscar, `#lin` muestra «Todo» y las líneas con resultados; `C4.sc` es la línea a la que se acotó (no cambia `S.linea`). La marca puesta antes de buscar se guarda en `C4.br0` y vuelve al borrar.
 * `c4Lista({l,b,s})` es la única cuenta de piezas: lista, números de las líneas, números de las marcas y salidas de «sin resultados» salen de ahí.

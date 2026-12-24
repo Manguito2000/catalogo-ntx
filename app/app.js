@@ -3488,7 +3488,7 @@ const SOL = { f:0, v:0, y:0, t:false, a:false };
    así el movimiento es una pendiente continua aunque el teléfono avise del scroll a saltos. Se mueve cada barra directamente (sin recalcular toda la página). */
 function solPinta(){
   const h = document.querySelector("header.top"), n = $("nav"), b = $("bar"), v = SOL.v, nh = n.offsetHeight || 0;
-  h.style.transform = v ? "translate3d(0," + (-v * h.offsetHeight).toFixed(2) + "px,0)" : ""; h.style.opacity = v ? (1 - v * .35).toFixed(3) : "";
+  h.style.transform = v ? "translate3d(0," + (-v * h.offsetHeight).toFixed(2) + "px,0)" : ""; h.style.opacity = v && !CAB4 ? (1 - v * .35).toFixed(3) : "";   // con la franja clara, la banda se retira sin transparentarse: las piezas no se ven a través de los filtros
   n.style.transform = v ? "translate3d(0," + (v * nh).toFixed(2) + "px,0)" : ""; b.style.transform = v && !n.hidden ? "translate3d(0," + (v * nh).toFixed(2) + "px,0)" : "";
 }
 function solAnda(){
@@ -6160,6 +6160,7 @@ function mvFoto(){
       c.style.cssText += `;position:absolute;margin:0;box-sizing:border-box;left:${r.left}px;top:${r.top - hb}px;width:${r.width}px;height:${r.height}px`; caja.append(c); n++; } };
   const cj = document.createElement("div"); cj.className = sec.className; cj.style.display = "contents"; cap.append(cj); toma(sec, cj);
   const ex = [$("tools"), $("sub2")].find(e => e && !e.hidden && e.offsetHeight), ban = document.createElement("div"); ban.className = "mvb"; ban.setAttribute("aria-hidden", "true"); ban.inert = true; ban.style.height = hb + "px";
+  if(CAB4 && ex && ex.id === "tools"){ const y = Math.round(ex.querySelector(".c4f").getBoundingClientRect().top); ban.style.background = `linear-gradient(var(--band) ${y}px,var(--c4fr) ${y}px)`; }   // la franja clara de los filtros
   if(ex && hb > 0){ const r = ex.getBoundingClientRect(), c = mvSinId(ex.cloneNode(true)); c.style.cssText += `;position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0`; ban.append(c); }
   document.body.append(ban, box); if(ex){ const a = ex.querySelectorAll(".scroller"), b = ban.querySelectorAll(".scroller"); a.forEach((x, i) => { if(b[i]) b[i].scrollLeft = x.scrollLeft; }); }
   const f = MV.foto = { box, cap, ban, hb, tt:$("ttl").hidden ? "" : $("ttl").textContent, bk:$("hBack").hidden ? "" : $("hBackT").textContent, t:0 }; f.t = setTimeout(() => mvFotoFin(f), 900);
@@ -6179,7 +6180,7 @@ function mvVa(a, b){
   if(!sol && f.hb > h2 + 4) f.ban.animate([{ clipPath:"inset(0 0 0 0)" }, { clipPath:`inset(0 0 ${f.hb - h2}px 0)` }], { duration:T + 30, easing:E, fill:"forwards" }); else f.ban.style.display = "none";
   [...f.ban.children].forEach(c => c.animate([{ opacity:1 }, { opacity:0 }], { duration:130, fill:"forwards" }));
   if(!sol && h2 > f.hb + 4 && f.hb > 0) hd.animate([{ clipPath:`inset(0 0 ${h2 - f.hb}px 0)` }, { clipPath:"inset(0 0 0 0)" }], { duration:T + 30, easing:E });
-  if(h2 !== f.hb) [$("tools"), $("sub2")].forEach(e => { if(e && !e.hidden && e.offsetHeight) e.animate([{ opacity:0 }, { opacity:1 }], { duration:220, delay:60, fill:"backwards" }); });
+  if(h2 !== f.hb) (CAB4 ? [document.querySelector("#tools:not([hidden]) .srch"), document.querySelector("#tools:not([hidden]) #linRow"), $("sub2")] : [$("tools"), $("sub2")]).forEach(e => { if(e && !e.hidden && e.offsetHeight) e.animate([{ opacity:0 }, { opacity:1 }], { duration:220, delay:60, fill:"backwards" }); });
   const tt = $("ttl").hidden ? "" : $("ttl").textContent, bk = $("hBack").hidden ? "" : $("hBackT").textContent, mx = [{ opacity:0, transform:`translateX(${(dx || 12) / 2}px)` }, { opacity:1, transform:"none" }];
   if(tt && tt !== f.tt) $("ttl").animate(mx, { duration:220, easing:E }); if(bk && bk !== f.bk) $("hBack").animate(mx, { duration:220, easing:E }); if(!$("sw2").hidden && (f.tt || f.bk)) $("sw2").animate([{ opacity:0 }, { opacity:1 }], { duration:200 });
 }
@@ -6329,8 +6330,8 @@ if(V2){
   document.addEventListener("input", e => { const t = e.target; if(t.id === "p2Q"){ P2.q = t.value; $("p2L").innerHTML = p2SalL(); } else if(t.id === "dvQ" && CB.dv){ CB.dv.q = t.value; CB.dv.n = 8; dvPinta(); } else if(t.dataset && t.dataset.dvi && CB.dvq) CB.dvq[t.dataset.dvi] = t.value; });
   window.addEventListener("resize", () => { ["sw2", "sw3", "sub2"].forEach(i => { const h = $(i).querySelector(".th"); if(h) delete h.dataset.x; }); delete $("navRaya").dataset.x; v2Cab(); });
   /* 3) hojas y visores: la entrada la hace el estilo (.v2 .hoja…); aquí, la salida */
-  const sale = n => { if(!mvSi()) return; const c = mvSinId(n.cloneNode(true)); c.hidden = false; c.inert = true; c.setAttribute("aria-hidden", "true"); c.classList.add("mvo"); if(n.id) c.classList.add("mvo-" + n.id); document.body.append(c); const a = c.animate([{ opacity:1 }, { opacity:0 }], { duration:190, easing:"ease-in", fill:"forwards" }), h = c.firstElementChild; if(h && n.id === "pfH") h.animate([{ transform:"none" }, { transform:"translateY(60px)" }], { duration:190, easing:"ease-in", fill:"forwards" }); a.onfinish = a.oncancel = () => c.remove(); setTimeout(() => c.remove(), 500); };
-  ["pfH", "zoom"].forEach(i => { const n = $(i); let ab = !n.hidden; new MutationObserver(() => { if(ab && n.hidden) sale(n); ab = !n.hidden; }).observe(n, { attributes:true, attributeFilter:["hidden"] }); });
+  const sale = n => { if(!mvSi()) return; const c = mvSinId(n.cloneNode(true)); c.hidden = false; c.inert = true; c.setAttribute("aria-hidden", "true"); c.classList.add("mvo"); if(n.id) c.classList.add("mvo-" + n.id); document.body.append(c); const a = c.animate([{ opacity:1 }, { opacity:0 }], { duration:190, easing:"ease-in", fill:"forwards" }), h = c.firstElementChild; if(h && (n.id === "pfH" || n.id === "maH")) h.animate([{ transform:"none" }, { transform:"translateY(60px)" }], { duration:190, easing:"ease-in", fill:"forwards" }); a.onfinish = a.oncancel = () => c.remove(); setTimeout(() => c.remove(), 500); };
+  ["pfH", "maH", "zoom"].forEach(i => { const n = $(i); let ab = !n.hidden; new MutationObserver(() => { if(ab && n.hidden) sale(n); ab = !n.hidden; }).observe(n, { attributes:true, attributeFilter:["hidden"] }); });
   new MutationObserver(ms => ms.forEach(m => m.removedNodes.forEach(n => { if(n.id === "prev" || n.id === "rcOv") sale(n); }))).observe(document.body, { childList:true });
 }
 async function v2Salio(b){
@@ -6338,4 +6339,116 @@ async function v2Salio(b){
   try{ const r = await admSrv("f4despok", { id, n:"" }); if(r && r.estado === "ok"){ F4.desp = r.desp; await bt.ok(); admToast((F3.ult ? F3.ult.nota + " " : "") + "ya salió"); F3.ult = null; admRender(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión: no se guardó. Inténtalo con señal."); }
 }
 /*FIN-V2*/
+/*CAB4*/
+/* ---------- Cabecera de «Pedido nuevo» por niveles (24 dic 2026, para todos) ----------
+   Antes: tres filas con la misma forma (interruptor, líneas y marcas) para tres cosas distintas. Ahora cada nivel tiene la suya y van de lo general a lo particular:
+   1) Pedido nuevo | Mis pedidos   2) buscador (busca en TODO el catálogo)   3) línea de productos, con dibujo   4) franja clara: Marca · Con stock · USD | BCV (filtra la lista).
+   Al buscar, las líneas pasan a decir cuántos resultados hay en cada una; tocarlas acota sin borrar lo escrito, y la marca también acota (antes no hacía nada).
+   (localStorage «ntx-cab4» = 0 la apaga en ese teléfono: sirve para comparar y para las pruebas.) */
+const CAB4 = V2 && (() => { try{ return localStorage.getItem("ntx-cab4") !== "0"; }catch(e){ return true; } })();   // para todos desde el 24 dic 2026
+const C4 = { sc:"", br0:"", pf:0, ign:false, antes:"" };
+const C4_IC = p => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const C4_ASPA = (n, r) => { let s = `<circle cx="14" cy="14" r="${r}"/>`; for(let i = 0; i < n; i++) s += `<path transform="rotate(${360 / n * i} 14 14)" d="M14 ${14 - r * .2}C${14 - r * .1} ${14 - r * .55} ${14 + r * .12} ${14 - r * .82} ${14 + r * .5} ${14 - r * .84}C${14 + r * .52} ${14 - r * .5} ${14 + r * .36} ${14 - r * .22} ${14 + r * .16} ${14 - r * .1}Z" fill="currentColor" stroke-width=".8"/>`; return s; };
+/* dibujos hechos a partir de la silueta de las piezas del catálogo */
+const C4_LIN = {
+  "":C4_IC('<rect x="4.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="16" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="4.5" y="16" width="7.5" height="7.5" rx="1.6"/><rect x="16" y="16" width="7.5" height="7.5" rx="1.6"/>'),
+  motores:C4_IC('<circle cx="14" cy="14.5" r="8.2"/><circle cx="14" cy="14.5" r="2.4" fill="currentColor"/><path d="M14 6.3V3.2M6.9 18.6l-2.7 1.6M21.1 18.6l2.7 1.6"/><path d="M9.6 10.6h.01M18.4 10.6h.01M14 20.2h.01" stroke-width="2.6"/>'),
+  aspas:C4_IC(C4_ASPA(5, 10.6) + '<circle cx="14" cy="14" r="1.9" fill="currentColor"/>'),
+  bobinas:C4_IC('<rect x="3.2" y="4.6" width="21.6" height="11.6" rx="2.6"/><path d="M15.2 6.9l-3.4 3.9h4.4l-3.4 3.6"/><path d="M7 16.6v5.6M11.7 16.6v5.6M16.3 16.6v5.6M21 16.6v5.6" stroke-width="2.7"/>'),
+  carboneras:C4_IC('<path d="M20.3 7.2a9 9 0 1 0 2.6 5"/><path d="M20.3 7.2C21.4 4.6 23 4 25 4"/><path d="M12.4 7.6h3.2v3.8h-3.2zM12.4 17.8h3.2v3.8h-3.2zM7 13.1h3.8v3.2H7zM17.2 13.1H21v3.2h-3.8z" fill="currentColor" stroke-width="1"/>'),
+  conectores:C4_IC('<rect x="4" y="9" width="20" height="13" rx="3"/><path d="M10 9V5.4h8V9"/><path d="M8.8 13.6h3.6v4H8.8zM15.6 13.6h3.6v4h-3.6z" fill="currentColor" stroke-width="1"/>'),
+  relays:C4_IC('<rect x="5.5" y="4" width="17" height="14" rx="2"/><path d="M9.5 18v6M14 18v6M18.5 18v6"/><path d="M9 12.6h2.6l4-3.6M16.6 12.6H19"/>'),
+  sensores:C4_IC('<path d="M10 3.8h8v6.4h-8z"/><path d="M7.6 10.2h12.8l1.4 2.9-1.4 2.9H7.6l-1.4-2.9z"/><path d="M11.4 16h5.2v6.2a2.6 2.6 0 0 1-5.2 0z"/>'),
+  electros:C4_IC('<rect x="3.2" y="3.2" width="21.6" height="21.6" rx="3.4"/>' + C4_ASPA(4, 7.9) + '<circle cx="14" cy="14" r="1.4" fill="currentColor"/>'),
+  magnetos:C4_IC('<circle cx="11.5" cy="11.5" r="7.6"/><circle cx="11.5" cy="11.5" r="3.2"/><path d="M16.4 17.4c1.2 1.4.4 3.4 2 4.4"/><path d="M18 20.2h6v4.4h-6z" fill="currentColor" stroke-width="1"/>'),
+  captadoras:C4_IC('<rect x="7.5" y="3.6" width="13" height="8.4" rx="2"/><path d="M11.5 12c0 5.4-4.6 4.4-4.6 8.2M16.5 12c0 5.4 4.6 4.4 4.6 8.2"/><circle cx="6.9" cy="22.4" r="2.1"/><circle cx="21.1" cy="22.4" r="2.1"/>') };
+const C4_CARRO = V2_IC('<path d="M4 16v-3.2l1.9-1L7.6 7.4A2 2 0 0 1 9.5 6h5a2 2 0 0 1 1.9 1.4l1.7 4.4 1.9 1V16z"/><path d="M6.4 11.8h11.2"/><path d="M6.5 16v2M17.5 16v2"/>'), C4_X = V2_IC('<path d="M6 6l12 12M18 6L6 18"/>'), C4_AB = V2_IC('<path d="M5 9l7 7 7-7"/>');
+/* lo que toca mostrar. o.l / o.b / o.s = sin tener en cuenta la línea / la marca / el stock (para contar cuánto hay fuera del filtro) */
+function c4Lista(o){ o = o || {}; const w = f1Busca(), ln = w.length ? C4.sc : S.linea;
+  return ITEMS.filter(i => (o.l || !ln || i.l === ln) && (o.b || !S.brand || i.b.includes(S.brand)) && w.every(x => i.k.includes(x)) && (o.s || !S.onlyStock || i.n || (stock(i.c) || 0) > 0)); }
+const c4Nom = l => l.n.charAt(0) + l.n.slice(1).toLowerCase();
+if(CAB4){
+  document.body.classList.add("c4");
+  { const tl = $("tools"), sr = tl.querySelector(".srch"), op = document.querySelector("#vCat .opts"), viejo = $("brands").parentElement;
+    tl.prepend(sr); sr.insertAdjacentHTML("afterbegin", V2_LUPA.replace("<svg", '<svg class="c4l"')); $("q").placeholder = "Código, marca o modelo"; $("q").setAttribute("aria-label", "Buscar en todo el catálogo");
+    $("linRow").insertAdjacentHTML("beforeend", '<i class="c4u" aria-hidden="true"></i>');
+    tl.insertAdjacentHTML("beforeend", '<div class="c4f" role="group" aria-label="Filtros de la lista"><span class="c4w" id="maW"></span></div>');
+    const f = tl.querySelector(".c4f"), tg = op.querySelector(".tog"), en = $("onlyStock"); tg.textContent = ""; tg.append(en); tg.insertAdjacentHTML("beforeend", V2_OK + "<span>Con stock</span>"); f.append(tg, $("segT"));
+    $("maL").append($("brands")); viejo.remove(); op.querySelector(".lbl").remove(); op.append($("dfe")); }
+
+  const fin = () => { const r = $("linRow"); r.classList.toggle("fin", r.scrollLeft + r.clientWidth >= r.scrollWidth - 6); r.classList.toggle("ini", r.scrollLeft < 6); };
+  $("linRow").addEventListener("scroll", fin, { passive:true });
+  /* ajusta el aire entre líneas para que la última que se ve quede cortada a la mitad: así se nota, en cualquier teléfono, que hay más hacia el lado */
+  const asoma = () => { const r = $("linRow"), l = $("lin"), W = r.clientWidth; if(!W) return; for(let p = 11; p >= 4; p--){ r.style.setProperty("--c4p", p + "px"); if(l.offsetWidth <= W) return; const b = [...l.children].find(x => x.offsetLeft + x.offsetWidth > W), k = b ? (W - b.offsetLeft) / b.offsetWidth : 0; if(k >= .38 && k <= .72) return; } r.style.setProperty("--c4p", "7px"); };
+  const raya = (suave, quieta) => { const u = document.querySelector("#linRow .c4u"), b = $("lin").querySelector('[aria-pressed="true"]'), r = $("linRow"); if(!b || !b.offsetWidth){ u.style.width = "0"; return; }
+    const q = !suave || !mvSi(); if(q) u.style.transition = "none"; u.style.width = (b.offsetWidth - 18) + "px"; u.style.transform = "translateX(" + (b.offsetLeft + 9) + "px)"; if(q){ void u.offsetWidth; u.style.transition = ""; }
+    const x = Math.max(0, b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2); if(!quieta){ if(q) r.scrollLeft = x; else r.scrollTo({ left:x, behavior:"smooth" }); } fin(); };
+  renderLin = function(){
+    const w = f1Busca().length > 0; let L = LINEAS.map(l => [l.id, c4Nom(l), 0]);
+    if(w){ const T = c4Lista({ l:1 }); L = L.map(l => [l[0], l[1], T.filter(i => i.l === l[0]).length]).filter(l => l[2] || (T.length && l[0] === C4.sc)); L.unshift(["", "Todo", T.length]); }
+    const act = w ? C4.sc : S.linea, h = L.map(([id, n, k]) => `<button data-lin="${id}" aria-pressed="${act === id}">${C4_LIN[id] || C4_LIN[""]}<span>${esc(n)}${w ? ` <small>${k}</small>` : ""}</span></button>`).join("");
+    const el = $("lin"), otro = el.dataset.w !== String(w), misma = !otro && el.dataset.sel === act; el.dataset.sel = act; el.setAttribute("aria-label", w ? "Resultados por línea" : "Línea de productos");
+    if(el.dataset.h !== h){ el.dataset.h = h; el.dataset.w = String(w); el.innerHTML = h; if(otro) asoma(); } raya(!otro, misma);
+    const pm = $("pasoMsg"), l = LIN[S.linea], pt = w ? "" : l.nota || (l.paso > 1 ? `Los ${l.u2} se piden de ${l.paso} en ${l.paso}.` : ""); pm.hidden = !pt; pm.textContent = pt;
+  };
+  renderBrands = function(){
+    const T = c4Lista({ b:1 }), c = {}; T.forEach(i => i.b.forEach(b => { if(b !== "CARRO CHINO") c[b] = (c[b] || 0) + 1; })); if(S.brand && !c[S.brand]) c[S.brand] = 0;
+    $("brands").innerHTML = [["", "Todas las marcas", T.length], ...Object.keys(c).sort().map(b => [b, b, c[b]])].map(([v, l, n]) => `<button data-b="${esc(v)}" aria-pressed="${S.brand === v}">${esc(l)}<small class="num">${n}</small></button>`).join("");
+    const w = $("maW"), h = S.brand ? `<button type="button" data-c4="marca" aria-haspopup="dialog" aria-expanded="false" aria-label="Marca: ${esc(S.brand)}. Cambiar">${C4_CARRO}<span>${esc(S.brand.charAt(0) + S.brand.slice(1).toLowerCase())}</span></button><button type="button" data-c4="sinmarca" aria-label="Quitar la marca ${esc(S.brand)}">${C4_X}</button>` : `<button type="button" data-c4="marca" aria-haspopup="dialog" aria-expanded="false">${C4_CARRO}<span>Marca</span>${C4_AB.replace("<svg", '<svg class="ab"')}</button>`;
+    if(w.dataset.h !== h){ w.dataset.h = h; w.innerHTML = h; w.classList.toggle("on", !!S.brand); }
+  };
+  filtered = function(){ const L = c4Lista(); if(!f1Busca().length) return L; const o = Object.fromEntries(LINEAS.map((l, k) => [l.id, k])); return L.map((i, k) => [i, k]).sort((a, b) => o[a[0].l] - o[b[0].l] || a[1] - b[1]).map(x => x[0]); };
+  /* si filtró o buscó una marca, la ficha la pone de primera (una pieza de Chevrolet · Honda · Toyota decía «CHEVROLET» en grande aunque se buscara Toyota) */
+  const _c4Ficha = cardHtml;
+  cardHtml = function(i){ const w = f1Busca(), m = i.h || i.b.length < 2 ? "" : S.brand && i.b.includes(S.brand) ? S.brand : i.b.find(b => w.some(x => x.length > 2 && norm(b).startsWith(x))) || ""; return _c4Ficha(m && m !== i.b[0] ? Object.assign({}, i, { b:[m].concat(i.b.filter(b => b !== m)) }) : i); };
+  /* sin resultados: dice por qué y ofrece la salida (con las piezas que hay fuera del filtro) */
+  const vacio = () => { const q = S.q.trim(), sinS = S.onlyStock ? c4Lista({ s:1 }).length : 0, sinB = S.brand ? c4Lista({ b:1 }).length : 0, sinL = C4.sc ? c4Lista({ l:1 }).length : 0, en = [S.brand && "de " + S.brand.charAt(0) + S.brand.slice(1).toLowerCase(), S.onlyStock && "con stock"].filter(Boolean).join(" ");
+    return `<div class="empty c4e">${V2_LUPA}<b>${q ? `Nada ${en ? en + " " : ""}coincide con «${esc(q)}»` : `No hay ${esc(LIN[S.linea].u2)} ${en}`}</b>${sinS ? `<button type="button" data-c4="constock">Ver ${sinS} sin stock</button>` : ""}${sinB ? `<button type="button" data-c4="sinmarca">Ver todas las marcas (${sinB})</button>` : ""}${sinL ? `<button type="button" data-c4="todo">Ver todas las líneas (${sinL})</button>` : ""}${!sinS && !sinB && !sinL && q ? "<span>Prueba con parte del código, la marca o el modelo del carro.</span>" : ""}</div>`; };
+  const _c4Grid = renderGrid;
+  renderGrid = function(){
+    const w = f1Busca().length > 0; if(!w && !S.q) C4.sc = ""; _c4Grid.apply(this, arguments);
+    document.body.classList.toggle("c4sc", w && !!C4.sc); const n = filtered().length; if(!n) $("grid").innerHTML = vacio();
+    const tot = ITEMS.filter(i => i.l === S.linea).length, l = LIN[S.linea], c = $("cnt"); c.textContent = w ? `${n} ${n === 1 ? "resultado" : "resultados"}` : n === tot ? `${tot} ${tot === 1 ? l.u1 : l.u2}` : `${n} de ${tot} ${l.u2}`;
+    if(w || $("lin").dataset.w !== "false") renderLin(); renderBrands();
+  };
+  const _c4Linea = setLinea;
+  setLinea = function(){ C4.sc = ""; C4.br0 = ""; _c4Linea.apply(this, arguments); };
+  /* al empezar a buscar, la marca puesta se aparta (se busca en todo) y vuelve al terminar */
+  setQ = function(v){ const antes = f1Busca().length > 0, hay = norm(v).trim() !== "";
+    if(!antes && hay){ POSQ = posCat(); C4.br0 = S.brand; S.brand = ""; C4.sc = ""; }
+    S.q = v; if(antes && !hay){ S.brand = C4.br0; C4.br0 = ""; C4.sc = ""; }
+    renderGrid(); if(hay && !antes) window.scrollTo(0, 0);
+    if(antes && !hay){ const p = POSQ; POSQ = null; if(p && p.lin === S.linea && p.br === S.brand) irPos(p); } };
+  /* la lista entra suave desde el lado de la línea que se tocó; con un filtro, solo aparece */
+  const entra = dx => { if(mvSi()) $("grid").animate([{ opacity:0, transform:`translateX(${dx}px)` }, { opacity:1, transform:"none" }], { duration:240, easing:MV.curva }); };
+  $("lin").addEventListener("click", e => {
+    const b = e.target.closest("[data-lin]"); if(!b) return; e.stopPropagation(); const id = b.dataset.lin, w = f1Busca().length > 0, act = w ? C4.sc : S.linea;
+    if(id === act){ window.scrollTo({ top:0, behavior:mvSi() ? "smooth" : "auto" }); return; }
+    const P = [...$("lin").children].map(x => x.dataset.lin), dx = P.indexOf(id) > P.indexOf(act) ? 24 : -24;
+    if(w){ C4.sc = id; renderGrid(); window.scrollTo(0, 0); } else setLinea(id); entra(dx); });
+  $("brands").addEventListener("click", e => { if(e.target.closest("button")){ hojaMarca(false); entra(0); } });
+  $("onlyStock").addEventListener("change", () => entra(0));
+  /* hoja de marcas: el gesto «atrás» del teléfono la cierra en vez de salir de la app */
+  function hojaMarca(abre, gesto){ const h = $("maH"); if(abre === !h.hidden || (abre && C4.ign)) return; h.hidden = !abre; document.documentElement.classList.toggle("c4m", abre); [document.querySelector("header.top"), document.querySelector("main.wrap"), $("nav"), $("bar")].forEach(e => { e.inert = abre; }); const mb = $("maW").querySelector("button"); if(mb) mb.setAttribute("aria-expanded", String(abre));
+    if(abre){ try{ history.pushState({ ntxMa:1 }, ""); C4.pf = 1; }catch(e){} $("maX").focus({ preventScroll:true }); }
+    else { if(C4.pf && !gesto){ C4.ign = true; try{ history.back(); }catch(e){ C4.ign = false; } } C4.pf = 0; const b = $("maW").querySelector("button"); if(b) b.focus({ preventScroll:true }); } }
+  window.addEventListener("popstate", e => { if(C4.ign){ C4.ign = false; e.stopImmediatePropagation(); return; } if(C4.pf){ e.stopImmediatePropagation(); hojaMarca(false, true); } }, true);
+  $("maH").addEventListener("click", e => { if(e.target === $("maH") || e.target.closest("#maX")) hojaMarca(false); });
+  document.addEventListener("keydown", e => { if(e.key === "Escape") hojaMarca(false); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-c4]"); if(!b) return; const k = b.dataset.c4; e.stopPropagation();
+    if(k === "marca"){ hojaMarca(true); return; }
+    if(k === "sinmarca") S.brand = ""; else if(k === "constock"){ S.onlyStock = false; $("onlyStock").checked = false; save(); } else if(k === "todo") C4.sc = "";
+    renderGrid(); window.scrollTo(0, 0); entra(0); }, true);
+  /* fecha de los precios: corta si es de hoy; completa y en ámbar si es vieja */
+  const _c4Msg = dataMsg;
+  dataMsg = function(){ _c4Msg(); const f = $("dfe"), d = S.fecha ? new Date(S.fecha) : null; if(!f || f.hidden || !d || isNaN(d) || !/^Precios y stock/.test(f.textContent)) return;
+    if(d.toDateString() === new Date().toDateString()) f.textContent = "Precios y stock de hoy, " + d.toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" }); };
+  /* misma lupa en Clientes */
+  const _c4Cli = f2Render;
+  f2Render = function(){ const r = _c4Cli.apply(this, arguments), q = $("f2q"); if(q && !q.parentElement.classList.contains("c4q")){ const s = document.createElement("span"), fo = document.activeElement === q; s.className = "c4q"; q.before(s); s.append(q); s.insertAdjacentHTML("beforeend", V2_LUPA); if(fo) q.focus(); } return r; };
+  window.addEventListener("resize", () => { if(VISTA === "catalogo"){ asoma(); raya(false); } });
+  { const r0 = v2Cab; let vis = false; v2Cab = function(){ r0.apply(this, arguments); const v = !$("tools").hidden; if(v && !vis){ asoma(); raya(false); } vis = v; }; }
+  document.fonts && document.fonts.ready.then(() => { asoma(); raya(false); });
+}
+/*FIN-CAB4*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

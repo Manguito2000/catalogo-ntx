@@ -945,6 +945,62 @@ html,body{overscroll-behavior-y:contain}
 @media(prefers-reduced-motion:reduce){.sw2 .th,#navRaya,.sw2 button{transition:none}}
 .mvo{pointer-events:none}.mvo-rcOv{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.92)}.mvo-rcOv .rcim img{max-width:100%;max-height:80vh}
 /*FIN-V2*/
+/*CAB4*/
+/* Cabecera por niveles (24 dic 2026). Cada nivel tiene su propia forma, para que la vista los separe sin leer:
+   interruptor blanco = en qué parte estoy · campo con lupa = busca en todo · dibujo + rayita roja = línea de productos · franja clara = lo que filtra la lista.
+   Todo cuelga de body.c4: sin esa clase no cambia nada. */
+:root{--c4fr:#EEF0F2;--c4tr:#D3D6DB;--c4th:#FFFFFF;--c4ti:#16161A}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--c4fr:#1F2025;--c4tr:#33353B;--c4th:#5B5E67;--c4ti:#FFFFFF}}:root[data-theme="dark"]{--c4fr:#1F2025;--c4tr:#33353B;--c4th:#5B5E67;--c4ti:#FFFFFF}
+.c4 .top .wrap{padding-bottom:0}.c4 .top .wrap:not(:has(#tools:not([hidden]))){padding-bottom:8px}
+.c4 .srch input{height:46px;padding-left:44px;border-color:#6B6E76;border-radius:12px}.c4 .srch .c4l{position:absolute;left:14px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--band-mut);pointer-events:none}
+.c4 .srch input:focus{border-color:#fff}.c4 .qx svg{background:#6B6E76}
+/* líneas: dibujo y nombre, sin recuadro; la rayita roja dice cuál está puesta (igual que en la barra de abajo) */
+.c4 #linRow{--fi:24px;--ff:34px;position:relative;margin-top:-2px;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.2),#000 var(--fi),#000 calc(100% - var(--ff)),rgba(0,0,0,.25));mask-image:linear-gradient(90deg,rgba(0,0,0,.2),#000 var(--fi),#000 calc(100% - var(--ff)),rgba(0,0,0,.25))}
+.c4 #linRow.ini{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--ff)),rgba(0,0,0,.25));mask-image:linear-gradient(90deg,#000 calc(100% - var(--ff)),rgba(0,0,0,.25))}.c4 #linRow.fin{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.2),#000 var(--fi));mask-image:linear-gradient(90deg,rgba(0,0,0,.2),#000 var(--fi))}.c4 #linRow.ini.fin{-webkit-mask-image:none;mask-image:none}
+.c4 .lin{gap:0;padding-inline:max(8px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+.c4 .lin button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:calc(52px + 2*var(--c4p,9px));min-height:58px;padding:5px var(--c4p,9px) 8px;border:0;border-radius:0;background:none;color:#A9ACB3;font:700 var(--f12)/1.1 var(--text);letter-spacing:0;transition:color .2s}
+.c4 .lin button[aria-pressed="true"]{background:none;color:#fff}.c4 .lin button svg{width:27px;height:27px;flex:none}.c4 .lin button:active{color:#fff}
+.c4 .lin button small{font-size:inherit;font-weight:800;margin-left:3px;color:#fff;font-variant-numeric:tabular-nums}
+.c4u{position:absolute;left:0;bottom:0;width:0;height:3px;border-radius:3px 3px 0 0;background:var(--red);transition:transform .28s cubic-bezier(.22,.7,.2,1),width .28s cubic-bezier(.22,.7,.2,1);pointer-events:none}
+/* franja clara: filtra lo que se ve debajo. Va pegada a la banda, así también se retira con ella al deslizar */
+.c4 #tools{gap:8px!important;grid-template-columns:minmax(0,1fr)}.c4 .top .wrap{grid-template-columns:minmax(0,1fr)}
+.c4f{position:relative;display:flex;align-items:center;gap:8px;margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px))) calc(-1*max(16px,env(safe-area-inset-right,0px)));padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));margin-top:-8px;background:var(--c4fr);color:var(--ink);border-bottom:1px solid var(--line)}
+@media(min-width:1180px){.c4f{box-shadow:0 0 0 100vmax var(--c4fr);clip-path:inset(0 -100vmax)}}
+.c4w,.c4f .tog{display:inline-flex;align-items:center;min-height:38px;border:1.5px solid var(--fldb,#7D8087);border-radius:19px;background:var(--surface);color:var(--ink);font-weight:700;font-size:var(--f14);white-space:nowrap}
+.c4f{overflow-x:auto;scrollbar-width:none}.c4f::-webkit-scrollbar{display:none}.c4w{min-width:88px;flex:0 1 auto}.c4w button{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:35px;padding:0 12px;font-weight:700}.c4w button::after,.c4f .tog::after,.c4f .seg button::after{content:"";position:absolute;inset:-5px 0}
+.c4w button span{overflow:hidden;text-overflow:ellipsis}.c4w svg{width:17px;height:17px;flex:none}.c4w .ab{width:13px;height:13px;margin-left:-1px}
+.c4w.on{min-width:5.6rem;background:var(--ink);border-color:var(--ink);color:var(--surface)}.c4w.on button:first-child{flex:1;padding-right:4px}.c4w.on button:first-child svg{display:none}.c4w.on button+button{min-width:36px;padding:0 11px 0 7px;flex:none}.c4w.on button+button::after{inset:-5px -5px -5px -3px}
+.c4f .tog{position:relative;padding:0 13px;gap:0;cursor:pointer;flex:none}.c4f .tog input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.c4f .tog svg{width:0;height:15px;flex:none;stroke-width:3;transition:width .18s,margin .18s}.c4f .tog:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--surface)}.c4f .tog:has(input:checked) svg{width:15px;margin-right:5px}
+.c4f .tog:has(input:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+/* USD | BCV no es un filtro sino «una u otra»: mismo gesto visual que el interruptor de arriba (pieza clara sobre un riel) */
+.c4f .seg{margin-left:auto;flex:none;padding:3px;border:0;border-radius:11px;overflow:visible;background:var(--c4tr)}.c4f .seg button{position:relative;min-height:32px;padding:0 11px;border-radius:8px;color:var(--ink)}.c4f .seg button[aria-pressed="true"]{background:var(--c4th);color:var(--c4ti);box-shadow:0 1px 2px rgba(0,0,0,.22)}.c4f .seg button::after{inset:-6px 0}.c4 .sw2 button::after{content:"";position:absolute;inset:-3px 0}
+@media(max-width:389px){.c4f{gap:6px}.c4w button{padding:0 10px}.c4w.on button+button{min-width:32px;padding:0 9px 0 5px}.c4f .tog{padding:0 10px}.c4f .seg button{padding:0 10px}}@media(max-width:350px){.c4w button:first-child>svg:first-child{display:none}.c4f .tog,.c4f .seg button,.c4w{font-size:var(--f12)}.c4f .seg button{padding:0 7px}}
+.c4m,.c4m body{overflow:hidden}#maH>div{overscroll-behavior:contain}
+/* teléfono acostado: el nombre al lado del dibujo, para que quepan las piezas */
+@media(max-height:500px) and (orientation:landscape){.c4 .top .wrap{padding-top:5px}.c4 #tools{gap:5px!important}.c4 .srch input{height:40px}.c4 .lin button{flex-direction:row;min-height:44px;gap:6px;padding-block:3px 5px}.c4 .lin button svg{width:22px;height:22px}.c4f{padding-block:5px;margin-top:-5px}}
+/* una sola línea de datos: cuántas hay y de cuándo son los precios */
+.c4 .opts{justify-content:space-between;gap:0 12px;padding-block:9px 0;font-size:var(--f12);flex-wrap:wrap}.c4 .opts .cnt{margin:0;font-size:var(--f12);font-weight:700;color:var(--ink)}.c4 .opts .dfe{margin-left:auto}
+.c4 #pasoMsg{margin-top:4px;padding:0;border:0;background:none;font-size:var(--f14);color:var(--mut)}
+.c4 .fam{margin-top:6px}.c4.c4sc .fam{display:none}
+/* ficha: precio y existencia a la izquierda, la acción siempre en el mismo sitio a la derecha */
+.c4 .buy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;align-content:end;margin-top:8px}
+.c4 .buy>.pr,.c4 .buy>.st:first-child{grid-area:1/1;justify-self:start}.c4 .buy>.st{grid-area:2/1;justify-self:start}.c4 .buy>.st:only-of-type:first-child{grid-row:1/3}
+.c4 .buy>.add,.c4 .buy>.stp,.c4 .buy>.f4ed{grid-column:2;grid-row:1/3;justify-self:end;margin-left:0}.c4 .buy>.add{min-height:44px}.c4 .buy>.stp button,.c4 .buy>.stp input{height:44px}
+/* teléfono angosto o letra grande: la compra usa todo el ancho de la ficha y nada se monta */
+.c4 .grid>.cd{container-type:inline-size}@container (max-width:19rem){.c4 .buy{grid-column:1/-1}}@media(max-width:350px){.c4 .t1>img{display:none}}
+/* sin resultados: qué hacer ahora */
+.c4e{display:grid;gap:10px;justify-items:center}.c4e svg{width:34px;height:34px;color:var(--mut)}.c4e b{color:var(--ink);font-size:var(--f16);overflow-wrap:anywhere}.c4e button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:800}
+/* hoja de marcas: todas a la vista, sin deslizar */
+#maL .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:auto;padding:0}
+#maL .chips button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:6px 4px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:var(--f16);line-height:1.05;white-space:normal;text-align:center}
+#maL .chips button small{font:600 var(--f12)/1 var(--text);letter-spacing:0;color:var(--mut)}#maL .chips button:first-child{grid-column:1/-1;flex-direction:row;gap:8px;min-height:46px}
+#maL .chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}#maL .chips button[aria-pressed="true"] small{color:inherit}
+@media(min-width:560px){#maL .chips{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.maC{display:flex;align-items:center;justify-content:space-between;gap:12px}.maC button{width:44px;height:44px;margin:-8px -10px -8px 0;display:grid;place-items:center;color:var(--mut)}.maC svg{width:22px;height:22px}
+/* la misma lupa en el buscador de clientes */
+.c4 .c4q{position:relative;display:block}.c4 .c4q .fld{padding-left:44px}.c4 .c4q>svg{position:absolute;left:14px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.c4u,.c4 .lin button,.c4f .tog svg{transition:none}}
+/*FIN-CAB4*/
 </style>
 
 <div id="ntxLoad" aria-hidden="true"></div>
@@ -995,5 +1051,6 @@ html,body{overscroll-behavior-y:contain}
 <nav class="nav" id="nav" hidden aria-label="Secciones del portal"><button id="navPed" data-nav="ped"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Catálogo</span></button><button id="navMis" data-nav="mis"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Mis pedidos</span><span class="bdg" id="misN" hidden></span></button><button id="navCob" data-nav="cob"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 10v4M17.5 10v4"/></svg><span>Cobros</span><span class="bdg" id="cobN" hidden></span></button><button id="navCli" data-nav="cli" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.4-3.2 2.6-5 5.5-5s5.1 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.4.1 3.8 1.5 4.2 4.3"/></svg><span>Clientes</span></button><button id="navAdm" data-nav="adm" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg><span>Admin</span><span class="bdg" id="admN" hidden></span></button></nav>
 <div class="bar" id="bar" hidden><button id="btnCart"><span><b>VER PEDIDO NUEVO</b><span id="barTxt"></span></span><span class="tot bs num" id="barTot"></span><i>›</i></button></div>
 <div class="hoja" id="pfH" hidden><div role="dialog" aria-modal="true" aria-labelledby="pfT"><h3 id="pfT" class="bs">Sesión</h3><p>Sesión abierta en este dispositivo.</p><div id="pfF"></div><div id="pfAv" hidden></div><button class="ayudaB" id="pfAyuda">Cómo usar la app</button><button class="salirB" id="pfSalir">Cerrar sesión</button><button class="cerrarB" id="pfX">Cerrar</button></div></div>
+<div class="hoja" id="maH" hidden><div role="dialog" aria-modal="true" aria-labelledby="maT"><div class="maC"><h3 id="maT" class="bs">Marca del carro</h3><button type="button" id="maX" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="maL"></div></div></div>
 <div class="zoom" id="zoom" hidden><div><img id="z1" alt=""><img id="z2" alt=""><button id="zClose">CERRAR</button></div></div>
 

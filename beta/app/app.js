@@ -6340,12 +6340,12 @@ async function v2Salio(b){
 }
 /*FIN-V2*/
 /*CAB4*/
-/* ---------- Cabecera de «Pedido nuevo» por niveles (24 dic 2026, solo en la versión de prueba) ----------
+/* ---------- Cabecera de «Pedido nuevo» por niveles (24 dic 2026, para todos) ----------
    Antes: tres filas con la misma forma (interruptor, líneas y marcas) para tres cosas distintas. Ahora cada nivel tiene la suya y van de lo general a lo particular:
    1) Pedido nuevo | Mis pedidos   2) buscador (busca en TODO el catálogo)   3) línea de productos, con dibujo   4) franja clara: Marca · Con stock · USD | BCV (filtra la lista).
    Al buscar, las líneas pasan a decir cuántos resultados hay en cada una; tocarlas acota sin borrar lo escrito, y la marca también acota (antes no hacía nada).
-   Para pasarla a todos: CAB4 = V2. (localStorage «ntx-cab4» = 0 la apaga y 1 la enciende: lo usan las pruebas.) */
-const CAB4 = V2 && (() => { try{ const l = localStorage.getItem("ntx-cab4"); if(l === "0" || l === "1") return l === "1"; }catch(e){} return /^beta\//.test(window.NTX_SWU || ""); })();
+   (localStorage «ntx-cab4» = 0 la apaga en ese teléfono: sirve para comparar y para las pruebas.) */
+const CAB4 = V2 && (() => { try{ return localStorage.getItem("ntx-cab4") !== "0"; }catch(e){ return true; } })();   // para todos desde el 24 dic 2026
 const C4 = { sc:"", br0:"", pf:0, ign:false, antes:"" };
 const C4_IC = p => `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const C4_ASPA = (n, r) => { let s = `<circle cx="14" cy="14" r="${r}"/>`; for(let i = 0; i < n; i++) s += `<path transform="rotate(${360 / n * i} 14 14)" d="M14 ${14 - r * .2}C${14 - r * .1} ${14 - r * .55} ${14 + r * .12} ${14 - r * .82} ${14 + r * .5} ${14 - r * .84}C${14 + r * .52} ${14 - r * .5} ${14 + r * .36} ${14 - r * .22} ${14 + r * .16} ${14 - r * .1}Z" fill="currentColor" stroke-width=".8"/>`; return s; };
