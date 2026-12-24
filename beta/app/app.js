@@ -6451,4 +6451,98 @@ if(CAB4){
   document.fonts && document.fonts.ready.then(() => { asoma(); raya(false); });
 }
 /*FIN-CAB4*/
+/*MR*/
+/* ---------- Menos repetición (24 dic 2026, solo en /beta/): cada cosa se dice una vez y lo que más se usa va arriba.
+   Cobros: un enlace corto por cliente, la devolución al final, el interruptor en la primera fila. Ficha del cliente: «Hacer un pedido» arriba y tres botones con dibujo.
+   Clientes: buscador primero (los totales están en Cobros). Revisar pedido: total y Enviar fijos abajo. Admin › Cobros: una lista en vez de cinco pastillas.
+   Todo va envolviendo las funciones de siempre: con la bandera apagada no cambia nada. Para pasarlo a todos: const MR = V2;  (localStorage «ntx-mr» = 0/1 lo fuerza). */
+const MR = V2 && (() => { try{ const l = localStorage.getItem("ntx-mr"); if(l === "0" || l === "1") return l === "1"; }catch(e){} return /^beta\//.test(window.NTX_SWU || ""); })();
+if(MR){
+  document.body.classList.add("mr");
+  const mrIco = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const MR_I = { img:`<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/>`, chat:`<path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3.5 21l1.5-4.9A8.5 8.5 0 1 1 21 12z"/>`,
+    aviso:`<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>`, papel:TAB_ICO.doc };
+  /* --- Cobros › Pendientes --- */
+  const _mrPend = cbPendHtml;
+  cbPendHtml = function(){
+    const t = v2Tpl(_mrPend.apply(this, arguments)), c = t.content;
+    c.querySelectorAll(".cbg").forEach(g => { const x = g.querySelector(".cbx.mrx"); if(!x) return; const b = x.querySelector('[data-cb="multi"]'), n = g.querySelectorAll(".cbw").length;
+      x.querySelector("small").textContent = n + (n === 1 ? " nota" : " notas"); b.className = "txt"; b.textContent = "Un pago para varias"; });
+    const dv = c.querySelector('[data-dv="abre"]'), hs = [...c.children].filter(e => e.matches("p.hint")), ult = hs[hs.length - 1];
+    hs.forEach(p => { if(/^Toca una nota para anotar/.test(p.textContent)) p.remove(); });
+    if(ult) ult.textContent = ult.textContent.replace(/\.\./g, ".");
+    if(dv && c.querySelector(".cbg")){ const secs = c.querySelectorAll(".cbg"); secs[secs.length - 1].after(dv); }
+    return t.innerHTML;
+  };
+  /* Historial: un filtro en cero no necesita número; los que quedan se ven todos (bajan de renglón en vez de esconderse a la derecha) */
+  const _mrRc = rcHtml;
+  rcHtml = function(){ const t = v2Tpl(_mrRc.apply(this, arguments)), a = t.content.querySelector(".achips"); if(a){ a.classList.add("mrw"); a.querySelectorAll(".cpill").forEach(p => { if(p.textContent.trim() === "0") p.remove(); }); } return t.innerHTML; };
+  /* el interruptor de Cobros comparte la primera fila, como el de Pedidos y el de Clientes */
+  const _mrCab = v2Cab;
+  v2Cab = function(){
+    const r = _mrCab.apply(this, arguments), sb = $("sub2"), hd = document.querySelector("header.top"), t1 = hd && hd.querySelector(".t1"); if(!sb || !t1) return r;
+    const arriba = VISTA === "cobros" && !sb.hidden;
+    if(arriba !== (sb.parentElement === t1)){ if(arriba) $("ttl").after(sb); else t1.after(sb); hd.classList.toggle("mrsub", arriba); const th = sb.querySelector(".th"); if(th) delete th.dataset.x; if(arriba || !sb.hidden) v2Pulgar(sb);
+      document.documentElement.style.setProperty("--cbTopH", hd.offsetHeight + "px"); }
+    return r;
+  };
+  /* --- Clientes y ficha --- */
+  const _mrCli = f2Render;
+  f2Render = function(){
+    const r = _mrCli.apply(this, arguments), v = $("vCli"); if(!v) return r;
+    if(!F2.det){ const q = $("f2q"), s = q && v.querySelector(":scope>.box>.clsum"); if(s) s.parentElement.remove(); return r; }
+    v.querySelectorAll(":scope>.box").forEach(b => { const p = b.querySelector(":scope>p.hint"); if(p && b.children.length === 2 && /^(Sin compras|Sin notas ni presupuestos) en los últimos/.test(p.textContent)) b.remove(); });
+    const tot = v.querySelector(":scope>.box>.clsum"), ped = v.querySelector(':scope>[data-f2="pedido"]'); if(!tot) return r;
+    let ancla = tot.parentElement;
+    if(ped){ ped.textContent = "Hacer un pedido"; ancla.after(ped); ancla = ped; }
+    const B = [["eimg", "Estado de cuenta", MR_I.img], ["wa", "WhatsApp", MR_I.chat], ["devol", "Devolución", TAB_ICO.devol]].map(([k, l, i]) => [v.querySelector(`:scope>[data-f2="${k}"]`), l, i]).filter(x => x[0]);
+    if(B.length){ const f = document.createElement("div"); f.className = "mrqa"; B.forEach(([b, l, i]) => { b.setAttribute("aria-label", k2(b, l)); b.innerHTML = mrIco(i) + `<span>${l}</span>`; f.append(b); }); ancla.after(f); }
+    return r;
+  };
+  const k2 = (b, l) => ({ eimg:"Estado de cuenta como imagen", wa:"Enviar el estado de cuenta por WhatsApp", devol:"Registrar una devolución o garantía" })[b.dataset.f2] || l;
+  /* --- Revisar pedido: el total y Enviar siempre a la vista; vaciar es un enlace, no un botón igual al de guardar --- */
+  const _mrPed = renderPed;
+  renderPed = function(){
+    const r = _mrPed.apply(this, arguments), el = $("vPed"), send = el && $("sendA"), sum = el && el.querySelector(".sum");
+    if(!send || !sum || S.enviado) return r;
+    el.querySelectorAll(".sel small").forEach(s => { if(/^#\S+$/.test(s.textContent)) s.remove(); });
+    const v = el.querySelector('[data-act="vaciar"]'); if(v) v.className = "txt mrvac";
+    const pie = document.createElement("div"), hint = $("sendHint"); pie.className = "mrpie"; pie.append(sum, send); if(hint) pie.append(hint); el.append(pie);
+    return r;
+  };
+  /* --- Perfil: cerrar es la ✕ de la esquina (antes iba pegado debajo de «Cerrar sesión») --- */
+  { const x = $("pfX"); if(x){ x.className = "mrx2"; x.textContent = "✕"; x.setAttribute("aria-label", "Cerrar"); } }
+  /* --- Listas: la hora de hoy, escrita igual que en el catálogo --- */
+  const _mrLp = lpHtml;
+  lpHtml = function(){ let h = _mrLp.apply(this, arguments); if(h && LP.d && new Date(LP.d.t * 1000).toDateString() === new Date().toDateString()) h = h.replace("del " + lpFecha(), "de hoy, " + new Date(LP.d.t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })); return h; };
+  /* --- Admin: al pie solo la hora; Cobros abre en una lista de cinco renglones --- */
+  let mrMenu = true;
+  const MR_AI = { ef:TAB_ICO.cobro, reg:TAB_ICO.lista, dif:MR_I.aviso, car:MR_I.papel, iva:TAB_ICO.factura };
+  const _mrAdm = admRender;
+  admRender = function(){
+    const r = _mrAdm.apply(this, arguments), el = $("vCob"); if(!el || VISTA !== "admin") return r;
+    el.querySelectorAll(":scope>p.hint").forEach(p => { const m = /^(Actualizado .*?) · Se actualiza sola/.exec(p.textContent); if(m) p.textContent = m[1]; else if(/^Se actualiza sola/.test(p.textContent)) p.remove(); });
+    const chips = el.querySelector(".achips.cbsubs"), resto = $("admResto"); if(AD.tab !== "cob" || !chips || !resto) return r;
+    chips.hidden = true;
+    if(mrMenu){
+      const L = document.createElement("div"); L.className = "mrmenu";
+      chips.querySelectorAll("[data-k]").forEach(b => { const k = b.dataset.k, nb = b.querySelector(".cpill"), n = nb ? nb.textContent.trim() : "0", a = document.createElement("button");
+        a.type = "button"; a.dataset.ad = "cbsub"; a.dataset.k = k; a.innerHTML = mrIco(MR_AI[k]) + `<span><b>${b.querySelector("span").firstChild.textContent.trim()}</b><small>${b.querySelector("small").innerHTML}</small></span>${n !== "0" ? nb.outerHTML : ""}<i aria-hidden="true">›</i>`; L.append(a); });
+      [...resto.children].slice([...resto.children].indexOf(chips) + 1).forEach(e => { if(!e.matches(".msg")) e.remove(); });   // la lista reemplaza a lo de abajo; los avisos se quedan
+      chips.after(L);
+    } else {
+      const a = document.createElement("button"); a.type = "button"; a.className = "txt mratras"; a.dataset.mr = "menu"; a.textContent = "‹ Cobros"; chips.after(a);
+      const nu = resto.querySelector(':scope>[data-ad="cbnew"]'); if(nu) nu.remove();   // el buscador de arriba ya registra un cobro
+    }
+    return r;
+  };
+  document.addEventListener("click", e => {
+    if(e.target.closest('[data-ad="tab"][data-k="cob"]')) mrMenu = true;
+    else if(e.target.closest('[data-ad="cbsub"]')) mrMenu = false;
+    else if(e.target.closest('[data-mr="menu"]')){ mrMenu = true; admRender(); window.scrollTo(0, 0); }
+  }, true);
+  const _mrAv = avVa;
+  avVa = function(){ mrMenu = false; return _mrAv.apply(this, arguments); };   // un aviso abre directo lo que anuncia
+}
+/*FIN-MR*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

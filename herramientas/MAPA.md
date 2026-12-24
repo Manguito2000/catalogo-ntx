@@ -69,3 +69,8 @@ Cada `.gs` que cambia lleva `var VER_<nombre>`; lo pone `herramientas/sellos.py`
 
 ## Catálogos reservados (23 dic 2026)
 Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave ADMIN; no volver a subir motores.pdf en claro. Publicar con publicar_catalogo.py --llave-archivo; si cambia la llave ADMIN, volver a publicar.
+
+## Menos repetición (MR, 24 dic 2026) — solo en /beta/
+- Bloque `/*MR*/` en `fuente/app.js` y `fuente/app.html`: envuelve cbPendHtml, rcHtml, v2Cab, f2Render, renderPed, lpHtml, admRender y avVa. No toca datos ni Apps Script.
+- Cobros (enlace «Un pago para varias», devolución al final, interruptor en la primera fila), ficha del cliente, Clientes sin totales, barra fija en Revisar pedido, ✕ en Perfil, Admin › Cobros en lista.
+- La bandera se enciende sola en `/beta/` (localStorage `ntx-mr` = 0/1 la fuerza). **Para pasarlo a todos: `const MR = V2;`** y `armar.py`.

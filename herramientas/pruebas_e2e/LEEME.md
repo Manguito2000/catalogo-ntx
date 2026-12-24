@@ -20,3 +20,7 @@ Mientras V2 esté solo en `/beta/`, `prueba_dev_*.py`, `prueba_entrega.py` y `pr
 
 ## Cabecera por niveles de «Pedido nuevo» (CAB4, 24 dic 2026)
     python3 herramientas/pruebas_e2e/prueba_cabecera.py   # niveles, marcas, búsqueda que se acota, vacíos, gesto atrás y siete anchos (/beta/)
+
+## Menos repetición (MR, 24 dic 2026)
+
+    python3 herramientas/pruebas_e2e/prueba_menos.py      # Cobros, ficha, Clientes, Revisar pedido, Perfil y Admin › Cobros en tres tamaños
