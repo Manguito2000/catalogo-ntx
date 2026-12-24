@@ -1251,7 +1251,7 @@ function cobBadge(){
 function cobNav(v){
   const on = EXT && S.rol === "vendedor", c = v === "cobros", ad = on && !!S.adm; $("nav").hidden = !on; document.body.classList.toggle("con-nav", on);
   $("navAdm").hidden = !ad; $("nav").classList.toggle("n3", ad); $("navAdm").setAttribute("aria-current", v === "admin" ? "page" : "false");
-  if(v !== "catalogo") solCero();
+  if(SOL.vista !== v){ SOL.vista = v; solCero(); }   // al cambiar de pantalla las barras vuelven; un refresco de datos en la misma pantalla no las mueve
   if(v !== "admin" && CB.adNota){ admNotaCierra(); if(CB.ok && CB.ok.cobro && CB.ok.cobro.ad) CB.ok = null; }   // al salir de ADMIN se suelta el cobro de administración
   if(v !== "admin"){ try{ admToast(""); }catch(e){} }
   $("navCob").setAttribute("aria-current", c ? "page" : "false"); $("navPed").setAttribute("aria-current", c || v === "admin" ? "false" : "page");
@@ -1458,8 +1458,8 @@ function cbFormHtml(){
       <div class="cbf">${campos}${MU ? "" : cbDcHtml(n, x)}
         <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
         ${MU ? "" : `<label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label>`}</div>
-      ${MU && cbDevOk() ? `<div id="cbDevB"></div>` : ""}<div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "Continuar" : "Guardar cobro"}</button></div>`;
+      ${MU && cbDevOk() ? `<div id="cbDevB"></div>` : ""}<div class="cbsum" id="cbSum"></div>${FQ() ? `<div class="cbpie">` : ""}<div class="cbe" id="cbErr"></div>
+      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "Continuar" : "Guardar cobro"}</button>${FQ() ? "</div>" : ""}</div>`;
 }
 /* nom = lo que entregó el cliente · bv = lo que abona a la nota (en dólares de la nota) · ab = dólares reales (lo que registrará administración en Holded)
    Nota BCV: bolívares abonan 1 a 1 en dólares BCV; las divisas abonan divisas / (1 − descuento). Reales: bolívares × factor BCV + divisas.
@@ -1560,8 +1560,8 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
         <label><span>Referencia o comprobante</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
         <label class="w2"><span>Nota para administración</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></details></div>`;
   return cbDevElige(n) + `<div class="box cbp3w" data-paso="${conPago ? P : "dev"}">${pago}
-    <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-    <div class="cbpie">${conPago && P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="1">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="2"${conPago && P === 1 && !nc ? " hidden" : ""}>Continuar</button><button class="send" id="cbGo" data-cb="guardar">Guardar cobro</button></div></div>`;
+    <div class="cbsum" id="cbSum"></div>${FQ() ? "" : `<div class="cbe" id="cbErr"></div>`}
+    <div class="cbpie">${FQ() ? `<div class="cbe" id="cbErr"></div>` : ""}${conPago && P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="1">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="2"${conPago && P === 1 && !nc ? " hidden" : ""}>Continuar</button><button class="send" id="cbGo" data-cb="guardar">Guardar cobro</button></div></div>`;
 }
 function cbPasosHtml(p){
   const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
@@ -1578,8 +1578,9 @@ function cbMultiNotasHtml(){
     <div class="box"><b>${esc(cbCliente(M.cid))}</b><p class="hint">¿Qué notas paga este cobro? Marca todas las que cubre el mismo pago.</p></div>
     <div class="box mrl">${cand.map(fila).join("")}</div>
     ${tipo !== null && cand.some(x => cbMk(x.n) !== tipo) ? `<p class="hint">${hayFac ? "Las notas con factura solo se cobran juntas si son de la misma factura, y no se mezclan con notas sin factura. Las notas BCV y las de USD tampoco se mezclan." : "Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado."}</p>` : ""}${conFac ? `<p class="hint">Las notas con factura pedida (aún sin número) no entran aquí: se cobran una por una.</p>` : ""}
-    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
-    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>Continuar</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
+    ${FQ() ? `<div class="mrpie"><div class="sum"><span class="lbl">${sel.length === 1 ? "1 nota" : sel.length + " notas"}</span><b class="bs num">${esc(cbM(tot, sel.length ? sel[0].n : cand[0] && cand[0].n))}</b>${ivT >= 0.01 ? `<small class="num">+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : ""}</div>
+      <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>${!sel.length ? "Marca las notas" : sel.length < 2 ? "Marca otra nota" : "Continuar"}</button></div>` : `<div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
+    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>Continuar</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`}`;
 }
 function cbMultiSigue(){
   const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n), k = cbMk(sel[0].n);
@@ -1746,6 +1747,7 @@ function cbSum(){
     const tx = $("cbAjT"); if(tx) tx.textContent = (forz ? "Ajuste autorizado (pasa del tope normal de " + money(AJ_LINEA_MAX) + "): la nota baja " + money(dif) + ". " : "") + "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
   if(tl){ tl.hidden = !(c.nom > 0); tl.innerHTML = c.nom > 0 ? `<span>Este cobro abona <b>${cbM(c.bv, n)}</b></span><span class="${dif >= CENT ? "" : "ok"}">${esc(cbDifTxt(dif, n))}</span>` : ""; }
   const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + (cbIvaPend(n) > 0 ? cbIvaTol(n) : 0.5)), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
+  if(FQ() && tl && sobra){ const q = tl.querySelector("span:last-child"); if(q) q.className = "mas"; }
   s.innerHTML = esB(n)
     ? (c.bs > 0 ? `<div><span>Bolívares</span><b class="num">${cbM(c.bs, n)}</b></div>` : "") + (c.div > 0 ? `<div><span>Divisas${c.dd ? " (−" + c.dd + " %)" : ""}</span><b class="num">${money(c.div)} → ${cbM(r2(c.bv - c.bs), n)}</b></div>` : "") +
       `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
@@ -3155,6 +3157,8 @@ function admSelNo(n){
 function admSelBar(){
   const np = (AD.cb.d && AD.cb.d.np) || [], L = (AD.cb.sel || []).map(id => np.find(n => n.id === id)).filter(Boolean); if(!L.length) return "";
   const tot = r2(L.reduce((s, n) => s + (Number(n.pen) || 0), 0));
+  if(FQ()) return `<div class="adsel"><span><b class="num">${L.length === 1 ? "1 nota" : L.length + " notas"} · ${money(tot)}</b><small>${esc(L[0].cn)}</small></span>
+    <span class="adselb"><button class="txt" data-ad="cbselx">Quitar</button><button class="send" data-ad="cbjunt"${L.length < 2 ? " disabled" : ""}>${L.length < 2 ? "Marca otra" : "Cobrar juntas"}</button></span></div>`;
   return `<div class="adsel"><span><b>${L.length === 1 ? "1 nota marcada" : L.length + " notas marcadas"}</b><small>${esc(L[0].cn)} · ${esc(L.map(n => n.num).join(" + "))}</small><small class="num">${money(tot)} pendiente en Holded</small></span>
     <span class="adselb"><button class="txt" data-ad="cbselx">Quitar</button><button class="send" data-ad="cbjunt"${L.length < 2 ? " disabled" : ""}>${L.length < 2 ? "Marca otra" : "Cobrar juntas"}</button></span></div>`;
 }
@@ -3483,7 +3487,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden) cbPen
   } }
 /* "Puesta de sol": en el catálogo, al deslizar hacia abajo la banda de arriba y la barra de abajo se retiran poco a poco hacia sus bordes
    (acompañan al dedo, no saltan); al deslizar hacia arriba regresan igual de suave, un poco más rápido. La barra roja del pedido baja al borde y sigue visible. */
-const SOL = { f:0, v:0, y:0, t:false, a:false };
+const SOL = { f:0, v:0, y:0, t:false, a:false, en:{ catalogo:0 } };   // en = pantallas donde las barras se retiran, con el recorrido mínimo de la página para hacerlo
 /* f = destino que marca el scroll; v = lo que se ve. v persigue a f un poco en cada cuadro de pantalla (unos 60 por segundo),
    así el movimiento es una pendiente continua aunque el teléfono avise del scroll a saltos. Se mueve cada barra directamente (sin recalcular toda la página). */
 function solPinta(){
@@ -3502,7 +3506,7 @@ function solAnda(){
 function solCero(){ SOL.f = 0; SOL.y = Math.max(0, window.scrollY); solAnda(); }
 window.addEventListener("scroll", () => {
   const y = Math.max(0, window.scrollY), max = document.documentElement.scrollHeight - window.innerHeight; let d = y - SOL.y; SOL.y = y;
-  if((VISTA || "catalogo") !== "catalogo" || document.body.classList.contains("tecl") || y < 12 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
+  if(!(max >= SOL.en[VISTA || "catalogo"]) || document.body.classList.contains("tecl") || y < 12 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ if(SOL.f){ SOL.f = 0; solAnda(); } return; }
   if(y > max - 2 || !d) return;                       // rebote del final de la página en iPhone
   d = Math.max(-90, Math.min(90, d));                 // un salto programado no las esconde de golpe
   const f = Math.max(0, Math.min(1, SOL.f + (d > 0 ? d / 420 : d / 200)));
@@ -5057,10 +5061,12 @@ function difAdmHtml(){
   if(!TA.difs) return h + `<div class="box"><p class="hint">${TA.err ? esc(TA.err) : TA.d ? "Falta pegar la versión nueva del archivo «fase4» en Apps Script." : "Cargando…"}</p></div>`;
   const P = taPend(), R = TA.difs.filter(x => P.indexOf(x) < 0), fe = x => x.dia.split("-").reverse().join("/");
   const M = P.filter(x => x.est === "diferencia"), nm = M.filter(x => TA.marca[x.id]).length;
+  if(FQ() && M.length > 1) h += `<button type="button" class="txt" data-ta="mtodas" style="justify-self:start">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button>`;
   h += P.length ? P.map(x => `<div class="box cnt1 conf"><div class="h">${x.est === "diferencia" && M.length > 1 ? `<label class="dchk"><input type="checkbox" data-tamk="${esc(x.id)}"${TA.marca[x.id] ? " checked" : ""} aria-label="Marcar ${esc(x.c)}"><b class="bs">${esc(x.c)}</b></label>` : `<b class="bs">${esc(x.c)}</b>`}<span class="st ${x.imp ? "dif" : "low"}">${taDif(x.dif)}${x.imp ? " · importante" : ""}</span></div><p class="hint">${esc(taCodDesc(x.c))} · ${esc(x.quien)}, ${esc(fe(x))}${x.n1 !== x.n ? ` · primer conteo: ${esc(x.n1)}` : ""}</p>${taCmp(x)}${x.ex ? `<div class="msg">${esc(x.ex)}</div>` : ""}`
     + (x.est === "diferencia" ? `<input class="fld" data-tamo="${esc(x.id)}" value="${esc(TA.mo[x.id] || "")}" placeholder="Motivo, si lo sabes (opcional)" aria-label="Motivo"><button class="send" data-ta="dif" data-r="ok" data-id="${esc(x.id)}">CORREGIR INVENTARIO (${x.dif > 0 ? "+" : "−"}${Math.abs(x.dif)})</button>` : x.est === "trabajando" ? `<p class="hint">Corrigiendo… Si sigue así en 5 minutos, revisa el stock en Holded.</p>` : "")
     + `<div class="f"><button class="txt" data-ta="dif" data-r="rec" data-id="${esc(x.id)}">Que lo cuente otra vez</button><button class="txt" data-ta="dif" data-r="no" data-id="${esc(x.id)}">${x.est === "diferencia" ? "Dejar como está" : "Ya lo revisé"}</button></div></div>`).join("") : `<div class="box"><p class="hint">No hay diferencias por resolver.</p></div>`;
-  if(M.length > 1) h += `<div class="box dmul"><button type="button" class="ghost" data-ta="mtodas">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button><button type="button" class="send" data-ta="mcorr"${nm ? "" : " disabled"}>${nm ? "CORREGIR " + nm + (nm === 1 ? " MARCADA" : " MARCADAS") : "MARCA LAS QUE QUIERAS CORREGIR"}</button></div>`;
+  if(FQ()){ if(M.length > 1 && nm) h += `<div class="box dmul"><button type="button" class="send" data-ta="mcorr">CORREGIR ${nm}${nm === 1 ? " MARCADA" : " MARCADAS"}</button></div>`; }
+  else if(M.length > 1) h += `<div class="box dmul"><button type="button" class="ghost" data-ta="mtodas">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button><button type="button" class="send" data-ta="mcorr"${nm ? "" : " disabled"}>${nm ? "CORREGIR " + nm + (nm === 1 ? " MARCADA" : " MARCADAS") : "MARCA LAS QUE QUIERAS CORREGIR"}</button></div>`;
   if(R.length) h += `<h2 class="bs" style="margin-top:14px">Resueltas · últimos 45 días</h2>` + R.map(x => `<div class="box cnt1"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.est === "corregido" ? "ok" : "low"}">${x.est === "corregido" ? "Corregido " + (x.dif > 0 ? "+" : "−") + Math.abs(x.dif) : "Sin corregir"}</span></div><p class="hint">${esc(x.ex)}</p></div>`).join("");
   return h;
 }
@@ -6215,13 +6221,15 @@ function mvPone(g){   // en su sitio: antes de la que le seguía; si no queda ni
   const cont = par || g.cont && g.cont.isConnected && g.cont || s; if(par){ par.append(g.g); return true; }
   const h = [...cont.children].find(c => !c.matches(".mvg,.txt,.seg,.achips,h2,.cbs,.v2p,.hint,.rcq") && c.getBoundingClientRect().top + window.scrollY >= g.o.y - 4); if(h) h.before(g.g); else cont.append(g.g); return true;
 }
+/* mientras las tarjetas de abajo suben no se puede tocar otra por error. Es una lámina transparente encima, no «pointer-events» en main: en Chrome, al quitarlo, a veces la pantalla quedaba sin responder al toque. */
+function mvTapa(){ let q = $("mvTapa"); if(!q){ q = document.createElement("div"); q.id = "mvTapa"; document.body.append(q); } q.hidden = false; clearTimeout(MV.q); MV.q = setTimeout(() => { q.hidden = true; }, 480); }
 function mvQuita(g){ clearTimeout(g.t); g.g.remove(); MV.gh = MV.gh.filter(x => x !== g); }
 function mvCierra(o, viejas, lab, lug, espera){
   const i = viejas.indexOf(o), her = x => x.p === o.p && x.k !== o.k, d = document.createElement("div"), E = "cubic-bezier(.4,0,.2,1)"; d.className = "mvg"; d.setAttribute("aria-hidden", "true"); d.inert = true; d.style.height = o.h + "px"; mvSinId(o.e); o.e.remove(); d.append(o.e);
   if(lab) d.insertAdjacentHTML("beforeend", `<div class="mvl"><i>${V2_OK}</i><span><b>${esc(lab)}</b><small>${esc(mvTexto(o.e))}</small></span></div>`);
   const g = { g:d, o, lug, sig:viejas.slice(i + 1).filter(her).map(x => x.k), ant:viejas.slice(0, i).filter(her).map(x => x.k).reverse() }; MV.gh.push(g); if(!mvPone(g)){ mvQuita(g); return; }
   const cierra = () => { if(!MV.gh.includes(g)) return; if(!d.isConnected){ mvQuita(g); return; } const cs = getComputedStyle(d.parentElement), gap = cs.display === "grid" || cs.display === "flex" ? parseFloat(cs.rowGap) || 0 : 0;
-    document.body.classList.add("mvq"); clearTimeout(MV.q); MV.q = setTimeout(() => document.body.classList.remove("mvq"), 480);
+    mvTapa();
     const a = d.animate([{ height:o.h + "px", marginBottom:"0px", opacity:1 }, { opacity:0, offset:.7 }, { height:"0px", marginBottom:-gap + "px", opacity:0 }], { duration:340, easing:E, fill:"forwards" }); a.onfinish = a.oncancel = () => mvQuita(g); g.t = setTimeout(() => mvQuita(g), 600); };
   if(lab){ const l = d.querySelector(".mvl"); l.animate([{ opacity:0 }, { opacity:1 }], { duration:200, delay:espera, easing:"ease-out", fill:"backwards" }); l.firstElementChild.animate([{ transform:"scale(.4)" }, { transform:"scale(1.12)", offset:.7 }, { transform:"none" }], { duration:300, delay:espera + 80, easing:"ease-out", fill:"backwards" }); mvDi(lab + ". " + mvTexto(o.e)); }
   g.t = setTimeout(cierra, espera + (lab ? 1250 : 0)); return g;
@@ -6451,4 +6459,149 @@ if(CAB4){
   document.fonts && document.fonts.ready.then(() => { asoma(); raya(false); });
 }
 /*FIN-CAB4*/
+/*MR*/
+function FQ(){ if(FQ.v === undefined){ let l = null; try{ l = localStorage.getItem("ntx-fq"); }catch(e){} FQ.v = l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); } return MR && FQ.v; }   // ver bloque FQ
+/* ---------- Menos repetición (24 dic 2026, para todos): cada cosa se dice una vez y lo que más se usa va arriba.
+   Cobros: un enlace corto por cliente, la devolución al final, el interruptor en la primera fila. Ficha del cliente: «Hacer un pedido» arriba y tres botones con dibujo.
+   Clientes: buscador primero (los totales están en Cobros). Revisar pedido: total y Enviar fijos abajo. Admin › Cobros: una lista en vez de cinco pastillas.
+   Todo va envolviendo las funciones de siempre: con la bandera apagada no cambia nada. Para todos desde el 24 dic (localStorage «ntx-mr» = 0 vuelve a lo anterior en un teléfono). */
+const MR = V2 && (() => { try{ return localStorage.getItem("ntx-mr") !== "0"; }catch(e){ return true; } })();
+if(MR){
+  document.body.classList.add("mr");
+  const mrIco = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const MR_I = { img:`<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/>`, chat:`<path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3.5 21l1.5-4.9A8.5 8.5 0 1 1 21 12z"/>`,
+    aviso:`<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>`, papel:TAB_ICO.doc };
+  /* --- Cobros › Pendientes --- */
+  const _mrPend = cbPendHtml;
+  cbPendHtml = function(){
+    const t = v2Tpl(_mrPend.apply(this, arguments)), c = t.content;
+    c.querySelectorAll(".cbg").forEach(g => { const x = g.querySelector(".cbx.mrx"); if(!x) return; const b = x.querySelector('[data-cb="multi"]'), n = g.querySelectorAll(".cbw").length;
+      x.querySelector("small").textContent = n + (n === 1 ? " nota" : " notas"); b.className = "txt"; b.textContent = "Un pago para varias"; });
+    const dv = c.querySelector('[data-dv="abre"]'), hs = [...c.children].filter(e => e.matches("p.hint")), ult = hs[hs.length - 1];
+    hs.forEach(p => { if(/^Toca una nota para anotar/.test(p.textContent)) p.remove(); });
+    if(ult) ult.textContent = ult.textContent.replace(/\.\./g, ".");
+    if(dv && c.querySelector(".cbg")){ const secs = c.querySelectorAll(".cbg"); secs[secs.length - 1].after(dv); }
+    return t.innerHTML;
+  };
+  /* Historial: un filtro en cero no necesita número; los que quedan se ven todos (bajan de renglón en vez de esconderse a la derecha) */
+  const _mrRc = rcHtml;
+  rcHtml = function(){ const t = v2Tpl(_mrRc.apply(this, arguments)), a = t.content.querySelector(".achips"); if(a){ a.classList.add("mrw"); a.querySelectorAll(".cpill").forEach(p => { if(p.textContent.trim() === "0") p.remove(); }); } return t.innerHTML; };
+  /* el interruptor de Cobros comparte la primera fila, como el de Pedidos y el de Clientes */
+  const _mrCab = v2Cab;
+  v2Cab = function(){
+    const r = _mrCab.apply(this, arguments), sb = $("sub2"), hd = document.querySelector("header.top"), t1 = hd && hd.querySelector(".t1"); if(!sb || !t1) return r;
+    const arriba = VISTA === "cobros" && !sb.hidden;
+    if(arriba !== (sb.parentElement === t1)){ if(arriba) $("ttl").after(sb); else t1.after(sb); hd.classList.toggle("mrsub", arriba); const th = sb.querySelector(".th"); if(th) delete th.dataset.x; if(arriba || !sb.hidden) v2Pulgar(sb);
+      document.documentElement.style.setProperty("--cbTopH", hd.offsetHeight + "px"); }
+    return r;
+  };
+  /* --- Clientes y ficha --- */
+  const _mrCli = f2Render;
+  f2Render = function(){
+    const r = _mrCli.apply(this, arguments), v = $("vCli"); if(!v) return r;
+    if(!F2.det){ const q = $("f2q"), s = q && v.querySelector(":scope>.box>.clsum"); if(s) s.parentElement.remove(); return r; }
+    v.querySelectorAll(":scope>.box").forEach(b => { const p = b.querySelector(":scope>p.hint"); if(p && b.children.length === 2 && /^(Sin compras|Sin notas ni presupuestos) en los últimos/.test(p.textContent)) b.remove(); });
+    const tot = v.querySelector(":scope>.box>.clsum"), ped = v.querySelector(':scope>[data-f2="pedido"]'); if(!tot) return r;
+    let ancla = tot.parentElement;
+    if(ped){ ped.textContent = "Hacer un pedido"; ancla.after(ped); ancla = ped; }
+    const B = [["eimg", "Estado de cuenta", MR_I.img], ["wa", "WhatsApp", MR_I.chat], ["devol", "Devolución", TAB_ICO.devol]].map(([k, l, i]) => [v.querySelector(`:scope>[data-f2="${k}"]`), l, i]).filter(x => x[0]);
+    if(B.length){ const f = document.createElement("div"); f.className = "mrqa"; B.forEach(([b, l, i]) => { b.setAttribute("aria-label", k2(b, l)); b.innerHTML = mrIco(i) + `<span>${l}</span>`; f.append(b); }); ancla.after(f); }
+    return r;
+  };
+  const k2 = (b, l) => ({ eimg:"Estado de cuenta como imagen", wa:"Enviar el estado de cuenta por WhatsApp", devol:"Registrar una devolución o garantía" })[b.dataset.f2] || l;
+  /* --- Revisar pedido (24 dic): la pantalla es para revisar las piezas, así que ellas mandan.
+     Arriba, un solo cuadro con el cliente y las condiciones, sin rótulos que repitan lo que ya dice cada interruptor. Cada pieza en dos renglones.
+     Al bajar se retiran la cabecera y el menú (la misma «puesta de sol» de Pedido nuevo) y la barra del total baja al borde y sigue a la vista: el total cambia mientras se ajustan cantidades.
+     Los avisos de stock van arriba: con Enviar siempre a mano, abajo podían pasar sin verse. --- */
+  SOL.en.pedido = 160;
+  const _mrSol = solPinta;
+  solPinta = function(){ _mrSol.apply(this, arguments); const p = document.querySelector("#vPed>.mrpie"); if(p) p.style.setProperty("--mrv", SOL.v.toFixed(4)); };
+  /* las barras nunca quedan a medias: al parar el scroll (y sin el dedo puesto) terminan de irse o de volver, según hacia dónde iba. En el catálogo no hace falta: siempre hay recorrido. */
+  { let t = 0, dedo = false, y0 = 0, sube = false;
+    const asienta = () => { clearTimeout(t); t = setTimeout(() => { if(dedo || (VISTA || "catalogo") === "catalogo" || !(SOL.f > 0 && SOL.f < 1)) return; SOL.f = SOL.f < (sube ? .75 : .5) ? 0 : 1; solAnda(); }, 160); };
+    window.addEventListener("scroll", () => { const y = window.scrollY; if(y !== y0) sube = y < y0; y0 = y; asienta(); }, { passive:true });
+    document.addEventListener("touchstart", () => { dedo = true; }, { passive:true });
+    ["touchend", "touchcancel"].forEach(e => document.addEventListener(e, v => { dedo = !!(v.touches && v.touches.length); asienta(); }, { passive:true })); }
+  { const n = $("nav"), mide = () => { if(n.offsetHeight) document.documentElement.style.setProperty("--navH", n.offsetHeight + "px"); }; mide(); if(window.ResizeObserver) new ResizeObserver(mide).observe(n); }
+  const mrAlto = t => { t.style.height = "auto"; t.style.height = Math.max(48, Math.min(180, t.scrollHeight + 3)) + "px"; };
+  const _mrPed = renderPed;
+  renderPed = function(){
+    const r = _mrPed.apply(this, arguments), el = $("vPed"), send = el && $("sendA"), sum = el && el.querySelector(".sum"), two = el && el.querySelector(".two");
+    if(!send || !sum || !two || S.enviado) return r;
+    const oculta = l => { if(l) l.classList.add("mrsr"); }, cli = el.querySelector(":scope>.box"), hint = $("sendHint");
+    el.querySelectorAll(".sel small").forEach(s => { if(/^#\S+$/.test(s.textContent)) s.remove(); });
+    /* cliente y condiciones, juntos */
+    const cond = two.closest(".box"); oculta(cli.querySelector(":scope>.lbl")); two.querySelectorAll(".lbl").forEach(oculta); if(cond !== cli){ cli.append(two); cond.remove(); } cli.classList.add("mrcli");
+    const nu = cli.querySelector('[data-act="clnew"]'); if(nu) nu.className = "txt";
+    /* piezas: quitar a la izquierda, el dinero a la derecha; con una sola pieza el precio no se escribe dos veces */
+    const lin = el.querySelector(".ln"), caja = lin && lin.closest(".box"); if(caja){ caja.classList.add("mrlin"); oculta(caja.querySelector(":scope>.lbl")); }
+    el.querySelectorAll(".ln").forEach(l => { const m = l.querySelector(".m"), u = m.querySelector("span"), q = l.querySelector(".stp input"); m.prepend(m.querySelector('[data-act="del"]')); if(q && q.value === "1" && / c\/u$/.test(u.textContent)) u.remove(); });
+    const av = [...el.children].filter(e => e.matches(".msg")); if(av.length) cli.before(...av);
+    const nt = $("nota"); if(nt){ const l = el.querySelector('label[for="nota"]'); oculta(l); nt.closest(".box").classList.add("mrnota"); nt.rows = 1; nt.placeholder = "Nota (opcional): despachar el viernes"; mrAlto(nt); }
+    const g = el.querySelector('[data-act="hold"]'), v = el.querySelector('[data-act="vaciar"]'), fin = document.createElement("div"); fin.className = "mrfin"; if(g) g.textContent = "Guardar para después"; if(v) v.className = "txt mrvac"; fin.append(...[g, v].filter(Boolean));
+    /* la barra lleva la acción principal: Enviar pedido o, en un presupuesto, la cotización como imagen (pedirlo a administración queda en la página, como segunda opción) */
+    const cot = el.querySelector('[data-f2="cotimg"]'), pie = document.createElement("div"); pie.className = "mrpie"; pie.style.setProperty("--mrv", SOL.v.toFixed(4));
+    if(cot){ const p = cot.nextElementSibling; if(p && p.matches("p.hint")) p.remove(); cot.textContent = "Cotización como imagen"; pie.append(sum, cot); el.append(send); if(hint) el.append(hint); el.append(fin, pie); }
+    else { pie.append(sum, send); el.append(fin); if(hint){ if(send.disabled) pie.append(hint); else el.append(hint); } el.append(pie); }   // en la barra solo se explica lo que falta para poder enviar
+    return r;
+  };
+  document.addEventListener("input", e => { if(e.target.id === "nota") mrAlto(e.target); });
+  document.addEventListener("click", e => { const d = e.target.closest("#vPed .ln .d"); if(d) d.classList.toggle("ab"); });   // descripción cortada: un toque la muestra completa
+  /* --- Perfil: cerrar es la ✕ de la esquina (antes iba pegado debajo de «Cerrar sesión») --- */
+  { const x = $("pfX"); if(x){ x.className = "mrx2"; x.textContent = "✕"; x.setAttribute("aria-label", "Cerrar"); } }
+  /* --- Listas: la hora de hoy, escrita igual que en el catálogo --- */
+  const _mrLp = lpHtml;
+  lpHtml = function(){ let h = _mrLp.apply(this, arguments); if(h && LP.d && new Date(LP.d.t * 1000).toDateString() === new Date().toDateString()) h = h.replace("del " + lpFecha(), "de hoy, " + new Date(LP.d.t * 1000).toLocaleTimeString("es-VE", { hour:"numeric", minute:"2-digit" })); return h; };
+  /* --- Admin: al pie solo la hora; Cobros abre en una lista de cinco renglones --- */
+  let mrMenu = true;
+  const MR_AI = { ef:TAB_ICO.cobro, reg:TAB_ICO.lista, dif:MR_I.aviso, car:MR_I.papel, iva:TAB_ICO.factura };
+  const _mrAdm = admRender;
+  admRender = function(){
+    const r = _mrAdm.apply(this, arguments), el = $("vCob"); if(!el || VISTA !== "admin") return r;
+    el.querySelectorAll(":scope>p.hint").forEach(p => { const m = /^(Actualizado .*?) · Se actualiza sola/.exec(p.textContent); if(m) p.textContent = m[1]; else if(/^Se actualiza sola/.test(p.textContent)) p.remove(); });
+    const chips = el.querySelector(".achips.cbsubs"), resto = $("admResto"); if(AD.tab !== "cob" || !chips || !resto) return r;
+    chips.hidden = true;
+    if(mrMenu){
+      const L = document.createElement("div"); L.className = "mrmenu";
+      chips.querySelectorAll("[data-k]").forEach(b => { const k = b.dataset.k, nb = b.querySelector(".cpill"), n = nb ? nb.textContent.trim() : "0", a = document.createElement("button");
+        a.type = "button"; a.dataset.ad = "cbsub"; a.dataset.k = k; a.innerHTML = mrIco(MR_AI[k]) + `<span><b>${b.querySelector("span").firstChild.textContent.trim()}</b><small>${b.querySelector("small").innerHTML}</small></span>${n !== "0" ? nb.outerHTML : ""}<i aria-hidden="true">›</i>`; L.append(a); });
+      [...resto.children].slice([...resto.children].indexOf(chips) + 1).forEach(e => { if(!e.matches(".msg")) e.remove(); });   // la lista reemplaza a lo de abajo; los avisos se quedan
+      chips.after(L);
+    } else {
+      const a = document.createElement("button"); a.type = "button"; a.className = "txt mratras"; a.dataset.mr = "menu"; a.textContent = "‹ Cobros"; chips.after(a);
+      const nu = resto.querySelector(':scope>[data-ad="cbnew"]'); if(nu) nu.remove();   // el buscador de arriba ya registra un cobro
+    }
+    return r;
+  };
+  document.addEventListener("click", e => {
+    if(e.target.closest('[data-ad="tab"][data-k="cob"]')) mrMenu = true;
+    else if(e.target.closest('[data-ad="cbsub"]')) mrMenu = false;
+    else if(e.target.closest('[data-mr="menu"]')){ mrMenu = true; admRender(); window.scrollTo(0, 0); }
+  }, true);
+  const _mrAv = avVa;
+  avVa = function(){ mrMenu = false; return _mrAv.apply(this, arguments); };   // un aviso abre directo lo que anuncia
+}
+/*FIN-MR*/
+/*FQ*/
+/* ---------- Cada pantalla según lo que se hace en ella (24 dic 2026, solo en /beta/; localStorage «ntx-fq» = 0/1 lo fuerza) ----------
+   1) Recorrer listas largas (Pedido nuevo, Revisar pedido, Pendientes, Historial, Clientes): cabecera y menú se retiran al bajar.
+   2) Anotar dinero o una devolución: nada se mueve y no hay menú de abajo (tocarlo por error borraba lo escrito). Se sale con ‹, que pregunta. El botón va en el borde, con el motivo si no deja guardar.
+      En el reparto y en la devolución el botón va al final a propósito: primero se lee lo de arriba.
+   3) Trabajar tarjetas o consultar (Mis pedidos, ficha, almacén, administración): todo fijo; solo hay barra cuando hay algo marcado.
+   Lo que cambia dentro de los textos está en su función con FQ(): cbFormHtml, f2CobroPasos, cbMultiNotasHtml, cbSum, admSelBar y difAdmHtml. */
+if(FQ()){
+  document.body.classList.add("fq");
+  const lista = si => ({ get:() => $("hBack").hidden && si() ? window.innerHeight : Infinity });   // solo en la raíz y con al menos una pantalla de recorrido
+  Object.defineProperty(SOL.en, "cobros", lista(() => CB.tab !== "ent"));
+  Object.defineProperty(SOL.en, "clientes", lista(() => !F2.sec));
+  const PASOS = "#cbGo,#cbNext,#mrGo,#cbFgo,#dvQ,[data-cb=multiseg]";
+  const _fqCab = v2Cab;
+  v2Cab = function(){
+    const r = _fqCab.apply(this, arguments), b = document.body, va = b.classList.contains("sinnav");
+    const on = (VISTA === "cobros" || VISTA === "admin") && !$("hBack").hidden && !!$("vCob").querySelector(PASOS);   // sin menú solo si la cabecera ofrece ‹: siempre hay salida
+    if(on !== va){ b.classList.toggle("sinnav", on); $("nav").inert = on; if(!on){ v2Raya(); if(mvSi() && !SOL.v) $("nav").animate([{ transform:"translate3d(0,100%,0)" }, { transform:"none" }], { duration:240, easing:MV.curva }); } }
+    return r;
+  };
+}
+/*FIN-FQ*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

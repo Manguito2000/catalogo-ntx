@@ -935,7 +935,7 @@ html,body{overscroll-behavior-y:contain}
 .mvf{position:fixed;left:0;right:0;bottom:0;overflow:hidden;background:var(--bg);z-index:6;pointer-events:none}.mvi{position:absolute;inset:0}.mvb{position:fixed;left:0;right:0;top:0;background:var(--band);z-index:8;pointer-events:none;overflow:hidden}.mvb>*{display:grid!important;gap:8px}.mvb>.sw2{display:flex!important;gap:0}
 .mvg{position:relative;overflow:hidden;pointer-events:none;border-radius:12px}.mvg>*{margin-block:0!important}
 .mvl{position:absolute;inset:0;z-index:3;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ok-bg);color:var(--ok);border-radius:12px}.cbg .mvl,.adcp .mvl,.p2s .mvl{border-radius:0}.mvl i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ok);color:var(--ok-bg);display:grid;place-items:center}.mvl i svg{width:20px;height:20px;stroke-width:3}.mvl span{display:grid;min-width:0}.mvl b{font-size:var(--f16)}.mvl small{font-size:var(--f14);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mvq main{pointer-events:none}
+#mvTapa{position:fixed;inset:0;z-index:7}#mvTapa[hidden]{display:none}
 .mvm{animation:mvm 2.2s ease-out}@keyframes mvm{0%,55%{background-color:var(--ok-bg)}100%{background-color:transparent}}
 #mvSr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(prefers-reduced-motion:no-preference){
@@ -1002,9 +1002,9 @@ html,body{overscroll-behavior-y:contain}
 @media(prefers-reduced-motion:reduce){.c4u,.c4 .lin button,.c4f .tog svg{transition:none}}
 /*FIN-CAB4*/
 /*MR*/
-/* Menos repetición (en prueba): ver app.js, bloque MR */
+/* Menos repetición: ver app.js, bloque MR */
 header.top.mrsub #ttl{display:none}header.top.mrsub .t1 .sub2{flex:1}
-@media(max-width:374px){header.top.mrsub .t1>img{display:none}}
+@media(max-width:430px){header.top.mrsub .t1>img{display:none}}@media(max-width:374px){header.top.mrsub .t1 .sub2 button{font-size:var(--f12);padding-inline:4px}} /* con avisos, «Historial» llegaba a tapar el botón del perfil */
 .mr .cbx.mrx{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px;padding-bottom:4px;margin:0}.mr .cbx.mrx .txt{min-height:36px;flex:none}
 .mr .achips.mrw{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
 .mrqa{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.mrqa>button{width:auto;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px;padding:8px 4px;font-size:var(--f14);line-height:1.15;text-align:center}
@@ -1033,6 +1033,22 @@ header.top.mrsub #ttl{display:none}header.top.mrsub .t1 .sub2{flex:1}
 .mrmenu button:last-child{border-bottom:0}.mrmenu svg{flex:none}.mrmenu span{flex:1;min-width:0;display:grid}.mrmenu b{font-size:var(--f16)}.mrmenu small{font-size:var(--f14);color:var(--mut)}.mrmenu .cpill{flex:none;margin:0}.mrmenu i{font-style:normal;color:var(--mut);font-size:20px}
 .mr .mratras{justify-self:start;min-height:36px}
 /*FIN-MR*/
+/*FQ*/
+/* Cada pantalla según lo que se hace en ella (en prueba): ver app.js, bloque FQ. body.sinnav = paso de un cobro o devolución: sin menú de abajo.
+   El menú se esconde sin quitarlo (visibility) para que la corrección de la barra desprendida del iPhone (--pin) lo siga midiendo. */
+body.sinnav .nav{transform:translate3d(0,110%,0)!important;visibility:hidden;transition:transform .24s cubic-bezier(.22,.7,.2,1),visibility 0s .24s}
+body.sinnav .pg{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.fq .cbpie{flex-wrap:wrap}.fq .cbpie .cbe{flex:1 0 100%}.fq .cbpie .send{margin:0}
+.fq .cbp3w[data-paso="1"] .cbpie:has(#cbNext[hidden]):has(#cbErr:empty){display:none}
+body.sinnav .cbpie{bottom:calc(-1*var(--pin,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+body.sinnav .mrpie{bottom:calc(-1*var(--pin,0px));transform:none;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}body.sinnav #vCob:has(>.mrpie){padding-bottom:0}
+.mrpie .sum small{font-size:var(--f12);font-weight:700}
+.fq #vCob .fld{scroll-margin-block:190px 90px}
+.fq .cbtl .mas{color:var(--red-tx);font-weight:800}
+.fq .dmul{padding:8px}.fq .dmul .send{margin:0;min-height:48px}
+.fq .adsel b,.fq .adsel small{white-space:nowrap}.fq .adsel>span:first-child b{overflow:hidden;text-overflow:ellipsis}.fq .adsel .send{margin:0;min-height:44px}
+.tecl.fq .cbpie,.tecl.fq .dmul{position:static}
+/*FIN-FQ*/
 </style>
 
 <div id="ntxLoad" aria-hidden="true"></div>

@@ -77,6 +77,7 @@ with sync_playwright() as pw:
     print('ADMINISTRACIÓN'); C = lambda i, n, cl, m: {'id': i, 'rec': 'E-010' + i, 'est': 'cobrado', 'n': n, 'nn': 'NE41' + i, 'cn': cl, 'ven': 'Vendedor Prueba', 't': int(time.time()), 'nom': m, 'ab': m, 'bv': m, 'ze': m, 'partes': [{'k': 'ze', 'm': m, 'cta': 'Zelle'}], 'reg': [], 'npen': m, 'cap': 0, 'tb': '', 'nv': ''}
     srv(a='_adset', j=json.dumps([C('1', 'q1', 'ELECTRIASIA', 92), C('2', 'q2', 'REPUESTOS LA 5', 40), C('3', 'q3', 'TALLER DEMO', 75)]))
     ev("(() => { S.adm = 'LLAVE-PRUEBA'; AD.tab = 'cob'; AD.cb.sub = 'reg'; go('admin'); return 1; })()"); pg.wait_for_timeout(2500)
+    if pg.locator('.mrmenu').count(): pg.tap('.mrmenu [data-k="reg"]'); pg.wait_for_timeout(700)   # Admin › Cobros abre en lista
     ok(pg.locator('#sub2.ico button').count() == 5 and ancho(pg) <= 0, 'las cinco subpestañas de Admin, en la banda'); ok(pg.locator('.nav button:visible').count() == 4, 'abajo: Pedidos · Cobros · Clientes · Admin')
     n0 = pg.locator('.adw').count(); pg.tap('.adw [data-ad="cbreg"] >> nth=0'); pg.wait_for_timeout(300); q = ev("document.querySelector('[data-ad=cbsi]').dataset.id"); pg.tap('[data-ad="cbsi"]'); pg.wait_for_selector('.mvg .mvl', timeout=15000); g = tx(pg, '.mvg .mvl')
     nn = {'1': 'ELECTRIASIA', '2': 'REPUESTOS LA 5', '3': 'TALLER DEMO'}[q]; ok('Registrado en Holded' in g and nn in g and 'NE41' + q in g, 'al registrar un cobro, la tarjeta dice cuál se cerró: ' + g.replace('\n', ' · ')); pg.screenshot(path=OUT + 'v2-adm-cierre.png')

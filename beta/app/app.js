@@ -1458,8 +1458,8 @@ function cbFormHtml(){
       <div class="cbf">${campos}${MU ? "" : cbDcHtml(n, x)}
         <label><span>Referencia o comprobante (opcional)</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
         ${MU ? "" : `<label class="w2"><span>Nota para administración (opcional)</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label>`}</div>
-      ${MU && cbDevOk() ? `<div id="cbDevB"></div>` : ""}<div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "Continuar" : "Guardar cobro"}</button></div>`;
+      ${MU && cbDevOk() ? `<div id="cbDevB"></div>` : ""}<div class="cbsum" id="cbSum"></div>${FQ() ? `<div class="cbpie">` : ""}<div class="cbe" id="cbErr"></div>
+      <button class="send" id="cbGo" data-cb="${MU ? "multigo" : "guardar"}">${MU ? "Continuar" : "Guardar cobro"}</button>${FQ() ? "</div>" : ""}</div>`;
 }
 /* nom = lo que entregó el cliente · bv = lo que abona a la nota (en dólares de la nota) · ab = dólares reales (lo que registrará administración en Holded)
    Nota BCV: bolívares abonan 1 a 1 en dólares BCV; las divisas abonan divisas / (1 − descuento). Reales: bolívares × factor BCV + divisas.
@@ -1560,8 +1560,8 @@ function f2CobroPasos(n, x, bcv, campos, soloIva, mios){
         <label><span>Referencia o comprobante</span><input class="fld" id="cb_rf" data-cb-in="rf" type="text" autocomplete="off" maxlength="120" placeholder="Últimos dígitos, nombre del banco…" value="${esc(CB.f.rf)}"></label>
         <label class="w2"><span>Nota para administración</span><textarea class="fld cbnv" id="cb_nv" data-cb-in="nv" rows="2" maxlength="300" placeholder="Ej.: le di el 15 % porque pagó casi de contado; el cliente pasa a retirar…">${esc(CB.f.nv)}</textarea></label></div></details></div>`;
   return cbDevElige(n) + `<div class="box cbp3w" data-paso="${conPago ? P : "dev"}">${pago}
-    <div class="cbsum" id="cbSum"></div><div class="cbe" id="cbErr"></div>
-    <div class="cbpie">${conPago && P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="1">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="2"${conPago && P === 1 && !nc ? " hidden" : ""}>Continuar</button><button class="send" id="cbGo" data-cb="guardar">Guardar cobro</button></div></div>`;
+    <div class="cbsum" id="cbSum"></div>${FQ() ? "" : `<div class="cbe" id="cbErr"></div>`}
+    <div class="cbpie">${FQ() ? `<div class="cbe" id="cbErr"></div>` : ""}${conPago && P > 1 ? `<button type="button" class="ghost" data-f2="paso" data-p="1">Atrás</button>` : ""}<button type="button" class="send" id="cbNext" data-f2="paso" data-p="2"${conPago && P === 1 && !nc ? " hidden" : ""}>Continuar</button><button class="send" id="cbGo" data-cb="guardar">Guardar cobro</button></div></div>`;
 }
 function cbPasosHtml(p){
   const L = [["notas", "1 · Notas"], ["pago", "2 · Pago"], ["reparto", "3 · Reparto"]], i = L.findIndex(x => x[0] === p);
@@ -1578,8 +1578,9 @@ function cbMultiNotasHtml(){
     <div class="box"><b>${esc(cbCliente(M.cid))}</b><p class="hint">¿Qué notas paga este cobro? Marca todas las que cubre el mismo pago.</p></div>
     <div class="box mrl">${cand.map(fila).join("")}</div>
     ${tipo !== null && cand.some(x => cbMk(x.n) !== tipo) ? `<p class="hint">${hayFac ? "Las notas con factura solo se cobran juntas si son de la misma factura, y no se mezclan con notas sin factura. Las notas BCV y las de USD tampoco se mezclan." : "Las notas BCV y las notas en USD no se mezclan en un mismo cobro: cóbralas por separado."}</p>` : ""}${conFac ? `<p class="hint">Las notas con factura pedida (aún sin número) no entran aquí: se cobran una por una.</p>` : ""}
-    <div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
-    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>Continuar</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`;
+    ${FQ() ? `<div class="mrpie"><div class="sum"><span class="lbl">${sel.length === 1 ? "1 nota" : sel.length + " notas"}</span><b class="bs num">${esc(cbM(tot, sel.length ? sel[0].n : cand[0] && cand[0].n))}</b>${ivT >= 0.01 ? `<small class="num">+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : ""}</div>
+      <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>${!sel.length ? "Marca las notas" : sel.length < 2 ? "Marca otra nota" : "Continuar"}</button></div>` : `<div class="mrf"><span>${sel.length ? sel.length + (sel.length === 1 ? " nota marcada" : " notas marcadas") : "Ninguna nota marcada"}</span><b class="bs num">${sel.length ? esc(cbM(tot, sel[0].n)) + (ivT >= 0.01 ? `<br><small>+ IVA ${esc(cbM(ivT, sel[0].n))}</small>` : "") : ""}</b></div>
+    <button class="send" data-cb="multiseg"${sel.length < 2 ? " disabled" : ""}>Continuar</button>${sel.length === 1 ? `<p class="hint">Marca al menos dos notas. Para una sola, vuelve a pendientes.</p>` : ""}`}`;
 }
 function cbMultiSigue(){
   const M = CB.multi, sel = cbMultiSel(); if(!M || sel.length < 2) return; const b = esB(sel[0].n), k = cbMk(sel[0].n);
@@ -1746,6 +1747,7 @@ function cbSum(){
     const tx = $("cbAjT"); if(tx) tx.textContent = (forz ? "Ajuste autorizado (pasa del tope normal de " + money(AJ_LINEA_MAX) + "): la nota baja " + money(dif) + ". " : "") + "La nota pasa a lo cobrado con una línea «Ajuste por redondeo» de " + (dif > 0 ? "−" : "+") + money(Math.abs(dif)) + "; el pago entra completo a su cuenta"; }
   if(tl){ tl.hidden = !(c.nom > 0); tl.innerHTML = c.nom > 0 ? `<span>Este cobro abona <b>${cbM(c.bv, n)}</b></span><span class="${dif >= CENT ? "" : "ok"}">${esc(cbDifTxt(dif, n))}</span>` : ""; }
   const sobra = !x.multi && ((c.bv > x.saldo + 0.5 && !ajA) || c.iv > cbIvaPend(n) + (cbIvaPend(n) > 0 ? cbIvaTol(n) : 0.5)), sinTasa = !esB(n) && (c.bs > 0 || cbNumBs(CB.f.bsb) > 0) && !(cbNum(CB.f.ta) > 0), sinTasaB = esB(n) && cbNumBs(CB.f.bsb) > 0 && !(cbNum(CB.f.tb) > 0);
+  if(FQ() && tl && sobra){ const q = tl.querySelector("span:last-child"); if(q) q.className = "mas"; }
   s.innerHTML = esB(n)
     ? (c.bs > 0 ? `<div><span>Bolívares</span><b class="num">${cbM(c.bs, n)}</b></div>` : "") + (c.div > 0 ? `<div><span>Divisas${c.dd ? " (−" + c.dd + " %)" : ""}</span><b class="num">${money(c.div)} → ${cbM(r2(c.bv - c.bs), n)}</b></div>` : "") +
       `<div><span>Abona a la nota</span><b class="num">${cbM(c.bv, n)}</b></div>` + (mu > 0 ? `<div><span>Retención municipal ${esc(String(RETMUN).replace(".", ","))} % (a favor)</span><b class="num">${cbM(mu, n)}</b></div>` : "") + `<div class="big"><span>Quedaría por cobrar</span><b class="bs num">${cbM(Math.max(0, resto), n)}</b></div>`
@@ -3155,6 +3157,8 @@ function admSelNo(n){
 function admSelBar(){
   const np = (AD.cb.d && AD.cb.d.np) || [], L = (AD.cb.sel || []).map(id => np.find(n => n.id === id)).filter(Boolean); if(!L.length) return "";
   const tot = r2(L.reduce((s, n) => s + (Number(n.pen) || 0), 0));
+  if(FQ()) return `<div class="adsel"><span><b class="num">${L.length === 1 ? "1 nota" : L.length + " notas"} · ${money(tot)}</b><small>${esc(L[0].cn)}</small></span>
+    <span class="adselb"><button class="txt" data-ad="cbselx">Quitar</button><button class="send" data-ad="cbjunt"${L.length < 2 ? " disabled" : ""}>${L.length < 2 ? "Marca otra" : "Cobrar juntas"}</button></span></div>`;
   return `<div class="adsel"><span><b>${L.length === 1 ? "1 nota marcada" : L.length + " notas marcadas"}</b><small>${esc(L[0].cn)} · ${esc(L.map(n => n.num).join(" + "))}</small><small class="num">${money(tot)} pendiente en Holded</small></span>
     <span class="adselb"><button class="txt" data-ad="cbselx">Quitar</button><button class="send" data-ad="cbjunt"${L.length < 2 ? " disabled" : ""}>${L.length < 2 ? "Marca otra" : "Cobrar juntas"}</button></span></div>`;
 }
@@ -5057,10 +5061,12 @@ function difAdmHtml(){
   if(!TA.difs) return h + `<div class="box"><p class="hint">${TA.err ? esc(TA.err) : TA.d ? "Falta pegar la versión nueva del archivo «fase4» en Apps Script." : "Cargando…"}</p></div>`;
   const P = taPend(), R = TA.difs.filter(x => P.indexOf(x) < 0), fe = x => x.dia.split("-").reverse().join("/");
   const M = P.filter(x => x.est === "diferencia"), nm = M.filter(x => TA.marca[x.id]).length;
+  if(FQ() && M.length > 1) h += `<button type="button" class="txt" data-ta="mtodas" style="justify-self:start">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button>`;
   h += P.length ? P.map(x => `<div class="box cnt1 conf"><div class="h">${x.est === "diferencia" && M.length > 1 ? `<label class="dchk"><input type="checkbox" data-tamk="${esc(x.id)}"${TA.marca[x.id] ? " checked" : ""} aria-label="Marcar ${esc(x.c)}"><b class="bs">${esc(x.c)}</b></label>` : `<b class="bs">${esc(x.c)}</b>`}<span class="st ${x.imp ? "dif" : "low"}">${taDif(x.dif)}${x.imp ? " · importante" : ""}</span></div><p class="hint">${esc(taCodDesc(x.c))} · ${esc(x.quien)}, ${esc(fe(x))}${x.n1 !== x.n ? ` · primer conteo: ${esc(x.n1)}` : ""}</p>${taCmp(x)}${x.ex ? `<div class="msg">${esc(x.ex)}</div>` : ""}`
     + (x.est === "diferencia" ? `<input class="fld" data-tamo="${esc(x.id)}" value="${esc(TA.mo[x.id] || "")}" placeholder="Motivo, si lo sabes (opcional)" aria-label="Motivo"><button class="send" data-ta="dif" data-r="ok" data-id="${esc(x.id)}">CORREGIR INVENTARIO (${x.dif > 0 ? "+" : "−"}${Math.abs(x.dif)})</button>` : x.est === "trabajando" ? `<p class="hint">Corrigiendo… Si sigue así en 5 minutos, revisa el stock en Holded.</p>` : "")
     + `<div class="f"><button class="txt" data-ta="dif" data-r="rec" data-id="${esc(x.id)}">Que lo cuente otra vez</button><button class="txt" data-ta="dif" data-r="no" data-id="${esc(x.id)}">${x.est === "diferencia" ? "Dejar como está" : "Ya lo revisé"}</button></div></div>`).join("") : `<div class="box"><p class="hint">No hay diferencias por resolver.</p></div>`;
-  if(M.length > 1) h += `<div class="box dmul"><button type="button" class="ghost" data-ta="mtodas">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button><button type="button" class="send" data-ta="mcorr"${nm ? "" : " disabled"}>${nm ? "CORREGIR " + nm + (nm === 1 ? " MARCADA" : " MARCADAS") : "MARCA LAS QUE QUIERAS CORREGIR"}</button></div>`;
+  if(FQ()){ if(M.length > 1 && nm) h += `<div class="box dmul"><button type="button" class="send" data-ta="mcorr">CORREGIR ${nm}${nm === 1 ? " MARCADA" : " MARCADAS"}</button></div>`; }
+  else if(M.length > 1) h += `<div class="box dmul"><button type="button" class="ghost" data-ta="mtodas">${nm === M.length ? "Quitar todas las marcas" : "Marcar las " + M.length}</button><button type="button" class="send" data-ta="mcorr"${nm ? "" : " disabled"}>${nm ? "CORREGIR " + nm + (nm === 1 ? " MARCADA" : " MARCADAS") : "MARCA LAS QUE QUIERAS CORREGIR"}</button></div>`;
   if(R.length) h += `<h2 class="bs" style="margin-top:14px">Resueltas · últimos 45 días</h2>` + R.map(x => `<div class="box cnt1"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.est === "corregido" ? "ok" : "low"}">${x.est === "corregido" ? "Corregido " + (x.dif > 0 ? "+" : "−") + Math.abs(x.dif) : "Sin corregir"}</span></div><p class="hint">${esc(x.ex)}</p></div>`).join("");
   return h;
 }
@@ -6215,13 +6221,15 @@ function mvPone(g){   // en su sitio: antes de la que le seguía; si no queda ni
   const cont = par || g.cont && g.cont.isConnected && g.cont || s; if(par){ par.append(g.g); return true; }
   const h = [...cont.children].find(c => !c.matches(".mvg,.txt,.seg,.achips,h2,.cbs,.v2p,.hint,.rcq") && c.getBoundingClientRect().top + window.scrollY >= g.o.y - 4); if(h) h.before(g.g); else cont.append(g.g); return true;
 }
+/* mientras las tarjetas de abajo suben no se puede tocar otra por error. Es una lámina transparente encima, no «pointer-events» en main: en Chrome, al quitarlo, a veces la pantalla quedaba sin responder al toque. */
+function mvTapa(){ let q = $("mvTapa"); if(!q){ q = document.createElement("div"); q.id = "mvTapa"; document.body.append(q); } q.hidden = false; clearTimeout(MV.q); MV.q = setTimeout(() => { q.hidden = true; }, 480); }
 function mvQuita(g){ clearTimeout(g.t); g.g.remove(); MV.gh = MV.gh.filter(x => x !== g); }
 function mvCierra(o, viejas, lab, lug, espera){
   const i = viejas.indexOf(o), her = x => x.p === o.p && x.k !== o.k, d = document.createElement("div"), E = "cubic-bezier(.4,0,.2,1)"; d.className = "mvg"; d.setAttribute("aria-hidden", "true"); d.inert = true; d.style.height = o.h + "px"; mvSinId(o.e); o.e.remove(); d.append(o.e);
   if(lab) d.insertAdjacentHTML("beforeend", `<div class="mvl"><i>${V2_OK}</i><span><b>${esc(lab)}</b><small>${esc(mvTexto(o.e))}</small></span></div>`);
   const g = { g:d, o, lug, sig:viejas.slice(i + 1).filter(her).map(x => x.k), ant:viejas.slice(0, i).filter(her).map(x => x.k).reverse() }; MV.gh.push(g); if(!mvPone(g)){ mvQuita(g); return; }
   const cierra = () => { if(!MV.gh.includes(g)) return; if(!d.isConnected){ mvQuita(g); return; } const cs = getComputedStyle(d.parentElement), gap = cs.display === "grid" || cs.display === "flex" ? parseFloat(cs.rowGap) || 0 : 0;
-    document.body.classList.add("mvq"); clearTimeout(MV.q); MV.q = setTimeout(() => document.body.classList.remove("mvq"), 480);
+    mvTapa();
     const a = d.animate([{ height:o.h + "px", marginBottom:"0px", opacity:1 }, { opacity:0, offset:.7 }, { height:"0px", marginBottom:-gap + "px", opacity:0 }], { duration:340, easing:E, fill:"forwards" }); a.onfinish = a.oncancel = () => mvQuita(g); g.t = setTimeout(() => mvQuita(g), 600); };
   if(lab){ const l = d.querySelector(".mvl"); l.animate([{ opacity:0 }, { opacity:1 }], { duration:200, delay:espera, easing:"ease-out", fill:"backwards" }); l.firstElementChild.animate([{ transform:"scale(.4)" }, { transform:"scale(1.12)", offset:.7 }, { transform:"none" }], { duration:300, delay:espera + 80, easing:"ease-out", fill:"backwards" }); mvDi(lab + ". " + mvTexto(o.e)); }
   g.t = setTimeout(cierra, espera + (lab ? 1250 : 0)); return g;
@@ -6452,11 +6460,12 @@ if(CAB4){
 }
 /*FIN-CAB4*/
 /*MR*/
-/* ---------- Menos repetición (24 dic 2026, solo en /beta/): cada cosa se dice una vez y lo que más se usa va arriba.
+function FQ(){ if(FQ.v === undefined){ let l = null; try{ l = localStorage.getItem("ntx-fq"); }catch(e){} FQ.v = l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); } return MR && FQ.v; }   // ver bloque FQ
+/* ---------- Menos repetición (24 dic 2026, para todos): cada cosa se dice una vez y lo que más se usa va arriba.
    Cobros: un enlace corto por cliente, la devolución al final, el interruptor en la primera fila. Ficha del cliente: «Hacer un pedido» arriba y tres botones con dibujo.
    Clientes: buscador primero (los totales están en Cobros). Revisar pedido: total y Enviar fijos abajo. Admin › Cobros: una lista en vez de cinco pastillas.
-   Todo va envolviendo las funciones de siempre: con la bandera apagada no cambia nada. Para pasarlo a todos: const MR = V2;  (localStorage «ntx-mr» = 0/1 lo fuerza). */
-const MR = V2 && (() => { try{ const l = localStorage.getItem("ntx-mr"); if(l === "0" || l === "1") return l === "1"; }catch(e){} return /^beta\//.test(window.NTX_SWU || ""); })();
+   Todo va envolviendo las funciones de siempre: con la bandera apagada no cambia nada. Para todos desde el 24 dic (localStorage «ntx-mr» = 0 vuelve a lo anterior en un teléfono). */
+const MR = V2 && (() => { try{ return localStorage.getItem("ntx-mr") !== "0"; }catch(e){ return true; } })();
 if(MR){
   document.body.classList.add("mr");
   const mrIco = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -6507,6 +6516,12 @@ if(MR){
   SOL.en.pedido = 160;
   const _mrSol = solPinta;
   solPinta = function(){ _mrSol.apply(this, arguments); const p = document.querySelector("#vPed>.mrpie"); if(p) p.style.setProperty("--mrv", SOL.v.toFixed(4)); };
+  /* las barras nunca quedan a medias: al parar el scroll (y sin el dedo puesto) terminan de irse o de volver, según hacia dónde iba. En el catálogo no hace falta: siempre hay recorrido. */
+  { let t = 0, dedo = false, y0 = 0, sube = false;
+    const asienta = () => { clearTimeout(t); t = setTimeout(() => { if(dedo || (VISTA || "catalogo") === "catalogo" || !(SOL.f > 0 && SOL.f < 1)) return; SOL.f = SOL.f < (sube ? .75 : .5) ? 0 : 1; solAnda(); }, 160); };
+    window.addEventListener("scroll", () => { const y = window.scrollY; if(y !== y0) sube = y < y0; y0 = y; asienta(); }, { passive:true });
+    document.addEventListener("touchstart", () => { dedo = true; }, { passive:true });
+    ["touchend", "touchcancel"].forEach(e => document.addEventListener(e, v => { dedo = !!(v.touches && v.touches.length); asienta(); }, { passive:true })); }
   { const n = $("nav"), mide = () => { if(n.offsetHeight) document.documentElement.style.setProperty("--navH", n.offsetHeight + "px"); }; mide(); if(window.ResizeObserver) new ResizeObserver(mide).observe(n); }
   const mrAlto = t => { t.style.height = "auto"; t.style.height = Math.max(48, Math.min(180, t.scrollHeight + 3)) + "px"; };
   const _mrPed = renderPed;
@@ -6567,4 +6582,26 @@ if(MR){
   avVa = function(){ mrMenu = false; return _mrAv.apply(this, arguments); };   // un aviso abre directo lo que anuncia
 }
 /*FIN-MR*/
+/*FQ*/
+/* ---------- Cada pantalla según lo que se hace en ella (24 dic 2026, solo en /beta/; localStorage «ntx-fq» = 0/1 lo fuerza) ----------
+   1) Recorrer listas largas (Pedido nuevo, Revisar pedido, Pendientes, Historial, Clientes): cabecera y menú se retiran al bajar.
+   2) Anotar dinero o una devolución: nada se mueve y no hay menú de abajo (tocarlo por error borraba lo escrito). Se sale con ‹, que pregunta. El botón va en el borde, con el motivo si no deja guardar.
+      En el reparto y en la devolución el botón va al final a propósito: primero se lee lo de arriba.
+   3) Trabajar tarjetas o consultar (Mis pedidos, ficha, almacén, administración): todo fijo; solo hay barra cuando hay algo marcado.
+   Lo que cambia dentro de los textos está en su función con FQ(): cbFormHtml, f2CobroPasos, cbMultiNotasHtml, cbSum, admSelBar y difAdmHtml. */
+if(FQ()){
+  document.body.classList.add("fq");
+  const lista = si => ({ get:() => $("hBack").hidden && si() ? window.innerHeight : Infinity });   // solo en la raíz y con al menos una pantalla de recorrido
+  Object.defineProperty(SOL.en, "cobros", lista(() => CB.tab !== "ent"));
+  Object.defineProperty(SOL.en, "clientes", lista(() => !F2.sec));
+  const PASOS = "#cbGo,#cbNext,#mrGo,#cbFgo,#dvQ,[data-cb=multiseg]";
+  const _fqCab = v2Cab;
+  v2Cab = function(){
+    const r = _fqCab.apply(this, arguments), b = document.body, va = b.classList.contains("sinnav");
+    const on = (VISTA === "cobros" || VISTA === "admin") && !$("hBack").hidden && !!$("vCob").querySelector(PASOS);   // sin menú solo si la cabecera ofrece ‹: siempre hay salida
+    if(on !== va){ b.classList.toggle("sinnav", on); $("nav").inert = on; if(!on){ v2Raya(); if(mvSi() && !SOL.v) $("nav").animate([{ transform:"translate3d(0,100%,0)" }, { transform:"none" }], { duration:240, easing:MV.curva }); } }
+    return r;
+  };
+}
+/*FIN-FQ*/
 renderLin(); renderBrands(); renderSeg(); renderGrid(); route(); if(EXT) bootVend(); else boot();

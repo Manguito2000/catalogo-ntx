@@ -23,4 +23,4 @@ Mientras V2 esté solo en `/beta/`, `prueba_dev_*.py`, `prueba_entrega.py` y `pr
 
 ## Menos repetición (MR, 24 dic 2026)
 
-    python3 herramientas/pruebas_e2e/prueba_menos.py      # Cobros, ficha, Clientes, Revisar pedido, Perfil y Admin › Cobros en tres tamaños
+    python3 herramientas/pruebas_e2e/prueba_menos.py      # Cobros, ficha, Clientes, Revisar pedido, Perfil, Admin › Cobros y «cada pantalla según lo que se hace» (FQ)

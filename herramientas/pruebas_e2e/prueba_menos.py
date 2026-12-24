@@ -1,5 +1,5 @@
 """Menos repetición (MR, 24 dic 2026): Cobros, ficha del cliente, Clientes, Revisar pedido, Perfil y Admin › Cobros.
-Datos inventados. Corre sobre /beta/ (con la bandera) y comprueba que la versión para todos sigue como estaba."""
+Datos inventados. Corre sobre /beta/ y comprueba que la versión para todos tiene lo mismo (y que la bandera lo puede apagar)."""
 from playwright.sync_api import sync_playwright
 BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; fallas = []
 DAT = open(__file__.replace('prueba_menos.py', 'prueba_pedidos_cobros.py')).read().split("DAT = '''")[1].split("'''")[0]
@@ -40,8 +40,57 @@ def revisar(pw):
     va(pg, '[data-act="clnew"]'); ok(ev("[...document.querySelectorAll('#vPed .box *')].every(e => e.getBoundingClientRect().right <= innerWidth)"), 'cliente nuevo: nada se sale de la pantalla'); va(pg, '[data-act="clx"]')
     ev(LLENA, 10); pg.wait_for_timeout(500); baja(pg, 40); ev("document.getElementById('sendA').click()"); pg.wait_for_timeout(1500); ok('Pedido recibido' in pg.inner_text('#vPed') and pg.locator('.mrpie').count() == 0 and ev("document.querySelector('header.top').getBoundingClientRect().top") >= 0, 'enviar con las barras retiradas: llega y todo vuelve a su sitio')
     ok(not errs, 'sin errores: ' + '; '.join(errs)); b.close()
+MAS = """(() => { const base = S.nt.slice(); for(let k = 0; k < 8; k++) base.forEach((n, i) => { const m = n.slice(); m[0] = n[0] + 'x' + k; m[1] = 'NE5' + k + i; S.nt.push(m); }); })()"""
+def asentadas(pw, url='beta/'):
+    print('LAS BARRAS NO QUEDAN A MEDIAS'); b, pg, errs = abre(pw, 402, 718, url); ev = pg.evaluate; pg.wait_for_timeout(1500)
+    for n in (3, 4, 5, 6):
+        ev(LLENA, n); pg.wait_for_timeout(500); ev("S.quit = []; renderPed()"); baja(pg, 45, 14); v = ev("SOL.v"); ok(v in (0, 1), f'pedido de {n} piezas: {"retiradas" if v else "a la vista"}')
+    ok(not errs, 'sin errores: ' + '; '.join(errs)); b.close()
+def otras(pw):
+    """FQ: cada pantalla según lo que se hace en ella"""
+    for w, h in [(402, 718), (320, 568)]:
+        print(f'CADA PANTALLA A LO SUYO {w}x{h}'); b, pg, errs = abre(pw, w, h); ev = pg.evaluate; pg.wait_for_timeout(1500); ev(MAS)
+        R = lambda s: ev(f"(() => {{ const r = document.querySelector('{s}').getBoundingClientRect(); return [r.top, r.bottom] }})()")
+        menu = lambda: ev("getComputedStyle(document.getElementById('nav')).visibility === 'visible' && document.getElementById('nav').getBoundingClientRect().bottom <= innerHeight + 1")
+        fuera = lambda: R('header.top')[1] <= 1 and R('#nav')[0] >= h - 1
+        quieta = lambda: abs(R('header.top')[0]) <= 1
+        va(pg, '#navCob'); baja(pg, 45); ok(fuera(), 'Pendientes (lista larga): cabecera y menú se retiran'); baja(pg, -45, 6); ok(quieta() and menu(), 'y vuelven al subir')
+        baja(pg, 45); ev("[...document.querySelectorAll('[data-cb=open]')].find(e => e.getBoundingClientRect().top > 200).click()"); pg.wait_for_timeout(1500)
+        ok(quieta() and not menu() and pg.is_visible('#hBack'), 'abrir una nota desde la lista bajada: cabecera completa con ‹ y sin menú'); ok(not pg.is_visible('.cbpie'), 'Capturas, sin foto todavía: sin franja vacía abajo')
+        va(pg, '.cbsinc'); pg.fill('#cb_ef', '999'); ev("document.activeElement.blur()"); pg.wait_for_timeout(600); ev("y => window.scrollTo(0, y)", 0 if h > 600 else 240); pg.wait_for_timeout(500)   # en un teléfono muy bajo la caja de los montos empieza más abajo
+        def firme(t): p = R('.cbpie'); ok(quieta() and not menu() and p[1] <= h + 1 and p[1] >= h - 2 and ev("(() => { const g = document.getElementById('cbGo').getBoundingClientRect(); return g.bottom <= innerHeight })()"), t)
+        firme('Montos: Guardar en el borde y sin menú'); e = R('#cbErr'); ok(ev("document.getElementById('cbGo').disabled") and 'más de lo que falta' in pg.inner_text('.cbpie #cbErr') and e[0] > 0 and e[1] <= h, 'con Guardar gris se lee el motivo')
+        ok(pg.locator('.cbtl .mas').count() == 1 and pg.locator('.cbtl .ok').count() == 0, '«Pagó de más» no va en verde')
+        baja(pg, 30, 8); ok(quieta() and not menu(), 'al bajar no se mueve nada')
+        for k in ev("[...document.querySelectorAll('#vCob .cbf input.fld.num')].filter(e => e.offsetHeight).map(e => e.id)"):
+            ev("k => { const e = document.getElementById(k), r = e.getBoundingClientRect(); window.scrollBy(0, r.top - innerHeight * .55); }", k); pg.wait_for_timeout(500); pg.tap('#' + k); pg.wait_for_timeout(700)
+            ok(R('#' + k)[0] >= R('#cbTop')[1] - 1, f'tocar «{k}» no lo esconde'); ev("document.activeElement.blur()"); pg.wait_for_timeout(300)
+        n0 = ev("CB.nota"); va(pg, '#hBack'); ok(ev("CB.nota") == n0 or pg.locator('text=Salir sin guardar').count() or not menu(), 'con montos escritos, ‹ pregunta antes de salir')
+        ev("CB.f = cbF0(); cobRender()"); pg.wait_for_timeout(400)
+        if ev("!!CB.nota"): va(pg, '#hBack')
+        pg.wait_for_timeout(700); ok(menu() and quieta() and ev("!document.getElementById('nav').inert"), 'al salir, el menú vuelve')
+        ev("window.scrollTo(0, 0)"); va(pg, '[data-cb="multi"] >> nth=0'); ok(not menu() and pg.is_visible('.mrpie') and abs(R('.mrpie')[1] - h) <= 2 and 'Marca las notas' in pg.inner_text('.mrpie'), 'Un pago para varias: la barra dice qué falta')
+        for i in range(3):
+            ev(f"document.querySelectorAll('#vCob [data-cb-m]')[{i}].click()"); pg.wait_for_timeout(300)
+            if i == 0: ok('Marca otra nota' in pg.inner_text('.mrpie') and pg.locator('.mrpie .send:disabled').count() == 1, 'con una, pide otra')
+        t = pg.inner_text('.mrpie').lower(); ok('3 notas' in t and '$' in t and 'continuar' in t and abs(R('.mrpie')[1] - h) <= 2, 'con tres: cuántas, cuánto suman y Continuar, siempre a la vista'); baja(pg, 45); ok(quieta() and abs(R('.mrpie')[1] - h) <= 2 or R('.mrpie')[1] <= h, 'también al bajar')
+        ok(ev("document.documentElement.scrollWidth - innerWidth") <= 0, 'sin desbordes'); va(pg, '.mrpie [data-cb="multiseg"]'); ok(ev("CB.multi.paso") == 'pago' and not menu() and pg.is_visible('.cbpie #cbGo'), 'paso 2: Continuar en el borde')
+        pg.fill('#cb_ef', '200'); ev("document.activeElement.blur()"); pg.wait_for_timeout(600); va(pg, '#cbGo'); ok(ev("CB.multi.paso") == 'reparto' and not menu() and pg.locator('.cbpie').count() == 0 and pg.locator('#mrGo').count() == 1, 'reparto: Guardar al final, después de leerlo')
+        ev("cbMultiCierra(); CB.f = cbF0(); cobRender()"); pg.wait_for_timeout(900); ok(menu(), 'y el menú vuelve'); va(pg, '[data-dv="abre"]'); ok(not menu() and pg.is_visible('#hBack'), 'Devolución: sin menú y con ‹'); va(pg, '#hBack'); ok(menu(), 'y al volver, menú')
+        va(pg, '#navCli'); va(pg, '[data-f2="det"] >> nth=0'); baja(pg, 45); ok(quieta() and menu(), 'ficha del cliente: todo fijo'); ev("window.scrollTo(0, 0)")
+        ev("go('enviados')"); pg.wait_for_timeout(700); baja(pg, 45); ok(quieta() and menu(), 'Mis pedidos: todo fijo')
+        ev("S.adm = 'LLAVE-PRUEBA'; AD.tab = 'dif'; go('admin')"); pg.wait_for_timeout(1500)
+        ev("""(() => { TA.difs = Array.from({ length:8 }, (_, i) => ({ id:'d' + i, c:'MT' + (i + 1), est:'diferencia', dif:i % 2 ? 1 : -2, quien:'Prueba', dia:'2026-12-20', n1:5, n2:5, hay:5 })); AD.tab = 'dif'; admRender(); window.scrollTo(0, 0); })()"""); pg.wait_for_timeout(700)
+        ok(pg.locator('.dmul').count() == 0 and 'Marcar las 8' in pg.inner_text('#vCob'), 'Inventario contado: sin barra mientras no haya marcas'); va(pg, '[data-ta="mtodas"]'); ok('CORREGIR 8' in pg.inner_text('.dmul') and ev("document.querySelector('.dmul').offsetHeight") <= 72, 'con marcas, un solo botón'); baja(pg, 45); ok(quieta() and menu(), 'y administración queda quieta')
+        ok(not errs, 'sin errores: ' + '; '.join(errs)); b.close()
+    print('EL INTERRUPTOR DE COBROS NO TAPA EL PERFIL')
+    for w in (320, 360, 375, 390, 402, 430):
+        b, pg, errs = abre(pw, w, 700, ''); va(pg, '#navCob'); pg.evaluate("(() => { const b = document.querySelectorAll('#sub2 button')[1]; if(!b.querySelector('.pill')) b.insertAdjacentHTML('beforeend', '<b class=\"pill\">2</b>'); })()"); pg.wait_for_timeout(200)
+        d = pg.evaluate("document.getElementById('btnPerfil').getBoundingClientRect().left - Math.max(...[...document.querySelectorAll('#sub2 button span')].map(e => e.getBoundingClientRect().right))"); ok(d >= 4, f'a {w} px quedan {d:.0f} px de aire'); b.close()
 with sync_playwright() as pw:
     revisar(pw)
+    asentadas(pw)
+    otras(pw)
     for w, h in [(402, 874), (320, 640), (800, 1180)]:
         print(f'{w}x{h}'); b, pg, errs = abre(pw, w, h); ev = pg.evaluate; ancho = lambda: ev("document.documentElement.scrollWidth - innerWidth") <= 0
         va(pg, '#navCob'); t = pg.inner_text('#vCob')
@@ -57,6 +106,7 @@ with sync_playwright() as pw:
         ok(y == sorted(y) and pg.locator('.mrqa button').count() == 3 and ancho(), 'ficha: totales, Hacer un pedido, tres botones, notas')
         ok('Sin compras en los últimos' not in pg.inner_text('#vCli'), 'sin cajas vacías')
         va(pg, '[data-f2="devol"]'); ok('¿De qué nota es la pieza?' in pg.inner_text('#vCob'), 'Devolución abre la devolución')
+        va(pg, '#hBack')
         va(pg, '#navCli'); ev("F2.det || (F2.det = 'b'); F2.det = document.querySelector('[data-f2=det]') ? null : F2.det; f2Render()"); pg.wait_for_timeout(300)
         if pg.locator('[data-f2="det"]').count(): va(pg, '[data-f2="det"] >> nth=0')
         va(pg, '[data-f2="pedido"]'); ok(ev("!!(S.cliente && S.cliente.id)"), 'Hacer un pedido deja el cliente puesto')
@@ -74,6 +124,8 @@ with sync_playwright() as pw:
             va(pg, '#hBack'); ok(c and pg.locator('.mrmenu button').count() == 5, f'entra a «{k}» y vuelve con atrás')
         ev("go('catalogo')"); pg.wait_for_timeout(500); ev("avVa({ t:'cob' })"); pg.wait_for_timeout(1800); ok(ev("AD.cb.sub") == 'reg' and pg.locator('.mrmenu').count() == 0, 'un aviso de cobro abre directo, sin pasar por la lista')
         ok(not errs, 'sin errores: ' + '; '.join(errs)); b.close()
-    print('LA DE TODOS, como estaba'); b, pg, errs = abre(pw, url=''); va(pg, '#navCob'); t = pg.inner_text('#vCob')
-    ok(not pg.evaluate("document.body.classList.contains('mr')") and '¿Un solo pago cubre varias notas?' in t and not errs, 'sin ningún cambio para los vendedores'); b.close()
+    print('LA DE TODOS'); b, pg, errs = abre(pw, url=''); va(pg, '#navCob'); t = pg.inner_text('#vCob')
+    ok(pg.evaluate("document.body.classList.contains('mr')") and '¿Un solo pago cubre varias notas?' not in t and not errs, 'los vendedores ya tienen lo mismo'); va(pg, '[data-cb="open"] >> nth=0'); ok(not pg.evaluate("document.body.classList.contains('fq')") and pg.is_visible('#nav'), 'lo de cada pantalla a lo suyo (FQ) sigue solo en la prueba'); b.close()
+    print('APAGADA (ntx-mr = 0)'); b, pg, errs = abre(pw, url=''); pg.evaluate("localStorage.setItem('ntx-mr', '0')"); pg.reload(); pg.wait_for_selector('#grid .cd'); pg.wait_for_timeout(1200)
+    ok(not pg.evaluate("document.body.classList.contains('mr')") and not errs, 'se puede volver a lo de antes en un teléfono'); b.close()
 print('RESULTADO: ' + ('todo bien' if not fallas else 'FALLAS: ' + '; '.join(fallas)))

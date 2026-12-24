@@ -70,8 +70,16 @@ Cada `.gs` que cambia lleva `var VER_<nombre>`; lo pone `herramientas/sellos.py`
 ## Catálogos reservados (23 dic 2026)
 Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave ADMIN; no volver a subir motores.pdf en claro. Publicar con publicar_catalogo.py --llave-archivo; si cambia la llave ADMIN, volver a publicar.
 
-## Menos repetición (MR, 24 dic 2026) — solo en /beta/
+## Menos repetición (MR, 24 dic 2026) — para todos
 - Bloque `/*MR*/` en `fuente/app.js` y `fuente/app.html`: envuelve cbPendHtml, rcHtml, v2Cab, f2Render, renderPed, lpHtml, admRender y avVa. No toca datos ni Apps Script.
 - Cobros (enlace «Un pago para varias», devolución al final, interruptor en la primera fila), ficha del cliente, Clientes sin totales, barra fija en Revisar pedido, ✕ en Perfil, Admin › Cobros en lista.
-- La bandera se enciende sola en `/beta/` (localStorage `ntx-mr` = 0/1 la fuerza). **Para pasarlo a todos: `const MR = V2;`** y `armar.py`.
-- Revisar pedido: cliente y condiciones en un cuadro, piezas en dos renglones, avisos de stock arriba, barra `.mrpie` (total + acción principal; en presupuesto lleva la cotización). `SOL.en` dice en qué pantallas se retiran cabecera y menú al bajar (`catalogo`, y `pedido` con MR) y el recorrido mínimo; `--navH` = alto real del menú, `--mrv` = cuánto se han retirado.
+- Para todos (`ntx-mr` = 0 en localStorage vuelve a lo anterior en un teléfono).
+- Revisar pedido: cliente y condiciones en un cuadro, piezas en dos renglones, avisos de stock arriba, barra `.mrpie` (total + acción principal; en presupuesto lleva la cotización). `SOL.en` dice en qué pantallas se retiran cabecera y menú al bajar (`catalogo`; con MR también `pedido`) y el recorrido mínimo; fuera del catálogo nunca quedan a medias (se asientan al parar el scroll); `--navH` = alto real del menú, `--mrv` = cuánto se han retirado.
+
+## Cada pantalla según lo que se hace en ella (FQ, 24 dic 2026) — solo en /beta/
+- Bloque `/*FQ*/` en `fuente/app.js` y `fuente/app.html`; función `FQ()` (localStorage `ntx-fq` = 0/1 la fuerza). **Para pasarlo a todos: que `FQ()` devuelva `MR` salvo `ntx-fq` = 0**, y `armar.py`.
+- Recorrer listas largas (Pedido nuevo, Revisar pedido, Pendientes, Historial, Clientes): las barras se retiran. Si la cabecera muestra ‹, no (salvo Revisar pedido).
+- Anotar dinero o una devolución: nada se mueve y no hay menú (`body.sinnav`, solo si la cabecera ofrece ‹). Botón en el borde con el motivo (`#cbErr` dentro de `.cbpie`). En el reparto y en la devolución, el botón va al final a propósito.
+- «Un pago para varias», paso 1: `.mrpie` con cuántas notas, cuánto suman y Continuar.
+- Trabajar tarjetas o consultar (Mis pedidos, ficha, almacén, administración): todo fijo; `.dmul` y `.adsel` solo con algo marcado.
+- `mvTapa()`: lámina que evita toques mientras una tarjeta se cierra (para todos). No volver a `pointer-events:none` en `main`: en Chrome dejaba la pantalla sin responder.

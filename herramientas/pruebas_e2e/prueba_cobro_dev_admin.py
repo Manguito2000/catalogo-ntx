@@ -21,6 +21,7 @@ with sync_playwright() as pw:
             'ze': 92, 'partes': [{'k': 'ze', 'm': 92, 'cta': 'Zelle'}], 'reg': [], 'npen': 120.5, 'cap': 0, 'tb': '', 'nv': 'DEVUELVE 1 MT3 buena, 2 MT1 falló, $28,50.'}]
     urllib.request.urlopen(SRV + '?a=_adset&j=' + urllib.parse.quote(json.dumps(cob))).read()
     ev(pg, "(() => { S.adm = 'LLAVE-PRUEBA'; AD.tab = 'cob'; AD.cb.sub = 'reg'; F5.ult = 0; go('admin'); return 1; })()"); pg.wait_for_timeout(2500)
+    if pg.locator('.mrmenu').count(): pg.click('.mrmenu [data-k="reg"]'); pg.wait_for_timeout(500)   # Admin › Cobros abre en lista
     ev(pg, 'f5AdmCarga(true)'); pg.wait_for_timeout(2500)
     t = pg.inner_text('#vCob') if pg.is_visible('#vCob') else pg.inner_text('body')
     ok('con devolución' in t.lower(), 'la tarjeta del cobro trae la devolución')
