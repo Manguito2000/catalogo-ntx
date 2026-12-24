@@ -30,3 +30,33 @@ console.log("f4DespSinc: todo bien");
  A.equal(C.f4Retira({num:"NE99"},"v1").estado,"error");A.equal(filas.length,3);
  const l=C.f4Listos("v1");A.equal(l.estado,"ok");A.ok(l.sal.NE12>=t);A.ok(!("NE11" in l.sal));
  console.log("f4Retira: todo bien"); }
+// Notas creadas fuera del portal (24 dic 2026, NE4347): entran solas a «Por despachar», una sola vez, sin llamadas de más
+{ const D=vm.createContext({console,Logger:{log(){}},ADMIN:"adm",VENDEDORES:{rm:{nombre:"Reinhard"},gabriel:{nombre:"Gabriel"}},fecha:x=>x,Utilities:{formatDate:()=>"4 12 00"},MailApp:{sendEmail(){}}});
+ for(const f of ["pedidos","fase4"]) vm.runInContext(fs.readFileSync(__dirname+"/"+f+"_apps_script.gs","utf8"),D);
+ let hoja,props={},ch={},gets,lista,candado=0,hojaRota=false; const T=Math.floor(Date.now()/1000);
+ D.F4_FUERA.desde=T-86400;                                                              // la prueba no depende del día en que se corra
+ D.LockService={getScriptLock:()=>({waitLock(){candado++},tryLock(){candado++;return true},releaseLock(){candado--}})};
+ D.CacheService={getScriptCache:()=>({get:k=>ch[k]||null,put:(k,v)=>{ch[k]=v},remove:k=>{delete ch[k]}})};
+ D.PropertiesService={getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v}})};
+ D.pdHoja=n=>{if(hojaRota)throw new Error("hoja");return n==="Despachos"?{appendRow:o=>hoja.push(o),deleteRow:i=>hoja.splice(i,1),getRange:()=>({getValue:()=>"x",setValue(){}})}:{appendRow(){}}};
+ D.pdFilas=(h,c)=>c===D.F4_DESP?hoja.map((f,i)=>({...f,fila:i})):[]; D.pdFila=(c,o)=>o; D.pdPon=(h,c,i,v)=>Object.assign(hoja[i],v);
+ D.pdSkus=()=>({}); D.pdReintentar=()=>"cola vacía"; D.pdRifPendientes=()=>"rif"; D.pdFacturasPedidas=()=>"fac";
+ D.pdGet=r=>{gets.push(r);return /^documents\/invoice\?/.test(r)?lista:lista.filter(n=>r.endsWith(n.id))[0]};
+ let k=0; const nota=(num,edad,o)=>({id:(T-edad).toString(16)+String(++k).padStart(16,"0"),docNumber:num,contactName:"CLIENTE",total:10,tags:["rm"],draft:null,products:[{sku:"MT3",name:"MT3",units:1,price:5,productId:"p"},{sku:"MT510",name:"MT510",units:2,price:5,productId:"q"}],...o});
+ const ini=l=>{hoja=[];props={};ch={};gets=[];lista=l;hojaRota=false;}, nums=()=>hoja.map(f=>f.Nota).join();
+ ini([nota("NE1",3600)]); let m=D.pdCiclo(true); A.equal(nums(),"NE1"); A.ok(/a Por despachar: NE1/.test(m)); A.equal(hoja[0].Estado,"por despachar"); A.equal(hoja[0].Vendedor,"Reinhard"); A.equal(hoja[0]["Líneas"],'[["MT3",1],["MT510",2]]');
+ A.equal(gets.length,1,"solo la lectura que ya hacía la revisión");
+ D.pdCiclo(true);D.pdCiclo(true);A.equal(nums(),"NE1","no se repite"); hoja[0].Estado="salió"; D.pdCiclo(true); A.equal(hoja.length,1,"si ya salió, no vuelve");
+ ini([nota("NE2",60)]); D.pdCiclo(true); A.equal(nums(),"","recién creada: espera, puede ser de «Convertir»"); D.F4_FUERA.espera=30; D.pdCiclo(true); A.equal(nums(),"NE2"); D.F4_FUERA.espera=420;
+ ini([nota("NE3",2*86400),nota("NE4",3600,{draft:true}),nota("",3600),nota("NE5",3600,{products:[]}),nota("NE6",3600,{products:[{name:"Ajuste por Garantia 1 MT1",units:1,price:-5}]}),{id:"raro",docNumber:"NE7",products:[{sku:"MT1",units:1,productId:"p"}]}]);
+ D.pdCiclo(true); A.equal(nums(),"","viejas, borradores, sin número, sin mercancía o con id raro: no");
+ ini([nota("NE8",3600)]); hoja=[{id:"rNE8",Nota:"NE8",Estado:"salió"}]; D.pdCiclo(true); A.equal(hoja.length,1,"el vendedor ya la marcó retirada");
+ ini([nota("NE9",3600)]); D.pdCiclo(true); D.f4DespQuita({id:hoja[0].id}); A.equal(nums(),""); D.pdCiclo(true); A.equal(nums(),"","sacada por administración: no vuelve sola"); D.f4DespAgrega({num:"ne9"}); A.equal(nums(),"NE9","pero se puede agregar a mano");
+ ini([nota("NE10",3600,{products:[{sku:"MT3",units:2,price:5,productId:"p"},{name:"Ajuste por Garantia 1 MT1206",units:1,price:-5},{name:"Ajuste por redondeo",units:1,price:0.1}]})]); D.pdCiclo(true); A.equal(hoja[0]["Líneas"],'[["MT3",2]]',"los ajustes no se despachan");
+ D.f4DespSinc(); A.ok(!hoja[0].corr,"y no la marcan «Corregida»");
+ ini([nota("NE11",3600),nota("NE12",1800)]); hoja=[{id:lista[0].id,Nota:"NE11",Estado:"por despachar","Líneas":'[["MT3",1],["MT510",2]]',ts:T}]; D.f4DespSinc(); A.equal(nums(),"NE11,NE12","al abrir la cola también entra"); A.equal(gets.length,1);
+ ini([nota("NE13",3600)]); D.pdRevisarNotas(false); A.equal(nums(),"","la revisión que llama «Convertir» con el candado tomado no toca la cola");
+ ini([nota("NE14",3600)]); const pr=D.pdRevisarNotas0; D.pdRevisarNotas=()=>{throw new Error("Holded respondió 500")}; m=D.pdCiclo(true); A.ok(/500/.test(m)); A.ok(/rif/.test(m)); A.equal(nums(),"","si Holded falla, sigue con lo demás y se reintenta después");
+ D.pdRevisarNotas=()=>{D.PD_LEIDAS=lista;return "0 notas corregidas"}; hojaRota=true; m=D.pdCiclo(true); A.ok(/por despachar: hoja/.test(m)); A.ok(/fac/.test(m)); hojaRota=false; D.pdCiclo(true); A.equal(nums(),"NE14","si la hoja falla, entra en la próxima vuelta");
+ A.equal(candado,0,"todos los candados se sueltan"); A.equal(new Date(vm.runInContext("1798084800",D)*1000).toISOString(),"2026-12-24T04:00:00.000Z");
+ console.log("notas de fuera: todo bien"); }

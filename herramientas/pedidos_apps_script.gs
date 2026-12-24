@@ -1,5 +1,5 @@
 // Pedidos del portal de ventas NTX directo a Holded + bandeja de Mango + revisión de notas que salen de pedidos (nov 2026).
-var VER_pedidos = "003dd763";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_pedidos = "dea5d46c";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // Archivo aparte dentro del proyecto de Apps Script del receptor (junto a receptor y cobranzas). No contiene secretos.
 // Usa del receptor: VENDEDORES, ADMIN, destinatarios(), correoPedido(), din(), esc(), html(), json(), pagina(), fecha(), sha().
 // Usa de cobranzas: la propiedad HOLDED_KEY y la hoja de cálculo COB_HOJA.
@@ -439,6 +439,7 @@ function pdEnHorario(d) {
   if (dia > 5) return false;                                   // 6 = sábado, 7 = domingo
   return min >= (dia === 1 ? 330 : 420) && min < 1140;         // lunes 5:30 · martes a viernes 7:00 · hasta las 19:00
 }
+var PD_LEIDAS = null;            // las notas que leyó la última revisión de esta misma ejecución (para no pedirlas otra vez)
 function pdCiclo(forzar) {   // el reloj lo llama con un objeto de evento: solo true lo fuerza
   if (forzar !== true && !pdEnHorario()) {                     // fuera de horario: no toca Holded (solo el correo nocturno del medidor, que no gasta llamadas)
     if (typeof medCorreoSiToca === "function") { try { medCorreoSiToca(); } catch (e0) {} }
@@ -450,7 +451,11 @@ function pdCiclo(forzar) {   // el reloj lo llama con un objeto de evento: solo 
     try { res.push(pdReintentar()); } catch (e) { res.push("cola: " + e.message); } finally { lock.releaseLock(); }
   }
   M("auto:ciclo revisión de notas");
+  PD_LEIDAS = null;
   try { res.push(pdRevisarNotas(false)); } catch (e2) { res.push("notas: " + e2.message); }
+  // (24 dic 2026, NE4347) Las notas creadas fuera del portal entran solas a «Por despachar». Usa la lista que la revisión acaba de leer: 0 llamadas más.
+  try { if (PD_LEIDAS && typeof f4DespDeFuera === "function") { var df = f4DespDeFuera(PD_LEIDAS); if (df.length) res.push("a Por despachar: " + df.join(", ")); } } catch (e6) { res.push("por despachar: " + e6.message); }
+  PD_LEIDAS = null;
   M("auto:ciclo RIF pendientes");
   try { res.push(pdRifPendientes()); } catch (e3) { res.push("rif: " + e3.message); }
   M("auto:ciclo facturas pedidas");
@@ -489,6 +494,7 @@ function pdRevisarNotas0(seco) {
   var ahora = Math.floor(Date.now() / 1000), desde = ahora - (PD.revisarDias + 1) * 86400;
   if (ahora < PD.pisoHasta) desde = Math.min(desde, PD.piso);
   var notas = pdGet("documents/invoice?starttmp=" + desde + "&endtmp=" + (ahora + 86400) + "&sort=created-desc");
+  if (!seco) PD_LEIDAS = notas;
   var h = pdHoja("Revisión notas", PD_REV), filas = pdFilas(h, PD_REV), porId = {};
   filas.forEach(function (f) { porId[String(f.notaId)] = f; });
   var hermanas = null, skus = pdSkus(), hechas = 0, log = [], mapa = null, alertas = [];

@@ -1,4 +1,5 @@
 // FASE 4 del portal de ventas NTX (operación). Archivo aparte dentro del mismo proyecto de Apps Script del receptor
+var VER_fase4 = "ddb3b060";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, cfgPortal, pdHoja, pdFilas, pdPon, pdFila, pdProductos, pdGet, pdSeguro, pdSku, fecha).
 // No escribe en Holded: todo queda en la hoja de control.
 //
@@ -21,6 +22,7 @@
 //   No depende de la PC, del Excel ni de tareas programadas. Lee Holded como mucho cada 2 h (3 llamadas) y solo si alguien abre la sección.
 // 4.3 Por despachar (hoja «Despachos»)
 //   Cada nota que administración convierte desde el portal entra sola a la cola (f3Convertir llama a f4DespAlta). También se puede agregar a mano.
+//   (24 dic 2026, NE4347) Las creadas fuera del portal (en Holded o por el chat) también entran solas: f4DespDeFuera, desde pdCiclo y al abrir la cola.
 //   Del almacén (vendedor cuyo tag esté en config.json › almacen) o de administración:
 //     ?a=f4desps                                        cola: por despachar y las que salieron en los últimos 10 días
 //     ?a=f4despok&id=<nota>&n=<quién retira, opcional>  marca que la mercancía salió
@@ -163,14 +165,44 @@ function f4DespFila(x) {
   return { id: String(x.id), num: String(x.Nota), cli: String(x.Cliente), ven: String(x.Vendedor), tag: String(x.tag), l: l, tot: Number(x["Total $"]) || 0,
     est: String(x.Estado), t: Number(x.ts) || 0, ts: Number(x.tss) || 0, ret: String(x.Retira || ""), quien: String(x.quien || ""), listo: Number(x.listo) || 0, corr: Number(x.corr) || 0 };
 }
-/* alta desde una nota de Holded (la de f3Convertir o la de «agregar a mano»); no repite una nota que ya está */
+/* Lo que hay que entregar de una nota: { código: unidades }. Los ajustes (garantía, redondeo: líneas sin producto, en negativo o que empiezan por «Ajuste») no se despachan */
+function f4DespCant(prods) {
+  var u = {};
+  (prods || []).forEach(function (p) {
+    if (!p.productId && !p.sku && (Number(p.price) < 0 || /^\s*ajuste/i.test(String(p.name || "")))) return;
+    var s = pdSku(p); if (s && (Number(p.units) || 0) > 0) u[s] = (u[s] || 0) + Number(p.units);
+  });
+  return u;
+}
+/* Notas creadas FUERA del portal (en Holded o por el chat): entran solas a la cola. Recibe una lista de notas que otra revisión ya leyó: no gasta llamadas.
+   · Solo las creadas desde F4_FUERA.desde (la fecha de creación va en los 8 primeros caracteres del id), para no llenar la cola con notas viejas ya entregadas.
+   · Espera F4_FUERA.espera segundos (más de los 6 minutos que puede durar una ejecución) para no adelantarse a «Convertir», que anota la nota ya sin lo que falta.
+   · No repite: ni las que ya están (en cualquier estado), ni las que el vendedor marcó «Ya lo retiré» (fila con id «r» + número), ni las que administración sacó de la cola. */
+var F4_FUERA = { desde: 1798084800, espera: 420 };                                       // 24 dic 2026, 00:00 de Caracas
+function f4FueraNo() { try { var l = JSON.parse(PropertiesService.getScriptProperties().getProperty("F4_FUERA_NO") || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function f4DespDeFuera(notas) {
+  var ahora = f4Ahora(), cand = (notas || []).filter(function (n) {
+    var t = parseInt(String(n && n.id || "").slice(0, 8), 16) || 0;
+    return t >= F4_FUERA.desde && t <= ahora - F4_FUERA.espera && !n.draft && /^NE/i.test(String(n.docNumber || "")) &&
+      (n.products || []).some(function (p) { return p.productId && Number(p.units) > 0; });
+  });
+  if (!cand.length) return [];
+  var esta = {}, no = f4FueraNo(), nuevas = [];
+  pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).forEach(function (f) { esta[String(f.id)] = 1; });
+  cand.sort(function (a, b) { return String(a.id) < String(b.id) ? -1 : 1; }).forEach(function (n) {
+    if (esta[String(n.id)] || esta["r" + String(n.docNumber).toUpperCase().replace(/[^A-Z0-9]/g, "")] || no.indexOf(String(n.id)) >= 0) return;
+    try { f4DespAlta(n); nuevas.push(String(n.docNumber)); } catch (e) { Logger.log("nota de fuera " + n.docNumber + ": " + (e && e.message || e)); }   // se reintenta en la próxima vuelta
+  });
+  return nuevas;
+}
+/* alta desde una nota de Holded (la de f3Convertir, la de «agregar a mano» o la creada fuera del portal); no repite una nota que ya está */
 function f4DespAlta(n) {
   var id = String(n.id || ""); if (!id) return;
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var h = pdHoja("Despachos", F4_DESP);
     if (pdFilas(h, F4_DESP).some(function (f) { return String(f.id) === id; })) return;
-    var u = {}; (n.products || []).forEach(function (p) { var s = pdSku(p); if (s && (Number(p.units) || 0) > 0) u[s] = (u[s] || 0) + Number(p.units); });
+    var u = f4DespCant(n.products);
     var lineas = Object.keys(u).map(function (s) { return [s, u[s]]; });
     if (!lineas.length) return;
     var tag = ""; (n.tags || []).forEach(function (t) { if (!tag && VENDEDORES[f4Tag(t)]) tag = f4Tag(t); });
@@ -191,12 +223,13 @@ function f4DespSinc() {
     var pend = pdFilas(pdHoja("Despachos", F4_DESP), F4_DESP).filter(esPor); if (!pend.length) return;
     cache.put("F4_SINC", "1", 300);
     var ahora = f4Ahora(), desde = Math.min.apply(null, pend.map(function (f) { return Number(f.ts) || ahora; })) - 75 * 86400, N = {};
-    pdGet("documents/invoice?starttmp=" + desde + "&endtmp=" + (ahora + 86400)).forEach(function (n) { N[String(n.id)] = n; });
+    var leidas = pdGet("documents/invoice?starttmp=" + desde + "&endtmp=" + (ahora + 86400)); leidas.forEach(function (n) { N[String(n.id)] = n; });
+    try { f4DespDeFuera(leidas); } catch (eF) { Logger.log("notas de fuera: " + (eF && eF.message || eF)); }      // antes del candado: f4DespAlta usa el suyo
     lock = LockService.getScriptLock(); lock.waitLock(20000);
     var h = pdHoja("Despachos", F4_DESP); f4Cabeza(h, F4_DESP, ["listo", "corr"]);
     pdFilas(h, F4_DESP).filter(esPor).forEach(function (f) {                                  // se relee dentro del candado: pudo salir mientras tanto
       var n = N[String(f.id)]; if (!n || !Array.isArray(n.products)) return;
-      var nue = f4DespMapa(n.products.map(function (p) { return [pdSku(p), p.units]; }).filter(function (x) { return x[0] && Number(x[1]) > 0; })), ks = Object.keys(nue); if (!ks.length) return;
+      var nue = f4DespCant(n.products), ks = Object.keys(nue); if (!ks.length) return;
       var l = []; try { l = JSON.parse(String(f["Líneas"] || "[]")); } catch (e) {}
       var vie = f4DespMapa(l), igual = ks.length === Object.keys(vie).length && ks.every(function (c) { return vie[c] === nue[c]; }); if (igual) return;
       var v = { "Líneas": JSON.stringify(ks.map(function (c) { return [c, nue[c]]; })), "Total $": Math.round(Number(n.total) * 100) / 100, "corr": f4Ahora() };
@@ -265,7 +298,10 @@ function f4DespQuita(q) {
   var id = f4Id(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var h = pdHoja("Despachos", F4_DESP), f = pdFilas(h, F4_DESP).filter(function (x) { return String(x.id) === id && String(x.Estado) === "por despachar"; })[0];
-    if (f) h.deleteRow(f.fila);
+    if (f) {                                                                              // se recuerda, para que la revisión de notas de fuera no la vuelva a meter
+      var no = f4FueraNo().filter(function (x) { return x !== id; }); no.push(id); PropertiesService.getScriptProperties().setProperty("F4_FUERA_NO", JSON.stringify(no.slice(-200)));
+      h.deleteRow(f.fila);
+    }
     return f4DespLista();
   } finally { lock.releaseLock(); }
 }

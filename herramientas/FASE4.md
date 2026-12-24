@@ -97,3 +97,11 @@ Si una nota se edita después de convertirla, «Por despachar» toma los renglon
 - **Antigüedad**: más de 24 h avisa; más de 7 días no deja compartir. La copia del teléfono va cifrada con la llave de la sesión.
 - **Pruebas**: `node herramientas/pruebas_pagina/receptor_listas.js` y `python3 herramientas/pruebas_e2e/prueba_listas.py`.
 - **Para todos** desde el 23 dic 2026 (`LP_ON = true`).
+
+## 24 dic 2026: las notas creadas fuera del portal entran solas a «Por despachar»
+- Caso: la NE4347 (hecha por API desde el chat) no le salía a Emerson, y la NE4344 (21 dic, también de fuera) tampoco está en la cola. Solo «Convertir en nota» y las reposiciones de garantía anotaban la nota.
+- `f4DespDeFuera(notas)`: la llama `pdCiclo` (cada 10 min en horario, o «Revisar ahora») con la lista que `pdRevisarNotas` ya leyó (`PD_LEIDAS`), y `f4DespSinc` al abrir la cola. **No gasta llamadas.** No se llama desde `pdRevisarNotas`, porque «Convertir» la usa con el candado tomado.
+- Entra lo creado desde el 24 dic 2026 y con más de 7 minutos (una ejecución dura 6 como mucho: así no se adelanta a «Convertir sin lo que falta»). No entran borradores ni notas sin mercancía. No se repiten las que ya están, las que el vendedor marcó retiradas ni las que administración sacó (propiedad `F4_FUERA_NO`).
+- Los ajustes (garantía, redondeo) ya no salen como artículos por despachar (`f4DespCant`).
+- Límite: el ciclo solo mira notas con fecha de los últimos 4 días; una nota con fecha más atrasada entra cuando se abre la cola habiendo algo pendiente, o a mano.
+- Pegar: `fase4` y `pedidos`. Pruebas: `node herramientas/fase4_pruebas.js`. No probado contra el receptor real.
