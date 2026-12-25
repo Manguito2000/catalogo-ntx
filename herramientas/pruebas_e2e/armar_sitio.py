@@ -37,6 +37,8 @@ for v in V:
         uc = {'a' * 24: [[['NE4180', ts - 5 * 86400, 'b', [[items[0], 2], [items[1], 4], [items[2], 20], ['NOEXISTE-1', 3]]], ['NE4101', ts - 40 * 86400, 'u', [[items[1], 2]]]],
                          [[items[1], 6, 2], [items[0], 2, 1], [items[2], 20, 1]]]}
         z = zlib.compressobj(9, zlib.DEFLATED, -15); data['uz'] = b64(z.compress(json.dumps(uc).encode()) + z.flush())
+        uy = {'a' * 24: [[f'NE39{k}0', ts - d * 86400, 'u', [[items[1], k], [items[8], 1]]] for k, d in ((9, 70), (6, 110), (2, 190))]}   # las demás notas del último año (campo uy)
+        z = zlib.compressobj(9, zlib.DEFLATED, -15); data['uy'] = b64(z.compress(json.dumps(uy).encode()) + z.flush())
         cd = {'a' * 24: [['n', 'd' * 24, 'NE4180', ts - 5 * 86400, 120.5, 0], ['n', 'e' * 24, 'NE4101', ts - 40 * 86400, 80, 0], ['n', '9' * 24, 'NE4099', ts - 50 * 86400, 200, 1, [['MT608', 'Motor E/V 12V eje corto con soporte reforzado y conector', 4, 30, 0], ['CAR12', 'Carbonera', 8, 10, 10], ['S919', 'Sensor árbol de levas (ñandú)', 2, 24, 0]]], ['p', 'f' * 24, 'PE2601', ts - 2 * 86400, 55.25, 0]]}   # carpeta digital (campo cdz)
         z = zlib.compressobj(9, zlib.DEFLATED, -15); data['cdz'] = b64(z.compress(json.dumps(cd).encode()) + z.flush())
     key = hashlib.pbkdf2_hmac('sha256', cod.encode(), salt, 150000, 32)

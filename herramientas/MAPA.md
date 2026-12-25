@@ -27,7 +27,7 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 | «Ya lo retiré» | Mis pedidos (tarjeta con «Listo» y detalle) | — |
 | «Ya salió» | Almacén › Por despachar | Admin › Hoy › Por despachar; Admin › Pedidos, en el aviso «Nota creada» |
 | Registrar un pago | Cobros › Pendientes › la nota | Clientes › «Cobrar»; detalle del pedido › «Abrir la NE… en Cobros» |
-| Registrar una devolución (también de notas cobradas) | Cobros › «Registrar una devolución» o dentro de la nota | Pedidos, al pie; Clientes › el cliente; `#devol` |
+| Registrar una devolución (también de notas cobradas) | Cobros › «Registrar una devolución» o dentro de la nota. Con PD (en prueba): «Pago, devolución o ambos», arriba en Cobros | Pedidos, al pie (con PD: dentro del pedido, «Pago, devolución o ambos»); Clientes › el cliente; `#devol` |
 | Llevar efectivo y piezas a la oficina | Cobros › Por entregar | — |
 | Recibos, corregir o anular un cobro, devoluciones y su decisión | Cobros › Historial | Por entregar › tocar un cobro |
 | Devolución rechazada (aviso) | Cobros › Pendientes, arriba, hasta «Entendido» | — |
@@ -96,3 +96,15 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - El modo no se guarda aparte: es `VISTA === "admin"`. Por eso avisos (`avVa`), «atrás» y enlaces no cambiaron.
 - Equipo, Tareas, Devoluciones, Cambios, Diferencias, Demanda y Por despachar cuelgan de Hoy (`secDe`): una pantalla nueva de administración cae en Hoy si no se agrega ahí.
 - Prueba: `prueba_modo.py` (colores, marco, nombres, contraste, los 19 títulos de aviso uno por uno y siete anchos).
+
+## Pago, devolución o ambos (PD, 25 dic 2026) — solo en prueba
+- Por qué: el 24 dic, al quitar repeticiones, la devolución bajó al final de la lista de Cobros y se fue la frase que la explicaba. Reinhard no la encontró. Además el vendedor muchas veces trae el pago y la pieza a la vez, y la pieza puede ser de otra nota.
+- Bloque `/*PD*/` en `fuente/app.js` y `fuente/app.html`; función `PD()` (localStorage `ntx-pd` = 0 la apaga y 1 la enciende en un teléfono). Para pasarla a todos: que `PD()` devuelva `true` sin mirar `/beta/`, `armar.py` y actualizar esta tabla.
+- Se entra por la nota que PAGAN; la pieza se agrega adentro. Mismo nombre y mismo dibujo (billete y flecha) en Cobros y en el pedido. Dos botones separados («Cobrar» y «Devolución») obligaban a escoger: no volver a eso.
+- Desde esas dos entradas la nota llega sin nada marcado (`CB.neu`). Desde la lista de Cobros sigue con «Un pago». Desde la ficha, directo a la devolución.
+- «De esta nota | De otra nota» (`pdOtrasHtml`): se busca por código y salen todas las notas que llevaron la pieza. «No sé de cuál es» (`sn:2`) y la que nunca llevó (`sn:1`) viajan sin nota; antes quedaban anotadas a la nota que se pagaba.
+- `pdYa(n)`: devoluciones que ya se descuentan de la nota y aún no están en el sistema. Se restan de lo que falta, del recibo del cliente y de «cobro guardado», y no se vuelve a preguntar por la pieza.
+- Si empezó por la nota (cobrada) de la pieza: «¿Te pagó también la NE…?» pasa a esa nota con la pieza puesta (`data-pd="junto"`).
+- Datos: `uy` = las demás notas del último año (refrescar_datos.py, `compras(notas, 365, True)`), aparte de `uz` (las 3 últimas), que no cambia. `ucT(cid)` junta las dos, solo con PD. En «Últimas compras» siguen saliendo 3.
+- Ficha: sin el botón de WhatsApp; «Enviar como texto por WhatsApp» está en la vista previa del estado de cuenta (`F2.txt`).
+- Prueba: `prueba_pago_devolucion.py`.

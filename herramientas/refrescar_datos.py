@@ -189,8 +189,9 @@ assert len(notas) > 100, 'Holded devolvió muy pocas notas; no se toca datos.jso
 #                                    top   = hasta 8 códigos: [código, unidades, veces que lo compró]
 #   En el paquete de cada vendedor va solo lo de su cartera, comprimido (deflate sin cabecera) y en base64, en el campo "uz":
 #   así datos.json crece poco. La app lo abre con DecompressionStream("deflate-raw"). Si falta (datos viejos), la app lo dice y sigue.
-def compras(notas):
-    corte, por = datetime.datetime.now().timestamp() - 120 * 86400, {}
+#   Las demás notas del último año van aparte, en «uy» = {idCliente: [notas]} (25 dic 2026): con ellas el vendedor encuentra de cuál nota es una pieza devuelta. «uz» no cambia.
+def compras(notas, dias=120, resto=False):
+    corte, por = datetime.datetime.now().timestamp() - dias * 86400, {}
     for n in notas:
         if n.get('draft') or not n.get('docNumber') or float(n.get('date') or 0) < corte: continue
         L = {}
@@ -201,6 +202,8 @@ def compras(notas):
     out = {}
     for cid, N in por.items():
         N.sort(key=lambda r: -r[1]); ag = {}
+        if resto:
+            out[cid] = N; continue
         for r in N:
             for k, u in r[3]: x = ag.setdefault(k, [k, 0, 0]); x[1] += u; x[2] += 1
         out[cid] = [N[:3], sorted(ag.values(), key=lambda x: (-x[2], -x[1], x[0]))[:8]]
@@ -237,6 +240,8 @@ try: CD = carpeta(notas, presup)
 except Exception as e: CD = {}; print('AVISO: no se armó la carpeta digital:', e)
 try: UC = compras(notas)   # si algo falla aquí, el refresco de precios, stock y cobranzas sigue igual (solo sin últimas compras)
 except Exception as e: UC = {}; print('AVISO: no se armaron las últimas compras:', e)
+try: UY = {c: [r for r in N if r[0] not in {q[0] for q in (UC.get(c) or [[]])[0]}] for c, N in compras(notas, 365, True).items()}; UY = {c: N for c, N in UY.items() if N}
+except Exception as e: UY = {}; print('AVISO: no se armaron las notas anteriores:', e)
 
 # --- Pantalla «Hoy» de ADMIN (solo en el paquete de Mango, 'rm'): vendido, cobrado, por cobrar y vencido por tramos, por vendedor; y comisiones.
 #   hoy = {d: 'AAAA-MM-DD' (día de corte en Caracas), v: [[tag, nombre, vd, nn, cb, pc, vc, np, com, ns], ...]}
@@ -322,6 +327,8 @@ for v in VJ['v']:
     if v['tag'] == 'rm' and EXTRAS: data['cx'] = EXTRAS
     ucv = {r[0]: UC[r[0]] for r in data['cl'] if r[0] in UC}
     if ucv: data['uz'] = comprime(ucv)
+    uyv = {r[0]: UY[r[0]] for r in data['cl'] if r[0] in UY}
+    if uyv: data['uy'] = comprime(uyv)
     cdv = {r[0]: CD[r[0]] for r in data['cl'] if r[0] in CD}
     if cdv: data['cdz'] = comprime(cdv)
     blobs.append(cierra(data, v))
