@@ -6679,9 +6679,10 @@ function pdOtrasHtml(n, notas, multi){
   dvPregunta = function(n, pag){ const h = _pdPreg.apply(this, arguments); if(!PD() || !pag) return h; const q = CB.dvq, x = q && q.p === "d" && q.nd ? cbNotas().find(z => z.id === q.nd) : null; if(!x) return h;
     const t = v2Tpl(h), o = t.content.querySelector('.dvo[aria-checked="true"]'); if(o) o.insertAdjacentHTML("afterend", pdPuente(`data-pd="junto" data-id="${esc(x.id)}"`, "¿Te pagó también la " + esc(x.num) + "?", "Registra el pago junto con la pieza", 1)); return t.innerHTML; };
   const _pdFic = f2Render;
-  /* la ficha, por jerarquía: pedido (rojo) · cobrar (negro, en cada nota) · estado de cuenta y devolución (borde) · repetir y PDF (texto). El cobro va antes que la devolución. */
+  /* la ficha, por jerarquía: pedido (rojo) · cobrar (negro, en cada nota) · estado de cuenta y devolución (borde) · repetir y PDF (texto).
+     Estado de cuenta y devolución van ARRIBA de las notas: con muchas notas por cobrar, debajo quedarían fuera de la vista (Reinhard, 25 dic). El cobro manda por el negro, no por el orden. */
   f2Render = function(){ const r = _pdFic.apply(this, arguments), a = $("vCli") && $("vCli").querySelector(".mrqa"); document.body.classList.toggle("pd", PD()); if(!PD() || !a) return r;
-    const co = $("vCli").querySelector('[data-f2="cobrar"]'); if(co) co.closest(".box").after(a);
+
     const wa = a.querySelector('[data-f2="wa"]'), dv = a.querySelector('[data-f2="devol"] span'); if(wa) wa.remove(); if(dv) dv.textContent = "Devolución o garantía"; a.classList.add("pd2"); return r; };
   const _pdCob = cobRender; cobRender = function(){ if(!CB.nota || CB.multi || CB.edit) CB.neu = false; return _pdCob.apply(this, arguments); };
 }
