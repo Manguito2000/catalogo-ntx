@@ -187,6 +187,8 @@ assert len(notas) > 100, 'Holded devolvió muy pocas notas; no se toca datos.jso
 # --- Últimas compras de cada cliente (pestaña Clientes: «Repetir pedido» y «Lo que más compra»). Notas de los últimos 120 días, sin borradores.
 #   uc = {idCliente: [notas, top]}   notas = hasta 3, la más reciente primero: [número, fecha, tarifa, [[código, cantidad], ...]]
 #                                    top   = hasta 8 códigos: [código, unidades, veces que lo compró]
+#   Cada línea lleva en la tercera posición lo que el cliente pagó por unidad, en dólares del sistema (con el descuento de la línea y el de la nota): así el vendedor ve
+#   por una pieza devuelta el mismo valor que descuenta administración (dvNeto en devoluciones_apps_script.gs). En una nota BCV aún sin el ajuste se le quita el % BCV.
 #   En el paquete de cada vendedor va solo lo de su cartera, comprimido (deflate sin cabecera) y en base64, en el campo "uz":
 #   así datos.json crece poco. La app lo abre con DecompressionStream("deflate-raw"). Si falta (datos viejos), la app lo dice y sigue.
 #   Las demás notas del último año van aparte, en «uy» = {idCliente: [notas]} (25 dic 2026): con ellas el vendedor encuentra de cuál nota es una pieza devuelta. «uz» no cambia.
@@ -194,18 +196,21 @@ def compras(notas, dias=120, resto=False):
     corte, por = datetime.datetime.now().timestamp() - dias * 86400, {}
     for n in notas:
         if n.get('draft') or not n.get('docNumber') or float(n.get('date') or 0) < corte: continue
-        L = {}
+        L, pg, tf, dn = {}, {}, tarifa(n), float(n.get('discount') or 0)
+        fn = 1 - dn / 100 if dn > 0 else FBCV if tf == 'b' else 1
         for l in n.get('products') or []:
             sku, u = (l.get('sku') or '').strip(), float(l.get('units') or 0)
-            if sku and u > 0: L[sku] = L.get(sku, 0) + u
-        if L: por.setdefault(n.get('contact'), []).append([n['docNumber'], int(float(n.get('date') or 0)), tarifa(n), [[k, int(v) if v == int(v) else v] for k, v in L.items()]])
+            if sku and u > 0:
+                L[sku] = L.get(sku, 0) + u
+                pg.setdefault(sku, round(float(l.get('price') or 0) * (1 - float(l.get('discount') or 0) / 100) * fn, 4))   # la primera línea del código, como el receptor
+        if L: por.setdefault(n.get('contact'), []).append([n['docNumber'], int(float(n.get('date') or 0)), tf, [[k, int(v) if v == int(v) else v, pg[k]] for k, v in L.items()]])
     out = {}
     for cid, N in por.items():
         N.sort(key=lambda r: -r[1]); ag = {}
         if resto:
             out[cid] = N; continue
         for r in N:
-            for k, u in r[3]: x = ag.setdefault(k, [k, 0, 0]); x[1] += u; x[2] += 1
+            for k, u, _ in r[3]: x = ag.setdefault(k, [k, 0, 0]); x[1] += u; x[2] += 1
         out[cid] = [N[:3], sorted(ag.values(), key=lambda x: (-x[2], -x[1], x[0]))[:8]]
     return out
 # --- Carpeta digital de cada cliente (pestaña Clientes): los PDF de sus últimas notas (5) y presupuestos (3), de los últimos 120 días, sin borradores.

@@ -88,7 +88,10 @@ for v, w in zip(V, D['v']):
     ok(not any(l[0] in ('', 'Flete') for x in uc.values() for r in x[0] for l in r[3]), 'las líneas sin código (flete) no entran')
     if v['tag'] == 'elias':
         ok('NE9999' not in json.dumps(uc), 'los borradores no cuentan')
-        ok(uc['c1'][0][0][0] == 'NE9998' and uc['c1'][0][0][3] == [['MT2', 3]], 'una nota con el mismo código dos veces lo suma: ' + json.dumps(uc['c1'][0][0]))
+        uy = json.loads(zlib.decompress(ub(d['uy']), -15)) if 'uy' in d else {}; ya = {c: {r[0] for r in x[0]} for c, x in uc.items()}
+        ok(set(uy) <= mios and all(r[0] not in ya.get(c, ()) and ahora - r[1] <= 366 * 86400 for c, N in uy.items() for r in N), 'uy: las demás notas del último año, sin repetir las de uz: ' + str(sum(map(len, uy.values()))))
+        ok(all(len(l) == 3 and l[2] >= 0 for N in uy.values() for r in N for l in r[3]), 'uy: cada línea lleva lo que pagó')
+        ok(uc['c1'][0][0][0] == 'NE9998' and uc['c1'][0][0][3] == [['MT2', 3, 10.0]], 'una nota con el mismo código dos veces lo suma, y dice lo que pagó por unidad: ' + json.dumps(uc['c1'][0][0]))
 e, g = hoy['elias'], hoy['gabriel']
 ok(e[2][0] >= 200 and e[3][0] >= 1, 'vendido hoy de Elías incluye la nota de $200: ' + str(e[2]))
 ok(e[4][0] >= 40, 'cobrado hoy de Elías incluye el cobro de $40: ' + str(e[4]))

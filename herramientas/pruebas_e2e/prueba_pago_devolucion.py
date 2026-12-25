@@ -1,7 +1,7 @@
 """«Pago, devolución o ambos» (PD, 25 dic 2026): el vendedor trae el pago de una nota y la pieza de otra, entre por donde entre.
-Datos inventados. Corre sobre /beta/ y comprueba que la versión para todos sigue igual mientras PD esté solo en prueba.
+Datos inventados. Corre sobre la versión para todos (con --beta, la de prueba) y comprueba que se puede apagar en un teléfono.
 Enciende el servidor de nuevo antes de correrla (guarda casos en memoria)."""
-import urllib.request
+import sys, urllib.request
 from playwright.sync_api import sync_playwright
 BASE = 'http://localhost:8701/catalogo-ntx/'; COD = 'PRUEBA-AAAA-BBBB-CCCC'; fallas = []
 DAT = open(__file__.replace('prueba_pago_devolucion.py', 'prueba_pedidos_cobros.py')).read().split("DAT = '''")[1].split("'''")[0]
@@ -11,9 +11,9 @@ UC = """(() => { const a = 'a'.repeat(24), t = Math.floor(Date.now() / 1000), D 
 def ok(c, t):
     print(('   ✔ ' if c else '   ✘ ') + str(t))
     if not c: fallas.append(t)
-def abre(pw, w=402, h=760, url='beta/'):
+def abre(pw, w=402, h=760, url='beta/' if '--beta' in sys.argv else '', off=False):
     urllib.request.urlopen('http://localhost:8702/exec?a=_v2&v=1').read()
-    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); ctx.add_init_script("localStorage.setItem('ntx-bienv','1')")
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); ctx.add_init_script("localStorage.setItem('ntx-bienv','1')" + (";localStorage.setItem('ntx-pd','0')" if off else ''))
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_default_timeout(9000)
     pg.goto(BASE + url); pg.fill('#accCod', COD); pg.click('#accBtn'); pg.wait_for_selector('#grid .cd'); pg.wait_for_timeout(1300)
     pg.evaluate("CB.t0 = Date.now() + 9e9"); pg.evaluate(DAT); pg.evaluate("f2Compras()"); pg.wait_for_timeout(500); pg.evaluate(UC); pg.evaluate("pedEstados()"); pg.wait_for_timeout(500)
@@ -61,5 +61,11 @@ with sync_playwright() as pw:
     for w, h in ((320, 568), (360, 640), (430, 932)):
         b, pg, errs = abre(pw, w, h); ev = pg.evaluate; ev("document.documentElement.dataset.theme = 'dark'"); a = lambda: ev("[...document.querySelectorAll('#vCob *, #vCli *')].filter(e => e.offsetWidth && !e.closest('.mtx') && e.getBoundingClientRect().right > innerWidth + 1).length")
         toca(pg, '#navCob'); m = [a()]; ev("v2Cobros(() => { dvNota('n1', false); pdNeutra(); })"); pg.wait_for_timeout(900); m.append(a()); toca(pg, '[data-cb=devchkp]'); toca(pg, '[data-cb=devchkd]'); m.append(a()); busca(pg, 'MT3'); m.append(a()); toca(pg, '#pdL [data-cb=devadd]'); m.append(a()); ok(not any(m) and not errs, f'{w}x{h}: nada se sale de la pantalla {m}'); b.close()
-    print('PARA TODOS, SIGUE IGUAL'); b, pg, errs = abre(pw, url=''); ev = pg.evaluate; toca(pg, '#navCob'); ok(not ev("PD()") and 'Registrar una devolución' in tx(pg, '[data-dv=abre]') and pg.locator('.pdi').count() == 0, 'la versión para todos no cambia'); ok(ev("dvNotas().every(x => !/^NE39/.test(x.num))"), 'y no usa las notas viejas'); b.close()
+    print('CUÁNTO VALE LA PIEZA: lo que pagó, no la lista de hoy'); b, pg, errs = abre(pw); ev = pg.evaluate
+    V = ev('''(() => { const a = 'a'.repeat(24), t = Math.floor(Date.now() / 1000), r = S.nt.find(q => q[0] === 'n1'); F2.uc[a][0] = [["U1", t, "u", [["MT503", 1, 10]]], ["U2", t, "u", [["MT503", 1, 8.5]]], ["B1", t, "b", [["MT503", 1, 10.2]]], ["V1", t, "b", [["MT503", 1]]], ["V2", t, "u", [["MT503", 1]]]];
+      const usd = NT(r), b0 = NT(Object.assign(r.slice(), { 8:'b', 9:0 })), b15 = NT(Object.assign(r.slice(), { 8:'b', 9:15 })), b28 = NT(Object.assign(r.slice(), { 8:'b', 9:27.75 })), v = (s, n) => cbDevV({ c:'MT503', q:1, src:s }, n);
+      return { u1:v('U1', usd), u2:v('U2', usd), bu:v('B1', usd), bb:[v('B1', b0), v('B1', b15), v('B1', b28)], ub:v('U2', b15), v1:v('V1', usd), v2:v('V2', b15), lb:price('MT503', 'bcv'), lu:price('MT503', 'usd') }; })()''')
+    ok(V['u1'] == 10 and V['u2'] == 8.5, f"nota USD: sin descuento $10, con 15 % $8,50 ({V['u1']}, {V['u2']})"); ok(V['bu'] == 10.2, f"pieza de una nota BCV ($12 BCV) en una nota USD: ${V['bu']}"); ok(V['bb'] == [12, 12, 12], f"BCV en BCV: vuelve a sus dólares BCV, con el ajuste puesto o no: {V['bb']}")
+    ok(V['ub'] == 10, f"pieza USD de $8,50 en una nota BCV: ${V['ub']} BCV"); ok(abs(V['v1'] - round(V['lb'] * .85, 2)) < .011 and abs(V['v2'] - round(V['lu'] / .85, 2)) < .011, 'con datos viejos, sin lo que pagó: lista de su tarifa, convertida'); ok(not errs, 'sin errores: ' + '; '.join(errs)); b.close()
+    print('SE PUEDE APAGAR EN UN TELÉFONO'); b, pg, errs = abre(pw, off=True); ev = pg.evaluate; toca(pg, '#navCob'); ok(not ev("PD()") and 'Registrar una devolución' in tx(pg, '[data-dv=abre]') and pg.locator('.pdi').count() == 0 and not errs, 'con ntx-pd = 0 vuelve lo anterior'); b.close()
 print('RESULTADO:', 'todo bien' if not fallas else f'{len(fallas)} fallas: ' + ' | '.join(fallas))

@@ -17,6 +17,16 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 
 7. **Una forma por nivel** (24 dic 2026). Interruptor con pieza blanca = parte de la sección · campo con lupa = buscar · dibujo y nombre con rayita roja = línea (y pestaña de abajo) · pastilla que se pone negra, en la franja clara = filtro de la lista · botón lleno = acción. No usar una forma para dos cosas. En la ficha de una pieza: AGREGAR en negro, y rojo solo lo que ya está en el pedido (cantidad y barra); AVÍSAME con campana y borde fino (24 dic 2026).
 
+### Para no ir un paso atrás (25 dic 2026, pedido de Reinhard) — repasar ANTES de cambiar una pantalla y otra vez antes de enseñársela
+8. **Lo que hay que encontrar no va después de una lista que puede crecer.** Pensar la pantalla con 20 notas, no con las que hay hoy. Pasó dos veces en dos días: la devolución al final de Cobros (24 dic) y los dos botones de la ficha debajo de las notas (25 dic).
+9. **Quitar una repetición no es quitar un significado.** Antes de borrar o acortar un texto: ¿en qué otro sitio de esa misma pantalla se dice? Si en ninguno, se queda. (El 24 dic se fueron la frase de Cobros que hablaba de devoluciones, su título, y «Enviar solo el texto por WhatsApp» quedó en «WhatsApp», que ya no decía qué hacía.)
+10. **El botón dice todo lo que se puede hacer al llegar.** El vendedor muchas veces trae el pago y la pieza a la vez, y la pieza puede ser de otra nota: no obligarlo a escoger entre dos botones ni decirle que es «de esta nota» si no lo es.
+11. **La forma dice la importancia.** Rojo lleno (lo principal de la pantalla) → negro lleno (cobrar, agregar) → borde (lo demás importante) → texto subrayado (lo de vez en cuando). Dos botones con la misma forma dicen que valen lo mismo: «Cobrar» y «Repetir» no.
+12. **El cobro manda.** La devolución se encuentra fácil, pero no pesa más que cobrar.
+13. **El monto que la app le dicta al vendedor es el que va a registrar administración.** Misma cuenta en los dos lados (`cbDevV` = `dvNeto`): lo que el cliente pagó, con sus descuentos y en los dólares de esa nota. Nunca la lista de hoy.
+14. **Antes de prometer algo, mirar cuánto dato baja de verdad al teléfono.** Los datos inventados de las pruebas traían más notas que los reales.
+15. **Recorrerla como vendedor, tocando, antes de que la vea Reinhard.** Casos mínimos: solo paga · solo devuelve · paga una nota y devuelve de otra, empezando por cada una · la pieza está en varias notas, o en ninguna · cliente al día, con 1 nota y con 20 · nota con descuento, BCV y USD · teléfono de 320 y modo oscuro. Los de pago y devolución están en `prueba_pago_devolucion.py`: si aparece uno nuevo, se agrega ahí.
+
 ## Dónde vive cada cosa
 | Función | Puerta única | Enlaces que llevan ahí |
 |---|---|---|
@@ -26,8 +36,8 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 | Anular un pedido que ya no va (administración) | Admin › Pedidos › ⋯ › «Anular pedido» (`admAnula`, `?a=bacc&e=anular`) | — |
 | «Ya lo retiré» | Mis pedidos (tarjeta con «Listo» y detalle) | — |
 | «Ya salió» | Almacén › Por despachar | Admin › Hoy › Por despachar; Admin › Pedidos, en el aviso «Nota creada» |
-| Registrar un pago | Cobros › Pendientes › la nota | Clientes › «Cobrar»; detalle del pedido › «Abrir la NE… en Cobros» |
-| Registrar una devolución (también de notas cobradas) | Cobros › «Registrar una devolución» o dentro de la nota. Con PD (en prueba): «Pago, devolución o ambos», arriba en Cobros | Pedidos, al pie (con PD: dentro del pedido, «Pago, devolución o ambos»); Clientes › el cliente; `#devol` |
+| Registrar un pago | Cobros › Pendientes › la nota, o «Pago, devolución o ambos» | Clientes › «Cobrar»; Mis pedidos › el pedido › «Pago, devolución o ambos» |
+| Registrar una devolución (también de notas cobradas) | Cobros › «Pago, devolución o ambos» (arriba) o dentro de la nota | Mis pedidos › el pedido › «Pago, devolución o ambos» (o «Devolución o garantía» si ya está cobrado); Clientes › el cliente; `#devol` |
 | Llevar efectivo y piezas a la oficina | Cobros › Por entregar | — |
 | Recibos, corregir o anular un cobro, devoluciones y su decisión | Cobros › Historial | Por entregar › tocar un cobro |
 | Devolución rechazada (aviso) | Cobros › Pendientes, arriba, hasta «Entendido» | — |
@@ -97,14 +107,15 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Equipo, Tareas, Devoluciones, Cambios, Diferencias, Demanda y Por despachar cuelgan de Hoy (`secDe`): una pantalla nueva de administración cae en Hoy si no se agrega ahí.
 - Prueba: `prueba_modo.py` (colores, marco, nombres, contraste, los 19 títulos de aviso uno por uno y siete anchos).
 
-## Pago, devolución o ambos (PD, 25 dic 2026) — solo en prueba
+## Pago, devolución o ambos (PD, 25 dic 2026) — para todos
 - Por qué: el 24 dic, al quitar repeticiones, la devolución bajó al final de la lista de Cobros y se fue la frase que la explicaba. Reinhard no la encontró. Además el vendedor muchas veces trae el pago y la pieza a la vez, y la pieza puede ser de otra nota.
-- Bloque `/*PD*/` en `fuente/app.js` y `fuente/app.html`; función `PD()` (localStorage `ntx-pd` = 0 la apaga y 1 la enciende en un teléfono). Para pasarla a todos: que `PD()` devuelva `true` sin mirar `/beta/`, `armar.py` y actualizar esta tabla.
+- Bloque `/*PD*/` en `fuente/app.js` y `fuente/app.html`; función `PD()` (localStorage `ntx-pd` = 0 vuelve a lo anterior en un teléfono).
 - Se entra por la nota que PAGAN; la pieza se agrega adentro. Mismo nombre y mismo dibujo (billete y flecha) en Cobros y en el pedido. Dos botones separados («Cobrar» y «Devolución») obligaban a escoger: no volver a eso.
 - Desde esas dos entradas la nota llega sin nada marcado (`CB.neu`). Desde la lista de Cobros sigue con «Un pago». Desde la ficha, directo a la devolución.
 - «De esta nota | De otra nota» (`pdOtrasHtml`): se busca por código y salen todas las notas que llevaron la pieza. «No sé de cuál es» (`sn:2`) y la que nunca llevó (`sn:1`) viajan sin nota; antes quedaban anotadas a la nota que se pagaba.
 - `pdYa(n)`: devoluciones que ya se descuentan de la nota y aún no están en el sistema. Se restan de lo que falta, del recibo del cliente y de «cobro guardado», y no se vuelve a preguntar por la pieza.
 - Si empezó por la nota (cobrada) de la pieza: «¿Te pagó también la NE…?» pasa a esa nota con la pieza puesta (`data-pd="junto"`).
+- Valor de la pieza (`cbDevV`): lo que el cliente pagó por unidad viene en la tercera posición de cada línea de `uz` y `uy`, en dólares del sistema; se pasa a los dólares de la nota donde se descuenta (BCV ÷ su factor). Sin ese dato (nota «no sé de cuál es»), la lista de hoy, y la app dice «cerca de».
 - Datos: `uy` = las demás notas del último año (refrescar_datos.py, `compras(notas, 365, True)`), aparte de `uz` (las 3 últimas), que no cambia. `ucT(cid)` junta las dos, solo con PD. En «Últimas compras» siguen saliendo 3.
 - Ficha, por jerarquía (25 dic 2026, pedido de Reinhard: la devolución no debe quitarle protagonismo al cobro, y «Repetir» no es del mismo nivel que «Cobrar»): rojo lleno = Hacer un pedido · negro lleno = Cobrar, en cada nota · borde = Estado de cuenta y Devolución o garantía · texto subrayado = Repetir y Bajar PDF. Los dos de borde van arriba de las notas: debajo, con 20 notas por cobrar, quedarían fuera de la vista. Regla: nada que haya que encontrar va después de una lista que puede crecer.
 - Ficha: sin el botón de WhatsApp; «Enviar como texto por WhatsApp» está en la vista previa del estado de cuenta (`F2.txt`).

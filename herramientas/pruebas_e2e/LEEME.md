@@ -29,4 +29,4 @@ Debe terminar con «RESULTADO: todo bien». Córrela antes de pasar una versión
     python3 herramientas/pruebas_e2e/prueba_modo.py       # los dos modos, la puerta, los números, los 19 avisos uno por uno y siete anchos (/beta/; con --todos, la versión para todos)
 
 ## Pago, devolución o ambos (PD, 25 dic 2026)
-    python3 herramientas/pruebas_e2e/prueba_pago_devolucion.py   # paga una nota y devuelve de otra, por cada entrada; varias notas con la misma pieza, «No sé de cuál es», recibo y tres anchos (/beta/)
+    python3 herramientas/pruebas_e2e/prueba_pago_devolucion.py   # paga una nota y devuelve de otra, por cada entrada; varias notas con la misma pieza, «No sé de cuál es», recibo, valor de la pieza y tres anchos (versión para todos; con --beta, la de prueba)

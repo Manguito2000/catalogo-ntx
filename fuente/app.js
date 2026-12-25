@@ -1982,7 +1982,11 @@ const cbDevHay = () => !!CB.dev && CB.dev.l.length > 0;
 function cbDevTgt(x, n){ if(!CB.multi) return n || null; const q = cbDevMSel().find(z => z.n.id === x.mn); return q ? q.n : null; }
 function ucT(cid){ const u = F2.uc && cid ? F2.uc[cid] : null, L = u ? u[0] || [] : []; return PD() && F2.uy && F2.uy[cid] ? L.concat(F2.uy[cid]) : L; }   // notas del cliente con sus piezas: las 3 últimas (uz) y las demás del último año (uy)
 function cbDevUc(cid, num){ const u = ucT(cid); return u.find(z => z[0] === num) || null; }
-function cbDevV(x, tn){ if(!tn) return 0; const r = x.src ? cbDevUc(tn.cid, x.src) : null, tar = r ? (r[2] === "b" ? "bcv" : r[2] === "l" ? "lista" : "usd") : esB(tn) ? "bcv" : "usd", p = price(x.c, tar); return p ? r2(p * x.q) : 0; }
+function cbDevV(x, tn){ if(!tn) return 0; const r = x.src ? cbDevUc(tn.cid, x.src) : null;
+  if(PD()){   // (25 dic 2026) lo que el cliente pagó por la pieza en esa nota, en los dólares de la nota donde se descuenta: el mismo valor que pone administración. Con la lista de hoy, una nota con descuento o de otra tarifa daba otro monto
+    const l = r && (r[3] || []).find(z => z[0] === x.c), f = esB(tn) ? (tn.desc > 0 ? FDN(tn.desc) : FBCV()) : 1; if(l && l[2] > 0) return r2(l[2] * x.q / f);
+    if(r && (r[2] === "b") !== esB(tn)){ const q = price(x.c, r[2] === "b" ? "bcv" : r[2] === "l" ? "lista" : "usd"); return q ? r2(q * x.q * (r[2] === "b" ? FBCV() : 1) / f) : 0; } }
+  const tar = r ? (r[2] === "b" ? "bcv" : r[2] === "l" ? "lista" : "usd") : esB(tn) ? "bcv" : "usd", p = price(x.c, tar); return p ? r2(p * x.q) : 0; }
 function cbDevValor(n){ if(!cbDevHay()) return 0; return r2(CB.dev.l.reduce((s, x) => s + cbDevV(x, cbDevTgt(x, n)), 0)); }
 const cbDevMValor = () => CB.multi ? cbDevValor(null) : 0;
 const cbDevPorNota = id => cbDevHay() ? r2(CB.dev.l.filter(x => x.mn === id).reduce((s, x) => s + cbDevV(x, cbDevTgt(x)), 0)) : 0;
@@ -6006,7 +6010,8 @@ function dvQ(n, pag){ if(!CB.dvq || CB.dvq.n !== n.id){ const a = pag ? dvAbiert
 function dvPregunta(n, pag){
   const q = dvQ(n, pag), v = cbDevValor(n), bcv = esB(n);
   const op = (p, nd, t, s) => `<button type="button" role="radio" class="dvo" data-dv="op" data-p="${p}" data-nd="${esc(nd || "")}" aria-checked="${q.p === p && (p !== "d" || q.nd === nd)}"><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ""}</button>`;
-  const monto = m => v && esB(m) === bcv ? cbM(v, n) + " " : "";
+  const vm = m => r2(CB.dev.l.reduce((s, x) => s + cbDevV(x.src || x.sn ? x : Object.assign({}, x, { src:n.num }), m), 0));
+  const monto = m => PD() ? (vm(m) ? cbM(vm(m), m) + " " : "") : v && esB(m) === bcv ? cbM(v, n) + " " : "";
   const des = pag ? dvAbiertas(n.cid).map(x => op("d", x.n.id, "Descontar " + monto(x.n) + "de la " + x.n.num, "Está por pagar: debe " + cbM(x.saldo, x.n))).join("") : op("d", n.id, "Descontar " + monto(n) + "de esta nota");
   return `<div class="box dvp${q.p && q.p !== "d" ? " dvno" : ""}"><b>${pag ? "La nota ya está cobrada. ¿Qué espera el cliente?" : "¿Qué espera el cliente?"}</b><div class="dvos" role="radiogroup" aria-label="Qué espera el cliente">${des}${op("c", "", "Que le cambien la pieza")}${q.p === "c" ? `<label class="dvc"><span>¿Por cuál pieza? (si es otra)</span><input class="fld" id="dvOk" data-dvi="ok" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203" value="${esc(q.ok)}"></label>` : ""}${op("m", "", "Que le devuelvan el dinero")}${op("a", "", "No sé, que decida administración")}</div>
     <details class="cbref"${q.mot ? " open" : ""}><summary>Contar qué pasó (opcional)</summary><textarea class="fld" id="dvMot" data-dvi="mot" rows="2" maxlength="300" placeholder="Ej.: el motor no gira, se quemó al segundo día">${esc(q.mot)}</textarea></details></div>`;
@@ -6305,7 +6310,7 @@ if(V2){
   renderEnv = function(){ if(!S.espera) cargaEspera(); if(P2.det && !p2Todos().some(x => x.id === P2.det)) P2.det = null; pintaEnv(); };
   route = function(){
     const h = location.hash.replace("#", "");
-    if(h === "devol" && f5Ok()){ CB.ini = CB.ini || (() => dvAbre()); try{ history.replaceState(history.state, "", "#cobros"); }catch(e){ location.hash = "cobros"; return; } if(VISTA === "cobros"){ const f = CB.ini; CB.ini = null; f(); cobRender(); return; } }
+    if(h === "devol" && f5Ok()){ CB.ini = CB.ini || (() => dvAbre("")); try{ history.replaceState(history.state, "", "#cobros"); }catch(e){ location.hash = "cobros"; return; } if(VISTA === "cobros"){ const f = CB.ini; CB.ini = null; f(); cobRender(); return; } }
     const a = MV.lug, d = ({ pedido:1, enviados:1, cobros:1, admin:1, clientes:1, despachos:1 })[h] ? h : h === "devol" ? "cobros" : "catalogo";
     if(a && d !== VISTA && !MV.foto){ MV.snap[a.k] = mvSi() ? mvTarj() : []; mvFoto(); } const viejas = a && d === VISTA && mvSi() ? mvTarj() : null;
     MV.prof++; try{ ruta0(); }finally{ MV.prof--; } mvTras(a, viejas);
@@ -6613,14 +6618,15 @@ if(FQ()){
 }
 /*FIN-FQ*/
 /*PD*/
-/* ---------- «Pago, devolución o ambos» (25 dic 2026; en prueba) ----------
+/* ---------- «Pago, devolución o ambos» (25 dic 2026, para todos) ----------
    El vendedor muchas veces trae el cobro y la pieza a la vez, y la pieza puede ser de una nota distinta de la que le pagan. Reglas:
    1) Se entra por la nota que PAGAN; la pieza se agrega adentro, sea de esa nota o de otra. Un solo nombre y dibujo en Cobros y en el pedido.
    2) Desde esas dos entradas no viene nada marcado (CB.neu): primero elige. Desde la lista de Cobros sigue entrando con «Un pago».
    3) «De esta nota | De otra nota» a la vista. En «De otra nota» se busca por código y la app dice de cuál es. Si no está en ninguna, viaja sin nota (x.sn): antes quedaba anotada a la que se estaba pagando.
    4) Si la nota ya tiene una devolución en trámite, lo dice con lo que falta por cobrar y no vuelve a preguntar por la pieza (evita registrarla dos veces).
+   5) El valor de la pieza es lo que el cliente pagó por ella (cbDevV), no la lista de hoy.
    Se apaga en un teléfono con localStorage «ntx-pd» = 0. */
-function PD(){ if(PD.v === undefined){ let l = null; try{ l = localStorage.getItem("ntx-pd"); }catch(e){} PD.v = l === "0" ? false : l === "1" ? true : /^beta\//.test(window.NTX_SWU || ""); } return FQ() && PD.v && typeof f5Ok === "function" && f5Ok(); }
+function PD(){ if(PD.v === undefined){ let l = null; try{ l = localStorage.getItem("ntx-pd"); }catch(e){} PD.v = l !== "0"; } return FQ() && PD.v && typeof f5Ok === "function" && f5Ok(); }
 const pdPuente = (attr, t, s, dos) => `<button type="button" class="v2p" ${attr}>${dos ? `<i class="pdi" aria-hidden="true">${MT_ICO.ef}${V2_DEV}</i>` : V2_DEV}<span><b>${t}</b><small>${s}</small></span>${V2_SIG}</button>`;
 const pdBuscaHtml = () => `<button type="button" class="txt" data-dv="x">‹ Cobros y devoluciones</button><h2 class="bs">¿Qué nota paga?</h2><label class="rcq v2q">${V2_LUPA}<input type="search" id="dvQ" autocomplete="off" autocapitalize="characters" placeholder="Cliente, nota o código" aria-label="Buscar la nota por cliente, número o código de la pieza" value="${esc(CB.dv.q)}"></label><p class="hint"><b>¿Solo devuelve?</b> Elige la nota de la pieza, aunque esté cobrada.</p><div id="dvL">${dvLista()}</div>`;
 /* devoluciones que ya se descuentan de esta nota y todavía no están en el sistema (incluye las que esperan señal en el teléfono) */
@@ -6635,7 +6641,7 @@ function pdYaHtml(n){ if(!pdYa(n).length) return ""; const v = pdYaVal(n), r = c
 function pdYaFalta(n, dif){ const v = pdYaVal(n), q = r2(dif - v); return v && q < 0.5 ? "" : `<div class="msg cbdevq"><b>Faltan ${esc(cbM(v ? q : dif, n))}</b>${v ? ", aparte de la devolución que ya registraste" : ". Ya registraste una devolución"} (${esc(pdYaTx(n))}). No la registres otra vez.</div>`; }
 /* piezas del cliente en las demás notas: { num, t, l } */
 const pdNotas = cid => f5NotasDe(cbCliente(cid)).filter(q => q.l && q.l.length);
-function pdChip(c, k, src, m, tn, cid, sn){ const r = cbDevUc(cid, src), p = tn ? price(c, r ? (r[2] === "b" ? "bcv" : r[2] === "l" ? "lista" : "usd") : esB(tn) ? "bcv" : "usd") : 0, dn = !BY[c];
+function pdChip(c, k, src, m, tn, cid, sn){ const p = cbDevV({ c, q:1, src }, tn), dn = !BY[c];
   return `<button type="button" class="tg cbdp" data-cb="devadd" data-c="${esc(c)}" data-s="${esc(src)}" data-m="${esc(m)}"${sn ? ` data-sn="${sn}"` : ""} aria-pressed="false"${dn ? " disabled" : ""}><b>${sn === 2 ? "No sé de cuál es" : esc(c)}</b><small>${sn === 2 ? "administración la ubica" : sn ? "sin nota" : "llevó " + esc(k)}${p ? " · " + esc(cbM(p, tn)) + " c/u" : ""}</small></button>`; }
 function pdOtrasHtml(n, notas, multi){
   const d = CB.dev, q = norm(d.bq || "").trim(), cid = n.cid, m = multi ? "" : n.id, tn = multi ? null : n, ya = (c, s) => d.l.some(x => x.c === c && x.src === s), es = num => notas.some(z => z.num === num);
@@ -6660,7 +6666,7 @@ function pdOtrasHtml(n, notas, multi){
     else { con.forEach(q => { const L = cbDevUc(n.cid, q.num)[3].filter(l => !ya(l[0], q.num)); if(L.length) h += `${notas.length > 1 ? `<p class="pdnt"><b class="num">${esc(q.num)}</b></p>` : ""}<div class="f5pr">${L.map(l => pdChip(l[0], l[1], q.num, q.id, q, n.cid)).join("")}</div>`; });
       if(sin.length === 1) h += `<p class="hint">No tengo la lista de piezas de la ${esc(sin[0].num || "nota")}. Escribe el código:</p><div class="f5add cbdtyp"><input class="fld" id="cbDevCod" list="f5cd" autocomplete="off" autocapitalize="characters" placeholder="Código, ej. MT1203"><button type="button" class="ghost" data-cb="devtyp" data-s="${esc(sin[0].num)}" data-m="${esc(sin[0].id)}">Agregar</button></div>${d.err ? `<p class="cbe">${esc(d.err)}</p>` : ""}`;
       else if(sin.length) h += `<p class="hint">No tengo la lista de piezas de ${esc(sin.map(q => q.num).join(" ni de "))}. Búscala en «De otra nota».</p>`; } }
-    const tt = w.querySelector(".cbdv"), sx = cbSaldoNota(), dvv = cbDevValor(n); if(tt && dvv && sx && sx.saldo >= 0.01) tt.insertAdjacentHTML("beforeend", `<br>Al cliente le falta pagar <b class="num">${esc(cbM(Math.max(0, r2(sx.saldo - dvv - (multi ? 0 : pdYaVal(n)))), n))}</b>`);
+    const tt = w.querySelector(".cbdv"), sx = cbSaldoNota(), dvv = cbDevValor(n); const apx = d.l.some(x => x.sn); if(tt && dvv && sx && sx.saldo >= 0.01) tt.insertAdjacentHTML("beforeend", `<br>Al cliente le falta pagar ${apx ? "cerca de " : ""}<b class="num">${esc(cbM(Math.max(0, r2(sx.saldo - dvv - (multi ? 0 : pdYaVal(n)))), n))}</b>${apx ? `<small class="pdapx">Sin saber de qué nota es, el valor es el de la lista de hoy. Administración fija el definitivo.</small>` : ""}`);
     const a = w.querySelector(".cbdls") || w.querySelector(".h"); a.insertAdjacentHTML("afterend", `<div class="pdp">${h}</div>`);
     return t.innerHTML; };
   const _pdPend = cbPendHtml;
@@ -6672,7 +6678,7 @@ function pdOtrasHtml(n, notas, multi){
     if(b) b.closest(".box").remove(); else if(!paga) return h; const q = document.createElement("div"); q.innerHTML = nh; t.content.append(q.firstChild); return t.innerHTML; };
   const _pdNota = dvNota, _pdAbre = dvAbre, _pdPreg = dvPregunta;
   dvNota = function(){ CB.neu = false; return _pdNota.apply(this, arguments); };
-  dvAbre = function(q){ const r = _pdAbre.apply(this, arguments); if(CB.dv) CB.dv.amb = !q; return r; };
+  dvAbre = function(q){ const r = _pdAbre.apply(this, arguments); if(CB.dv) CB.dv.amb = q == null; return r; };
   const _pdElige = dvElige;
   dvElige = function(){ const amb = PD() && CB.dv && CB.dv.amb; _pdElige.apply(this, arguments); if(amb && CB.nota) pdNeutra(); };
   /* empezó por la nota de la pieza, pero también trae el pago de la otra: se pasa a esa con la pieza ya puesta */
