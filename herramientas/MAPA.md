@@ -120,3 +120,8 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Ficha, por jerarquía (25 dic 2026, pedido de Reinhard: la devolución no debe quitarle protagonismo al cobro, y «Repetir» no es del mismo nivel que «Cobrar»): rojo lleno = Hacer un pedido · negro lleno = Cobrar, en cada nota · borde = Estado de cuenta y Devolución o garantía · texto subrayado = Repetir y Bajar PDF. Los dos de borde van arriba de las notas: debajo, con 20 notas por cobrar, quedarían fuera de la vista. Regla: nada que haya que encontrar va después de una lista que puede crecer.
 - Ficha: sin el botón de WhatsApp; «Enviar como texto por WhatsApp» está en la vista previa del estado de cuenta (`F2.txt`).
 - Prueba: `prueba_pago_devolucion.py`.
+
+## Tareas: «Que adjunte fotos» (29 dic 2026) — solo en prueba
+- Admin › Tareas de Emerson: casilla + códigos + nombres de las fotos (`data-tafo`, `taItems`). Arma las mismas líneas `CÓDIGO | fotos | resultados` que ya entendía el receptor: Apps Script no cambia. El formato de barras quedó en «Pedir un resultado a elegir».
+- Por qué: «Tomar foto RN11» se guardó sin artículos y a Emerson no le salió el botón. Si el título o la nota dicen «foto» y no se pidió ninguna, la casilla se activa y avisa antes de guardar.
+- Prueba: `prueba_tarea_fotos.py` (/beta/; con --todos, la versión para todos).

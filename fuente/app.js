@@ -4991,7 +4991,7 @@ document.addEventListener("click", async e => {
   FA.busy = false; FA.conf = false; if(ok){ await bt.ok(); f4DesRender(); }
 });
 /* ---------- Tareas del día y conteo (16 dic 2026): pantallas del almacén y de administración. Todo sale de hojas; no llama a Holded ---------- */
-const TA = { marca:{}, difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"" }, abre:{}, prev:{}, fx:null, sube:"", tmsg:"" };
+const TA = { marca:{}, difs:null, add:"", mo:{}, d:null, vista:"", num:{}, msg:"", busy:false, nueva:{ ti:"", no:"", dia:"", it:"", fo:false, fa:"", fn:"" }, abre:{}, prev:{}, fx:null, sube:"", tmsg:"" };
 const taSrv = () => (a, ex) => S.adm ? admSrv(a, ex) : cbSrv(a, ex);
 async function taCarga(){
   try{ const [r, c] = await Promise.all([taSrv()("f4tars"), taSrv()("f4conts")]);
@@ -5026,6 +5026,13 @@ function taRespHtml(t, adm){
     return `<div class="ta2i${x.ok ? " fin" : ""}"><div class="h"><b class="bs">${esc(x.c)}</b><span class="st ${x.ok ? "ok" : "no"}">${x.ok ? "Listo" : "Falta"}</span></div>${desc ? `<p class="hint">${esc(desc)}</p>` : ""}${fotos}${res}${cm}</div>`; }).join("");
   return `<div class="box ta2">${cab}<div class="ta2b">${TA.tmsg === t.id ? `<div class="msg" role="status">Vista de prueba: aquí no se abre la cámara ni se guarda nada. Emerson sí la verá en su teléfono.</div>` : ""}${t.no ? `<p class="hint">${esc(t.no)}</p>` : ""}${cuerpo}${!adm && fin ? `<p class="hint">Terminaste esta tarea. Reinhard ya fue avisado. ¡Gracias!</p>` : ""}</div></div>`;
 }
+/* «Que adjunte fotos» (29 dic 2026): arma las líneas de artículos que ya entiende el receptor (CÓDIGO | fotos | resultados).
+   Antes solo se podía con el formato de barras, y una tarea «Tomar foto…» salía sin botón para subirla */
+function taItems(t){
+  const lim = (v, n) => String(v || "").replace(/\|/g, " ").split(/[,;\n]/).map(x => x.replace(/\s+/g, " ").trim().slice(0, n)).filter(Boolean), otras = String(t.it || "").trim(); if(!t.fo) return otras;
+  const cod = lim(t.fa, 60).map(c => BY[c] ? c : BY[c.toUpperCase()] ? c.toUpperCase() : c), fo = lim(t.fn, 40).slice(0, 6);
+  return (cod.length ? cod : ["Fotos"]).map(c => c + " | " + (fo.length ? fo : ["General"]).join(", ")).concat(otras ? [otras] : []).join("\n");
+}
 async function taFotoSube(file){
   const fx = TA.fx; TA.fx = null; if(!fx || !file) return; const k = fx.id + "|" + fx.i + "|" + fx.s;
   TA.sube = k; TA.msg = ""; f4DesRender();
@@ -5037,6 +5044,7 @@ async function taFotoSube(file){
   }catch(e){ TA.msg = (e && e.message && !/fetch|JSON|network/i.test(e.message)) ? e.message : "Sin conexión: la foto no se subió. Inténtalo con señal."; }
   TA.sube = ""; await taCarga(); f4DesRender();
 }
+document.addEventListener("change", e => { if(e.target && e.target.matches && e.target.matches("[data-tafo]")){ const t = TA.nueva; t.fo = e.target.checked; t.sinfo = !t.fo; t.avi = false; admRender(); } });
 document.addEventListener("change", e => { if(e.target && e.target.id === "taFile"){ const f = e.target.files && e.target.files[0]; e.target.value = ""; taFotoSube(f); } });
 document.addEventListener("focusout", async e => { const i = e.target.closest && e.target.closest("[data-tacm]"); if(!i || S.adm && VISTA !== "admin") return; const [id, ix] = i.dataset.tacm.split("|");
   const t = TA.d && (TA.d.libres || []).find(x => x.id === id); if(!t || !t.it || (t.it[ix] || {}).cm === i.value.trim()) return;
@@ -5137,8 +5145,9 @@ document.addEventListener("click", async e => {
   if(k === "fija"){ TA.busy = true; const bt = btOcupa(b, "Guardando…", "Listo");
     try{ const r = await admSrv("f4tarfija", { on: TA.d && TA.d.fija.on ? 0 : 1 }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo guardar."); }catch(_){ bt.mal("Sin conexión."); }
     TA.busy = false; admRender(); return; }
-  if(k === "nueva"){ const t = TA.nueva; if(!t.ti.trim()){ TA.msg = "Escribe la tarea."; admRender(); return; } TA.busy = true; const bt = btOcupa(b, "Agregando…", "Agregada");
-    try{ const r = await admSrv("f4tarnew", { ti:t.ti, no:t.no, dia:t.dia, it:t.it }); if(r && r.estado === "ok"){ TA.nueva = { ti:"", no:"", dia:"", it:"" }; TA.msg = ""; await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo agregar."); }catch(_){ bt.mal("Sin conexión."); }
+  if(k === "nueva"){ const t = TA.nueva; if(!t.ti.trim()){ TA.msg = "Escribe la tarea."; admRender(); return; }
+    if(!t.fo && !t.sinfo && !t.it.trim() && /\bfotos?\b/i.test(t.ti + " " + t.no)){ t.fo = true; t.avi = true; admRender(); return; } TA.busy = true; const bt = btOcupa(b, "Agregando…", "Agregada");
+    try{ const r = await admSrv("f4tarnew", { ti:t.ti, no:t.no, dia:t.dia, it:taItems(t) }); if(r && r.estado === "ok"){ TA.nueva = { ti:"", no:"", dia:"", it:"", fo:false, fa:"", fn:"" }; TA.msg = ""; await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo agregar."); }catch(_){ bt.mal("Sin conexión."); }
     TA.busy = false; admRender(); return; }
   if(k === "quita"){ if(!f3Sure(b, "Toca otra vez: la quita")) return; TA.busy = true; const bt = btOcupa(b, "Quitando…", "Quitada");
     try{ const r = await admSrv("f4tarx", { id:b.dataset.id }); if(r && r.estado === "ok"){ await taCarga(); await bt.ok(); } else bt.mal((r && r.msg) || "No se pudo quitar."); }catch(_){ bt.mal("Sin conexión."); }
@@ -5148,7 +5157,9 @@ function taAdmHtml(){
   const d = TA.d; let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button><h2 class="bs">Tareas de Emerson</h2><button class="ghost" data-f4="emer" style="justify-self:start">Ver la app como Emerson</button>`;
   if(!d) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
   h += (TA.msg ? `<div class="msg">${esc(TA.msg)}</div>` : "") + `<div class="box faq"><div><b>Archivar las notas cobradas</b><p class="hint">Tarea fija, solo informativa: él la marca cuando lo hizo. ${d.fija.on ? (d.fija.hecha ? "Hoy: hecha." : "Hoy: pendiente.") : "Ahora está apagada."}</p></div><button class="${d.fija.on ? "ghost" : "send"}" data-ta="fija">${d.fija.on ? "Apagar" : "Activar"}</button></div>`;
-  h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><div class="f"><textarea class="fld" data-tanew="it" rows="3" placeholder="Artículos con respuesta (opcional). Una línea por artículo:&#10;RT09 | Cuerpo, Pines&#10;RN11 | | Se abre, Sigue en 0" aria-label="Artículos con respuesta">${esc(TA.nueva.it)}</textarea></div><p class="hint">Cada línea: CÓDIGO | fotos que debe subir (separadas por coma) | resultados entre los que elige. Si hay artículos, Emerson responde dentro de la tarea y se marca sola al terminar.</p><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
+  h += `<h2 class="bs" style="margin-top:14px">Tareas libres</h2><div class="box"><div class="f"><input class="fld" data-tanew="ti" placeholder="Qué tiene que hacer" value="${esc(TA.nueva.ti)}" aria-label="Tarea"></div><div class="f"><input class="fld" data-tanew="no" placeholder="Nota (opcional)" value="${esc(TA.nueva.no)}" aria-label="Nota"></div><label class="faq tck"><input type="checkbox" data-tafo${TA.nueva.fo ? " checked" : ""}><div><b>Que adjunte fotos</b><p class="hint">Le sale un botón para subir cada foto dentro de la tarea.</p></div></label>`
+    + (TA.nueva.fo ? `${TA.nueva.avi ? `<div class="msg" role="status">La tarea habla de una foto, así que activé «Que adjunte fotos». Revísalo y toca AGREGAR. Si no hace falta, quita la marca.</div>` : ""}<div class="f"><input class="fld" data-tanew="fa" placeholder="Códigos, separados por coma (opcional)" value="${esc(TA.nueva.fa)}" aria-label="Códigos de los artículos"></div><div class="f"><input class="fld" data-tanew="fn" placeholder="Qué fotos: Frente, Patas" value="${esc(TA.nueva.fn)}" aria-label="Qué fotos"></div><p class="hint">Una foto por cada nombre. Si no escribes ninguno, pide una sola.</p>` : "")
+    + `<details class="tadet"${TA.nueva.it ? " open" : ""}><summary>Pedir un resultado a elegir</summary><div class="f"><textarea class="fld" data-tanew="it" rows="3" placeholder="Una línea por artículo:&#10;RT09 | Cuerpo, Pines&#10;RN11 | | Se abre, Sigue en 0" aria-label="Artículos con respuesta">${esc(TA.nueva.it)}</textarea></div><p class="hint">Cada línea: CÓDIGO | fotos que debe subir (separadas por coma) | resultados entre los que elige. Si hay artículos, Emerson responde dentro de la tarea y se marca sola al terminar.</p></details><div class="f"><input class="fld" type="date" data-tanew="dia" value="${esc(TA.nueva.dia)}" aria-label="Día (opcional)"><button class="send" data-ta="nueva">AGREGAR</button></div><p class="hint">Si no eliges día, aparece hoy y se queda hasta que la marque como hecha.</p></div>`;
   const l = d.libres || []; h += l.length ? l.map(t => t.it ? taRespHtml(t, true) + `<button class="txt" data-ta="quita" data-id="${esc(t.id)}" style="justify-self:end">Quitar</button>` : `<div class="box faq"><div><b>${esc(t.ti)}</b><p class="hint">${t.hecha ? "Hecha hoy" : "Pendiente"}${t.para ? " · para " + esc(t.para) : ""}${t.no ? " · " + esc(t.no) : ""}</p></div><button class="txt" data-ta="quita" data-id="${esc(t.id)}">Quitar</button></div>`).join("") : `<div class="box"><p class="hint">No hay tareas libres abiertas.</p></div>`;
   h += `<h2 class="bs" style="margin-top:14px">Artículos para contar</h2>`; const cn = d.conteo, hh = d.hechos || {}, np = taPend().length;
   if(d.v >= 2) h += `<div class="box"><p class="hint">Agrega los que quieras que verifique (varios separados por coma), o pide 5 sugeridos: los que más se venden o ya quedan pocos.</p><div class="f"><input class="fld" id="taAdd" value="${esc(TA.add)}" placeholder="MT608, C154A" autocapitalize="characters" autocomplete="off" aria-label="Códigos para contar"><button class="send" data-ta="cadd">AGREGAR</button></div><button class="ghost" data-ta="cauto" style="margin-top:8px">+ 5 sugeridos</button></div><button class="ghost" data-ta="difs">Inventario contado${np ? " · " + np + " por resolver" : ""}</button>`;
