@@ -36,6 +36,7 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 | Anular un pedido que ya no va (administración) | Admin › Pedidos › ⋯ › «Anular pedido» (`admAnula`, `?a=bacc&e=anular`) | — |
 | «Ya lo retiré» | Mis pedidos (tarjeta con «Listo» y detalle) | — |
 | «Ya salió» | Almacén › Por despachar | Admin › Hoy › Por despachar; Admin › Pedidos, en el aviso «Nota creada» |
+| Deshacer «Ya salió» (almacén y administración, `?a=f4despno`, 30 dic 2026) | Por despachar: barra «Deshacer» 30 s al marcar; después, «Salieron hace poco» › la nota › «NO HA SALIDO». Lo que confirmó el vendedor («Ya lo retiré») solo lo deshace administración | — |
 | Registrar un pago | Cobros › Pendientes › la nota, o «Pago, devolución o ambos» | Clientes › «Cobrar»; Mis pedidos › el pedido › «Pago, devolución o ambos» |
 | Registrar una devolución (también de notas cobradas) | Cobros › «Pago, devolución o ambos» (arriba) o dentro de la nota | Mis pedidos › el pedido › «Pago, devolución o ambos» (o «Devolución o garantía» si ya está cobrado); Clientes › el cliente; `#devol` |
 | Llevar efectivo y piezas a la oficina | Cobros › Por entregar | — |

@@ -1,5 +1,5 @@
 // FASE 4 del portal de ventas NTX (operación). Archivo aparte dentro del mismo proyecto de Apps Script del receptor
-var VER_fase4 = "ddb3b060";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_fase4 = "0be617a2";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, cfgPortal, pdHoja, pdFilas, pdPon, pdFila, pdProductos, pdGet, pdSeguro, pdSku, fecha).
 // No escribe en Holded: todo queda en la hoja de control.
 //
@@ -26,6 +26,7 @@ var VER_fase4 = "ddb3b060";   // sello de versión: lo pone herramientas/sellos.
 //   Del almacén (vendedor cuyo tag esté en config.json › almacen) o de administración:
 //     ?a=f4desps                                        cola: por despachar y las que salieron en los últimos 10 días
 //     ?a=f4despok&id=<nota>&n=<quién retira, opcional>  marca que la mercancía salió
+//     ?a=f4despno&id=<nota>                             deshacer «Salió» (30 dic 2026): la nota vuelve a «por despachar»
 //   Administración:
 //     ?a=f4despadd&num=<NE####>                         agrega una nota de Holded a la cola (por su número)
 //     ?a=f4despx&id=<nota>                              la saca de la cola (agregada por error)
@@ -46,9 +47,9 @@ function f4Ruta(q) {
     var al = cfgPortal().almacen; if (!adm && Array.isArray(al) && al.map(f4Tag).indexOf(f4Tag(tg)) >= 0) return json({ estado: "no", msg: "Esto no es del almacén" });
     return json(pdSeguro(function () { return f4Pdf(q, tg, adm); }));
   }
-  if (a === "f4desps" || a === "f4despok") {
+  if (a === "f4desps" || a === "f4despok" || a === "f4despno") {
     var quien = f4Quien(q); if (!quien) return json({ estado: "no", msg: "No autorizado" });
-    return json(pdSeguro(function () { if (a === "f4desps") { f4DespSinc(); return f4DespLista(); } return f4DespSale(q, quien); }));
+    return json(pdSeguro(function () { if (a === "f4desps") { f4DespSinc(); return f4DespLista(); } return a === "f4despno" ? f4DespNoSale(q, quien) : f4DespSale(q, quien); }));
   }
   if (a === "f4listos") {   // los pedidos listos para retirar de ESTE vendedor (administración ve todos)
     var adm2 = String(q.k || "") === ADMIN, tg2 = adm2 ? "admin" : vendedorDe(q); if (!tg2) return json({ estado: "no", msg: "No autorizado" });
@@ -253,6 +254,22 @@ function f4DespSale(q, quien) {
     if (String(f.Estado) === "por despachar") {
       var ts = f4Ahora();
       pdPon(h, F4_DESP, f.fila, { "Estado": "salió", "Salió": fecha(new Date(ts * 1000).toISOString()), "Retira": String(q.n || "").slice(0, 80), tss: ts, quien: quien === "admin" ? "administración" : f4Nombre(quien) });
+    }
+    return f4DespLista();
+  } finally { lock.releaseLock(); }
+}
+/* Deshacer «Salió» (30 dic 2026, NE4347: el almacén marcó una nota que seguía allí). Vuelve a «por despachar» y conserva «lista para retirar».
+   El almacén deshace lo que marcó él o administración, pero no lo que confirmó el vendedor con «Ya lo retiré»: eso solo administración.
+   Vale mientras la nota se ve en «Salieron hace poco» (10 días). Solo hojas: no llama a Holded. */
+function f4DespNoSale(q, quien) {
+  var id = f4Id(q.id), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var h = pdHoja("Despachos", F4_DESP), f = pdFilas(h, F4_DESP).filter(function (x) { return String(x.id) === id; })[0];
+    if (!f) return { estado: "error", msg: "Nota no encontrada en la cola" };
+    if (String(f.Estado) !== "por despachar") {
+      if (quien !== "admin" && String(f.quien).slice(-F4_AL_RETIRAR.length) === F4_AL_RETIRAR) return { estado: "error", msg: "El vendedor confirmó que la retiró. Si no es así, avísale a Reinhard." };
+      if (f4Ahora() - Number(f.tss) > 10 * 86400) return { estado: "error", msg: "Salió hace más de 10 días: ya no se puede deshacer desde aquí." };
+      pdPon(h, F4_DESP, f.fila, { "Estado": "por despachar", "Salió": "", "Retira": "", tss: "", quien: "" }); pdMisBorra(f4Tag(f.tag));
     }
     return f4DespLista();
   } finally { lock.releaseLock(); }
@@ -668,12 +685,17 @@ function f4DespListo(q, quien) {
     pdPon(h, F4_DESP, f.fila, { "listo": m ? (antes || f4Ahora()) : "" });
     if (m && !antes) nota = f;
   } finally { lock.releaseLock(); }
-  if (nota) { try { aviso = f4AvisaListo(nota); } catch (e) { Logger.log("aviso listo para retirar: " + (e && e.message || e)); } }
+  if (nota) { try { aviso = f4AvisaListo(nota, quien); } catch (e) { Logger.log("aviso listo para retirar: " + (e && e.message || e)); } }
   var r = f4DespLista(); r.avisados = aviso; return r;
 }
 // Aviso al teléfono del vendedor de la nota (solo a él). avEnviaEquipo manda a todos menos a las etiquetas que se le excluyen: se excluyen todas las demás.
-function f4AvisaListo(f) {
+// (29 dic 2026, NE4347) Las notas de Reinhard (etiqueta rm) van por los avisos de administración: su teléfono está suscrito ahí, no como vendedor. Si la marcó él mismo, no se avisa.
+function f4AvisaListo(f, quien) {
   var tag = f4Tag(f.tag); if (!tag) return 0;
+  if (tag === "rm") {
+    if (quien === "admin") return 0;
+    avEmite([{ ti: "Tu pedido está listo para retirar", tx: String(f.Nota) + " · " + String(f.Cliente).slice(0, 60) }]); return avSubs().length ? 1 : 0;
+  }
   var otras = Object.keys(VENDEDORES).filter(function (k) { return f4Tag(k) !== tag; });
   var av = [{ n: 1, t: f4Ahora(), ir: "", id: "lis-" + String(f.id).slice(0, 40), ti: "Tu pedido está listo para retirar", tx: String(f.Nota) + " · " + String(f.Cliente).slice(0, 60) }];
   return avEnviaEquipo(av, otras).llego;

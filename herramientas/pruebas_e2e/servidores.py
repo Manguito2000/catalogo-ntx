@@ -128,6 +128,10 @@ class Mock(http.server.BaseHTTPRequestHandler):
             for d in F4['desp']:
                 if d['id'] == q.get('id') and d['est'] == 'por despachar': d.update({'est': 'salió', 'ts': int(time.time()), 'ret': q.get('n', ''), 'quien': 'prueba'})
             r = {'estado': 'ok', 'desp': F4['desp']}
+        elif a == 'f4despno':
+            for d in F4['desp']:
+                if d['id'] == q.get('id'): d.update({'est': 'por despachar', 'ts': 0, 'ret': '', 'quien': ''})
+            r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despx': F4['desp'] = [d for d in F4['desp'] if d['id'] != q.get('id')]; r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'f4despadd': F4['desp'].append({'id': 'x' + q['num'], 'num': q['num'], 'cli': 'CLIENTE MANUAL', 'ven': '', 'tag': '', 'l': __import__('json').loads(q['lj']) if 'lj' in q else [['EV1500', 1]], 'tot': 50, 'est': 'por despachar', 't': int(time.time()), 'ts': 0, 'ret': '', 'quien': ''}); r = {'estado': 'ok', 'desp': F4['desp']}
         elif a == 'dvnueva':

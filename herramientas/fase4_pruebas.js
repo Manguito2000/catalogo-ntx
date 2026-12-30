@@ -30,6 +30,19 @@ console.log("f4DespSinc: todo bien");
  A.equal(C.f4Retira({num:"NE99"},"v1").estado,"error");A.equal(filas.length,3);
  const l=C.f4Listos("v1");A.equal(l.estado,"ok");A.ok(l.sal.NE12>=t);A.ok(!("NE11" in l.sal));
  console.log("f4Retira: todo bien"); }
+// Deshacer «Salió» (30 dic 2026) y aviso de «lista» para las notas de Reinhard (29 dic 2026)
+{ const t=Math.floor(Date.now()/1000);let borra="",emi=[],equipo=0;C.pdMisBorra=x=>{borra=x};C.VENDEDORES={rm:{},v1:{}};C.avEmite=l=>emi.push(...l);C.avSubs=()=>[1];C.avEnviaEquipo=()=>{equipo++;return{llego:1}};C.pdHoja=()=>({getRange:()=>({getValue:()=>"x",setValue(){}})});
+ filas=[{id:"a",Nota:"NE1",Estado:"por despachar",tag:"v1",listo:7,"Líneas":"[]",ts:t}];
+ C.f4DespSale({id:"a",n:"Pedro"},"v1");A.equal(filas[0].Estado,"salió");
+ let r=C.f4DespNoSale({id:"a"},"v1");A.equal(r.estado,"ok");A.equal(r.desp[0].est,"por despachar");A.equal(filas[0].listo,7);A.equal(filas[0].tss,"");A.equal(filas[0].Retira,"");A.equal(filas[0].quien,"");A.equal(borra,"v1");
+ A.equal(C.f4DespNoSale({id:"a"},"v1").estado,"ok","repetirlo no daña nada");A.equal(C.f4DespNoSale({id:"z"},"v1").estado,"error");
+ C.f4DespSale({id:"a"},"admin");A.equal(C.f4DespNoSale({id:"a"},"v1").estado,"ok","lo de administración también");
+ Object.assign(filas[0],{Estado:"salió",tss:t,quien:"Vendedor Uno (al retirar)"});A.equal(C.f4DespNoSale({id:"a"},"v1").estado,"error");A.equal(filas[0].Estado,"salió");A.equal(C.f4DespNoSale({id:"a"},"admin").estado,"ok");
+ Object.assign(filas[0],{Estado:"salió",tss:t-11*86400,quien:"x"});A.equal(C.f4DespNoSale({id:"a"},"admin").estado,"error");
+ filas=[{id:"r",Nota:"NE2",Cliente:"ONICE",Estado:"por despachar",tag:"rm","Líneas":"[]",ts:t},{id:"s",Nota:"NE3",Estado:"por despachar",tag:"rm","Líneas":"[]",ts:t},{id:"u",Nota:"NE4",Estado:"por despachar",tag:"v1","Líneas":"[]",ts:t}];
+ A.equal(C.f4DespListo({id:"r"},"v1").avisados,1);A.equal(emi.length,1);A.equal(emi[0].tx,"NE2 · ONICE");C.f4DespListo({id:"s"},"admin");A.equal(emi.length,1,"si la marcó él, no se avisa");
+ C.f4DespListo({id:"u"},"v1");A.equal(equipo,1);A.equal(emi.length,1);
+ console.log("deshacer «Salió» y aviso a Reinhard: todo bien"); }
 // Notas creadas fuera del portal (24 dic 2026, NE4347): entran solas a «Por despachar», una sola vez, sin llamadas de más
 { const D=vm.createContext({console,Logger:{log(){}},ADMIN:"adm",VENDEDORES:{rm:{nombre:"Reinhard"},gabriel:{nombre:"Gabriel"}},fecha:x=>x,Utilities:{formatDate:()=>"4 12 00"},MailApp:{sendEmail(){}}});
  for(const f of ["pedidos","fase4"]) vm.runInContext(fs.readFileSync(__dirname+"/"+f+"_apps_script.gs","utf8"),D);
