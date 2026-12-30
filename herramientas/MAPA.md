@@ -126,3 +126,6 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Admin › Tareas de Emerson: casilla + códigos + nombres de las fotos (`data-tafo`, `taItems`). Arma las mismas líneas `CÓDIGO | fotos | resultados` que ya entendía el receptor: Apps Script no cambia. El formato de barras quedó en «Pedir un resultado a elegir».
 - Por qué: «Tomar foto RN11» se guardó sin artículos y a Emerson no le salió el botón. Si el título o la nota dicen «foto» y no se pidió ninguna, la casilla se activa y avisa antes de guardar.
 - Prueba: `prueba_tarea_fotos.py` (/beta/; con --todos, la versión para todos).
+
+## Publicar un catálogo cuando hay algo solo en prueba (30 dic 2026)
+`publicar_catalogo.py` arma también la versión para todos desde `fuente/`. Si `fuente/app.js` tiene cambios que todavía son solo de /beta/ (compararlo antes con `app/app.js`), saldrían para todos. En ese caso: copiar el repositorio a otra carpeta, poner allí `app/app.js`, `app/app.html` y `sw.js` como `fuente/`, publicar en esa copia y traer de vuelta `index.html`, `app/` y `sw.js`. Así se publicó Electroventiladores.
