@@ -50,7 +50,7 @@ function mundo(opts = {}) {
       return { getResponseCode: () => cod, getContentText: () => JSON.stringify(out) };
     } },
   };
-  vm.createContext(ctx); vm.runInContext(GS, ctx);
+  ctx.f3V2 = require("./holded_v2.js")(H, typeof opts === "undefined" ? {} : opts); vm.createContext(ctx); vm.runInContext(GS, ctx);
   sh.v.push(ctx.COB_COLS.slice());
   return { H, ctx, sh, hojas };
 }
@@ -189,12 +189,15 @@ const ult = n => n.products[n.products.length - 1];
   const W2 = mundo(); W2.H.notas[N1] = nota(N1, "NE4268", menosHabiles(1), 195);
   const b = W2.ctx.cobranzas({ a: "cobro", ...V, k: "ADM", x: x({ id: "uid-00000021", n: N1, ef: 190, ab: 190, aj: "1" }) });
   si("13 >3 registrado", b.reg.ok); eq("13 >3 quedan", W2.H.notas[N1].paymentsPending, 5); si("13 aviso", /pasa de \$3/.test(b.reg.aviso)); eq("13 sin PUT ni cuenta", [W2.H.puts.length, W2.H.pays.length], [0, 1]); }
-// 13b) (30 dic 2026, NE4292) un producto cambió de precio en la tarifa: el pago entra igual y la nota no se toca
-{ const mk = (monto, n) => { const W = mundo({ precioHoy: { p2: 2.5 } }), nt = nota(N1, "NE4292", hoyCcs, 979.8, { paymentsTotal: 660, paymentsPending: 319.8 });
-    nt.products[1].price = 2.19; W.H.notas[N1] = nt; W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-000013b" + n, n: N1, us: monto, ab: monto }) });
+// 13b) (30 dic 2026, NE4292) un producto tiene hoy otro precio en la tarifa: se cuadra igual y los precios de la nota no se tocan
+{ const mk = (monto, n, o) => { const W = mundo(Object.assign({ precioHoy: { p2: 2.5 } }, o)), nt = nota(N1, "NE4292", hoyCcs, 979.8, { subtotal: 979.8, paymentsTotal: 660, paymentsPending: 319.8, paymentsDetail: [{ id: "viejo", amount: 660, date: 1797548400, bankId: "x" }] });
+    nt.products = [Object.assign({}, nt.products[0], { price: 977.61 }), Object.assign({}, nt.products[1], { price: 2.19 })]; W.H.notas[N1] = nt; W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-000013b" + n, n: N1, us: monto, ab: monto }) });
     return [W, W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-000013b" + n, aj: "1" }).reg]; };
-  let [W, g] = mk(319.88, 1); si("13b de más: registrado " + JSON.stringify(g), g && g.ok); eq("13b un pago completo, sin tocar la nota", [W.H.pays.map(p => p.amount), W.H.puts.length, W.H.notas[N1].total], [[319.88], 0, 979.8]); si("13b lo dice", /registrado completo.*\$0,08 pagados de más/.test(g.aviso));
-  [W, g] = mk(319.6, 2); si("13b de menos: registrado", g && g.ok); eq("13b de menos sin tocar la nota", [W.H.pays.length, W.H.puts.length, W.H.notas[N1].paymentsPending], [1, 0, 0.2]); si("13b dice lo pendiente", /\$0,20 pendientes/.test(g.aviso)); }
+  let [W, g] = mk(319.88, 1); si("13b de más " + JSON.stringify(g), g && g.ok && !g.aviso); eq("13b cuadrada", [W.H.pays.map(p => p.amount), W.H.notas[N1].total, W.H.notas[N1].paymentsPending], [[319.88], 979.88, 0]);
+  eq("13b precios fijos", W.H.notas[N1].products.map(l => l.price), [977.61, 2.19, 0.08]);
+  eq("13b fecha del pago viejo en segundos aunque venga en texto", [typeof W.H.notas[N1].paymentsDetail[0].date, W.ctx.holded("documents/invoice/" + N1).paymentsDetail[0].date], ["string", 1797548400]);
+  [W, g] = mk(319.6, 2); eq("13b de menos", [g.ok, W.H.notas[N1].total, W.H.notas[N1].paymentsPending, W.H.notas[N1].products[1].price], [true, 979.6, 0, 2.19]);
+  [W, g] = mk(319.88, 3, { v2Falla: true }); eq("13b si Holded no deja editar, el pago entra igual", [g.ok, W.H.pays.length, W.H.puts.length, W.H.notas[N1].total], [true, 1, 0, 979.8]); si("13b y lo dice", /registrado completo.*\$0,08 pagados de más/.test(g.aviso)); }
 // 14) Más de $3 de más: no se cuadra ni se acepta (no hay cuenta de ajustes): se avisa y no se registra nada
 { const W = mundo({ tesoreria: TES }); W.H.notas[N1] = nota(N1, "NE4269", menosHabiles(1), 95);
   const b = W.ctx.cobranzas({ a: "cobro", ...V, k: "ADM", x: x({ id: "uid-00000014", n: N1, ze: 100, ab: 100, aj: "1" }) });
@@ -217,11 +220,11 @@ const ult = n => n.products[n.products.length - 1];
   const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-00000019", aj: "1" }); si("18 registrado", g.reg.ok); eq("18 sin línea", W.H.notas[N1].products.length, 2); si("18 aviso", /otro cobro por registrar/.test(g.reg.aviso));
   eq("18 adaj detenido", W.ctx.cobranzas({ a: "adaj", k: "ADM", n: N1 }).estado, "error");
   W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-00000020", aj: "1" }); eq("18 ahora sí", [W.H.pays.map(p => p.amount), W.H.notas[N1].total, W.H.notas[N1].paymentsPending], [[100, 199.7], 299.7, 0]); }
-// 19) Si Holded cambia una línea al poner el ajuste, la nota vuelve a como estaba y no se registra el pago
+// 19) Si Holded cambia una línea al poner el ajuste, la nota vuelve a como estaba y no se registra el pago (30 dic: el pago sí entra)
 { const W = mundo({ tesoreria: TES, itemsRompe: true }); W.H.notas[N1] = nota(N1, "NE4274", menosHabiles(1), 191.82);
   W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-00000022", n: N1, ze: 192, ab: 192 }) });
   const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-00000022", aj: "1" });
-  si("19 detenido", g.reg.alto && /quedó como estaba/.test(g.reg.msg)); eq("19 sin pago", W.H.pays.length, 0); eq("19 nota como estaba", [W.H.notas[N1].total, W.H.notas[N1].products.length, W.H.notas[N1].products[0].price], [191.82, 2, 191.82]); }
+  si("19 registrado y avisa", g.reg.ok && /pagados de más/.test(g.reg.aviso)); eq("19 un pago", W.H.pays.length, 1); eq("19 nota como estaba", [W.H.notas[N1].total, W.H.notas[N1].products.length, W.H.notas[N1].products[0].price], [191.82, 2, 191.82]); }
 // 20) Nota con descuento general (15 %): la línea se calcula bruta y la nota queda en lo cobrado
 { const W = mundo({ tesoreria: TES }); W.H.notas[N1] = nota(N1, "NE4275", menosHabiles(1), 85, { subtotal: 100, discount: 15, products: [{ name: "A", sku: "A", price: 100, units: 1, discount: 0, tax: 0, productId: "p1", variantId: "v1", account: "acc" }] });
   const b = W.ctx.cobranzas({ a: "cobro", ...V, k: "ADM", x: x({ id: "uid-00000023", n: N1, ze: 85.3, ab: 85.3, aj: "1" }) });

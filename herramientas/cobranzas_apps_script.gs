@@ -1,5 +1,5 @@
 // COBRANZAS del portal de ventas NTX. Archivo aparte dentro del mismo proyecto de Apps Script del receptor (usa sus funciones y VENDEDORES).
-var VER_cobranzas = "2922e402";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_cobranzas = "b9e01608";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // No contiene secretos: la clave de Holded va en Configuración del proyecto › Propiedades de la secuencia de comandos (HOLDED_KEY).
 // Qué hace:
 //   ?a=cobro&x=…   el vendedor anota un cobro (el receptor le da número de recibo y guarda qué pagos tenía la nota en Holded en ese momento)
@@ -514,7 +514,11 @@ function holded(ruta) {
   if (typeof medCuenta === "function") medCuenta("get", ruta);
   var r = UrlFetchApp.fetch("https://api.holded.com/api/invoicing/v1/" + ruta, { headers: { key: k, Accept: "application/json" }, muteHttpExceptions: true });
   if (r.getResponseCode() !== 200) throw new Error("Holded no respondió (" + r.getResponseCode() + "). Intenta de nuevo en un momento.");
-  return JSON.parse(r.getContentText());
+  var o = JSON.parse(r.getContentText()); (Array.isArray(o) ? o : [o]).forEach(pagosSeg); return o;
+}
+/* Desde que una nota se edita por la API v2 (o en la pantalla nueva de Holded), la v1 devuelve la fecha de sus pagos como texto ISO («2026-12-29T23:00:00+00:00»): se pasa a segundos. */
+function pagosSeg(n) {
+  if (n && n.paymentsDetail && n.paymentsDetail.forEach) n.paymentsDetail.forEach(function (y) { if (typeof y.date === "string" && isNaN(Number(y.date))) { var t = Date.parse(y.date); y.date = isNaN(t) ? 0 : Math.floor(t / 1000); } });
 }
 // Ejecutar UNA vez a mano desde el editor. Se puede repetir sin dañar nada.
 function instalarCobranzas() {
@@ -1169,71 +1173,77 @@ function cuadrarNota(nid, recibo, vendedor, nota) {
   try { fcHoja("Ajustes", AJ_COLS).appendRow([fecha(new Date().toISOString()), num, String(n0.contactName || ""), -p0, recibo || "", (vendedor || "administración") + " · línea en la nota", Math.floor(Date.now() / 1000), nid]); } catch (e3) {}
   return { ok: true, m: -p0, linea: true, msg: ln.msg };
 }
-/* ---------- línea «Ajuste por redondeo» (24 nov 2026, probado en vivo en NE4265: $191,82 → $192,00) ----------
-   Hasta AJ_LINEA_MAX de diferencia, la NOTA se lleva al monto cobrado con una línea sin producto (sin IVA ni stock) y el pago entra completo a su
-   cuenta: sin nota de crédito ni débito y sin pago en la cuenta de ajustes. Holded REEMPLAZA todas las líneas en un PUT con items: se mandan las de
-   la nota tal cual (producto, variante, cuenta, precio, descuento) más la del ajuste, y se relee: si algo cambió, se vuelve a dejar como estaba.
+/* ---------- línea «Ajuste por redondeo» (24 nov 2026) ----------
+   Hasta AJ_LINEA_MAX de diferencia, la NOTA se lleva al monto cobrado con una línea sin producto (sin IVA ni stock) y el pago entra completo a su cuenta.
    Holded redondea cada línea a centavos antes de sumar: el ajuste se calcula contra el total que muestra Holded, no contra la suma exacta.
-   Notas con descuento general (BCV, contado): la línea se calcula bruta (dif / (1 − d %)) y se corrige de a $0,01 hasta que el total que muestra Holded
-   quede exacto; si no cuadra, se revierte y se avisa. Más de AJ_LINEA_MAX de diferencia no se cuadra: el pago se registra tal cual (parcial). */
+   Notas con descuento general (BCV, contado): la línea se calcula bruta (dif / (1 − d %)) y se corrige de a $0,01 hasta que el total quede exacto. */
 var AJ_LINEA = "Ajuste por redondeo", AJ_LINEA_MAX = 3;
-function itemDe(l) {
-  return { name: l.name, desc: l.desc || "", units: l.units, subtotal: l.price, discount: l.discount || 0, tax: l.tax || 0, taxes: l.taxes || [], sku: l.sku || "",
-    productId: l.productId || null, variantId: l.variantId || null, account: l.account || null, accountingAccountId: l.account || null, costPrice: l.costPrice || 0, tags: l.tags || [] };
-}
 var AJ_FORZADO = 25;   // (10 dic 2026) ajuste autorizado a propósito por administración: solo bajando la nota (dif < 0), hasta este monto
 function lineaPuede(nota, dif, forzar) { return Math.abs(dif) >= 0.01 && (Math.abs(dif) <= AJ_LINEA_MAX + 0.001 || (!!forzar && dif < 0 && -dif <= AJ_FORZADO + 0.001)); }
-/* Lleva el total de la nota a total + dif con la línea de ajuste (si ya tiene una, la suma ahí). Devuelve { ok, nota (releída), msg }. */
+/* Cuerpo de la nota para la API v2 (PUT reemplaza TODO: lo que no se manda vuelve a su valor por defecto). «d» es la nota leída en v2; las líneas salen de la v1 (precio exacto)
+   y de la v2 (impuestos, cuenta, proyecto…), en el mismo orden. La v2 guarda el precio que se le manda; la v1 ponía el de hoy en la tarifa (NE4279: $3,40 → $3,54). */
+function v2Num(x) { var t = String(x == null ? "" : x); if (t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", "."); return Number(t) || 0; }
+function v2Linea(l, w) {
+  var o = { name: l.name, type: w.type || "product", description: l.desc || "", sku: l.sku || "", units: Number(l.units) || 0, price: String(l.price), discount: Number(l.discount) || 0,
+    taxes: w.taxes || l.taxes || [], tags: w.tags || [], cost_price: v2Num(w.cost_price), retention: v2Num(w.retention), weight: v2Num(w.weight), supplied: !!w.supplied };
+  ["account", "product_id", "variant_id", "service_id", "project_id", "unit_type"].forEach(function (k) { if (w[k]) o[k] = w[k]; });
+  return o;
+}
+function v2Cuerpo(d, items) {
+  var o = { items: items, discount: v2Num(d.discount), tags: d.tags || [], custom_fields: d.custom_fields || [] };
+  ["contact_id", "contact_name", "description", "date", "due_date", "notes", "body", "language", "currency", "warehouse_id", "design_id", "payment_method_id", "sales_channel_id"].forEach(function (k) { if (d[k] != null) o[k] = d[k]; });
+  if (d.currency_change != null) o.currency_change = v2Num(d.currency_change);
+  return o;                                                                               // sin shipping_address: así queda como está
+}
+/* Lleva el total de la nota a total + dif con la línea de ajuste (si ya tiene una, la suma ahí). Devuelve { ok, nota (releída), msg }; si no se pudo y la nota quedó
+   como estaba: { ok: false, intacta: true, porque, msg } (el pago se registra igual).
+   (30 dic 2026, probado en vivo en NE4292) Va por la API v2: los precios de la nota quedan fijos, aunque hoy la tarifa tenga otros. */
 function lineaRedondeo(nid, nota, dif) {
   var num = String(nota.docNumber || ""), L = nota.products || [], prev = 0, base = [], desc = Number(nota.discount) || 0, fd = 1 - desc / 100;
-  if (fd <= 0.0001) return { ok: false, msg: "La nota " + num + " tiene 100 % de descuento: no se puede cuadrar con una línea." };
-  var cambia = preciosQueCambian(L); if (cambia === null) return { ok: false, intacta: true, porque: "no pude revisar los precios de la nota en Holded", msg: "No pude revisar los precios de la nota " + num + " en Holded: no la toqué. Intenta de nuevo en un momento." };
-  if (cambia.length) return { ok: false, intacta: true, porque: "Holded le cambiaría el precio a " + cambia.join(", ") + " (hoy tiene otro en la tarifa)", msg: "No cuadré la nota " + num + " para no cambiarle precios: " + cambia.join(", ") + (cambia.length > 1 ? " tienen" : " tiene") + " hoy otro precio en la tarifa y Holded se lo pondría al reescribir las líneas. Cuádrala a mano en Holded." };
-  L.forEach(function (l) { if (!l.productId && String(l.name || "") === AJ_LINEA) prev = adRd(prev + Number(l.price) * (Number(l.units) || 1)); else base.push(l); });
+  var no = function (porque) { return { ok: false, intacta: true, porque: porque, msg: "No cuadré la nota " + num + ": " + porque + ". La nota está como estaba." }; };
+  if (fd <= 0.0001) return no("tiene 100 % de descuento");
+  if (typeof f3V2 !== "function") return no("falta el archivo «fase3» en Apps Script");
+  var g = f3V2("get", "invoices/" + nid), d = g.datos && (g.datos.data || g.datos), W = d && d.lines;
+  if (g.codigo !== 200 || !W || W.length !== L.length || L.some(function (l, i) { return String(l.name || "") !== String(W[i].name || "") || Math.abs(Number(l.price) - v2Num(W[i].price)) > 0.0051; }))
+    return no("Holded no me dejó leerla completa (respuesta " + g.codigo + ")");
+  if (d.multiple_due_dates && d.multiple_due_dates.length > 1) return no("tiene varios vencimientos");
+  var orig = L.map(function (l, i) { return v2Linea(l, W[i]); }), quedan = [], imp = (W[0] && v2Num(W[0].tax) === 0 && W[0].taxes) || [];
+  L.forEach(function (l, i) { if (!l.productId && String(l.name || "") === AJ_LINEA) prev = adRd(prev + Number(l.price) * (Number(l.units) || 1)); else { base.push(l); quedan.push(orig[i]); } });
   var meta = adRd(Number(nota.total) + dif), bruta = adRd(prev + dif / fd), K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId", "variantId", "account"];
-  var cuerpo = function (its) { return { items: its, discount: desc, tags: (nota.tags || []).slice() }; };
+  var pon = function (its) { return f3V2("put", "invoices/" + nid, v2Cuerpo(d, its)); };
   var cache = function () { try { var c = CacheService.getScriptCache(); cgBorra("COB_TODAS"); c.remove("COB_NT"); } catch (e) {} };
-  var n2 = null, mal = [], items = [];
-  for (var intento = 0; intento < 5; intento++) {                                         // con descuento general el total puede caer a $0,01 de la meta: se corrige de a $0,01 bruto
-    items = base.map(itemDe);
-    if (Math.abs(bruta) >= 0.01) items.push({ name: AJ_LINEA, desc: "Cuadre al monto cobrado", units: 1, subtotal: bruta, discount: 0, tax: 0, taxes: [] });
-    var r = cobHttp("put", "documents/invoice/" + nid, cuerpo(items));
-    if (!((r.codigo === 200 || r.codigo === 201) && !(r.datos && r.datos.status === 0)))
-      return { ok: false, msg: "Holded no aceptó la línea de ajuste en la nota " + num + (r.datos && r.datos.info ? " (" + r.datos.info + ")" : " (respuesta " + r.codigo + ")") + ". No se registró nada." };
-    cache();
-    n2 = holded("documents/invoice/" + nid); mal = []; var L2 = n2.products || [], soloTotal = false;
-    if (L2.length !== items.length) mal.push("quedaron " + L2.length + " líneas (se esperaban " + items.length + ")");
-    else base.forEach(function (a, i) { var b = L2[i]; K.forEach(function (k) { if (String(a[k] == null ? "" : a[k]) !== String(b[k] == null ? "" : b[k])) mal.push(String(a.name) + ": cambió " + k); }); });
-    ["contact", "docNumber", "date", "currency"].forEach(function (k) { if (String(n2[k]) !== String(nota[k])) mal.push("cambió " + k); });
+  var pagos = function (n) { return (n.paymentsDetail || []).map(function (p) { return p.id + ":" + adRd(p.amount); }).sort().join(","); };
+  var compara = function (n2, lineas, total) {                                            // qué cambió, fuera de la línea de ajuste
+    var mal = [], L2 = n2.products || [];
+    if (L2.length < lineas.length) mal.push("faltan líneas");
+    else lineas.forEach(function (a, i) { var b = L2[i]; K.forEach(function (k) { if (String(a[k] == null ? "" : a[k]) !== String(b[k] == null ? "" : b[k])) mal.push(String(a.name) + ": cambió " + k); }); });
+    ["contact", "docNumber", "date", "dueDate", "currency", "desc", "notes"].forEach(function (k) { if (String(n2[k] == null ? "" : n2[k]) !== String(nota[k] == null ? "" : nota[k])) mal.push("cambió " + k); });
     if ((n2.tags || []).slice().sort().join(",") !== (nota.tags || []).slice().sort().join(",")) mal.push("cambiaron las etiquetas");
     if (Math.abs((Number(n2.discount) || 0) - desc) > 0.009) mal.push("cambió el descuento");
+    if (pagos(n2) !== pagos(nota)) mal.push("cambiaron los pagos");
+    return mal;
+  };
+  var n2 = null, mal = [];
+  for (var intento = 0; intento < 5; intento++) {                                         // con descuento general el total puede caer a $0,01 de la meta: se corrige de a $0,01 bruto
+    var items = quedan.slice();
+    if (Math.abs(bruta) >= 0.01) items.push({ name: AJ_LINEA, type: "product", description: "Cuadre al monto cobrado", units: 1, price: String(bruta), discount: 0, taxes: imp });
+    var r = pon(items); cache();
+    try { n2 = holded("documents/invoice/" + nid); } catch (e1) { return { ok: false, msg: "Holded no me dejó releer la nota " + num + " después de poner la línea de ajuste: revísala en Holded antes de registrar el pago." }; }
+    if (r.codigo !== 200 && r.codigo !== 201 && !compara(n2, L).length && (n2.products || []).length === L.length && Math.abs(Number(n2.total) - Number(nota.total)) < 0.005)
+      return no("Holded no aceptó la línea de ajuste (respuesta " + r.codigo + ")");
+    mal = compara(n2, base); var soloTotal = false, nl = (n2.products || []).length;
+    if (nl !== items.length) mal.push("quedaron " + nl + " líneas (se esperaban " + items.length + ")");
     var dt = adRd(meta - Number(n2.total));
     if (Math.abs(dt) > 0.005) { soloTotal = !mal.length; mal.push("el total quedó en $" + Number(n2.total).toFixed(2) + " (se esperaba $" + meta.toFixed(2) + ")"); }
     if (!mal.length) return { ok: true, nota: n2, aj: dif, msg: "nota " + num + " llevada a $" + meta.toFixed(2).replace(".", ",") + " (línea «" + AJ_LINEA + "» " + (dif > 0 ? "+" : "−") + "$" + Math.abs(dif).toFixed(2).replace(".", ",") + ")" };
     if (!(soloTotal && desc > 0 && Math.abs(dt) < 0.1)) break;                            // solo se reintenta el redondeo con descuento
     bruta = adRd(bruta + (dt > 0 ? 0.01 : -0.01));
   }
-  var rv = cobHttp("put", "documents/invoice/" + nid, cuerpo(L.map(itemDe))), n3 = null; try { n3 = holded("documents/invoice/" + nid); } catch (e2) {} cache();
-  var vuelta = rv.codigo === 200 && n3 && Math.abs(Number(n3.total) - Number(nota.total)) < 0.005 && (n3.products || []).length === L.length;
-  aviso("revisar la nota " + num, "Al poner la línea de ajuste en la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "Se dejó como estaba." : "NO se pudo dejar como estaba: revísala en Holded YA.") + " No se registró el pago.");
-  return { ok: false, msg: "Al poner la línea de ajuste en la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "La nota quedó como estaba" : "No pude dejar la nota como estaba: revísala en Holded") + " y no se registró el pago." };
-}
-/* (10 dic 2026, NE4279) Al reescribir las líneas, Holded le pone a cada producto el precio de HOY en la tarifa del cliente (el C135A pasó de $3,40 a $3,54).
-   Antes de tocar la nota se mira el precio actual de cada producto: la tarifa que aplica es la que coincide con la mayoría de las líneas; si alguna línea
-   no coincide con ella, la nota no se toca. Devuelve los códigos que cambiarían ([] si ninguno) o null si no se pudo consultar Holded. */
-function preciosQueCambian(L) {
-  var P = (L || []).filter(function (l) { return l.productId; }); if (!P.length) return [];
-  var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY"); if (!k) return null;
-  var ids = P.map(function (l) { return l.productId; }).filter(function (x, i, a) { return a.indexOf(x) === i; }), prod = {};
-  try {
-    var R = UrlFetchApp.fetchAll(ids.map(function (id) { return { url: "https://api.holded.com/api/invoicing/v1/products/" + id, headers: { key: k, Accept: "application/json" }, muteHttpExceptions: true }; }));
-    for (var i = 0; i < R.length; i++) { if (R[i].getResponseCode() !== 200) return null; prod[ids[i]] = JSON.parse(R[i].getContentText()); }
-  } catch (e) { return null; }
-  var precios = function (p) { var o = { base: Number(p.price) || 0 }; (p.rates || []).forEach(function (r) { o[r.id] = Number(r.subtotal) || 0; }); return o; };
-  var votos = {}; P.forEach(function (l) { var o = precios(prod[l.productId]); Object.keys(o).forEach(function (t) { if (Math.abs(o[t] - Number(l.price)) < 0.005) votos[t] = (votos[t] || 0) + 1; }); });
-  var tar = Object.keys(votos).sort(function (a, b) { return votos[b] - votos[a]; })[0];
-  if (!tar) return P.map(function (l) { return String(l.sku || l.name); });
-  return P.filter(function (l) { var v = precios(prod[l.productId])[tar]; return !(Math.abs((v == null ? -1 : v) - Number(l.price)) < 0.005); }).map(function (l) { return String(l.sku || l.name); });
+  var n3 = null; pon(orig); try { n3 = holded("documents/invoice/" + nid); } catch (e2) {} cache();
+  var vuelta = !!n3 && !compara(n3, L).length && (n3.products || []).length === L.length && Math.abs(Number(n3.total) - Number(nota.total)) < 0.005;
+  aviso("revisar la nota " + num, "Al poner la línea de ajuste en la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "Se dejó como estaba." : "NO se pudo dejar como estaba: revísala en Holded YA. No se registró el pago."));
+  if (vuelta) return no("al poner la línea de ajuste, " + mal.join("; "));
+  return { ok: false, msg: "Al poner la línea de ajuste en la nota " + num + ": " + mal.join("; ") + ". No pude dejar la nota como estaba: revísala en Holded. No se registró el pago." };
 }
 var AJ_COLS = ["Fecha", "Nota", "Cliente", "Ajuste $", "Recibo", "Vendedor", "ts", "notaId"];
 function fechaHolded(f) { return f.fp || Utilities.formatDate(new Date(f.ts * 1000), "America/Caracas", "yyyy-MM-dd"); }

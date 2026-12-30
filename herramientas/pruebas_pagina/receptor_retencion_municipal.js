@@ -50,7 +50,7 @@ function mundo(opts = {}) {
       return { getResponseCode: () => cod, getContentText: () => JSON.stringify(out) };
     } },
   };
-  vm.createContext(ctx); vm.runInContext(GS, ctx);
+  ctx.f3V2 = require("./holded_v2.js")(H, typeof opts === "undefined" ? {} : opts); vm.createContext(ctx); vm.runInContext(GS, ctx);
   sh.v.push(ctx.COB_COLS.slice());
   return { H, ctx, sh, hojas };
 }
@@ -103,10 +103,10 @@ const NM = "5".repeat(24);
 { const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 900);
   W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m008", n: NM, us: 860, ab: 860 }) }); W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m008", aj: "f" });
   eq("H 40 de diferencia: no se cuadra", W.H.notas[NM].paymentsPending, 40); }
-// I) (10 dic 2026, NE4279) el producto tiene hoy otro precio en la tarifa: Holded se lo pondría al reescribir las líneas → no se toca la nota
+// I) (30 dic 2026) el producto tiene hoy otro precio en la tarifa: se cuadra igual y el precio de la nota queda fijo
 { const W = mundo(); W.H.notas[NM] = nota(NM, "NE4279", "2026-11-27", 870.58); W.H.precioHoy = { p1: 900 };
-  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m009", n: NM, us: 869.57, ab: 869.57 }) }); const g = W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m009", aj: "1" });
-  eq("I sin PUT", W.H.puts.length, 0); eq("I total intacto", W.H.notas[NM].total, 870.58); eq("I el pago entra igual (30 dic)", W.H.pays.map(p => p.amount), [869.57]); si("I dice por qué", /quedó con \$1,01 pendientes.*el precio a A/.test(JSON.stringify(g))); }
+  W.ctx.cobranzas({ a: "cobro", ...V, x: x({ id: "uid-0000m009", n: NM, us: 869.57, ab: 869.57 }) }); W.ctx.cobranzas({ a: "adreg", k: "ADM", id: "uid-0000m009", aj: "1" });
+  eq("I cuadrada", [W.H.notas[NM].total, W.H.notas[NM].paymentsPending], [869.57, 0]); eq("I precio fijo", W.H.notas[NM].products[0].price, 870.58); }
 // J) (10 dic 2026) ADMIN: descuento de pronto pago en nota BCV pagada en Bs: el % se combina con el ajuste BCV (15 % y 10 % → 23,5 %)
 { const W = mundo(); W.H.notas[NM] = nota(NM, "NE9001", "2026-12-08", 1000, { discount: 15, total: 850, paymentsPending: 850 });
   const r = W.ctx.cobranzas({ a: "cobro", k: "ADM", ...V, x: x({ id: "uid-0000m010", n: NM, bs: 900, ab: 765, tb: "b", dc: 10 }) }); eq("J cobro ok", r.estado, "ok");

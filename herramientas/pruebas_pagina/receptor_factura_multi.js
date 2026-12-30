@@ -50,7 +50,7 @@ function mundo(opts = {}) {
       return { getResponseCode: () => cod, getContentText: () => JSON.stringify(out) };
     } },
   };
-  vm.createContext(ctx); vm.runInContext(GS, ctx);
+  ctx.f3V2 = require("./holded_v2.js")(H, typeof opts === "undefined" ? {} : opts); vm.createContext(ctx); vm.runInContext(GS, ctx);
   sh.v.push(ctx.COB_COLS.slice());
   return { H, ctx, sh, hojas };
 }
