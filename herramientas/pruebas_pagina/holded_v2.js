@@ -8,7 +8,7 @@ module.exports = (H, opts) => (metodo, ruta, b) => {
   n.products = b.items.map(i => ({ name: i.name, desc: i.description, price: Number(i.price), units: i.units, discount: i.discount || 0, tax: 0, sku: i.sku || "", productId: i.product_id || null, variantId: i.variant_id || null, account: i.account || null }));
   if (opts.itemsRompe && !H.rompio) { n.products[0].price += 1; H.rompio = 1; }
   n.subtotal = Math.round(n.products.reduce((s, l) => s + Math.round(l.price * l.units * (100 - l.discount)) / 100, 0) * 100) / 100;
-  n.total = Math.round(n.subtotal * (100 - n.discount)) / 100; n.paymentsPending = Math.round((n.total - n.paymentsTotal) * 100) / 100;
-  n.paymentsDetail.forEach(p => { if (typeof p.date === "number") p.date = new Date(p.date * 1000).toISOString().replace(".000Z", "+00:00"); });
+  n.total = Math.round(n.subtotal * (100 - n.discount)) / 100; n.paymentsPending = Math.round((n.total - (n.paymentsTotal || 0)) * 100) / 100;
+  (n.paymentsDetail || []).forEach(p => { if (typeof p.date === "number") p.date = new Date(p.date * 1000).toISOString().replace(".000Z", "+00:00"); });
   return { codigo: 200, datos: { id: n.id } };
 };

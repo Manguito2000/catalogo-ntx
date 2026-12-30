@@ -1,6 +1,6 @@
 // Pruebas de fase3_apps_script.gs con el receptor real (receptor, pedidos, cobranzas, acceso) y Holded + Google simulados.
 // node herramientas/fase3_pruebas.js
-const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
+const v2sim = require("./pruebas_pagina/holded_v2.js"); const fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
 const props = { HOLDED_KEY: "CLAVE", COB_HOJA: "LIBRO" }, cache = {}, correos = [], llamadas = [];
 const sbytes = buf => Array.from(buf, x => (x > 127 ? x - 256 : x));
 // ---- hoja de cálculo en memoria ----
@@ -26,7 +26,11 @@ const fetch = (url, o) => {
   if (v2) {
     if ((o.headers.Authorization || "key " + o.headers.key) !== H.auth && o.headers.key !== H.auth) return resp(401, { message: "no" });
     if (v2[1] === "contacts" && o.method === "post") { if (H.contactoMal) return resp(422, { message: "invalid" }); const b = JSON.parse(o.payload), c = { id: "c9".repeat(12), ...b }; H.contactos.push(c); H.ultimoContacto = b; return resp(201, { id: c.id }); }
-    if (/^invoices\/[a-z0-9]+$/.test(v2[1])) { if (o.method === "put") { H.cuerpoV2 = JSON.parse(o.payload).body; return resp(200, {}); } return resp(200, { data: { body: H.cuerpoV2 || "" } }); }
+    if (/^invoices\/[a-z0-9]+$/.test(v2[1])) { const nv = H.inv.find(x => x.id === v2[1].split("/")[1]);
+      if (nv && o.method !== "put") { const g = v2sim({ notas: { [nv.id]: nv }, puts: [] }, {})("get", v2[1]); return resp(200, { data: Object.assign(g.datos, { body: H.cuerpoV2 || "" }) }); }
+      if (nv && JSON.parse(o.payload).items) { const b = JSON.parse(o.payload); if (H.itemsRechaza && !H.yaRevierte) { H.yaRevierte = true; return resp(500, {}); }
+        v2sim({ notas: { [nv.id]: nv }, puts: [] }, { itemsRompe: H.itemsPrecio && b.items.length < 2 })("put", v2[1], b); return resp(200, {}); }
+      if (o.method === "put") { H.cuerpoV2 = JSON.parse(o.payload).body; return resp(200, {}); } return resp(200, { data: { body: H.cuerpoV2 || "" } }); }
     if (v2[1].startsWith("invoices")) return resp(200, []);
     if (v2[1] === "documents/convert") {
       if (H.v2 !== 201) return resp(H.v2, { message: "conversion not supported" });

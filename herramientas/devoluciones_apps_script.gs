@@ -1,4 +1,5 @@
 // DEVOLUCIONES Y GARANTÍAS del portal de ventas NTX (5 dic 2026) — parte 1. Archivo aparte dentro del mismo proyecto de Apps Script del receptor
+var VER_devoluciones = "43284cb8";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, cfgPortal, pdHoja, pdFilas, pdPon, pdFila, pdSeguro, fecha, fcLee).
 // NO escribe en Holded: todo queda en la hoja «Devoluciones». El registro contable en Holded es la parte 2 (cuando administración aprueba, hoy se
 // anota a mano y se marca «registrada en Holded»).
@@ -308,6 +309,7 @@ function dvSkuL(p) { return String(p.sku || "").trim().toUpperCase(); }
 function dvItem(p) {
   var o = { name: String(p.name || ""), desc: String(p.desc || ""), units: Number(p.units) || 0, subtotal: Number(p.price) || 0, discount: Number(p.discount) || 0, tax: Number(p.tax) || 0,
     accountingAccountId: String(p.account || DV_VENTAS) };
+  if (p._i != null) o._i = p._i;   // qué línea de la nota es (f3Editor)
   if (p.productId) { o.productId = String(p.productId); o.sku = String(p.sku || ""); }
   return o;
 }
@@ -334,7 +336,7 @@ function dvCobroAnotado(n) {
 }
 function dvPlanQ(q) {
   var c = dvBusca(q.id); if (!c) return { estado: "error", msg: "No encontré el caso" };
-  var p = dvPlan(c, q); p.estado = "ok"; p.ops = p.ops.map(function (o) { var x = {}; for (var k in o) if (k !== "body") x[k] = o[k]; return x; });   // a la página no le hace falta lo que se manda
+  var p = dvPlan(c, q); p.estado = "ok"; p.ops = p.ops.map(function (o) { var x = {}; for (var k in o) if (k !== "body" && k !== "orig") x[k] = o[k]; return x; });   // a la página no le hace falta lo que se manda
   return p;
 }
 function dvBusca(id) { id = dvId(id); var f = pdFilas(dvHoja(), DV_COLS).filter(function (r) { return String(r.id) === id; })[0]; return f ? { f: f, c: dvCaso(f) } : null; }
@@ -376,20 +378,21 @@ function dvPlan(cc, q) {
     c.l.every(function (ln) { var u = (o.products || []).filter(function (p) { return dvSkuL(p) === ln[0]; }).reduce(function (s, p) { return s + (Number(p.units) || 0); }, 0); return u >= ln[1]; });
   if (editable && dvCobroAnotado(o)) { editable = false; avisos.push("Hay un cobro anotado de " + o.docNumber + ": no se edita la nota."); }
   if (editable) {
-    modo = "editar";
+    modo = "editar"; (o.products || []).forEach(function (p, i) { p._i = i; });
     var quedan = {}; c.l.forEach(function (ln) { quedan[ln[0]] = ln[1]; });
     var items = [];
     (o.products || []).forEach(function (p) { var it = dvItem(p), k = dvSkuL(p); if (quedan[k]) { var b = Math.min(quedan[k], it.units); it.units -= b; quedan[k] -= b; } if (it.units !== 0) items.push(it); });
     c.ok.forEach(function (ln) { var t = tarifa(ln[0]); items.push(dvProdItem(P, ln[0], ln[1], t.pr, t.d)); });
     var antes = (o.products || []).map(dvItem);
     ops.push({ acc: "editar", doc: "invoice", id: o.id, num: o.docNumber, antes: dvVer(antes), despues: dvVer(items), tot0: dvR2(Number(o.total) || 0), tot1: dvTotal(items, o.discount),
-      body: dvCabecera(o, items), dd: Number(o.discount) || 0 });
+      body: { items: items }, orig: o, dd: Number(o.discount) || 0 });
   } else if (res === "d") {
     modo = "linea";
     // la devolución que vino con un cobro se descuenta en la nota de ese cobro
     var nd = String(q.nd || "") || c.nd || (abiertas[0] && abiertas[0].id) || "", t = nd ? pdGet("documents/invoice/" + nd) : null;
     if (!t) falta.push("El cliente no tiene notas abiertas donde descontar. Elige cambiar o devolver el dinero.");
     else {
+      (t.products || []).forEach(function (p, i) { p._i = i; });
       if (fcDeTags(t.tags)) falta.push("La nota " + t.docNumber + " ya tiene factura fiscal: elige otra.");
       var dd = Number(t.discount) || 0, f = 1 - dd / 100, nuevas = [];
       c.l.forEach(function (ln) { nuevas.push(c.tipo === "e" ? dvProdItem(P, ln[0], -ln[1], pago[ln[0]] / f, 0) : dvGarItem(ln[0], ln[1], -pago[ln[0]] / f)); });
@@ -398,7 +401,7 @@ function dvPlan(cc, q) {
       if (baja > (Number(t.paymentsPending) || 0) + 0.01) falta.push("La nota " + t.docNumber + " debe " + dvR2(t.paymentsPending) + " y el descuento es " + baja + ": no alcanza. Elige otra nota o devuelve el dinero.");
       if (tot1 < 0) falta.push("La nota " + t.docNumber + " quedaría en negativo.");
       ops.push({ acc: "editar", doc: "invoice", id: t.id, num: t.docNumber, antes: dvVer((t.products || []).map(dvItem)), despues: dvVer(items2), nuevas: dvVer(nuevas),
-        tot0: dvR2(Number(t.total) || 0), tot1: tot1, body: dvCabecera(t, items2), dd: dd });
+        tot0: dvR2(Number(t.total) || 0), tot1: tot1, body: { items: items2 }, orig: t, dd: dd });
     }
   } else if (res === "c") {
     modo = "nueva";
@@ -422,12 +425,6 @@ function dvPlan(cc, q) {
   return { modo: modo, ops: ops, falta: falta, avisos: avisos, abiertas: abiertas, nd: modo === "linea" && ops[0] ? ops[0].id : "", pago: pago, tipo: c.tipo, res: res };
 }
 function dvNorm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
-/* PUT de líneas: siempre con la cabecera completa (un PUT sin «discount» lo deja en 0; con dueDate sin date da error) */
-function dvCabecera(n, items) {
-  var b = { date: Number(n.date), discount: Number(n.discount) || 0, tags: n.tags || [], items: items };
-  if (Number(n.dueDate)) b.dueDate = Number(n.dueDate); if (n.desc) b.desc = String(n.desc);
-  return b;
-}
 function dvNuevo(cid, items, c, dias) {
   var ahora = dvAhora(), tags = [c.tag, c.tipo === "g" ? "garantia" : "devolucion"].filter(Boolean);
   var b = { contactId: cid, date: ahora, approveDoc: true, tags: tags, items: items,
@@ -443,12 +440,19 @@ function dvHacer(q) {
     if (props.getProperty(marca)) return { estado: "error", msg: "Este caso ya se intentó registrar (" + props.getProperty(marca) + "). Revísalo en Holded y márcalo a mano." };
     var p = dvPlan(cc, q); if (p.falta.length) return { estado: "error", msg: p.falta.join(" ") };
     props.setProperty(marca, "en curso " + fecha(new Date().toISOString()));
-    var hechos = [], malo = [];
+    var hechos = [], malo = [], intacta = false;
     p.ops.forEach(function (o, i) {
       if (o.acc === "editar") {
-        var r = pdHttp("put", "documents/invoice/" + o.id, o.body);
-        if (r.codigo !== 200) { malo.push("Holded no aceptó el cambio de " + o.num + " (" + r.codigo + ")"); return; }
-        var n = pdGet("documents/invoice/" + o.id); dvRevisa(n, o, malo); hechos.push(o.num + " ajustada (" + o.tot0 + " → " + dvR2(n.total) + ")");
+        // (30 dic 2026) por la API v2: los precios que ya tenía la nota no cambian. Si algo no queda bien, la nota se devuelve a como estaba y el caso se puede intentar otra vez.
+        var E = f3Editor(o.id, o.orig.products || []); if (E.error) { intacta = true; malo.push("no toqué " + o.num + ": " + E.error); return; }
+        E.mide(o.body.items); var cod = E.pon(o.body.items), n = pdGet("documents/invoice/" + o.id), mal = [];
+        if (cod !== 200 && cod !== 201) mal.push("Holded no aceptó el cambio de " + o.num + " (" + cod + ")"); else dvRevisa(n, o, mal);
+        if (mal.length) {
+          if (!f3Igual(n, o.orig)) { E.pon(o.orig.products || []); try { n = pdGet("documents/invoice/" + o.id); } catch (e4) { n = null; } }
+          intacta = f3Igual(n, o.orig); malo.push(mal.join("; ") + (intacta ? ". La nota quedó como estaba" : ". NO pude dejarla como estaba: revísala en Holded YA")); return;
+        }
+        var tQ = f3StockTxt(E.quieto()); if (tQ) malo.push(tQ);
+        hechos.push(o.num + " ajustada (" + o.tot0 + " → " + dvR2(n.total) + ")");
         try { dvDespActualiza(n); } catch (e) {}
       } else {
         var b = o.body; if (DV_PRUEBA) b.invoiceNum = DV_PRUEBA + (i + 1); else b.numSerieId = o.doc === "creditnote" ? DV_SERIE_CN : DV_SERIE_NE;
@@ -458,6 +462,7 @@ function dvHacer(q) {
         if (o.doc === "invoice" && (n2.products || []).some(function (x) { return x.productId && Number(x.units) > 0; })) try { f4DespAlta(n2); } catch (e) { malo.push("anótala a mano en «Por despachar»"); }
       }
     });
+    if (intacta && !hechos.length) { props.deleteProperty(marca); return { estado: "error", msg: "No se registró la devolución: " + malo.join("; ") + "." }; }
     var txt = hechos.join(" · ") + (malo.length ? " · REVISAR: " + malo.join("; ") : "");
     props.setProperty(marca, txt.slice(0, 400));
     if (hechos.length) pdPon(dvHoja(), DV_COLS, cc.f.fila, { holded: "1", "Holded doc": txt.slice(0, 400) });
@@ -470,6 +475,7 @@ function dvRevisa(n, o, malo) {
   var a = (n.products || []).map(function (p) { return (dvSkuL(p) || String(p.name)) + "×" + Number(p.units); }).sort().join(","),
       b = o.body.items.map(function (i) { return (String(i.sku || "").toUpperCase() || i.name) + "×" + i.units; }).sort().join(",");
   if (a !== b) malo.push("las líneas de " + n.docNumber + " no quedaron como se esperaba");
+  else if (o.acc === "editar" && o.body.items.some(function (i, k) { return Math.abs(Number(n.products[k].price) - i.subtotal) > 0.0051; })) malo.push("cambió algún precio de " + n.docNumber);
   if (Math.abs(Number(n.total) - o.tot1) >= 0.03) malo.push("el total de " + n.docNumber + " quedó en " + dvR2(n.total) + " y debía ser " + o.tot1);
   if (o.acc === "editar" && Math.abs((Number(n.discount) || 0) - o.dd) > 0.001) malo.push("cambió el descuento de " + n.docNumber);
 }

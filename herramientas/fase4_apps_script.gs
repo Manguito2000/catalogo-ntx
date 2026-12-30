@@ -1,5 +1,5 @@
 // FASE 4 del portal de ventas NTX (operación). Archivo aparte dentro del mismo proyecto de Apps Script del receptor
-var VER_fase4 = "0be617a2";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_fase4 = "99a51e05";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, cfgPortal, pdHoja, pdFilas, pdPon, pdFila, pdProductos, pdGet, pdSeguro, pdSku, fecha).
 // No escribe en Holded: todo queda en la hoja de control.
 //
@@ -793,14 +793,14 @@ function f4Corrige(c) {
   L.forEach(function (l) { var k = f4Cod(pdSku(l)); if (cam[k]) { hallados[k] = (hallados[k] || 0) + 1; if (Number(l.units) !== Number(cam[k].ped)) mal0.push(k + " tiene " + l.units + " (se esperaba " + cam[k].ped + ")"); } });
   Object.keys(cam).forEach(function (k) { if (hallados[k] !== 1) mal0.push(k + (hallados[k] ? " aparece " + hallados[k] + " veces" : " no está en la nota")); });
   if (mal0.length) return { ok: false, msg: "No toqué la nota " + num + ": " + mal0.join("; ") + "." };
+  var E = f3Editor(nid, L); if (E.error) return { ok: false, msg: "No toqué la nota " + num + ": " + E.error + "." };   // (30 dic 2026) por la API v2: los precios de la nota quedan fijos
   var nuevas = []; L.forEach(function (l) { var k = f4Cod(pdSku(l)); if (!cam[k]) { nuevas.push(l); return; } if (cam[k].hay > 0) { var m = JSON.parse(JSON.stringify(l)); m.units = cam[k].hay; nuevas.push(m); } });
   if (!nuevas.length) return { ok: false, msg: "Con el cambio la nota " + num + " quedaría vacía: no la toqué. Hay que anularla a mano." };
-  var desc = Number(nota.discount) || 0, due = Number(nota.dueDate) || 0, d = String(nota.desc || ""), K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId"];
-  var cuerpo = function (its) { var o = { date: Number(nota.date), discount: desc, tags: (nota.tags || []).slice(), items: its }; if (due) o.dueDate = due; if (d) o.desc = d; return o; };
+  var desc = Number(nota.discount) || 0, K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId"];
   var esperado = 0; nuevas.forEach(function (l) { esperado += (Number(l.units) || 0) * (Number(l.price) || 0) * (1 - (Number(l.discount) || 0) / 100) * (1 + (Number(l.tax) || 0) / 100); });
   esperado = Math.round(esperado * (1 - desc / 100) * 100) / 100;
-  var r = pdHttp("put", "documents/invoice/" + nid, cuerpo(nuevas.map(f3ItemDe))), n2 = null, mal = [];
-  if (r.codigo === 200 || r.codigo === 201) {
+  E.mide(nuevas); var cod = E.pon(nuevas), n2 = null, mal = [];
+  if (cod === 200 || cod === 201) {
     n2 = pdGet("documents/invoice/" + nid); var L2 = n2.products || [];
     if (L2.length !== nuevas.length) mal.push("quedaron " + L2.length + " líneas (se esperaban " + nuevas.length + ")");
     else nuevas.forEach(function (a, i) { var b = L2[i]; K.forEach(function (k) { if (String(a[k] == null ? "" : a[k]) !== String(b[k] == null ? "" : b[k])) mal.push(String(a.name) + ": quedó distinto " + k); }); });
@@ -808,16 +808,18 @@ function f4Corrige(c) {
     if ((n2.tags || []).slice().sort().join(",") !== (nota.tags || []).slice().sort().join(",")) mal.push("cambiaron las etiquetas");
     if (Math.abs((Number(n2.discount) || 0) - desc) > 0.009) mal.push("cambió el descuento general");
     if (Math.abs(Number(n2.total) - esperado) > 0.05) mal.push("el total quedó en " + din(n2.total) + " y debía ser " + din(esperado));
-  } else mal.push("el sistema no aceptó el cambio (respondió " + r.codigo + ")");
+  } else mal.push("el sistema no aceptó el cambio (respondió " + cod + ")");
   if (mal.length) {
-    var rv = pdHttp("put", "documents/invoice/" + nid, cuerpo(L.map(f3ItemDe))), n3 = null; try { n3 = pdGet("documents/invoice/" + nid); } catch (e) {}
-    var vuelta = (rv.codigo === 200 || rv.codigo === 201) && n3 && (n3.products || []).length === L.length && Math.abs(Number(n3.total) - Number(nota.total)) < 0.02;
+    var n3 = null; E.pon(L); try { n3 = pdGet("documents/invoice/" + nid); } catch (e) {}
+    var vuelta = f3Igual(n3, nota);
     return { ok: false, msg: "No pude corregir la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "La nota quedó como estaba." : "NO pude dejarla como estaba: revísala en Holded YA.") };
   }
   var partes = ["Nota " + num + " corregida (" + c.l.map(function (x) { return x.c + " " + x.ped + "→" + x.hay; }).join(", ") + "), total " + din(n2.total) + "."];
   // 3) inventario
+  var quieto = E.quieto(), tQ = f3StockTxt(quieto); if (tQ) partes.push(tQ);
   if (c.inv) {
-    var inv = f4AjustaInv(L, cam, num); partes.push(inv);
+    // el ajuste resta lo que la nota devolvió al inventario: solo se hace si de verdad lo devolvió
+    if (quieto && !quieto.length) partes.push(f4AjustaInv(L, cam, num)); else partes.push("No ajusté el inventario.");
   }
   if (c.fis) partes.push("OJO: tiene factura fiscal (" + c.fis + "): hay que corregirla también.");
   // 4) cola de despachos, vendedor y almacén

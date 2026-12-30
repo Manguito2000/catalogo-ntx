@@ -1,5 +1,5 @@
 // FASE 3 del portal de ventas NTX (administración). Archivo aparte dentro del mismo proyecto de Apps Script del receptor
-var VER_fase3 = "7bfb821c";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_fase3 = "885376a3";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, pdGet, pdHttp, pdHoja, pdFilas, pdPon, pdFila, pdProductos, pdRevisarNotas,
 // pdSeguro, PD, descuentoBcv, estado, adminAccion, decidir, acDecidir). No contiene secretos: las claves de Holded van en las propiedades
 // HOLDED_KEY (API V1) y HOLDED_KEY_V2 (API v2, solo para convertir en nota; clave nueva con permisos de ventas).
@@ -67,21 +67,65 @@ function f3Id(s) { return String(s || "").replace(/[^a-f0-9]/g, ""); }
 /* (11 dic 2026) Quita de una nota las líneas sin stock. Se envían las líneas que se quedan MÁS los datos de la nota (fecha, vencimiento, descripción, etiquetas, descuento general):
    un PUT sin «discount» lo pone en 0 (NE4244). Se relee y se compara cada línea que queda, el contacto, las etiquetas, el descuento y el total;
    si algo no cuadra se vuelven a poner las líneas originales (y si tampoco eso se puede, se dice claro que la nota hay que revisarla YA). */
-function f3ItemDe(l) {
-  return { name: l.name, desc: l.desc || "", units: l.units, subtotal: l.price, discount: l.discount || 0, tax: l.tax || 0, taxes: l.taxes || [], sku: l.sku || "",
-    productId: l.productId || null, variantId: l.variantId || null, account: l.account || null, accountingAccountId: l.account || null, costPrice: l.costPrice || 0, tags: l.tags || [] };
+/* (30 dic 2026) Cambiar las líneas de una nota YA emitida sin tocar sus precios. La API v1 le ponía a cada producto el precio de HOY en la tarifa; la v2 guarda el que se le manda
+   (probado en vivo en NE4292). El PUT v2 reemplaza TODO, así que se manda la nota completa. La usan: quitar líneas sin stock (aquí), corregir lo que faltó (fase4) y las devoluciones.
+   Usa v2Num, v2Linea y v2Cuerpo, del archivo «cobranzas».
+     var E = f3Editor(nid, nota.products);  if (E.error) … no se tocó nada
+     E.pon(lineas) → código de Holded. Cada línea es la de la v1 (aunque sea copia, conserva su marca _i); las que no tienen _i son nuevas ({ name, desc, units, subtotal, productId… }). */
+function f3Editor(nid, L) {
+  if (typeof v2Cuerpo !== "function") return { error: "falta pegar el archivo «cobranzas» nuevo en Apps Script" };
+  var g = f3V2("get", "invoices/" + nid), d = g.datos && (g.datos.data || g.datos), W = d && d.lines;
+  if (g.codigo !== 200 || !W || W.length !== L.length || L.some(function (l, i) { return String(l.name || "") !== String(W[i].name || "") || Math.abs(Number(l.price) - v2Num(W[i].price)) > 0.0051; }))
+    return { error: "Holded no me dejó leer la nota completa (respuesta " + g.codigo + ")" };
+  if (d.multiple_due_dates && d.multiple_due_dates.length > 1) return { error: "la nota tiene varios vencimientos" };
+  L.forEach(function (l, i) { l._i = i; });
+  var imp = (W[0] && v2Num(W[0].tax) === 0 && W[0].taxes) || [];
+  var linea = function (l) {
+    var x = {}; for (var k in l) x[k] = l[k]; if (x.price == null) x.price = l.subtotal;
+    if (l._i != null) return v2Linea(x, W[l._i]);
+    var costo = Number(l.costPrice) || 0; if (!costo && l.productId) try { costo = Number(pdGet("products/" + l.productId).cost) || 0; } catch (e) {}
+    return v2Linea(x, { taxes: imp, cost_price: costo, product_id: l.productId || null, variant_id: l.variantId || null, account: l.account || l.accountingAccountId || null });
+  };
+  // inventario: mide(lineas) antes de pon() anota el stock de lo que cambia; quieto() después dice qué códigos NO se movieron lo que debían ([] = todo bien, null = no se pudo leer)
+  var st = {}, lee = function (id) { return Number(pdGet("products/" + id).stock) || 0; };
+  return {
+    pon: function (lineas) { return f3V2("put", "invoices/" + nid, v2Cuerpo(d, lineas.map(linea))).codigo; },
+    mide: function (lineas) {
+      var u = {}, sk = {}, suma = function (l, s) { if (l.productId) { u[l.productId] = (u[l.productId] || 0) + s * (Number(l.units) || 0); sk[l.productId] = String(l.sku || l.name); } };
+      L.forEach(function (l) { suma(l, 1); }); lineas.forEach(function (l) { suma(l, -1); });
+      try { Object.keys(u).forEach(function (id) { if (Math.abs(u[id]) > 0.0001) st[id] = { s: sk[id], a: lee(id), d: u[id] }; }); } catch (e) { st = null; }
+    },
+    quieto: function () {
+      if (!st) return null;
+      try {
+        for (var i = 0; i < 3; i++) {                                                      // Holded puede tardar un momento en mover el inventario
+          var q = Object.keys(st).filter(function (id) { return Math.abs(lee(id) - st[id].a - st[id].d) > 0.001; });
+          if (!q.length) return []; if (i < 2) Utilities.sleep(2500);
+        }
+        return q.map(function (id) { return st[id].s; });
+      } catch (e) { return null; }
+    }
+  };
+}
+function f3StockTxt(q) { return q === null ? "No pude comprobar el inventario: revísalo en Holded." : q.length ? "OJO: el inventario de " + q.join(", ") + " no se movió como debía al cambiar la nota: revísalo en Holded." : ""; }
+/* ¿la nota quedó igual que «nota»? (líneas con su precio, total, cliente y descuento) */
+function f3Igual(n, nota) {
+  var L = nota.products || [], M = (n && n.products) || [];
+  return !!n && M.length === L.length && L.every(function (a, i) { var b = M[i]; return String(a.name) === String(b.name) && Number(a.units) === Number(b.units) && Math.abs(Number(a.price) - Number(b.price)) < 0.0051 && (Number(a.discount) || 0) === (Number(b.discount) || 0); }) &&
+    Math.abs(Number(n.total) - Number(nota.total)) < 0.02 && String(n.contact) === String(nota.contact) && Math.abs((Number(n.discount) || 0) - (Number(nota.discount) || 0)) < 0.009;
 }
 function f3QuitaLineas(nid, nota, quitan, ens) {
   var num = String(nota.docNumber || (ens ? "(borrador)" : "")), L = nota.products || [], K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId"];
   var quedan = L.filter(function (l) { return !quitan[pdSku(l)]; }), fuera = L.length - quedan.length;
   if (!fuera) return { ok: false, msg: "No encontré en la nota " + num + " las líneas sin stock: no toqué nada." };
   if (!quedan.length) return { ok: false, msg: "No queda ninguna línea en la nota: no toqué nada." };
-  var desc = Number(nota.discount) || 0, due = Number(nota.dueDate) || 0, d = String(nota.desc || "");
-  var cuerpo = function (its) { var o = { date: Number(nota.date), discount: desc, tags: (nota.tags || []).slice(), items: its }; if (due) o.dueDate = due; if (d) o.desc = d; return o; };
+  var desc = Number(nota.discount) || 0, E = f3Editor(nid, L);
+  if (E.error) return { ok: false, msg: "No quité las líneas sin stock de la nota " + num + ": " + E.error + ". La nota quedó completa, como se convirtió" + (ens ? " (era un ensayo: borra el borrador en Holded)." : ".") };
   var esperado = 0; quedan.forEach(function (l) { esperado += (Number(l.units) || 0) * (Number(l.price) || 0) * (1 - (Number(l.discount) || 0) / 100) * (1 + (Number(l.tax) || 0) / 100); });
   esperado = Math.round(esperado * (1 - desc / 100) * 100) / 100;
-  var r = pdHttp("put", "documents/invoice/" + nid, cuerpo(quedan.map(f3ItemDe))), n2 = null, mal = [];
-  if (r.codigo === 200 || r.codigo === 201) {
+  if (!ens) E.mide(quedan);
+  var cod = E.pon(quedan), n2 = null, mal = [];
+  if (cod === 200 || cod === 201) {
     n2 = pdGet("documents/invoice/" + nid); var L2 = n2.products || [];
     if (L2.length !== quedan.length) mal.push("quedaron " + L2.length + " líneas (se esperaban " + quedan.length + ")");
     else quedan.forEach(function (a, i) { var b = L2[i]; K.forEach(function (k) { if (String(a[k] == null ? "" : a[k]) !== String(b[k] == null ? "" : b[k])) mal.push(String(a.name) + ": cambió " + k); }); });
@@ -89,10 +133,10 @@ function f3QuitaLineas(nid, nota, quitan, ens) {
     if ((n2.tags || []).slice().sort().join(",") !== (nota.tags || []).slice().sort().join(",")) mal.push("cambiaron las etiquetas");
     if (Math.abs((Number(n2.discount) || 0) - desc) > 0.009) mal.push("cambió el descuento general");
     if (Math.abs(Number(n2.total) - esperado) > 0.05) mal.push("el total quedó en " + din(n2.total) + " y debía ser " + din(esperado));
-    if (!mal.length) return { ok: true, nota: n2 };
-  } else mal.push("Holded no aceptó el cambio (respondió " + r.codigo + ")");
-  var rv = pdHttp("put", "documents/invoice/" + nid, cuerpo(L.map(f3ItemDe))), n3 = null; try { n3 = pdGet("documents/invoice/" + nid); } catch (e) {}
-  var vuelta = rv.codigo === 200 && n3 && (n3.products || []).length === L.length && Math.abs(Number(n3.total) - Number(nota.total)) < 0.02;
+    if (!mal.length) return { ok: true, nota: n2, stock: ens ? "" : f3StockTxt(E.quieto()) };
+  } else mal.push("Holded no aceptó el cambio (respondió " + cod + ")");
+  var n3 = null; E.pon(L); try { n3 = pdGet("documents/invoice/" + nid); } catch (e) {}
+  var vuelta = f3Igual(n3, nota);
   return { ok: false, msg: "No pude quitar las líneas sin stock de la nota " + num + ": " + mal.join("; ") + ". " + (vuelta ? "La nota quedó completa, como se convirtió" : "NO pude dejarla como estaba: revísala en Holded YA") + (ens ? " (era un ensayo: borra el borrador en Holded)." : ".") };
 }
 /* lo que faltó queda anotado en «Avísame» (hoja Demanda) del vendedor del pedido, como si él lo hubiera pedido */
@@ -169,6 +213,7 @@ function f3Convertir(q) {
     if (cortas.length && sin) {                                                      // quita de la nota las líneas sin stock (con relectura y marcha atrás)
       var rq = f3QuitaLineas(nid, n, quitan, ens);
       if (!rq.ok) return { estado: "error", msg: rq.msg };
+      if (rq.stock) avisos.push(rq.stock);
       n = rq.nota; quitadas = cortas.map(function (c) { return c.s + " ×" + c.pide; });
       if (ens) {
         var rb = pdHttp("delete", "documents/invoice/" + nid);
