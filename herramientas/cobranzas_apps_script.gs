@@ -1,4 +1,5 @@
 // COBRANZAS del portal de ventas NTX. Archivo aparte dentro del mismo proyecto de Apps Script del receptor (usa sus funciones y VENDEDORES).
+var VER_cobranzas = "2922e402";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // No contiene secretos: la clave de Holded va en Configuración del proyecto › Propiedades de la secuencia de comandos (HOLDED_KEY).
 // Qué hace:
 //   ?a=cobro&x=…   el vendedor anota un cobro (el receptor le da número de recibo y guarda qué pagos tenía la nota en Holded en ese momento)
@@ -1186,8 +1187,8 @@ function lineaPuede(nota, dif, forzar) { return Math.abs(dif) >= 0.01 && (Math.a
 function lineaRedondeo(nid, nota, dif) {
   var num = String(nota.docNumber || ""), L = nota.products || [], prev = 0, base = [], desc = Number(nota.discount) || 0, fd = 1 - desc / 100;
   if (fd <= 0.0001) return { ok: false, msg: "La nota " + num + " tiene 100 % de descuento: no se puede cuadrar con una línea." };
-  var cambia = preciosQueCambian(L); if (cambia === null) return { ok: false, msg: "No pude revisar los precios de la nota " + num + " en Holded: no la toqué. Intenta de nuevo en un momento." };
-  if (cambia.length) return { ok: false, msg: "No cuadré la nota " + num + " para no cambiarle precios: " + cambia.join(", ") + (cambia.length > 1 ? " tienen" : " tiene") + " hoy otro precio en la tarifa y Holded se lo pondría al reescribir las líneas. Cuádrala a mano en Holded." };
+  var cambia = preciosQueCambian(L); if (cambia === null) return { ok: false, intacta: true, porque: "no pude revisar los precios de la nota en Holded", msg: "No pude revisar los precios de la nota " + num + " en Holded: no la toqué. Intenta de nuevo en un momento." };
+  if (cambia.length) return { ok: false, intacta: true, porque: "Holded le cambiaría el precio a " + cambia.join(", ") + " (hoy tiene otro en la tarifa)", msg: "No cuadré la nota " + num + " para no cambiarle precios: " + cambia.join(", ") + (cambia.length > 1 ? " tienen" : " tiene") + " hoy otro precio en la tarifa y Holded se lo pondría al reescribir las líneas. Cuádrala a mano en Holded." };
   L.forEach(function (l) { if (!l.productId && String(l.name || "") === AJ_LINEA) prev = adRd(prev + Number(l.price) * (Number(l.units) || 1)); else base.push(l); });
   var meta = adRd(Number(nota.total) + dif), bruta = adRd(prev + dif / fd), K = ["name", "desc", "price", "units", "discount", "tax", "sku", "productId", "variantId", "account"];
   var cuerpo = function (its) { return { items: its, discount: desc, tags: (nota.tags || []).slice() }; };
@@ -1328,7 +1329,10 @@ function registrarFila(hoja, filas, f, cuadrar) {
   if (porPagar + munM > pend + 0.5 && !puedeLinea) return { alto: true, msg: "En Holded la nota " + f.nota + " solo tiene $" + pend.toFixed(2) + " pendientes y este cobro registra $" + (porPagar + munM).toFixed(2) + (cuadrar && otroPend ? ". Para cuadrar, registra primero el recibo " + otroPend.recibo : cuadrar && Math.abs(difL) > AJ_LINEA_MAX ? ". La diferencia pasa de $" + AJ_LINEA_MAX + ": no se cuadra" : "") + ". Revisa la nota en Holded." };
   var linea = null;                                                                       // diferencia de hasta $3: la nota se lleva al monto cobrado con la línea de ajuste
   if (puedeLinea) {
-    linea = lineaRedondeo(f.notaId, nota, difL); if (!linea.ok) return { alto: true, msg: linea.msg };
+    linea = lineaRedondeo(f.notaId, nota, difL);
+    if (!linea.ok && !(linea.intacta && porPagar + munM <= pend + 0.5)) return { alto: true, msg: linea.msg };
+  }
+  if (linea && linea.ok) {                                                                // (30 dic 2026, NE4292) si la línea no se puede poner y la nota no se tocó, el pago se registra igual: el ajuste nunca frena un cobro
     nota = linea.nota; pend = Number(nota.paymentsPending) || 0;
     escribir(hoja, f.fila, { "Ajuste redondeo $": difL }); f.aj = difL;   // en la hoja «Ajustes» dice que fue con línea en la nota
     try { fcHoja("Ajustes", AJ_COLS).appendRow([fecha(new Date().toISOString()), f.nota, f.cliente, difL, f.recibo, f.vendedor + " · línea en la nota" + (forzar && Math.abs(difL) > AJ_LINEA_MAX + 0.001 ? " (ajuste autorizado)" : ""), Math.floor(Date.now() / 1000), f.notaId]); } catch (e8) {}
@@ -1366,7 +1370,8 @@ function registrarFila(hoja, filas, f, cuadrar) {
   if (avMun) av.push(avMun);
   if (linea && linea.ok) out.msg = linea.msg + " · " + out.msg;
   if (cuadrar && !(linea && linea.ok)) {                                                 // no se cuadró: se dice por qué (el pago ya quedó registrado tal cual)
-    if (otroPend) av.push("No cuadré los decimales: la nota " + f.nota + " tiene otro cobro por registrar (" + otroPend.recibo + "). Regístralo primero.");
+    if (linea) av.push("El pago quedó registrado completo. La nota " + f.nota + (out.pend <= -0.01 ? " quedó con $" + (-out.pend).toFixed(2).replace(".", ",") + " pagados de más" : " quedó con $" + out.pend.toFixed(2).replace(".", ",") + " pendientes") + ": no le puse la línea de ajuste porque " + linea.porque + ".");
+    else if (otroPend) av.push("No cuadré los decimales: la nota " + f.nota + " tiene otro cobro por registrar (" + otroPend.recibo + "). Regístralo primero.");
     else if (Math.abs(difL) > AJ_LINEA_MAX) av.push("No cuadré la nota " + f.nota + ": la diferencia de $" + Math.abs(difL).toFixed(2).replace(".", ",") + " pasa de $" + AJ_LINEA_MAX + (out.pend >= 0.01 ? "; le quedan $" + out.pend.toFixed(2).replace(".", ",") + " pendientes." : "."));
   }
   if (dcPuesto) out.msg = "Descuento de " + f.dc + " % puesto en la nota · " + out.msg;
