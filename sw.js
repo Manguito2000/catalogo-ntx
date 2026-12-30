@@ -18,7 +18,7 @@ async function pendientes(){
 /* (23 dic 2026) A qué pantalla de ADMIN lleva cada aviso. Copia exacta de avDest en app.js. */
 function avDest(ti){ ti = String(ti || "");
   return /^Cobro de |^Descuento de contado|avisa una diferencia$|(te entregó|te recuerda) una pieza$/.test(ti) ? "cob" : /^Presupuesto /.test(ti) ? "pre" : /^Pedido |^Stock por corregir/.test(ti) ? "ped"
-    : /^Factura fiscal/.test(ti) ? "fac" : /^Comprobante de retención/.test(ti) ? "ret" : /^(Garantía|Devolución) por aprobar/.test(ti) ? "dev" : /^(No alcanza|Nota corregida|No pude corregir) · /.test(ti) ? "cam"
+    : /^Factura fiscal/.test(ti) ? "fac" : /^Comprobante de retención/.test(ti) ? "ret" : /^(Garantía|Devolución) por aprobar/.test(ti) ? "dev" : /^(No alcanza|Nota corregida|No pude corregir) · /.test(ti) ? "cam" : /^Tu pedido está listo/.test(ti) ? "desp"
     : /^Diferencia de inventario/.test(ti) ? "dif" : /pide entrar desde otro dispositivo$|^Aviso al equipo: /.test(ti) ? "eq" : "hoy"; }
 self.addEventListener("push", e => e.waitUntil((async () => {
   const ios = /iPhone|iPad|iPod|Macintosh/.test(self.navigator.userAgent);
