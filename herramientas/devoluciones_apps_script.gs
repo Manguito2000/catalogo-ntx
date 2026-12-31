@@ -1,5 +1,5 @@
 // DEVOLUCIONES Y GARANTÍAS del portal de ventas NTX (5 dic 2026) — parte 1. Archivo aparte dentro del mismo proyecto de Apps Script del receptor
-var VER_devoluciones = "43284cb8";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_devoluciones = "65e471c3";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // (usa sus funciones: json, ADMIN, VENDEDORES, vendedorDe, cfgPortal, pdHoja, pdFilas, pdPon, pdFila, pdSeguro, fecha, fcLee).
 // NO escribe en Holded: todo queda en la hoja «Devoluciones». El registro contable en Holded es la parte 2 (cuando administración aprueba, hoy se
 // anota a mano y se marca «registrada en Holded»).
@@ -235,7 +235,8 @@ function dvEnt(q, tag) {
     if (String(f.Estado) === "rechazada") return { estado: "error", msg: "Esa devolución fue rechazada: no hay pieza que entregar" };
     if (Number(f.recibida)) return dvMias(tag);   // ya la recibieron
     pdPon(h, DV_COLS, f.fila, { entregada: dvAhora(), entA: a, entNo: "", recordado: "" });
-    if (a === "reinhard") { try { avEmite([{ ti: dvNombre(tag) + " te entregó una pieza", tx: String(f.Cliente) + " · " + dvPiezas(f) + ". Confírmala en Cobros cuando la tengas." }]); } catch (e) {} }
+    if (a === "reinhard") { try { avEmite([{ ti: dvNombre(tag) + " te entregó una pieza", tx: String(f.Cliente) + " · " + dvPiezas(f) + ". Confírmala en Devoluciones cuando la tengas." }]); } catch (e) {} }
+    else { try { var ahE = dvAhora(); dvPushAlmacen([{ n: 1, t: ahE, ir: "", id: "dve-" + dvId(f.id) + "-" + ahE, ti: dvNombre(tag) + (a === "enc" ? " te envió una pieza por encomienda" : " te entregó una pieza"), tx: String(f.Cliente) + " · " + dvPiezas(f) + ". Confírmala cuando la tengas." }]); } catch (e2) {} }   // (31 dic 2026) antes al almacén solo le llegaba «Recordarle»
     return dvMias(tag);
   } finally { lock.releaseLock(); }
 }

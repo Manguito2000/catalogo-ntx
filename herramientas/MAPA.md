@@ -144,3 +144,10 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - «Piezas por confirmar» ya no es un cuadro en Hoy ni en Ingresos (`f5RecHtml` se quitó): en Hoy lo dice el renglón de «Te toca a ti» (`f5Falta`) y en Ingresos hay un solo renglón (`f5Avi`) que lleva a En trámite.
 - Sin registrar, la tarjeta dice siempre que la nota no ha cambiado (`f5Aun`). «Ver cómo va a quedar la nota» usa `dvplan` (solo lee) antes de tener la pieza: ahora → va a quedar y los renglones (`f5Comp`). No se pide solo: cada vista consulta Holded.
 - Prueba: `prueba_dev_admin.py`.
+
+## Panel del almacén por tipo (31 dic 2026) — solo en prueba
+- Por qué: Reinhard abrió «Ver la app como Emerson» y no salía la pieza por confirmar (esa vista no pedía `dvpor`; el teléfono de Emerson sí). Y tareas, conteo, piezas y despachos se veían iguales.
+- `alHtml`: índice `.alI` (cuenta lo que falta y salta) + un módulo `alMod` por tipo, con color, dibujo y nombre fijos: piezas devueltas ámbar · tareas azul · conteo morado · despachos gris oscuro. Un tipo nuevo de trabajo necesita su módulo; no meterlo en otro. «Salieron hace poco» va al final.
+- Piezas: garantía = se aparta; error del pedido = va al estante. Las que el vendedor marcó como entregadas a Reinhard no le salen a Emerson.
+- Aviso al teléfono de Emerson cuando el vendedor marca que se la dio (o la mandó por encomienda): `dvEnt` en `devoluciones_apps_script.gs`. **Hay que pegar ese archivo.** Los avisos de pieza a administración abren Devoluciones.
+- Prueba: `prueba_panel_almacen.py`.

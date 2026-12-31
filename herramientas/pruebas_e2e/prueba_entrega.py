@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     # almacén
     ev(pg, '(() => { S.adm = ""; F4.almacen = ["prueba"]; F4.desp = null; F4.dflt = true; F5.tags = ["*"]; return 1; })()')
     pg.evaluate("go('despachos')"); pg.wait_for_selector('#vDes:not([hidden])'); pg.wait_for_timeout(1500)
-    t = pg.inner_text('#vDes'); ok('Piezas por confirmar (1)' in t and 'ELECTRIASIA' in t and 'te la entregó' in t, 'el almacén ve la pieza que le entregaron')
+    t = pg.inner_text('#vDes'); ok('Piezas devueltas' in t and 'Por confirmar (1)' in t and 'ELECTRIASIA' in t and 'te la entregó' in t, 'el almacén ve la pieza que le entregaron')
     ok('Garantía' in t and 'apártala' in t, 'dice qué hacer con la pieza (garantía: apartarla)')
     pg.screenshot(path=OUT + 'ent-3-almacen.png', full_page=True)
     pg.click('[data-f5e="nodada"]'); pg.click('[data-f5e="nodada"]'); pg.wait_for_timeout(1200)
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     pg.click('[data-f5e="ent"][data-a="emerson"]'); pg.wait_for_timeout(1000)
     ev(pg, '(() => { F4.almacen = ["prueba"]; return 1; })()'); pg.evaluate("go('despachos')"); pg.wait_for_timeout(1500)
     pg.click('[data-f5e="tengo"]'); pg.click('[data-f5e="tengo"]'); pg.wait_for_timeout(1200)
-    ok('Piezas por confirmar' not in pg.inner_text('#vDes'), '«La tengo» cierra la pieza en el almacén')
+    ok('Piezas devueltas' not in pg.inner_text('#vDes'), '«La tengo» cierra la pieza en el almacén')
     ev(pg, '(() => { F4.almacen = []; return 1; })()'); pg.evaluate("go('cobros')"); pg.wait_for_timeout(500); ev(pg, 'F5.entUlt = 0; f5Trae().then(cobRender)'); pg.wait_for_timeout(1200)
     pg.wait_for_timeout(2600)   # la tarjeta se cierra diciendo «Pieza confirmada»
     ok('¿A quién se la diste?' not in pg.inner_text('#vCob') and 'Se la diste' not in pg.inner_text('#vCob'), 'al recibirla desaparece de la lista del vendedor')

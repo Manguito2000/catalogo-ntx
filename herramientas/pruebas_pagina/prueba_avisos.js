@@ -27,7 +27,7 @@ let ok = 0, mal = 0; const si = (n, c) => { c ? ok++ : mal++; if(!c) console.log
   // ---------- cada aviso abre su pantalla (23 dic 2026) ----------
   const swTxt = fs.readFileSync(path.join(__dirname, "../../fuente/sw.js"), "utf8"), apTxt = fs.readFileSync(path.join(__dirname, "../../fuente/app.js"), "utf8"), fnD = s => (/function avDest\(ti\)\{[\s\S]*?"hoy"; \}\n/.exec(s) || [""])[0];
   si("destino: app.js y sw.js iguales", fnD(swTxt) && fnD(swTxt) === fnD(apTxt)); const dest = vm.runInNewContext("(" + fnD(swTxt).trim() + ")");
-  Object.entries({ "Cobro de Gabriel":"cob", "Descuento de contado por aprobar · Elías":"cob", "Elías avisa una diferencia":"cob", "Elías te entregó una pieza":"cob", "Pedido nuevo · Randy":"ped", "Pedido por revisar · Randy":"ped", "Pedido anulado · Gabriel":"ped", "Presupuesto nuevo · Elías":"pre",
+  Object.entries({ "Cobro de Gabriel":"cob", "Descuento de contado por aprobar · Elías":"cob", "Elías avisa una diferencia":"cob", "Elías te entregó una pieza":"dev", "Pedido nuevo · Randy":"ped", "Pedido por revisar · Randy":"ped", "Pedido anulado · Gabriel":"ped", "Presupuesto nuevo · Elías":"pre",
     "Stock por corregir · NE4262":"ped", "Factura fiscal pedida · Natasha":"fac", "Comprobante de retención · Elías":"ret", "Garantía por aprobar · Elías":"dev", "Devolución por aprobar · Elías":"dev", "No alcanza · NE1":"cam", "Tu pedido está listo para retirar":"desp", "Diferencia de inventario · MT1":"dif", "Elías pide entrar desde otro dispositivo":"eq", "Precios y stock atrasados":"hoy", "Aviso al equipo: Cobro de X":"eq" })
     .forEach(([k, v]) => si("destino: " + k + " → " + dest(k), dest(k) === v));
   const oy = {}, notas = [], msgs = [], abiertas = [], guard = {}; let ventanas = [], avs = [];

@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     ok(ev("document.querySelector('main.wrap').getAnimations().length") == 0, 'el giro no deja restos')
     ev("(() => { const t = document.querySelector('#navAdm'); t.click(); t.click(); t.click(); return 1; })()"); pg.wait_for_timeout(1300); ok(ev('VISTA') == 'admin' and ev(AQUI) == 'Hoy', 'tres toques seguidos no la confunden')
     print('CADA AVISO, DESDE VENDER')
-    for ti, tab, sec in [('Cobro de Gabriel', 'cob', 'Ingresos'), ('Descuento de contado · G-0010', 'cob', 'Ingresos'), ('Emerson avisa una diferencia', 'cob', 'Ingresos'), ('Gabriel te entregó una pieza', 'cob', 'Ingresos'), ('Gabriel te recuerda una pieza', 'cob', 'Ingresos'),
+    for ti, tab, sec in [('Cobro de Gabriel', 'cob', 'Ingresos'), ('Descuento de contado · G-0010', 'cob', 'Ingresos'), ('Emerson avisa una diferencia', 'cob', 'Ingresos'), ('Gabriel te entregó una pieza', 'dev', 'Hoy'), ('Gabriel te recuerda una pieza', 'dev', 'Hoy'),
                          ('Pedido nuevo · Gabriel', 'ped', 'Ventas'), ('Stock por corregir · NE4310', 'ped', 'Ventas'), ('Presupuesto nuevo · Gabriel', 'pre', 'Ventas'), ('Factura fiscal · Gabriel', 'fac', 'Facturas'), ('Comprobante de retención · Gabriel', 'fac', 'Facturas'),
                          ('Garantía por aprobar · Gabriel', 'dev', 'Hoy'), ('Devolución por aprobar · Gabriel', 'dev', 'Hoy'), ('No alcanza · NE4310', 'cam', 'Hoy'), ('Nota corregida · NE4310', 'cam', 'Hoy'), ('No pude corregir · NE4310', 'cam', 'Hoy'), ('Diferencia de inventario · MT1', 'dif', 'Hoy'),
                          ('Gabriel pide entrar desde otro dispositivo', 'eq', 'Hoy'), ('Aviso al equipo: hola', 'eq', 'Hoy'), ('Revisión de la mañana', 'hoy', 'Hoy')]:
