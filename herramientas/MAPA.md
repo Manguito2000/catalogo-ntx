@@ -141,4 +141,6 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Interruptor `f5Sw`: En trámite (`f5TramHtml`) | Terminadas (`f5FinHtml`) | Garantías por modelo (`f5RepHtml`, `AD.tab = "gar"`). La parte está en `AD.f5s`; desde Hoy o un aviso se entra siempre a En trámite.
 - Terminado (`f5Fin`) = rechazado, o aprobado con pieza confirmada y registrado en Holded. Lo demás está en trámite, una tarjeta por caso, con lo que falta arriba a la derecha.
 - `f5Pend` (número de Hoy) = lo que se ve en En trámite; ahora también cuenta las que solo faltan por registrar.
+- «Piezas por confirmar» ya no es un cuadro en Hoy ni en Ingresos (`f5RecHtml` se quitó): en Hoy lo dice el renglón de «Te toca a ti» (`f5Falta`) y en Ingresos hay un solo renglón (`f5Avi`) que lleva a En trámite.
+- Sin registrar, la tarjeta dice siempre que la nota no ha cambiado (`f5Aun`). «Ver cómo va a quedar la nota» usa `dvplan` (solo lee) antes de tener la pieza: ahora → va a quedar y los renglones (`f5Comp`). No se pide solo: cada vista consulta Holded.
 - Prueba: `prueba_dev_admin.py`.
