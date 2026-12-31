@@ -3465,7 +3465,9 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden) cbPen
   window.addEventListener("scroll", () => { if(document.body.classList.contains("tecl")) sueltaSiCerrado(); }, { passive:true }); }
 /* Barra desprendida (error de iOS 26, WebKit 297779): al cerrar el teclado el iPhone puede dejar la pantalla corrida o más corta,
    y todo lo fijo abajo queda flotando. El empujón de arriba no siempre basta: aquí se MIDE el hueco y se bajan las barras esa distancia (--pin).
-   Se revisa al cerrar el teclado, al tocar y al hacer scroll; cuando el iPhone se arregla solo, la corrección vuelve a cero. */
+   Se revisa al cerrar el teclado, al tocar y al hacer scroll; cuando el iPhone se arregla solo, la corrección vuelve a cero.
+   Hueco chico (menos de 100; la franja de la hora mide 62): puede ser falso, porque el iPhone a veces da la pantalla sin esa franja. Bajar las barras las cortaba
+   (31 dic 2026). Ahí no se mueven: solo se rellena debajo con su color (.nav::after y html.hueco). Peor es un menú cortado que uno un poco más alto. */
 { const vv = window.visualViewport;
   const tactil = window.matchMedia && matchMedia("(pointer:coarse)").matches;
   const icono = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
@@ -3475,7 +3477,7 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden) cbPen
     const mide = () => {
       if(window.innerWidth !== ancho){ ancho = window.innerWidth; alto = 0; }           // giro del teléfono: medir de nuevo
       if(!escribe()) document.body.classList.remove("tecl");                             // el campo desapareció sin avisar
-      let p = 0;
+      let p = 0, chico = false;
       if(!escribe() && Math.abs(vv.scale - 1) < 0.01){                                   // con zoom o escribiendo no se corrige
         alto = Math.max(alto, window.innerHeight, vv.height);
         const n = $("nav"); if(!n || n.hidden) return;
@@ -3483,8 +3485,9 @@ document.addEventListener("visibilitychange", () => { if(!document.hidden) cbPen
         /* desde el ícono no hay barras de Safari: la pantalla siempre debe medir lo máximo visto */
         const fondo = vv.offsetTop + (icono ? alto : vv.height);
         const hueco = fondo - (base - pin);
-        if(hueco > 8 && hueco < alto * .6) p = Math.round(hueco);
+        if(hueco >= 100 && hueco < alto * .6) p = Math.round(hueco); else chico = hueco > 8 && hueco < 100;
       }
+      document.documentElement.classList.toggle("hueco", chico);
       if(p !== pin){ pin = p; document.documentElement.style.setProperty("--pin", p + "px"); }
     };
     const revisa = () => { clearTimeout(t); t = setTimeout(mide, 120); setTimeout(mide, 500); };

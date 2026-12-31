@@ -270,6 +270,9 @@ body.con-nav.tecl .bar{bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
 .bar{bottom:calc(-1 * var(--pin,0px))}
 body.con-nav .bar{bottom:calc(56px + env(safe-area-inset-bottom,0px) - var(--pin,0px))}
 body.con-nav.tecl .bar{bottom:calc(-1 * var(--pin,0px))}
+/* hueco chico y dudoso: nada se mueve; el color de la barra sigue 100 px por debajo del borde (fuera de la vista si no hay hueco) */
+.nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:100px;background:inherit;pointer-events:none}
+.hueco body.sinnav :is(.cbpie,.mrpie)::after{content:"";position:absolute;left:0;right:0;top:100%;height:100px;background:var(--surface);pointer-events:none}
 /* puesta de sol: el movimiento lo pone el script directamente sobre cada barra */
 header.top,.nav,.bar{will-change:transform}
 .cbr .tb,.sel .tb{display:block;font-size:var(--f12);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}

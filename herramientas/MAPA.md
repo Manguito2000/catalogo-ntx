@@ -132,5 +132,6 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 
 ## Menú de abajo cortado en el iPhone (31 dic 2026)
 - Pasó en Admin › Hoy tras una devolución: menú 62 puntos más abajo, sin nombres. La corrección `--pin` (barra desprendida, WebKit 297779) contó como hueco la franja de la hora.
+- Publicado para todos el 31 dic 2026.
 - Regla: `--pin` solo mueve las barras con huecos de 100 o más (los del teclado). Con menos, nada se mueve: `.nav::after` y `html.hueco` rellenan debajo. No volver a mover por un hueco chico.
 - Prueba: `prueba_menu_iphone.py` (/beta/; con --todos, la versión para todos).
