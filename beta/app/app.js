@@ -3702,7 +3702,7 @@ async function avVa(v){
   if(f1Sucio() || (CB.adMul && CB.multi)){ avBanner([{ ti:"Tienes algo a medio llenar", tx:"Guárdalo o ciérralo y toca aquí para ver la novedad.", dest:t }]); AVS.ban = v; return; }   // no se pierde lo escrito
   CB.ok = null; if(CB.adMul) admMultiCierra(); if(CB.adNota) admNotaCierra();
   AD.ven = ""; AD.venAbre = false; Object.assign(AD.cb, { pick:false, q:"", q2:"", conf:"", anular:"", corr:"" });      // sin filtros que escondan lo nuevo
-  AD.tab = t === "ret" ? "fac" : t; if(AD.tab === "fac") AD.sub = t === "ret" ? "ret" : "sol"; if(t === "cob") AD.cb.sub = "reg";
+  AD.tab = t === "ret" ? "fac" : t; if(AD.tab === "fac") AD.sub = t === "ret" ? "ret" : "sol"; if(t === "cob") AD.cb.sub = "reg"; AD.f5s = "tra";
   AVS.irT = Date.now(); AD.gen++; const n = AVS.va = (AVS.va || 0) + 1, sigo = () => n === AVS.va && VISTA === "admin" && AD.tab === (t === "ret" ? "fac" : t);
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if(VISTA !== "admin") go("admin"); else { admRender(); window.scrollTo(0, 0); }
@@ -5442,7 +5442,10 @@ window.addEventListener("online", () => { f5Flush(); });
 
 /* --- administración: cola de casos y reporte por modelo --- */
 const f5PorRec = () => F5.adm ? F5.adm.res.filter(c => c.est === "a" && !c.rec).sort((a, b) => (b.ent && b.ea === "reinhard" ? 1 : 0) - (a.ent && a.ea === "reinhard" ? 1 : 0)) : [];
-const f5Pend = () => F5.adm ? F5.adm.pend.length + f5PorRec().length : 0;
+/* Un caso está en trámite hasta que se decide, llega la pieza y queda en Holded; rechazado, terminó (31 dic 2026). «Te toca a ti» cuenta lo mismo que se ve en «En trámite» */
+const f5Fin = c => c.est === "r" || (c.est === "a" && !!c.rec && !!c.hol);
+const f5Tram = () => F5.adm ? F5.adm.pend.concat(F5.adm.res.filter(c => c.est === "a" && !!c.rec && !c.hol), F5.adm.res.filter(c => c.est === "a" && !c.rec)) : [];
+const f5Pend = () => f5Tram().length;
 async function f5AdmCarga(fuerza){
   if(!S.adm || (!fuerza && Date.now() - F5.ult < 120000)) return; F5.ult = Date.now();
   try{ const r = await admSrv("dvadm"); if(r && r.estado === "ok"){ F5.adm = r; F5.admMsg = ""; } else if(r && r.msg) F5.admMsg = r.msg; }catch(e){}
@@ -5450,7 +5453,7 @@ async function f5AdmCarga(fuerza){
 }
 const _f5Hoy = f4HoyBtns;
 f4HoyBtns = function(){ f5AdmCarga(); return _f5Hoy() + `<button class="ghost" data-f5="dev">Devoluciones y garantías${F5.adm ? " (" + F5.adm.pend.length + " por aprobar)" : ""}</button><button class="ghost" data-f5="gar">Garantías por modelo</button>`; };
-/* Piezas que los vendedores aún tienen que traer: el recordatorio aparece donde administración atiende al vendedor en persona (Hoy, Cobros y Devoluciones) */
+/* Piezas que los vendedores aún tienen que traer: el recordatorio aparece donde administración atiende al vendedor en persona (Hoy y Cobros). En Devoluciones cada caso ya lleva su propio «La tengo» */
 function f5RecHtml(){
   const L = f5PorRec(); if(!L.length) return "";
   const por = {}; L.forEach(c => { (por[c.ven] = por[c.ven] || []).push(c); });
@@ -5458,19 +5461,23 @@ function f5RecHtml(){
     Object.keys(por).sort().map(v => `<p style="margin:8px 0 2px"><b>${esc(v)}</b></p>` + por[v].map(c => `<div class="f5rc"><div><span class="hint">${esc(c.cli)}${c.nota ? " · " + esc(c.nota) : ""} · ${esc(f5Tipo(c.tipo))}</span><br><span class="f4l">${f5Lin(c.l)}</span></div>${c.ent && c.ea === "reinhard" ? `<br><span class="st ok">${esc(c.ven)} dice que te la entregó</span>` : c.ent ? `<br><span class="hint">Entregada a ${esc(c.ea === "enc" ? "la encomienda" : "Emerson")}</span>` : ""}</div><div class="f"><button class="ghost" data-f5="rec" data-id="${esc(c.id)}" data-v="1">LA TENGO</button>${c.ent && c.ea === "reinhard" ? `<button class="txt" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}</div></div>`).join("")).join("") + `</div>`;
 }
 const _f5Arriba = typeof f3ArribaHtml === "function" ? f3ArribaHtml : null;
-if(_f5Arriba) f3ArribaHtml = function(){ return _f5Arriba.apply(this, arguments) + (["hoy", "cob", "dev"].indexOf(AD.tab) >= 0 ? f5RecHtml() : ""); };
+if(_f5Arriba) f3ArribaHtml = function(){ return _f5Arriba.apply(this, arguments) + (["hoy", "cob"].indexOf(AD.tab) >= 0 ? f5RecHtml() : ""); };
 const f5Res0 = c => F5.res[c.id] || (["d", "c", "m"].indexOf(c.prop) >= 0 ? c.prop : "");
 function f5AdmHtml(rep){
   let h = `<button class="txt" data-ad="tab" data-k="hoy" style="justify-self:start">‹ Hoy</button>` + (F5.admMsg ? `<div class="${F5.admOk ? "okb" : "msg"}">${esc(F5.admMsg)}</div>` : "");
-  if(!F5.adm) return h + `<h2 class="bs">${rep ? "Garantías por modelo" : "Devoluciones y garantías"}</h2><div class="box"><p class="hint">Cargando…</p></div>`;
-  return h + (rep ? f5RepHtml() : f5DevHtml());
+  h = h.replace(/^<button.*?<\/button>/, m => m + `<h2 class="bs">Devoluciones y garantías</h2>` + f5Sw(rep));
+  if(!F5.adm) return h + `<div class="box"><p class="hint">Cargando…</p></div>`;
+  return h + (rep ? f5RepHtml() : AD.f5s === "fin" ? f5FinHtml() : f5TramHtml());
 }
-function f5CasoCab(c){ return `<div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b><span class="st ${c.tipo === "e" ? "az" : "low"}">${esc(f5Tipo(c.tipo))}</span></div>
-  <p class="hint">${esc(c.ven)} · ${esc(f5Dia(c.t))}${c.nota ? " · nota " + esc(c.nota) : ""}</p><p class="f4l">${f5Lin(c.l)}</p>${(c.ok || []).length ? `<p class="hint">Debía llevar: ${f5Lin(c.ok)}</p>` : ""}<p>${esc(c.mot)}</p>`; }
+/* tres partes que no se mezclan: lo que falta, lo que ya pasó y la consulta por modelo */
+function f5Sw(rep){ const n = f5Pend(), a = rep ? "gar" : AD.f5s === "fin" ? "fin" : "tra", b = (k, at, t) => `<button ${at} aria-pressed="${a === k}">${t}</button>`;
+  return `<div class="seg f5sw" role="group" aria-label="Parte de devoluciones">${b("tra", 'data-f5="dev" data-k="tra"', "En trámite" + (n ? ` <em class="num">${n}</em>` : ""))}${b("fin", 'data-f5="dev" data-k="fin"', "Terminadas")}${b("gar", 'data-f5="gar"', "Garantías por modelo")}</div>`; }
+function f5CasoCab(c, falta){ return `<div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(c.cli)}</b>${falta ? `<span class="st low">${esc(falta)}</span>` : ""}</div>
+  <p class="hint">${esc(f5Tipo(c.tipo))} · ${esc(c.ven)} · ${esc(f5Dia(c.t))}${c.nota ? " · nota " + esc(c.nota) : ""}</p><p class="f4l">${f5Lin(c.l)}</p>${(c.ok || []).length ? `<p class="hint">Debía llevar: ${f5Lin(c.ok)}</p>` : ""}${c.mot ? `<p>${esc(c.mot)}</p>` : ""}`; }
 /* Parte 2: vista previa de lo que se escribe en Holded y confirmación */
 const F5_MODO = { editar:"Se ajusta la nota original (aún no está cobrada)", linea:"Se descuenta en una nota abierta del cliente", nueva:"Se crea una nota nueva", nc:"Se crea una nota de crédito" };
 function f5HolHtml(c){
-  if(c.tipo === "e" && !c.rec) return `<p class="hint">Para registrarla en Holded, primero recibe la pieza.</p><div class="f"><button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="1">Ya la registré a mano</button></div>`;
+  if(c.tipo === "e" && !c.rec) return `<p class="hint">Para registrarla en Holded, primero confirma la pieza.</p><div class="f"><button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="1">Ya la registré a mano</button></div>`;
   const P = F5.plan[c.id];
   if(!P || !P.p) return `<div class="f"><button class="send" data-f5="plan" data-id="${esc(c.id)}"${P && P.busy ? " disabled" : ""}>${P && P.busy ? "Preparando…" : "REGISTRAR EN HOLDED"}</button><button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="1">Ya la registré a mano</button></div>${P && P.err ? `<div class="msg">${esc(P.err)}</div>` : ""}`;
   const p = P.p, ln = L => (L || []).map(x => `<div class="f5pl"><span class="num">${esc(x[0])}</span><span class="num">${esc(x[1])}</span><span class="num">${money(x[2])}</span></div>`).join("");
@@ -5490,28 +5497,34 @@ async function f5Plan(id){
   catch(_){ P.err = "Sin conexión."; }
   P.busy = false; admRender();
 }
-function f5DevHtml(){
-  const A = F5.adm; let h = `<h2 class="bs">Devoluciones y garantías</h2><button class="ghost" data-f5="gar" style="justify-self:start">Garantías por modelo</button>`;
-  h += A.pend.length ? A.pend.map(c => { const r = f5Res0(c), P = F5_PROP[c.tipo];
-    return `<div class="box f5c">${f5CasoCab(c)}<p class="hint">El vendedor propone: ${esc(P[c.prop] || P.a)}.</p>${c.nf ? `<div class="f"><button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button></div>` : ""}
+const f5Pasos = c => { const P = [[c.est === "a" ? "Aprobada" : "Aprobar", c.est === "a"], ["Pieza", !!c.rec], ["En Holded", !!c.hol]]; return `<div class="p2b" role="img" aria-label="${P.map(x => x[0] + ": " + (x[1] ? "listo" : "falta")).join(", ")}">${P.map(x => `<span class="${x[1] ? "si" : ""}"><i></i>${x[1] ? "✓ " : ""}${x[0]}</span>`).join("")}</div>`; };
+const f5Fotos = c => c.nf ? `<button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button>` : "";
+/* En trámite: un caso, una tarjeta; arriba dice qué falta y abajo está el botón de eso */
+function f5TramHtml(){
+  const L = f5Tram(); if(!L.length) return `<div class="box"><p><span class="st ok">Nada en trámite</span></p><p class="hint">Lo que registren los vendedores aparece aquí.</p></div>`;
+  return L.map(c => { const r = f5Res0(c), P = F5_PROP[c.tipo];
+    if(c.est === "p") return `<div class="box f5c">${f5CasoCab(c, "Falta tu decisión")}${f5Pasos(c)}<p class="hint">El vendedor propone: ${esc(P[c.prop] || P.a)}.</p>${c.nf ? `<div class="f">${f5Fotos(c)}</div>` : ""}
       <p class="hint" style="margin:8px 0 4px"><b>¿Cómo se resuelve?</b></p><div class="f5pr">${["d", "c", "m"].map(k => `<button class="tg" data-f5="res" data-id="${esc(c.id)}" data-v="${k}" aria-pressed="${r === k}">${esc(P[k])}</button>`).join("")}</div>
       <input class="fld" data-f5c="${esc(c.id)}" placeholder="Comentario para el vendedor (opcional)" value="${esc(F5.com[c.id] || "")}" aria-label="Comentario">
       <p class="hint">${c.tipo === "e" ? "Al aprobar: la pieza vuelve al stock." : "Al aprobar: la pieza con falla no vuelve a la venta."}</p>
-      <div class="f"><button class="send" data-f5="aprueba" data-id="${esc(c.id)}">APROBAR</button><button class="txt" data-f5="rechaza" data-id="${esc(c.id)}">Rechazar</button></div></div>`; }).join("")
-    : `<div class="box"><p class="hint">No hay devoluciones por aprobar.</p></div>`;
-  if(A.res.length){
-    h += `<h2 class="bs" style="margin-top:14px">Resueltas (últimos 60 días)</h2><p class="hint">Las aprobadas se registran en Holded desde aquí, con vista previa antes de escribir.</p>` + A.res.map(c => `<div class="box f5c">${f5CasoCab(c)}
-      <div class="h" style="display:flex;justify-content:space-between;align-items:center;gap:8px">${f5Chip(c)}<span class="hint">${esc(f5Dia(c.tsr))}</span></div>${c.est === "a" ? `<p>${c.rec ? `<span class="st ok">Pieza confirmada</span> <button class="txt" data-f5="rec" data-id="${esc(c.id)}" data-v="0">Deshacer</button>` : `<span class="st low">Falta la pieza</span>`}</p>` : ""}
-      ${c.est === "a" ? `<p class="hint">${esc(F5_RES[c.res] || "")}${c.tipo === "e" ? " · la pieza vuelve al stock" : ""}</p>` : ""}${c.com ? `<p class="hint">«${esc(c.com)}»</p>` : ""}
-      <div class="f">${c.nf ? `<button class="txt" data-f5="fotos" data-id="${esc(c.id)}">Ver fotos (${esc(c.nf)})</button>` : ""}${c.est === "a" && c.hol ? `<span class="st ok">Registrada en Holded</span>${c.hdoc ? "" : `<button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="0">Deshacer</button>`}` : ""}</div>
-      ${c.est === "a" && c.hol && c.hdoc ? `<p class="hint">${esc(c.hdoc)}</p>` : ""}${c.est === "a" && !c.hol ? f5HolHtml(c) : ""}</div>`).join("");
-  }
-  return h;
+      <div class="f"><button class="send" data-f5="aprueba" data-id="${esc(c.id)}">APROBAR</button><button class="txt" data-f5="rechaza" data-id="${esc(c.id)}">Rechazar</button></div></div>`;
+    const quien = !c.ent ? `${c.ven} aún no marca a quién se la dio.` : c.ea === "reinhard" ? `${c.ven} dice que te la entregó.` : `Entregada a ${c.ea === "enc" ? "la encomienda" : "Emerson"}.`, manda = c.tipo === "e" || c.hol;   // con la garantía sin registrar, lo principal es registrarla
+    return `<div class="box f5c">${f5CasoCab(c, c.rec ? "Falta registrarla" : "Falta la pieza")}${f5Pasos(c)}<p class="hint">Cómo se resuelve: ${esc(F5_RES[c.res] || "")}${c.tipo === "e" ? " · la pieza vuelve al stock" : ""}.${c.com ? ` «${esc(c.com)}»` : ""}</p>
+      ${c.rec ? `<p><span class="st ok">Pieza confirmada</span> <button class="txt" data-f5="rec" data-id="${esc(c.id)}" data-v="0">Deshacer</button></p>` : `<p>${esc(quien)} Márcala cuando la tengas en la mano.</p><div class="f"><button class="${manda ? "send" : "ghost"}" data-f5="rec" data-id="${esc(c.id)}" data-v="1">LA TENGO</button>${c.ent && c.ea === "reinhard" ? `<button class="txt" data-f5e="nodada" data-id="${esc(c.id)}">No me la han dado</button>` : ""}</div>`}
+      ${c.hol ? `<p><span class="st ok">Registrada en Holded</span>${c.hdoc ? "" : ` <button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="0">Deshacer</button>`}</p>${c.hdoc ? `<p class="hint">${esc(c.hdoc)}</p>` : ""}` : f5HolHtml(c)}${c.nf ? `<div class="f">${f5Fotos(c)}</div>` : ""}</div>`; }).join("");
+}
+/* Terminadas: un renglón por caso, en un solo cuadro; el detalle se abre al tocarlo */
+function f5FinHtml(){
+  const L = F5.adm.res.filter(f5Fin).sort((a, b) => (b.tsr || 0) - (a.tsr || 0)), A = F5.fa = F5.fa || {};
+  return `<p class="hint">Las de los últimos 60 días. Toca una para ver el detalle.</p>` + (!L.length ? `<div class="box"><p class="hint">Ninguna todavía.</p></div>` : `<div class="box p2s f5fin">${L.map(c => { const ab = !!A[c.id];
+    return `<div class="f5fi"><button class="p2r" data-f5="fver" data-id="${esc(c.id)}" aria-expanded="${ab}"><span><b>${esc(c.cli)}</b><small>${f5Lin(c.l)}${c.nota ? " · " + esc(c.nota) : ""} · <span style="white-space:nowrap">${esc(f5Dia(c.tsr))}</span></small></span><span class="st ${c.est === "r" ? "no" : "env"}">${c.est === "r" ? "Rechazada" : esc(f5Tipo(c.tipo))}</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` +
+      (!ab ? "" : `<div class="f5fd"><p class="hint">${esc(f5Tipo(c.tipo))} · ${esc(c.ven)} · registrada el ${esc(f5Dia(c.t))}</p>${c.mot ? `<p>${esc(c.mot)}</p>` : ""}${(c.ok || []).length ? `<p class="hint">Debía llevar: ${f5Lin(c.ok)}</p>` : ""}${c.com ? `<p class="hint">«${esc(c.com)}»</p>` : ""}` +
+        (c.est === "r" ? "" : `<p class="hint">Aprobada: ${esc(F5_RES[c.res] || "")}${c.tipo === "e" ? " · la pieza vuelve al stock" : ""}.</p><p>Pieza confirmada <button class="txt" data-f5="rec" data-id="${esc(c.id)}" data-v="0">Deshacer</button></p><p>Registrada en Holded${c.hdoc ? "" : ` <button class="txt" data-f5="hol" data-id="${esc(c.id)}" data-v="0">Deshacer</button>`}</p>${c.hdoc ? `<p class="hint">${esc(c.hdoc)}</p>` : ""}`) + `${c.nf ? `<div class="f">${f5Fotos(c)}</div>` : ""}</div>`) + `</div>`; }).join("")}</div>`);
 }
 const f5Usd = n => "$" + (Math.round(n * 100) / 100).toLocaleString("es-VE", { minimumFractionDigits:2, maximumFractionDigits:2 });
 function f5RepHtml(){
   const G = S.gar, R = F5.adm.rep || [];
-  let h = `<h2 class="bs">Garantías por modelo</h2><p class="hint">Piezas en garantía por código${G ? " desde el " + esc(G.d.split("-").reverse().join("/")) : ""}. En rojo: 2 casos o más, o 3 % o más de lo vendido; ahí vale la pena reclamar al proveedor.</p>`;
+  let h = `<p class="hint">Piezas en garantía por código${G ? " desde el " + esc(G.d.split("-").reverse().join("/")) : ""}. En rojo: 2 casos o más, o 3 % o más de lo vendido; ahí vale la pena reclamar al proveedor.</p>`;
   if(!R.length) return h + `<div class="box"><p class="hint">Todavía no hay garantías aprobadas.</p></div>`;
   const X = R.map(r => { const u = G && G.v ? Number(G.v[r.c]) || 0 : 0, k = G && G.c ? Number(G.c[r.c]) || 0 : 0, pct = u > 0 ? r.pzs / u * 100 : null; return Object.assign({ u, k, pct, cost:k * r.pzs, rojo:r.casos >= 2 || (pct != null && pct >= 3) }, r); })
     .sort((a, b) => (b.rojo - a.rojo) || (b.casos - a.casos) || (b.cost - a.cost));
@@ -5580,7 +5593,8 @@ document.addEventListener("click", async e => {
     const G = {}; F.l.forEach(x => { const k = x[2] || String(F.nota || "").trim().toUpperCase(); (G[k] = G[k] || []).push([x[0], x[1]]); }), ks = Object.keys(G);
     ks.forEach((nt, i) => F5.cola.push({ x:{ id:cbUid(), cli:F.cli.trim(), nota:nt, t:F.t, l:G[nt], mot:(F.mot.trim() + (ks.length > 1 ? " (Misma devolución con piezas de las notas " + ks.filter(Boolean).join(" y ") + ".)" : "")).slice(0, 400), prop:F.prop, ...(i === 0 && F.t === "e" && F.ok.length ? { ok:F.ok } : {}), ...(f5Cid(F.cli) ? { cid:f5Cid(F.cli) } : {}) }, fotos:i === 0 ? fotos : [] })); F5.form = null; F5.msg = ""; f5Save(); f5Render(); window.scrollTo(0, 0); f5Flush(); }
   else if(k === "fotos"){ const adm = VISTA === "admin"; capVisor(i => (adm ? admSrv : cbSrv)("dvfotov", { id, i })); }
-  else if(k === "dev"){ AD.tab = "dev"; admRender(); window.scrollTo(0, 0); f5AdmCarga(true); }
+  else if(k === "dev"){ AD.tab = "dev"; AD.f5s = b.dataset.k || "tra"; admRender(); window.scrollTo(0, 0); f5AdmCarga(!b.dataset.k); }   // desde el interruptor no se vuelve a pedir
+  else if(k === "fver"){ F5.fa = F5.fa || {}; F5.fa[id] = !F5.fa[id]; admRender(); }
   else if(k === "gar"){ AD.tab = "gar"; admRender(); window.scrollTo(0, 0); f5AdmCarga(true); }
   else if(k === "res"){ F5.res[id] = b.dataset.v; admRender(); }
   else if(k === "aprueba" || k === "rechaza"){
@@ -5597,7 +5611,7 @@ document.addEventListener("click", async e => {
       if(r && r.estado === "ok"){ F5.adm = r; delete F5.plan[id]; F5.admMsg = r.msg || ""; F5.admOk = !!r.ok; } else { P.busy = false; P.err = (r && r.msg) || "No se pudo registrar."; P.p = null; } }
     catch(_){ P.busy = false; P.err = "Sin conexión: no sé si llegó a Holded. Revisa la nota antes de intentar otra vez."; P.p = null; }
     admRender(); window.scrollTo(0, 0); }
-  else if(k === "rec"){ if(b.dataset.v === "1" && !f3Sure(b, "Toca otra vez: ya la tienes")) return; const bt = btOcupa(b, "Guardando…", b.dataset.v === "1" ? "Recibida" : "Deshecho");
+  else if(k === "rec"){ if(b.dataset.v === "1" && !f3Sure(b, "Toca otra vez: ya la tienes")) return; const bt = btOcupa(b, "Guardando…", b.dataset.v === "1" ? "Confirmada" : "Deshecho");
     try{ const x = await f5Srv("dvrec", { id, v:b.dataset.v }); if(x && x.estado === "ok"){ F5.adm = x; F5.admMsg = ""; await bt.ok(); admBadge(); admRender(); } else bt.mal((x && x.msg) || "No se pudo guardar. Intenta de nuevo."); }catch(_){ bt.mal(f5Err(_)); } }
   else if(k === "mq"){ b.disabled = true; b.textContent = "Quitando…"; S.pedOc = S.pedOc || [];
     try{ const r = await cbSrv("misq", { id }); if(r && (r.estado === "ok")){ S.pedOc.push(id); try{ localStorage.setItem("ntx-pedoc", JSON.stringify(S.pedOc.slice(-200))); }catch(_){} S.misSrv = (S.misSrv || []).filter(x => x.id !== id); } else { b.disabled = false; b.textContent = (r && r.msg) || "No se pudo quitar"; } }catch(_){ b.disabled = false; b.textContent = "Sin conexión"; }
@@ -6179,7 +6193,7 @@ function mvLugar(){
     else if(v === "cobros" && CB.dv){ k += "/dv"; n = 1; }
     else if(v === "cobros"){ k += "/" + CB.tab; o = ["pend", "ent", "rc"].indexOf(CB.tab); if(CB.tab === "rc" && CB.rc.ficha){ k += "/" + CB.rc.ficha; n = 1; } f = CB.tab === "pend" ? String(!!CB.solo) : CB.tab === "rc" ? CB.rc.f + "|" + CB.rc.q : F3.entPaso || ""; }
     else { const T = ["hoy", "ped", "pre", "fac", "cob"], i = T.indexOf(AD.tab); k += "/" + AD.tab; o = Math.max(0, i); if(i < 0) n = 1; if(AD.tab === "cob" && AD.cb.pick){ k += "/pick"; n = 1; } if(AD.tab === "cob" && AD.ef && AD.cb.sub === "ef" && AD.ef.ven){ k += "/ef" + AD.ef.ven; n = 1; }
-      f = [AD.ven, AD.tab === "fac" ? AD.sub : "", AD.tab === "cob" ? AD.cb.sub + "|" + (AD.cb.q2 || "") : "", JSON.stringify(AD.fold || {})].join("~"); }
+      f = [AD.ven, AD.tab === "fac" ? AD.sub : AD.tab === "dev" ? AD.f5s || "tra" : "", AD.tab === "cob" ? AD.cb.sub + "|" + (AD.cb.q2 || "") : "", JSON.stringify(AD.fold || {})].join("~"); }
   }
   return { k, n, o, f, t:MV_TAB[v] == null ? 0 : MV_TAB[v], v };
 }

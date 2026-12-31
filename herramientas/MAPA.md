@@ -42,7 +42,7 @@ Para pasarla a todos: en `fuente/app.js`, `const V2 = true` y publicar con `arma
 | Llevar efectivo y piezas a la oficina | Cobros › Por entregar | — |
 | Recibos, corregir o anular un cobro, devoluciones y su decisión | Cobros › Historial | Por entregar › tocar un cobro |
 | Devolución rechazada (aviso) | Cobros › Pendientes, arriba, hasta «Entendido» | — |
-| Aprobar o rechazar devoluciones | Admin › Devoluciones; con pago, en la tarjeta de Admin › Cobros | Admin › Hoy › «Te toca a ti» |
+| Aprobar o rechazar devoluciones | Admin › Devoluciones › En trámite; con pago, en la tarjeta de Admin › Cobros | Admin › Hoy › «Te toca a ti» |
 | Estado de cuenta, últimas compras, carpeta de PDF | Clientes | — |
 | Catálogos PDF para compartir | Clientes › Listas y catálogos (`F2.sec = "comp"`, interruptor `#sw3`) | — |
 | Listas de precios USD y BCV para compartir (`lpHtml`, receptor `?a=f4listas`). Para todos desde el 23 dic 2026 (`LP_ON`) | Clientes › Listas y catálogos | — |
@@ -135,3 +135,10 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Publicado para todos el 31 dic 2026.
 - Regla: `--pin` solo mueve las barras con huecos de 100 o más (los del teclado). Con menos, nada se mueve: `.nav::after` y `html.hueco` rellenan debajo. No volver a mover por un hueco chico.
 - Prueba: `prueba_menu_iphone.py` (/beta/; con --todos, la versión para todos).
+
+## Admin › Devoluciones en tres partes (31 dic 2026) — solo en prueba
+- Por qué: «Piezas por confirmar», «Devoluciones y garantías» y «Resueltas» salían una debajo de otra con el mismo título grande, y un caso aprobado sin pieza salía dos veces (arriba y en «Resueltas»).
+- Interruptor `f5Sw`: En trámite (`f5TramHtml`) | Terminadas (`f5FinHtml`) | Garantías por modelo (`f5RepHtml`, `AD.tab = "gar"`). La parte está en `AD.f5s`; desde Hoy o un aviso se entra siempre a En trámite.
+- Terminado (`f5Fin`) = rechazado, o aprobado con pieza confirmada y registrado en Holded. Lo demás está en trámite, una tarjeta por caso, con lo que falta arriba a la derecha.
+- `f5Pend` (número de Hoy) = lo que se ve en En trámite; ahora también cuenta las que solo faltan por registrar.
+- Prueba: `prueba_dev_admin.py`.
