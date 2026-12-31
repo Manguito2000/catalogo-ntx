@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     ok(pg.locator('#vCli .clr').count() == 2, 'lista sus 2 clientes')
     ok('Debe $120,50' in pg.inner_text('#vCli .clr:first-child'), 'el que debe va primero con su saldo: ' + pg.inner_text('#vCli .clr:first-child').replace('\n', ' '))
     pg.screenshot(path=OUT + 'e2e-2b-clientes.png')
-    pg.click('#sw3 [data-v2="comp"]'); pg.wait_for_timeout(500); ok(pg.locator('[data-f2="cat"]').count() == 5, 'vendedor: 5 catálogos PDF para compartir'); ok('Disponible en administración' in pg.inner_text('#vCli') and pg.locator('#vCli a[href^="https://wa.me/584122644055"]').count() == 1, 'el de motores se pide por WhatsApp'); pg.click('#sw3 [data-v2="cli"]'); pg.wait_for_timeout(500)
+    pg.click('#sw3 [data-v2="comp"]'); pg.wait_for_timeout(500); ok(pg.locator('[data-f2="cat"]').count() == 6, 'vendedor: 6 catálogos PDF para compartir'); ok('Disponible en administración' in pg.inner_text('#vCli') and pg.locator('#vCli a[href^="https://wa.me/584122644055"]').count() == 1, 'el de motores se pide por WhatsApp'); pg.click('#sw3 [data-v2="cli"]'); pg.wait_for_timeout(500)
     pg.evaluate('(() => { window.__c = null; navigator.canShare = () => true; navigator.share = async d => { window.__c = [d.files[0].name, d.files[0].type, d.files[0].size]; }; })()')
     pg.click('#sw3 [data-v2="comp"]'); pg.wait_for_timeout(500)
     pg.click('[data-f2="cat"][data-id="conectores"]'); prev_ok(pg, 'catálogo'); pg.wait_for_function('window.__c', timeout=20000)
