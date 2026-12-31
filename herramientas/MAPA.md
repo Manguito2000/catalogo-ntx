@@ -129,3 +129,8 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 
 ## Publicar un catálogo cuando hay algo solo en prueba (30 dic 2026)
 `publicar_catalogo.py` arma también la versión para todos desde `fuente/`. Si `fuente/app.js` tiene cambios que todavía son solo de /beta/ (compararlo antes con `app/app.js`), saldrían para todos. En ese caso: copiar el repositorio a otra carpeta, poner allí `app/app.js`, `app/app.html` y `sw.js` como `fuente/`, publicar en esa copia y traer de vuelta `index.html`, `app/` y `sw.js`. Así se publicó Electroventiladores.
+
+## Menú de abajo cortado en el iPhone (31 dic 2026)
+- Pasó en Admin › Hoy tras una devolución: menú 62 puntos más abajo, sin nombres. La corrección `--pin` (barra desprendida, WebKit 297779) contó como hueco la franja de la hora.
+- Regla: `--pin` solo mueve las barras con huecos de 100 o más (los del teclado). Con menos, nada se mueve: `.nav::after` y `html.hueco` rellenan debajo. No volver a mover por un hueco chico.
+- Prueba: `prueba_menu_iphone.py` (/beta/; con --todos, la versión para todos).
