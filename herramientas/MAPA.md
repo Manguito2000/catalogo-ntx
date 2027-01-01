@@ -136,7 +136,7 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Regla: `--pin` solo mueve las barras con huecos de 100 o más (los del teclado). Con menos, nada se mueve: `.nav::after` y `html.hueco` rellenan debajo. No volver a mover por un hueco chico.
 - Prueba: `prueba_menu_iphone.py` (/beta/; con --todos, la versión para todos).
 
-## Admin › Devoluciones en tres partes (31 dic 2026) — solo en prueba
+## Admin › Devoluciones en tres partes (31 dic 2026) — publicado para todos el 1 ene 2027
 - Por qué: «Piezas por confirmar», «Devoluciones y garantías» y «Resueltas» salían una debajo de otra con el mismo título grande, y un caso aprobado sin pieza salía dos veces (arriba y en «Resueltas»).
 - Interruptor `f5Sw`: En trámite (`f5TramHtml`) | Terminadas (`f5FinHtml`) | Garantías por modelo (`f5RepHtml`, `AD.tab = "gar"`). La parte está en `AD.f5s`; desde Hoy o un aviso se entra siempre a En trámite.
 - Terminado (`f5Fin`) = rechazado, o aprobado con pieza confirmada y registrado en Holded. Lo demás está en trámite, una tarjeta por caso, con lo que falta arriba a la derecha.
@@ -145,7 +145,7 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Sin registrar, la tarjeta dice siempre que la nota no ha cambiado (`f5Aun`). «Ver cómo va a quedar la nota» usa `dvplan` (solo lee) antes de tener la pieza: ahora → va a quedar y los renglones (`f5Comp`). No se pide solo: cada vista consulta Holded.
 - Prueba: `prueba_dev_admin.py`.
 
-## Panel del almacén por tipo (31 dic 2026) — solo en prueba
+## Panel del almacén por tipo (31 dic 2026) — publicado para todos el 1 ene 2027
 - Por qué: Reinhard abrió «Ver la app como Emerson» y no salía la pieza por confirmar (esa vista no pedía `dvpor`; el teléfono de Emerson sí). Y tareas, conteo, piezas y despachos se veían iguales.
 - `alHtml`: índice `.alI` (cuenta lo que falta y salta) + un módulo `alMod` por tipo, con color, dibujo y nombre fijos: piezas devueltas ámbar · tareas azul · conteo morado · despachos gris oscuro. Un tipo nuevo de trabajo necesita su módulo; no meterlo en otro. «Salieron hace poco» va al final.
 - Piezas: garantía = se aparta; error del pedido = va al estante. Las que el vendedor marcó como entregadas a Reinhard no le salen a Emerson.
