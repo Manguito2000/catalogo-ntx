@@ -1,5 +1,5 @@
 // COBRANZAS del portal de ventas NTX. Archivo aparte dentro del mismo proyecto de Apps Script del receptor (usa sus funciones y VENDEDORES).
-var VER_cobranzas = "36c3ac49";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_cobranzas = "384277e3";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // No contiene secretos: la clave de Holded va en Configuración del proyecto › Propiedades de la secuencia de comandos (HOLDED_KEY).
 // Qué hace:
 //   ?a=cobro&x=…   el vendedor anota un cobro (el receptor le da número de recibo y guarda qué pagos tenía la nota en Holded en ese momento)
@@ -509,8 +509,8 @@ function sfLee(x) {
   return out;
 }
 /* (2 ene 2027) Sin fechas, Holded solo devuelve las notas del año en curso: el 1 de enero vinieron 0 y todas las de 2026 salían como ya cobradas.
-   Se piden desde el 1 ene 2026 (hora de España), lo mismo que se leía antes. Si vienen 0, es un error: nunca se toma como «todo pagado». */
-var COB_DESDE = 1767222000;
+   Se piden desde el 1 ene 2024 (hora de España): así entran los saldos viejos sin cobrar que vinieron de Manager (ND35, NE3034, NE3274, NE3480). Si vienen 0, es un error: nunca se toma como «todo pagado». */
+var COB_DESDE = 1704063600;
 function cobNotasRuta(p) { return "documents/invoice?starttmp=" + COB_DESDE + "&endtmp=" + (Math.floor(Date.now() / 1000) + 86400) + "&page=" + p; }
 function holded(ruta) {
   var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY");

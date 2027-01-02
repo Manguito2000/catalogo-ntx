@@ -153,4 +153,4 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Prueba: `prueba_panel_almacen.py`.
 
 ## Listas de notas: siempre con fechas (2 ene 2027)
-`documents/invoice` sin `starttmp`/`endtmp` devuelve solo el año en curso. El 1 ene 2027 vino vacía: el refresco se cayó y la app daba por cobradas las notas de 2026. Regla: toda lista de documentos de Holded lleva fechas, y una lista vacía es un error, nunca «todo pagado». Inicio fijo: 1 ene 2026 (`NOTAS_DESDE` en refrescar_datos.py, `COB_DESDE` en cobranzas_apps_script.gs; cambiar los dos juntos).
+`documents/invoice` sin `starttmp`/`endtmp` devuelve solo el año en curso. El 1 ene 2027 vino vacía: el refresco se cayó y la app daba por cobradas las notas de 2026. Regla: toda lista de documentos de Holded lleva fechas, y una lista vacía es un error, nunca «todo pagado». Inicio fijo: 1 ene 2024, para que entren los saldos viejos sin cobrar que vinieron de Manager (`NOTAS_DESDE` en refrescar_datos.py, `COB_DESDE` en cobranzas_apps_script.gs; cambiar los dos juntos).
