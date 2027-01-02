@@ -44,7 +44,7 @@ function mundo(opts = {}) {
       else if (/^contacts\?page=/.test(ruta)) out = /page=1$/.test(ruta) ? Object.entries(H.contactos).map(([id, c]) => ({ id, ...c })) : [];
       else if (ruta === "treasury") out = opts.tesoreria || [];
       else if (/^contacts\//.test(ruta)) out = H.contactos[ruta.split("/")[1]];
-      else if (/^documents\/invoice\?page=/.test(ruta)) out = /page=1$/.test(ruta) ? Object.values(H.notas) : [];
+      else if (/^documents\/invoice\?starttmp=\d+&endtmp=\d+&page=/.test(ruta)) out = /page=1$/.test(ruta) ? Object.values(H.notas) : [];
       else if (/^products\/[A-Za-z0-9]+$/.test(ruta)) { const id = ruta.split("/")[1], l = Object.values(H.notas).flatMap(n => n.products || []).find(x => x.productId === id); if(l) out = { id, price: (opts.precioHoy || {})[id] || l.price, rates: [] }; else { cod = 404; out = {}; } }   // precio de hoy = el de la nota
       else { cod = 404; out = {}; }
       return { getResponseCode: () => cod, getContentText: () => JSON.stringify(out) };

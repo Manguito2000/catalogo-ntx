@@ -151,3 +151,6 @@ Motores: solo administración. Va cifrado (catalogos/motores.bin) con la llave A
 - Piezas: garantía = se aparta; error del pedido = va al estante. Las que el vendedor marcó como entregadas a Reinhard no le salen a Emerson.
 - Aviso al teléfono de Emerson cuando el vendedor marca que se la dio (o la mandó por encomienda): `dvEnt` en `devoluciones_apps_script.gs`. **Hay que pegar ese archivo.** Los avisos de pieza a administración abren Devoluciones.
 - Prueba: `prueba_panel_almacen.py`.
+
+## Listas de notas: siempre con fechas (2 ene 2027)
+`documents/invoice` sin `starttmp`/`endtmp` devuelve solo el año en curso. El 1 ene 2027 vino vacía: el refresco se cayó y la app daba por cobradas las notas de 2026. Regla: toda lista de documentos de Holded lleva fechas, y una lista vacía es un error, nunca «todo pagado». Inicio fijo: 1 ene 2026 (`NOTAS_DESDE` en refrescar_datos.py, `COB_DESDE` en cobranzas_apps_script.gs; cambiar los dos juntos).

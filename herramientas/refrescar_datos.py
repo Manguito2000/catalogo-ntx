@@ -67,7 +67,9 @@ def seg(v):
     except ValueError: pass
     try: f = datetime.datetime.fromisoformat(str(v).strip().replace('Z', '+00:00')); return int((f if f.tzinfo else f.replace(tzinfo=datetime.timezone.utc)).timestamp())
     except ValueError: return None
-prods, conts, notas = todo('products'), todo('contacts'), todo('documents/invoice')
+# (2 ene 2027) Sin fechas, Holded solo devuelve las notas del año en curso: el 1 de enero vinieron 0 y el refresco se cayó. Se piden desde el 1 ene 2026 (hora de España), lo mismo que se leía antes.
+NOTAS_DESDE = 1767222000
+prods, conts, notas = todo('products'), todo('contacts'), todo(f'documents/invoice?starttmp={NOTAS_DESDE}&endtmp={int(datetime.datetime.now().timestamp()) + 86400}')
 for n in notas:
     for k in ('date', 'dueDate'): n[k] = seg(n.get(k))
     for y in n.get('paymentsDetail') or []: y['date'] = seg(y.get('date'))

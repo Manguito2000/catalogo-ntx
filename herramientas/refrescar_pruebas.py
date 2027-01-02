@@ -42,6 +42,7 @@ def falso(req, timeout=0):
         return io.BytesIO(json.dumps(dict(data=base64.b64encode(pdf([num, 'BCV' if i in ('nb', 'nv') else 'TASA EUROS'])).decode())).encode())
     p = int(re.search(r'page=(\d+)', u).group(1)) if 'page=' in u else 1
     ruta = re.search(r'/v1/([a-z/]+)', u).group(1)
+    if ruta == 'documents/invoice' and 'starttmp=' not in u: return io.BytesIO(b'[]')   # como Holded el 1 de enero: sin fechas solo da el año en curso
     datos = {'products': prods, 'contacts': conts, 'documents/invoice': notas, 'treasury': []}[ruta]
     return io.BytesIO(json.dumps(datos[(p - 1) * 500:p * 500] if ruta != 'treasury' else datos).encode())
 # casos fijos para el panel «Hoy» (cliente c3 es de elias, c4 de gabriel, c5 'sincomision'):

@@ -1,5 +1,5 @@
 // COBRANZAS del portal de ventas NTX. Archivo aparte dentro del mismo proyecto de Apps Script del receptor (usa sus funciones y VENDEDORES).
-var VER_cobranzas = "b9e01608";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
+var VER_cobranzas = "36c3ac49";   // sello de versión: lo pone herramientas/sellos.py, no se edita a mano
 // No contiene secretos: la clave de Holded va en Configuración del proyecto › Propiedades de la secuencia de comandos (HOLDED_KEY).
 // Qué hace:
 //   ?a=cobro&x=…   el vendedor anota un cobro (el receptor le da número de recibo y guarda qué pagos tenía la nota en Holded en ese momento)
@@ -316,7 +316,7 @@ function saldosVivos(ids) {
     mapa = {}; var ctas = cuentasHolded();
     var vistos = {};
     for (var p = 1; p <= 40; p++) {
-      var docs = holded("documents/invoice?page=" + p); if (!docs.length) break;
+      var docs = holded(cobNotasRuta(p)); if (!docs.length) { if (p === 1) throw new Error("Holded no devolvió notas; no se cambia ningún saldo"); break; }
       docs = docs.filter(function (d) { if (vistos[d.id]) return false; vistos[d.id] = 1; return true; });
       if (!docs.length) break;
       docs.forEach(function (d) {
@@ -508,6 +508,10 @@ function sfLee(x) {
   ["ef", "us", "ze", "mp", "bs"].forEach(function (k) { var v = Math.round((Number(o[k]) || 0) * 100) / 100; if (v > 0 && v < 1e6) out[k] = v; });
   return out;
 }
+/* (2 ene 2027) Sin fechas, Holded solo devuelve las notas del año en curso: el 1 de enero vinieron 0 y todas las de 2026 salían como ya cobradas.
+   Se piden desde el 1 ene 2026 (hora de España), lo mismo que se leía antes. Si vienen 0, es un error: nunca se toma como «todo pagado». */
+var COB_DESDE = 1767222000;
+function cobNotasRuta(p) { return "documents/invoice?starttmp=" + COB_DESDE + "&endtmp=" + (Math.floor(Date.now() / 1000) + 86400) + "&page=" + p; }
 function holded(ruta) {
   var k = PropertiesService.getScriptProperties().getProperty("HOLDED_KEY");
   if (!k) throw new Error("Falta la propiedad HOLDED_KEY");
@@ -524,7 +528,7 @@ function pagosSeg(n) {
 function instalarCobranzas() {
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty("HOLDED_KEY")) throw new Error("Primero guarda la clave de Holded en Configuración del proyecto › Propiedades de la secuencia de comandos, con el nombre HOLDED_KEY");
-  var n = holded("documents/invoice?page=1").length, id = props.getProperty("COB_HOJA"), libro;
+  var n = holded(cobNotasRuta(1)).length, id = props.getProperty("COB_HOJA"), libro;
   if (id) libro = SpreadsheetApp.openById(id);
   else {
     libro = SpreadsheetApp.create("Cobranzas NTX"); var h = libro.getSheets()[0]; h.setName("Cobros");
@@ -1102,7 +1106,7 @@ function notasTodas(forzar) {
   var out = [], hace3 = Date.now() / 1000 - 3 * 86400;
   var vistos = {};
   for (var p = 1; p <= 40; p++) {
-    var docs = holded("documents/invoice?page=" + p); if (!docs.length) break;
+    var docs = holded(cobNotasRuta(p)); if (!docs.length) { if (p === 1) throw new Error("Holded no devolvió notas; no se cambia ningún saldo"); break; }
     docs = docs.filter(function (d) { if (vistos[d.id]) return false; vistos[d.id] = 1; return true; });
     if (!docs.length) break;                                                   // la página repetía las anteriores: no hay más
     docs.forEach(function (d) {
